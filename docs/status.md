@@ -1,10 +1,15 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-11-22.
+file in the same commit when an item is done or a new one comes up. Last updated 2026-11-30.
 
 ## Next
 
+- **Portrait optional** (decision 2026-11-30): free rotation on phone, Duo (outer+inner) and
+  Fold cover/inner; force landscape while congklak (and gaple if needed) is open. Still
+  `LandscapeStage` everywhere. Mockup drafted 2026-11-30 — phone portrait + cover + unfolded
+  inner ([mockups/portrait.md](mockups/portrait.md)); **awaiting owner approval**, then
+  Android and iOS adaptive layouts and orientation locks.
 - **Werewolf** (sixth game): shared, Android, iOS and relay capacity (MAX_PLAYERS 8 /
   7 guests) done 2026-11-16 ([mockups/werewolf.md](mockups/werewolf.md)). LAN (Wi‑Fi) +
   Online + **This phone** vs computers (and quick-match “Play with computers”) wired

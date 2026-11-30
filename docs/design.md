@@ -18,21 +18,25 @@ match across platforms: `RoomLobby`, `JoinScreen`, `ConnectingScreen` exist on b
 
 ## Layout
 
-- **Always landscape.** The whole app is inside `LandscapeStage`. iPhone is landscape-only;
-  iPad / unfolded Duo may open a portrait window and the stage turns the layout (so the
-  system does not letterbox). Design for a landscape phone first: **874 × 402 pt** on iOS
-  (the phone design size); Android caps menus and room screens at **874 × 460 dp**.
+- **Portrait optional on every shape.** Landscape baseline: **874 × 402 pt** (Android menus
+  also cap at **874 × 460 dp**). Tall windows (phone portrait, Duo / Fold **cover**) use the
+  stacked portrait layout (**402 × 874** phone, **320 × 700** cover). Wide or square windows
+  (phone landscape, unfolded **Duo / Fold inner**, iPad) keep the two-column landscape layout,
+  scaled. Pick by aspect ratio, not device name. Wide games (congklak; gaple if needed) lock
+  landscape for the session. Until portrait layouts ship, the app stays inside
+  `LandscapeStage` (phones landscape-only; upright large windows get a turned landscape UI so
+  the system does not letterbox). See [mockups/portrait.md](mockups/portrait.md).
 - **Scale on iOS.** Every size in SwiftUI is multiplied by `s` (`@Environment(\.uiScale)`):
-  `24 * s`, `Theme.font(16 * s)`. It is 1 on phones and up to 1.5 on iPad. Android scales
-  through `LandscapeStage`'s density, so use plain `dp`/`sp`.
+  `24 * s`, `Theme.font(16 * s)`. It is 1 on phones and up to 1.5 on iPad / unfolded inner.
+  Android scales through the stage density, so use plain `dp`/`sp`.
 - **Insets.** Android: `.windowInsetsPadding(gameInsets)`. iOS: a foldable cover camera is
   `@Environment(\.punchHole)` — clear **only that corner** with `.clearPunchHole`, never the
   whole side (the rest of the strip is usable). Dynamic Island still uses both-side insets.
-- **Two columns, not one long column.** A landscape phone has little height. Put cards side by
-  side (`Row`/`HStack` with 14 spacing) rather than stacking them; a single centred card is
-  fine for status screens.
-- **No scrolling to reach the main action.** The primary button must be visible without
-  scrolling on an 874 × 402 screen.
+- **Two columns when wide, stack when tall.** Landscape has little height: cards side by side
+  (`Row`/`HStack` with 14 spacing). Tall windows stack the same cards. A single centred card
+  is fine for status screens.
+- **No scrolling to reach the main action.** Primary button visible without scrolling on
+  874 × 402 landscape and on the agreed portrait / cover sizes once mocked.
 
 ## Tokens
 
@@ -151,7 +155,7 @@ button.
 - [ ] Built from the components above; no new card, button or header style.
 - [ ] Same layout and states on Android and iOS (or the missing one is noted).
 - [ ] Fits an 874 × 402 landscape phone without scrolling to the main action; checked in light
-      and dark.
+      and dark. If the screen allows portrait, also check the portrait layout.
 - [ ] iOS sizes use `* s`; colours and fonts only from `Theme`.
 - [ ] All text in EN + ID; no raw error messages shown.
 - [ ] Back button, system back and Cancel agree; every button works.

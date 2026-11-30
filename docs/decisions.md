@@ -21,9 +21,14 @@ in the same commit as the code.
 
 ## Look and feel
 
-- **Always landscape**, including iPad and foldables (`LandscapeStage` turns the layout on a
-  portrait window). Portrait orientations are declared so an upright Duo / iPad is not
-  letterboxed in black; the UI still reads as landscape.
+- **Portrait optional on every shape** (owner, 2026-11-30): menus, rooms and upright-friendly
+  games follow the window — phone, iPhone Duo (outer + inner), Galaxy Z Fold cover +
+  unfolded inner, iPad. Layout from aspect ratio: tall → stacked portrait; wide/square →
+  today’s two-column landscape (scaled). Cover punch-hole still clears one corner only.
+  Wide boards (congklak; gaple if needed) **force landscape** while open, then free rotation
+  again after leave. Landscape 874 × 402 stays the design baseline; portrait / cover sizes
+  are second layouts of the same components ([mockups/portrait.md](mockups/portrait.md)).
+  Until those ship, keep today's `LandscapeStage` turn-on-portrait behaviour.
 - **Backdrop:** the terracotta radial glow on every screen and the website; apps follow the
   system light/dark setting. 3D boards render on a transparent view so the glow shows behind
   them. Rejected: plain cream/sand, sage green, an outline on the die.
