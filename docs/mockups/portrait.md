@@ -4,8 +4,8 @@ Proposal for optional portrait and foldables (owner decision 2026-11-30). Open
 [the mockup](portrait.svg). English is shown for review; implementation must include
 matching Indonesian copy.
 
-Approved by the owner (2026-11-30). Android adaptive stage, menu, rooms and Ludo HUD
-shipped first; iOS next.
+Approved by the owner (2026-11-30). Android and iOS adaptive stage, menu, rooms and Ludo
+HUD shipped 2026-11-30.
 
 ## Goal
 

@@ -7,11 +7,12 @@ struct KridaApp: App {
     @State private var roomCode = ""
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var language = Language.shared
+    @ObservedObject private var orientation = OrientationGate.shared
 
     var body: some Scene {
         WindowGroup {
-            // Every screen inside the landscape stage: it sets `uiScale` and `punchHole`.
-            LandscapeStage {
+            // Every screen inside the stage: it sets `uiScale`, `tallWindow` and `punchHole`.
+            LandscapeStage(forceLandscape: orientation.forceLandscape) {
                 ContentView(roomCode: $roomCode)
                     .overlay { AdGateOverlay() }
             }

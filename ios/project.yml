@@ -67,11 +67,10 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
           UIColorName: Backdrop
-        # iPhone stays landscape-only. Portrait on the phone lets the orientation lock trap
-        # the window upright while the user holds it sideways, so LandscapeStage's quarter
-        # turn looks broken. iPad / unfolded Duo still declare portrait below; LandscapeStage
-        # turns that layout itself (no system letterbox).
+        # Phone may rotate freely; congklak/gaple lock landscape via OrientationGate.
+        # iPad / Duo also declare portrait; LandscapeStage stacks or turns as needed.
         UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         # Let Stage Manager / foldables hand a real window. Deprecated as a lock since iOS 26.

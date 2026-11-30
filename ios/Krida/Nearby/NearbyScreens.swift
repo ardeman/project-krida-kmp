@@ -26,6 +26,7 @@ struct NearbyFrame<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
+    @Environment(\.tallWindow) private var tall
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12 * s) {
@@ -43,13 +44,29 @@ struct NearbyFrame<Content: View>: View {
             // Top-leading camera only — the header row. Cards keep the full trailing strip;
             // a bottom-trailing hole sits over empty card corner, not the whole side.
             .clearPunchHole(hole, .topLeading, already: 24 * s)
-            HStack(spacing: 14 * s) { content }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Group {
+                if tall {
+                    ScrollView {
+                        VStack(spacing: 14 * s) { content }
+                            .frame(maxWidth: .infinity)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    HStack(spacing: 14 * s) { content }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
         }
         .padding(.horizontal, 24 * s)
         .padding(.top, 16 * s)
         .padding(.bottom, 18 * s)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(
+            maxWidth: (tall ? LandscapeStage<EmptyView>.portraitDesignSize.width
+                            : LandscapeStage<EmptyView>.designSize.width) * s,
+            maxHeight: (tall ? LandscapeStage<EmptyView>.portraitDesignSize.height : 460) * s,
+            alignment: .topLeading
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .background(Theme.backdropGradient)
         .foregroundStyle(Theme.ink)
     }

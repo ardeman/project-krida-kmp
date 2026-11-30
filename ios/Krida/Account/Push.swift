@@ -118,4 +118,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Push.shared.registered(deviceToken)
     }
+
+    /// Congklak / gaple lock landscape; everything else follows the device (and Info.plist).
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        OrientationGate.shared.forceLandscape ? .landscape : .allButUpsideDown
+    }
 }

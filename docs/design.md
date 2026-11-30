@@ -25,7 +25,7 @@ match across platforms: `RoomLobby`, `JoinScreen`, `ConnectingScreen` exist on b
   scaled. Pick by aspect ratio, not device name (`LocalTallWindow` on Android). Wide games
   (congklak; gaple if needed) lock landscape for the session; if the OS still opens upright,
   `LandscapeStage(forceLandscape)` turns the UI. See [mockups/portrait.md](mockups/portrait.md).
-  iOS still uses the old turn-everything-to-landscape stage until its portrait pass.
+  Android: `LocalTallWindow`. iOS: `tallWindow` environment + `OrientationGate`.
 - **Scale on iOS.** Every size in SwiftUI is multiplied by `s` (`@Environment(\.uiScale)`):
   `24 * s`, `Theme.font(16 * s)`. It is 1 on phones and up to 1.5 on iPad / unfolded inner.
   Android scales through the stage density, so use plain `dp`/`sp`.

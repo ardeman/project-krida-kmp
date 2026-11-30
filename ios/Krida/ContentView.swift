@@ -55,6 +55,7 @@ struct ContentView: View {
     @State private var startMinDone = false
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
+    @Environment(\.tallWindow) private var tall
     @ObservedObject private var ads = Ads.shared
     @ObservedObject private var lastRoom = LastRoom.shared
     @ObservedObject private var push = Push.shared
@@ -63,6 +64,11 @@ struct ContentView: View {
     /// Board or room (lobby / connecting): keep the screen awake between turns and while waiting.
     private var keepAwake: Bool {
         passAndPlay != nil || ularTable != nil || ludoTable != nil || perangKapalTable != nil || gapleTable != nil || werewolfTable != nil || room != nil
+    }
+
+    /// Wide boards lock landscape while that game screen is open (same rule as Android).
+    private var forceLandscape: Bool {
+        passAndPlay != nil || gapleTable != nil || room?.congklak != nil || room?.gaple != nil
     }
 
     var body: some View {
@@ -187,9 +193,16 @@ struct ContentView: View {
                 menu
             }
         }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = keepAwake }
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = keepAwake
+            OrientationGate.shared.forceLandscape = forceLandscape
+        }
         .onChange(of: keepAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onChange(of: forceLandscape) { _, on in OrientationGate.shared.forceLandscape = on }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            OrientationGate.shared.forceLandscape = false
+        }
         .onAppear { AppUpdate.shared.checkOnLaunch() }
         // Launch args for simulator screenshots, UI tests and promo recording (pass after `--` to simctl).
         .onAppear { if ProcessInfo.processInfo.arguments.contains("-openCongklak") { startPassAndPlay() } }
@@ -384,57 +397,102 @@ struct ContentView: View {
         .accessibilityLabel(Text("Account"))
     }
 
-    /// Two columns at any size: on a big screen the menu grows with `uiScale` and keeps the
-    /// phone's proportions, centered, instead of stretching the cards across the screen.
-    /// On a narrow screen (a foldable's cover display) the left column gives up some width.
+    /// Wide: two columns. Tall: stacked game card over play card (portrait mockup).
     /// A corner punch hole sits beside the wordmark (top-leading) or the banner (bottom-trailing).
     private var menu: some View {
-        HStack(alignment: .top, spacing: 24 * s) {
-            VStack(alignment: .leading, spacing: 14 * s) {
-                HStack {
-                    Image("Wordmark").resizable().scaledToFit().frame(height: 40 * s).accessibilityLabel("Krida")
-                        .clearPunchHole(hole, .topLeading, already: 24 * s)
-                    Spacer(minLength: 8 * s)
-                    accountMenuButton
-                }
-                GameCard(game: $game) { menuReady = true }
-                    .onChange(of: game) { _, g in
-                        if g == .werewolf { nearbyLink = .wifi }
+        Group {
+            if tall {
+                VStack(spacing: 12 * s) {
+                    HStack {
+                        Image("Wordmark").resizable().scaledToFit().frame(height: 40 * s).accessibilityLabel("Krida")
+                            .clearPunchHole(hole, .topLeading, already: 24 * s)
+                        Spacer(minLength: 8 * s)
+                        accountMenuButton
                     }
-                HStack { SoundToggles(); Spacer(minLength: 8 * s); LanguagePicker() }
-            }
-            .containerRelativeFrame(.horizontal) { width, _ in min(236 * s, width * 0.3) }
-            VStack(spacing: 10 * s) {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(spacing: 10 * s) {
-                            if let saved = lastRoom.current { rejoinCard(saved) }
-                            playCard
-                            AdButtons()
+                    GameCard(game: $game) { menuReady = true }
+                        .frame(maxHeight: 280 * s)
+                        .onChange(of: game) { _, g in
+                            if g == .werewolf { nearbyLink = .wifi }
                         }
-                        .frame(maxWidth: .infinity)
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("menu")).maxY } action: { menuEnd = $0 }
-                        .id("menuContent")
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            VStack(spacing: 10 * s) {
+                                if let saved = lastRoom.current { rejoinCard(saved) }
+                                playCard
+                                AdButtons()
+                            }
+                            .frame(maxWidth: .infinity)
+                            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("menu")).maxY } action: { menuEnd = $0 }
+                            .id("menuContent")
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .coordinateSpace(name: "menu")
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { menuViewport = $0 }
+                        .overlay(alignment: .bottom) { moreBelowHint(proxy) }
                     }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .coordinateSpace(name: "menu")
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { menuViewport = $0 }
-                    .overlay(alignment: .bottom) { moreBelowHint(proxy) }
-                }
-                // Only while the banner shows: with ads removed the cards take the full height.
-                if !ads.removed && ads.started {
-                    HStack(spacing: 8 * s) {
-                        AdBanner()
-                        RemoveAdsButton()
+                    .frame(maxHeight: .infinity)
+                    HStack { SoundToggles(); Spacer(minLength: 8 * s); LanguagePicker() }
+                    if !ads.removed && ads.started {
+                        HStack(spacing: 8 * s) {
+                            AdBanner()
+                            RemoveAdsButton()
+                        }
+                        .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
                     }
-                    .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
                 }
+                .padding(.horizontal, 24 * s)
+                .padding(.top, 16 * s)
+                .padding(.bottom, 14 * s)
+                .frame(maxWidth: LandscapeStage<EmptyView>.portraitDesignSize.width * s,
+                       maxHeight: LandscapeStage<EmptyView>.portraitDesignSize.height * s)
+            } else {
+                HStack(alignment: .top, spacing: 24 * s) {
+                    VStack(alignment: .leading, spacing: 14 * s) {
+                        HStack {
+                            Image("Wordmark").resizable().scaledToFit().frame(height: 40 * s).accessibilityLabel("Krida")
+                                .clearPunchHole(hole, .topLeading, already: 24 * s)
+                            Spacer(minLength: 8 * s)
+                            accountMenuButton
+                        }
+                        GameCard(game: $game) { menuReady = true }
+                            .onChange(of: game) { _, g in
+                                if g == .werewolf { nearbyLink = .wifi }
+                            }
+                        HStack { SoundToggles(); Spacer(minLength: 8 * s); LanguagePicker() }
+                    }
+                    .containerRelativeFrame(.horizontal) { width, _ in min(236 * s, width * 0.3) }
+                    VStack(spacing: 10 * s) {
+                        ScrollViewReader { proxy in
+                            ScrollView {
+                                VStack(spacing: 10 * s) {
+                                    if let saved = lastRoom.current { rejoinCard(saved) }
+                                    playCard
+                                    AdButtons()
+                                }
+                                .frame(maxWidth: .infinity)
+                                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("menu")).maxY } action: { menuEnd = $0 }
+                                .id("menuContent")
+                            }
+                            .scrollBounceBehavior(.basedOnSize)
+                            .coordinateSpace(name: "menu")
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { menuViewport = $0 }
+                            .overlay(alignment: .bottom) { moreBelowHint(proxy) }
+                        }
+                        if !ads.removed && ads.started {
+                            HStack(spacing: 8 * s) {
+                                AdBanner()
+                                RemoveAdsButton()
+                            }
+                            .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
+                        }
+                    }
+                }
+                .padding(.horizontal, 24 * s)
+                .padding(.top, 20 * s)
+                .padding(.bottom, 14 * s)
+                .frame(maxWidth: LandscapeStage<EmptyView>.designSize.width * s, maxHeight: 460 * s)
             }
         }
-        .padding(.horizontal, 24 * s)
-        .padding(.top, 20 * s)
-        .padding(.bottom, 14 * s)
-        .frame(maxWidth: LandscapeStage<EmptyView>.designSize.width * s, maxHeight: 460 * s)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Full height like the board: down over the home indicator strip.
         .ignoresSafeArea(.container, edges: .bottom)

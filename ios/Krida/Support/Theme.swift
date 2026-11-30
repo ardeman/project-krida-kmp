@@ -106,20 +106,49 @@ private struct PunchHoleKey: EnvironmentKey {
     static let defaultValue: PunchHole? = nil
 }
 
+private struct TallWindowKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
     /// Set by `LandscapeStage` when the screen has a corner punch hole; nil otherwise.
     var punchHole: PunchHole? {
         get { self[PunchHoleKey.self] }
         set { self[PunchHoleKey.self] = newValue }
     }
+
+    /// True when the window is taller than wide and the stage is not faking landscape.
+    var tallWindow: Bool {
+        get { self[TallWindowKey.self] }
+        set { self[TallWindowKey.self] = newValue }
+    }
 }
 
-/// Keeps every screen in landscape, whatever shape the window has. Portrait is declared so
-/// an unfolded Duo / iPad upright gets a real portrait window (landscape-only used to be
-/// letterboxed in black by the system). The stage then turns the layout a quarter turn.
-/// A landscape window taller than 4:3 gets a centered stage with backdrop bars above and
-/// below. Inside the stage, `uiScale` grows with the stage so an iPad shows the phone
-/// design bigger rather than emptier.
+/// Congklak / gaple lock landscape; menus and upright games follow the device.
+final class OrientationGate: ObservableObject {
+    static let shared = OrientationGate()
+    @Published var forceLandscape = false {
+        didSet {
+            guard oldValue != forceLandscape else { return }
+            Self.requestUpdate()
+        }
+    }
+
+    static func requestUpdate() {
+        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
+        for window in scene.windows {
+            window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        }
+    }
+}
+
+/// Hosts every screen and scales the phone design to the window.
+///
+/// - Wide / square: landscape design (874×402), centered; taller than 4:3 gets backdrop bars.
+/// - Tall and [forceLandscape] false: portrait design (402×874), no rotation — menus and
+///   upright games use a stacked layout (`tallWindow`).
+/// - Tall and [forceLandscape] true (congklak / gaple): turns the layout a quarter turn when
+///   the OS still opens upright (large / foldable screens).
 ///
 /// A safe-area inset on one side only means a corner punch hole: the stage then takes the
 /// full width and screens keep just that corner clear (`punchHole`). Insets on both sides
@@ -127,13 +156,16 @@ extension EnvironmentValues {
 /// sits on one of them only, so the stage keeps the safe area on the island's side alone and
 /// screens use the empty strip on the other side.
 struct LandscapeStage<Content: View>: View {
+    var forceLandscape = false
     @ViewBuilder let content: Content
     /// The side the Dynamic Island is on; follows the phone being turned around.
     @State private var islandEdge: Edge.Set = .leading
 
     /// The phone design's landscape size (iPhone 17), in points.
     static var designSize: CGSize { CGSize(width: 874, height: 402) }
-    /// The tallest stage allowed, as height / width.
+    /// Portrait phone design size (swap of landscape).
+    static var portraitDesignSize: CGSize { CGSize(width: 402, height: 874) }
+    /// The tallest landscape stage allowed, as height / width.
     private static var maxHeightRatio: CGFloat { 3.0 / 4.0 }
 
     var body: some View {
@@ -146,19 +178,31 @@ struct LandscapeStage<Content: View>: View {
             }
             let island = insets.leading > 0 && insets.trailing > 0
             GeometryReader { geo in
-                let portrait = geo.size.height > geo.size.width
-                let width = portrait ? geo.size.height : geo.size.width
-                let height = min(portrait ? geo.size.width : geo.size.height, width * Self.maxHeightRatio)
-                // Fit the 874×402 design into the stage. Allow a mild shrink when the Dynamic
-                // Island safe-area padding makes the stage narrower than the design width;
-                // flooring at 1 used to push Account edit and other two-card screens off-screen.
-                let fit = min(width / Self.designSize.width, height / Self.designSize.height)
-                let scale = min(max(fit, 0.85), 1.5)
+                let tall = geo.size.height > geo.size.width
+                let turn = tall && forceLandscape
+                let stage: (width: CGFloat, height: CGFloat, scale: CGFloat, tallLayout: Bool) = {
+                    if turn {
+                        let width = geo.size.height
+                        let height = min(geo.size.width, width * Self.maxHeightRatio)
+                        let fit = min(width / Self.designSize.width, height / Self.designSize.height)
+                        return (width, height, min(max(fit, 0.85), 1.5), false)
+                    }
+                    if tall {
+                        let fit = min(geo.size.width / Self.portraitDesignSize.width,
+                                      geo.size.height / Self.portraitDesignSize.height)
+                        return (geo.size.width, geo.size.height, min(max(fit, 0.85), 1.5), true)
+                    }
+                    let width = geo.size.width
+                    let height = min(geo.size.height, width * Self.maxHeightRatio)
+                    let fit = min(width / Self.designSize.width, height / Self.designSize.height)
+                    return (width, height, min(max(fit, 0.85), 1.5), false)
+                }()
                 content
-                    .frame(width: width, height: height)
-                    .environment(\.uiScale, scale)
-                    .environment(\.punchHole, portrait ? nil : hole)
-                    .rotationEffect(.degrees(portrait ? 90 : 0))
+                    .frame(width: stage.width, height: stage.height)
+                    .environment(\.uiScale, stage.scale)
+                    .environment(\.tallWindow, stage.tallLayout)
+                    .environment(\.punchHole, turn ? nil : hole)
+                    .rotationEffect(.degrees(turn ? 90 : 0))
                     .frame(width: geo.size.width, height: geo.size.height)
             }
             .safeAreaPadding(island ? islandEdge : [], island ? max(insets.leading, insets.trailing) : 0)
