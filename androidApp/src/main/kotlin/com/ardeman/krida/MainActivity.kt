@@ -1,6 +1,7 @@
 package com.ardeman.krida
 
 import android.Manifest
+import android.content.pm.ActivityInfo
 import android.os.Build
 import android.content.Context
 import android.content.Intent
@@ -15,6 +16,7 @@ import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
@@ -59,6 +61,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.ardeman.krida.ui.Segmented
 import com.ardeman.krida.ui.LandscapeStage
+import com.ardeman.krida.ui.LocalTallWindow
 import com.ardeman.krida.ui.gameInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -288,14 +291,23 @@ class MainActivity : ComponentActivity() {
             // Keeps the menu's saved state (chosen game, opponent, level) while a game or
             // lobby covers it, so leaving a game lands back on that game's card.
             val menuState = rememberSaveableStateHolder()
-            LandscapeStage {
-                val r = room
-                val table = passAndPlay ?: r?.congklak
-                val ular = ularTable ?: r?.ular
-                val ludo = ludoTable ?: r?.ludo
-                val perang = perangKapalTable ?: r?.perangKapal
-                val gaple = gapleTable ?: r?.gaple
-                val werewolf = werewolfTable ?: r?.werewolf
+            val r = room
+            val table = passAndPlay ?: r?.congklak
+            val ular = ularTable ?: r?.ular
+            val ludo = ludoTable ?: r?.ludo
+            val perang = perangKapalTable ?: r?.perangKapal
+            val gaple = gapleTable ?: r?.gaple
+            val werewolf = werewolfTable ?: r?.werewolf
+            // Wide boards: lock landscape (and turn the stage if the OS still opens upright).
+            val forceLandscape = table != null || gaple != null
+            SideEffect {
+                requestedOrientation = if (forceLandscape) {
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                } else {
+                    ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                }
+            }
+            LandscapeStage(forceLandscape = forceLandscape) {
                 // Games and rooms can sit idle between turns / while waiting for a friend;
                 // keep the screen awake so the phone doesn't sleep mid-session.
                 val keepAwake = werewolf != null || gaple != null || perang != null || ludo != null || ular != null || table != null || r != null
@@ -520,45 +532,86 @@ class MainActivity : ComponentActivity() {
         // Until the game list exists, the left card switches between the games. A room
         // link opens the app ready to join; the host's Welcome says which game it plays.
         var game by rememberSaveable { mutableStateOf(Game.CONGKLAK) }
-        // Capped at the phone design's size (as on iOS), so a tall stage doesn't stretch the cards.
-        Box(Modifier.fillMaxSize().background(Theme.backdropBrush).windowInsetsPadding(gameInsets), contentAlignment = Alignment.Center) { Row(
-            Modifier.sizeIn(maxWidth = 874.dp, maxHeight = 460.dp).fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            Column(Modifier.width(236.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(
-                        rememberWordmark(),
-                        contentDescription = stringResource(R.string.app_name),
-                        modifier = Modifier.height(40.dp),
-                        alignment = Alignment.CenterStart,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    AccountMenuButton { showingAccount = true }
-                }
-                GameCard(game, onGame = { game = it }, Modifier.weight(1f), onReady = { menuReady = true })
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SoundToggles()
-                    Spacer(Modifier.weight(1f))
-                    LanguagePicker()
-                }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val scroll = rememberScrollState()
-                Box(Modifier.weight(1f)) {
-                    Column(
-                        Modifier.fillMaxSize().verticalScroll(scroll),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        LastRoom.current?.let { RejoinCard(it) }
-                        PlayCard(game)
-                        AdButtons()
+        val tall = LocalTallWindow.current
+        // Landscape: 874×460 cap. Portrait: 402×874 (cover can be narrower).
+        Box(Modifier.fillMaxSize().background(Theme.backdropBrush).windowInsetsPadding(gameInsets), contentAlignment = Alignment.Center) {
+            if (tall) {
+                Column(
+                    Modifier.sizeIn(maxWidth = 402.dp, maxHeight = 874.dp).fillMaxSize()
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            rememberWordmark(),
+                            contentDescription = stringResource(R.string.app_name),
+                            modifier = Modifier.height(40.dp),
+                            alignment = Alignment.CenterStart,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        AccountMenuButton { showingAccount = true }
                     }
-                    MoreBelowHint(scroll, Modifier.align(Alignment.BottomCenter))
+                    GameCard(game, onGame = { game = it }, Modifier.fillMaxWidth().heightIn(max = 280.dp), onReady = { menuReady = true })
+                    val scroll = rememberScrollState()
+                    Box(Modifier.weight(1f)) {
+                        Column(
+                            Modifier.fillMaxSize().verticalScroll(scroll),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            LastRoom.current?.let { RejoinCard(it) }
+                            PlayCard(game)
+                            AdButtons()
+                        }
+                        MoreBelowHint(scroll, Modifier.align(Alignment.BottomCenter))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SoundToggles()
+                        Spacer(Modifier.weight(1f))
+                        LanguagePicker()
+                    }
+                    Ads.Banner(trailing = { RemoveAdsButton() })
                 }
-                Ads.Banner(trailing = { RemoveAdsButton() })
+            } else {
+                Row(
+                    Modifier.sizeIn(maxWidth = 874.dp, maxHeight = 460.dp).fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    Column(Modifier.width(236.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(
+                                rememberWordmark(),
+                                contentDescription = stringResource(R.string.app_name),
+                                modifier = Modifier.height(40.dp),
+                                alignment = Alignment.CenterStart,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            AccountMenuButton { showingAccount = true }
+                        }
+                        GameCard(game, onGame = { game = it }, Modifier.weight(1f), onReady = { menuReady = true })
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SoundToggles()
+                            Spacer(Modifier.weight(1f))
+                            LanguagePicker()
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val scroll = rememberScrollState()
+                        Box(Modifier.weight(1f)) {
+                            Column(
+                                Modifier.fillMaxSize().verticalScroll(scroll),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                LastRoom.current?.let { RejoinCard(it) }
+                                PlayCard(game)
+                                AdButtons()
+                            }
+                            MoreBelowHint(scroll, Modifier.align(Alignment.BottomCenter))
+                        }
+                        Ads.Banner(trailing = { RemoveAdsButton() })
+                    }
+                }
             }
-        } }
+        }
     }
 
     /**

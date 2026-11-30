@@ -22,10 +22,10 @@ match across platforms: `RoomLobby`, `JoinScreen`, `ConnectingScreen` exist on b
   also cap at **874 × 460 dp**). Tall windows (phone portrait, Duo / Fold **cover**) use the
   stacked portrait layout (**402 × 874** phone, **320 × 700** cover). Wide or square windows
   (phone landscape, unfolded **Duo / Fold inner**, iPad) keep the two-column landscape layout,
-  scaled. Pick by aspect ratio, not device name. Wide games (congklak; gaple if needed) lock
-  landscape for the session. Until portrait layouts ship, the app stays inside
-  `LandscapeStage` (phones landscape-only; upright large windows get a turned landscape UI so
-  the system does not letterbox). See [mockups/portrait.md](mockups/portrait.md).
+  scaled. Pick by aspect ratio, not device name (`LocalTallWindow` on Android). Wide games
+  (congklak; gaple if needed) lock landscape for the session; if the OS still opens upright,
+  `LandscapeStage(forceLandscape)` turns the UI. See [mockups/portrait.md](mockups/portrait.md).
+  iOS still uses the old turn-everything-to-landscape stage until its portrait pass.
 - **Scale on iOS.** Every size in SwiftUI is multiplied by `s` (`@Environment(\.uiScale)`):
   `24 * s`, `Theme.font(16 * s)`. It is 1 on phones and up to 1.5 on iPad / unfolded inner.
   Android scales through the stage density, so use plain `dp`/`sp`.

@@ -28,7 +28,7 @@ in the same commit as the code.
   Wide boards (congklak; gaple if needed) **force landscape** while open, then free rotation
   again after leave. Landscape 874 × 402 stays the design baseline; portrait / cover sizes
   are second layouts of the same components ([mockups/portrait.md](mockups/portrait.md)).
-  Until those ship, keep today's `LandscapeStage` turn-on-portrait behaviour.
+  Android ships adaptive layouts; iOS still turns the stage until its portrait pass.
 - **Backdrop:** the terracotta radial glow on every screen and the website; apps follow the
   system light/dark setting. 3D boards render on a transparent view so the glow shows behind
   them. Rejected: plain cream/sand, sage green, an outline on the die.

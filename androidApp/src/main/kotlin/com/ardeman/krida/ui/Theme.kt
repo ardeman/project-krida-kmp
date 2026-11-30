@@ -207,30 +207,42 @@ val gameInsets: WindowInsets
 /** True inside a [LandscapeStage] that is turned a quarter turn (see there). */
 val LocalStageTurned = staticCompositionLocalOf { false }
 
+/**
+ * True when the window is taller than it is wide and the stage is not faking landscape.
+ * Screens stack cards / HUD instead of using the two-column landscape layout.
+ */
+val LocalTallWindow = staticCompositionLocalOf { false }
+
 /** The phone design's landscape size, in dp (the same 874×402 as iOS). */
 private const val DESIGN_WIDTH = 874f
 private const val DESIGN_HEIGHT = 402f
-/** The tallest stage allowed, as height / width. */
+/** Portrait phone design size (swap of landscape). */
+private const val PORTRAIT_WIDTH = 402f
+private const val PORTRAIT_HEIGHT = 874f
+/** The tallest landscape stage allowed, as height / width. */
 private const val MAX_HEIGHT_RATIO = 3f / 4f
 /** The most the phone design is grown on big screens. */
 private const val MAX_SCALE = 1.5f
+private const val MIN_SCALE = 0.85f
 
 /**
- * Keeps every screen in landscape, whatever shape the window has. Android 16 ignores the
- * landscape-only orientation on large screens (tablets, an unfolded foldable) and in split
- * screen, so the window can be portrait: the stage then turns the layout a quarter turn, as if
- * the screen were locked to landscape. A landscape window taller than 4:3 gets a centered
- * stage with cream bars above and below. Inside the stage the density grows with the stage
- * (up to [MAX_SCALE]), so a tablet shows the phone design bigger rather than emptier.
+ * Hosts every screen and scales the phone design to the window.
+ *
+ * - Wide / square: landscape design (874×402), centered; taller than 4:3 gets cream bars.
+ * - Tall and [forceLandscape] false: portrait design (402×874), no rotation — menus and
+ *   upright games use a stacked layout ([LocalTallWindow]).
+ * - Tall and [forceLandscape] true (congklak / gaple): turns the layout a quarter turn, as
+ *   before. Needed when Android 16 ignores a landscape lock on large / foldable screens.
  *
  * A turned stage keeps clear of the window's cutout itself, so [gameInsets] are consumed
  * inside it (they would land on the wrong sides). A SurfaceView can't be turned with the
  * layout; screens check [LocalStageTurned] and use a TextureView then.
  */
 @Composable
-fun LandscapeStage(content: @Composable () -> Unit) {
+fun LandscapeStage(forceLandscape: Boolean = false, content: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Theme.backdropBrush)) {
-        val turned = maxHeight > maxWidth
+        val tall = maxHeight > maxWidth
+        val turned = tall && forceLandscape
         Box(
             Modifier.fillMaxSize().then(if (turned) Modifier.windowInsetsPadding(gameInsets) else Modifier),
             contentAlignment = Alignment.Center,
@@ -238,10 +250,28 @@ fun LandscapeStage(content: @Composable () -> Unit) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val outerW = constraints.maxWidth
                 val outerH = constraints.maxHeight
-                val w = if (turned) outerH else outerW
-                val h = minOf(if (turned) outerW else outerH, (w * MAX_HEIGHT_RATIO).toInt())
                 val density = LocalDensity.current
-                val scale = (minOf(w / density.density / DESIGN_WIDTH, h / density.density / DESIGN_HEIGHT)).coerceIn(1f, MAX_SCALE)
+                val (w, h, scale, tallLayout) = when {
+                    turned -> {
+                        val stageW = outerH
+                        val stageH = minOf(outerW, (stageW * MAX_HEIGHT_RATIO).toInt())
+                        val s = (minOf(stageW / density.density / DESIGN_WIDTH, stageH / density.density / DESIGN_HEIGHT))
+                            .coerceIn(MIN_SCALE, MAX_SCALE)
+                        StageMetrics(stageW, stageH, s, tallLayout = false)
+                    }
+                    tall -> {
+                        val s = (minOf(outerW / density.density / PORTRAIT_WIDTH, outerH / density.density / PORTRAIT_HEIGHT))
+                            .coerceIn(MIN_SCALE, MAX_SCALE)
+                        StageMetrics(outerW, outerH, s, tallLayout = true)
+                    }
+                    else -> {
+                        val stageW = outerW
+                        val stageH = minOf(outerH, (stageW * MAX_HEIGHT_RATIO).toInt())
+                        val s = (minOf(stageW / density.density / DESIGN_WIDTH, stageH / density.density / DESIGN_HEIGHT))
+                            .coerceIn(MIN_SCALE, MAX_SCALE)
+                        StageMetrics(stageW, stageH, s, tallLayout = false)
+                    }
+                }
                 Box(
                     Modifier
                         .layout { measurable, _ ->
@@ -253,12 +283,15 @@ fun LandscapeStage(content: @Composable () -> Unit) {
                     CompositionLocalProvider(
                         LocalDensity provides Density(density.density * scale, density.fontScale),
                         LocalStageTurned provides turned,
+                        LocalTallWindow provides tallLayout,
                     ) { content() }
                 }
             }
         }
     }
 }
+
+private data class StageMetrics(val w: Int, val h: Int, val scale: Float, val tallLayout: Boolean)
 
 /** Segmented picker on a track: the chosen option is a raised white chip. */
 @Composable

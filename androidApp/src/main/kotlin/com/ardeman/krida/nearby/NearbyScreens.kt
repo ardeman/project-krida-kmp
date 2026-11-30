@@ -89,6 +89,7 @@ import com.ardeman.krida.core.session.RoomCode
 import com.ardeman.krida.ui.LoadingIndicator
 import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.HostLeaveConfirm
+import com.ardeman.krida.ui.LocalTallWindow
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.Sounds
@@ -118,9 +119,16 @@ internal fun NearbyFrame(
     content: @Composable RowScope.() -> Unit,
 ) {
     BackHandler(onBack = onBack)
+    val tall = LocalTallWindow.current
     Box(Modifier.fillMaxSize().background(Theme.backdropBrush).windowInsetsPadding(gameInsets), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.sizeIn(maxWidth = 874.dp, maxHeight = 460.dp).fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 18.dp),
+            Modifier
+                .sizeIn(
+                    maxWidth = if (tall) 402.dp else 874.dp,
+                    maxHeight = if (tall) 874.dp else 460.dp,
+                )
+                .fillMaxSize()
+                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -133,9 +141,28 @@ internal fun NearbyFrame(
                     }
                 }
             }
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            if (tall) {
+                // Stack the landscape row's children; weight → full width, natural height.
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    TallFrameScope.content()
+                }
+            } else {
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            }
         }
     }
+}
+
+/** [NearbyFrame] tall mode: same [RowScope] API, laid out as a column. */
+private object TallFrameScope : RowScope {
+    override fun Modifier.align(alignment: Alignment.Vertical) = this
+    override fun Modifier.alignBy(alignmentLine: androidx.compose.ui.layout.HorizontalAlignmentLine) = this
+    override fun Modifier.alignBy(alignmentLineBlock: (androidx.compose.ui.layout.Measured) -> Int) = this
+    override fun Modifier.alignByBaseline() = this
+    override fun Modifier.weight(weight: Float, fill: Boolean) = this.then(Modifier.fillMaxWidth())
 }
 
 @Composable

@@ -82,6 +82,7 @@ import com.ardeman.krida.ui.EmoteHud
 import com.ardeman.krida.ui.HostLeaveConfirm
 import com.ardeman.krida.ui.LoadingScreen
 import com.ardeman.krida.ui.LocalStageTurned
+import com.ardeman.krida.ui.LocalTallWindow
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
@@ -506,127 +507,166 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
             }
         }
 
-        Row(
-            Modifier.fillMaxSize().windowInsetsPadding(gameInsets).padding(horizontal = 24.dp, vertical = 14.dp).hud(ROOM),
-        ) {
-            Column(Modifier.width(136.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                CircleIconButton(R.drawable.ic_chevron_left, stringResource(R.string.congklak_back_to_menu), ::requestExit, Modifier.hud("back"))
-                Spacer(Modifier.height(4.dp))
-                // Two tiles a row; each local seat keeps its timer / autopilot under the tile
-                // (same slot as congklak's pill), so the die column does not jump.
-                Column(Modifier.hud("players"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.tokens.indices.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { seat ->
-                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    PlayerTile(
-                                        table, state, seat,
-                                        on = seat == state.turn && !state.finished,
-                                        modifier = Modifier.fillMaxWidth().onGloballyPositioned {
-                                            val p = it.positionInWindow()
-                                            playerOrigins[seat] = floatArrayOf(
-                                                p.x - viewOrigin[0] + it.size.width / 2f,
-                                                p.y - viewOrigin[1] + it.size.height / 2f,
-                                            )
-                                        },
-                                    )
-                                    Box(
-                                        Modifier.padding(top = 6.dp).size(36.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        if (table.isLocal(seat)) {
-                                            val seatAuto = seat in autoSeats
-                                            TurnTimer(
-                                                when {
-                                                    seatAuto -> 0
-                                                    seat != state.turn -> 0
-                                                    picking -> pickSeconds
-                                                    canRoll -> rollSeconds
-                                                    else -> 0
-                                                },
-                                                if (picking && seat == state.turn) pickTotal else rollTotal,
-                                                auto = seatAuto,
-                                                onResume = ::resumeManual,
-                                                size = 36.dp,
-                                            )
-                                        }
+        val tall = LocalTallWindow.current
+        val youLabel = stringResource(R.string.bot_you)
+        val dieLabel = stringResource(R.string.ular_roll)
+        @Composable
+        fun PlayerSeats(modifier: Modifier) {
+            // Two tiles a row; each local seat keeps its timer / autopilot under the tile.
+            Column(modifier.hud("players"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.tokens.indices.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { seat ->
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                PlayerTile(
+                                    table, state, seat,
+                                    on = seat == state.turn && !state.finished,
+                                    modifier = Modifier.fillMaxWidth().onGloballyPositioned {
+                                        val p = it.positionInWindow()
+                                        playerOrigins[seat] = floatArrayOf(
+                                            p.x - viewOrigin[0] + it.size.width / 2f,
+                                            p.y - viewOrigin[1] + it.size.height / 2f,
+                                        )
+                                    },
+                                )
+                                Box(
+                                    Modifier.padding(top = 6.dp).size(36.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (table.isLocal(seat)) {
+                                        val seatAuto = seat in autoSeats
+                                        TurnTimer(
+                                            when {
+                                                seatAuto -> 0
+                                                seat != state.turn -> 0
+                                                picking -> pickSeconds
+                                                canRoll -> rollSeconds
+                                                else -> 0
+                                            },
+                                            if (picking && seat == state.turn) pickTotal else rollTotal,
+                                            auto = seatAuto,
+                                            onResume = ::resumeManual,
+                                            size = 36.dp,
+                                        )
                                     }
                                 }
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
-            Column(Modifier.width(148.dp).fillMaxHeight(), horizontalAlignment = Alignment.End) {
-                Row(Modifier.hud("buttons"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SoundToggles()
-                    CircleIconButton(R.drawable.ic_help, stringResource(R.string.congklak_rules_title), { showRules = true })
-                }
-                // Reactions sit right under the rules button.
-                if (table.canEmote) Spacer(Modifier.height(8.dp))
-                val youLabel = stringResource(R.string.bot_you)
-                EmoteHud(
-                    canEmote = table.canEmote,
-                    emotes = table.emotes,
-                    playerName = { seat -> if (seat == table.mySeat) youLabel else table.name(seat) },
-                    onSend = table::sendEmote,
-                    modifier = Modifier.hud("emote"),
-                )
-                Spacer(Modifier.weight(1f))
-                val dieLabel = stringResource(R.string.ular_roll)
-                Box(
-                    Modifier.size(104.dp).align(Alignment.CenterHorizontally).hud("die")
-                        .onGloballyPositioned {
-                            val p = it.positionInWindow()
-                            dieSpot = floatArrayOf(
-                                p.x - viewOrigin[0] + it.size.width / 2f,
-                                p.y - viewOrigin[1] + it.size.height / 2f,
-                                it.size.width * 0.45f,
-                            )
-                        }
-                        .semantics {
-                            contentDescription = dieLabel
-                            onClick(dieLabel) { roll(LudoRenderer.Toss.Short); true }
-                        }
-                        .pointerInput(renderer, canRoll) {
-                            if (!canRoll) return@pointerInput
-                            awaitEachGesture {
-                                val down = awaitFirstDown()
-                                down.consume()
-                                holdingDie = true
-                                autoSeats.remove(state.turn)
-                                renderer?.holdDie(true)
-                                var long = false
-                                var released = false
-                                val hold = scope.launch {
-                                    delay(viewConfiguration.longPressTimeoutMillis)
-                                    long = true
-                                    renderer?.holdDie(true, shake = true)
-                                    Sounds.play(Sounds.Effect.Tap)
-                                }
-                                try {
-                                    while (true) {
-                                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                        if (change.isConsumed || !canRoll) break
-                                        // Offset from the press, same as ular tangga.
-                                        val offset = change.position - down.position
-                                        renderer?.moveHeldDie(offset.x, offset.y)
-                                        change.consume()
-                                        if (!change.pressed) { released = true; break }
-                                    }
-                                } finally {
-                                    hold.cancel()
-                                    holdingDie = false
-                                    if (!released) renderer?.holdDie(false)
-                                }
-                                if (released) roll(if (long) LudoRenderer.Toss.Long else LudoRenderer.Toss.Short)
+        }
+        @Composable
+        fun DieControl(modifier: Modifier = Modifier) {
+            Box(
+                modifier.size(104.dp).hud("die")
+                    .onGloballyPositioned {
+                        val p = it.positionInWindow()
+                        dieSpot = floatArrayOf(
+                            p.x - viewOrigin[0] + it.size.width / 2f,
+                            p.y - viewOrigin[1] + it.size.height / 2f,
+                            it.size.width * 0.45f,
+                        )
+                    }
+                    .semantics {
+                        contentDescription = dieLabel
+                        onClick(dieLabel) { roll(LudoRenderer.Toss.Short); true }
+                    }
+                    .pointerInput(renderer, canRoll) {
+                        if (!canRoll) return@pointerInput
+                        awaitEachGesture {
+                            val down = awaitFirstDown()
+                            down.consume()
+                            holdingDie = true
+                            autoSeats.remove(state.turn)
+                            renderer?.holdDie(true)
+                            var long = false
+                            var released = false
+                            val hold = scope.launch {
+                                delay(viewConfiguration.longPressTimeoutMillis)
+                                long = true
+                                renderer?.holdDie(true, shake = true)
+                                Sounds.play(Sounds.Effect.Tap)
                             }
-                        },
-                )
-                Spacer(Modifier.height(8.dp))
-                StatusLine(table, state, canPick, Modifier.hud("status"))
+                            try {
+                                while (true) {
+                                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                    if (change.isConsumed || !canRoll) break
+                                    val offset = change.position - down.position
+                                    renderer?.moveHeldDie(offset.x, offset.y)
+                                    change.consume()
+                                    if (!change.pressed) { released = true; break }
+                                }
+                            } finally {
+                                hold.cancel()
+                                holdingDie = false
+                                if (!released) renderer?.holdDie(false)
+                            }
+                            if (released) roll(if (long) LudoRenderer.Toss.Long else LudoRenderer.Toss.Short)
+                        }
+                    },
+            )
+        }
+        if (tall) {
+            Column(
+                Modifier.fillMaxSize().windowInsetsPadding(gameInsets).padding(horizontal = 24.dp, vertical = 14.dp).hud(ROOM),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircleIconButton(R.drawable.ic_chevron_left, stringResource(R.string.congklak_back_to_menu), ::requestExit, Modifier.hud("back"))
+                    Text(stringResource(R.string.ludo_title), style = Theme.font(20, FontWeight.Black, Theme.ink), modifier = Modifier.padding(start = 12.dp).weight(1f))
+                    Row(Modifier.hud("buttons"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SoundToggles()
+                        CircleIconButton(R.drawable.ic_help, stringResource(R.string.congklak_rules_title), { showRules = true })
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                PlayerSeats(Modifier.fillMaxWidth())
+                if (table.canEmote) {
+                    Spacer(Modifier.height(8.dp))
+                    EmoteHud(
+                        canEmote = table.canEmote,
+                        emotes = table.emotes,
+                        playerName = { seat -> if (seat == table.mySeat) youLabel else table.name(seat) },
+                        onSend = table::sendEmote,
+                        modifier = Modifier.hud("emote"),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    DieControl()
+                    Spacer(Modifier.height(8.dp))
+                    StatusLine(table, state, canPick, Modifier.hud("status"))
+                }
+            }
+        } else {
+            Row(
+                Modifier.fillMaxSize().windowInsetsPadding(gameInsets).padding(horizontal = 24.dp, vertical = 14.dp).hud(ROOM),
+            ) {
+                Column(Modifier.width(136.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CircleIconButton(R.drawable.ic_chevron_left, stringResource(R.string.congklak_back_to_menu), ::requestExit, Modifier.hud("back"))
+                    Spacer(Modifier.height(4.dp))
+                    PlayerSeats(Modifier)
+                }
+                Spacer(Modifier.weight(1f))
+                Column(Modifier.width(148.dp).fillMaxHeight(), horizontalAlignment = Alignment.End) {
+                    Row(Modifier.hud("buttons"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SoundToggles()
+                        CircleIconButton(R.drawable.ic_help, stringResource(R.string.congklak_rules_title), { showRules = true })
+                    }
+                    if (table.canEmote) Spacer(Modifier.height(8.dp))
+                    EmoteHud(
+                        canEmote = table.canEmote,
+                        emotes = table.emotes,
+                        playerName = { seat -> if (seat == table.mySeat) youLabel else table.name(seat) },
+                        onSend = table::sendEmote,
+                        modifier = Modifier.hud("emote"),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    DieControl(Modifier.align(Alignment.CenterHorizontally))
+                    Spacer(Modifier.height(8.dp))
+                    StatusLine(table, state, canPick, Modifier.hud("status"))
+                }
             }
         }
 
