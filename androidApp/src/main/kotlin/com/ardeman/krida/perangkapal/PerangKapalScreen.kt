@@ -94,6 +94,7 @@ import com.ardeman.krida.ui.TurnTimer
 import com.ardeman.krida.ui.EmoteHud
 import com.ardeman.krida.ui.HostLeaveConfirm
 import com.ardeman.krida.ui.LocalStageTurned
+import com.ardeman.krida.ui.LocalTallWindow
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.PassCover
 import com.ardeman.krida.ui.SecondaryButton
@@ -527,76 +528,51 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
         val near = viewer
         val far = 1 - viewer
 
-        // HUD like ludo: left tiles, right controls + tray/fleet; board fills the room around them.
-        Row(
-            Modifier.fillMaxSize().windowInsetsPadding(gameInsets).padding(horizontal = 24.dp, vertical = 14.dp).hud("room"),
-        ) {
-            Column(
-                Modifier.width(136.dp).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                CircleIconButton(
-                    R.drawable.ic_chevron_left,
-                    stringResource(R.string.congklak_back_to_menu),
-                    ::requestExit,
-                    Modifier.hud("back"),
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(Modifier.hud("players"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0, 1).forEach { seat ->
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            PlayerTile(
-                                name = seatName(seat),
-                                color = if (seat == 0) SEAT_0 else SEAT_1,
-                                ships = if (state.placing) {
-                                    state.fleets.getOrElse(seat) { emptyList() }.size
-                                } else {
-                                    PerangKapalGame.KINDS - state.lost(seat).size
-                                },
-                                detail = status(seat),
-                                bot = seat in table.botSeats,
-                                avatar = table.players.avatarOf(seat),
-                                on = on(seat),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Box(
-                                Modifier.padding(top = 6.dp).size(36.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (!state.placing && !state.finished && table.isLocal(seat)) {
-                                    TurnTimer(
-                                        if (seat in autoSeats) 0 else if (seat == near && on(seat)) fireSeconds else 0,
-                                        fireTotal,
-                                        auto = seat in autoSeats,
-                                        onResume = ::resumeManual,
-                                        size = 36.dp,
-                                    )
-                                }
+        // HUD like ludo: wide = left tiles / right controls; tall = seats under header, tray at bottom.
+        val tall = LocalTallWindow.current
+        @Composable
+        fun PlayerSeats(modifier: Modifier) {
+            Row(modifier.hud("players"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0, 1).forEach { seat ->
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        PlayerTile(
+                            name = seatName(seat),
+                            color = if (seat == 0) SEAT_0 else SEAT_1,
+                            ships = if (state.placing) {
+                                state.fleets.getOrElse(seat) { emptyList() }.size
+                            } else {
+                                PerangKapalGame.KINDS - state.lost(seat).size
+                            },
+                            detail = status(seat),
+                            bot = seat in table.botSeats,
+                            avatar = table.players.avatarOf(seat),
+                            on = on(seat),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Box(
+                            Modifier.padding(top = 6.dp).size(36.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (!state.placing && !state.finished && table.isLocal(seat)) {
+                                TurnTimer(
+                                    if (seat in autoSeats) 0 else if (seat == near && on(seat)) fireSeconds else 0,
+                                    fireTotal,
+                                    auto = seat in autoSeats,
+                                    onResume = ::resumeManual,
+                                    size = 36.dp,
+                                )
                             }
                         }
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
+        }
+        @Composable
+        fun SideControls(modifier: Modifier = Modifier, endAligned: Boolean) {
             Column(
-                Modifier.width(148.dp).fillMaxHeight(),
-                horizontalAlignment = Alignment.End,
+                modifier,
+                horizontalAlignment = if (endAligned) Alignment.End else Alignment.CenterHorizontally,
             ) {
-                Row(Modifier.hud("buttons"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SoundToggles()
-                    CircleIconButton(R.drawable.ic_help, stringResource(R.string.congklak_rules_title), {
-                        showRules = true
-                    })
-                }
-                if (table.canEmote) Spacer(Modifier.height(8.dp))
-                EmoteHud(
-                    canEmote = table.canEmote,
-                    emotes = table.emotes,
-                    playerName = { seat -> if (seat == table.mySeat) you else table.name(seat) },
-                    onSend = table::sendEmote,
-                    modifier = Modifier.hud("emote"),
-                )
-                Spacer(Modifier.weight(1f))
                 if (canPlace) {
                     ShipTray(
                         placed = fleet().map { it.kind }.toSet(),
@@ -629,7 +605,10 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
                     )
                 }
                 if (!state.placing) {
-                    Column(Modifier.hud("fleet"), horizontalAlignment = Alignment.End) {
+                    Column(
+                        Modifier.hud("fleet"),
+                        horizontalAlignment = if (endAligned) Alignment.End else Alignment.CenterHorizontally,
+                    ) {
                         FleetStatus(R.string.perang_kapal_enemy_fleet, state.lost(far))
                         Spacer(Modifier.height(8.dp))
                         FleetStatus(R.string.perang_kapal_your_fleet, state.lost(near))
@@ -653,6 +632,82 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
                     } else {
                         ShotLine(state, canPlace, canFire)
                     }
+                }
+            }
+        }
+        val hudPad = Modifier.fillMaxSize().windowInsetsPadding(gameInsets).padding(horizontal = 24.dp, vertical = 14.dp).hud("room")
+        if (tall) {
+            Column(hudPad) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircleIconButton(
+                        R.drawable.ic_chevron_left,
+                        stringResource(R.string.congklak_back_to_menu),
+                        ::requestExit,
+                        Modifier.hud("back"),
+                    )
+                    Text(
+                        stringResource(R.string.perang_kapal_title),
+                        style = Theme.font(20, FontWeight.Black, Theme.ink),
+                        modifier = Modifier.padding(start = 12.dp).weight(1f),
+                    )
+                    Row(Modifier.hud("buttons"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SoundToggles()
+                        CircleIconButton(R.drawable.ic_help, stringResource(R.string.congklak_rules_title), {
+                            showRules = true
+                        })
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                PlayerSeats(Modifier.fillMaxWidth())
+                if (table.canEmote) {
+                    Spacer(Modifier.height(8.dp))
+                    EmoteHud(
+                        canEmote = table.canEmote,
+                        emotes = table.emotes,
+                        playerName = { seat -> if (seat == table.mySeat) you else table.name(seat) },
+                        onSend = table::sendEmote,
+                        modifier = Modifier.hud("emote"),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                SideControls(Modifier.fillMaxWidth(), endAligned = false)
+            }
+        } else {
+            Row(hudPad) {
+                Column(
+                    Modifier.width(136.dp).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CircleIconButton(
+                        R.drawable.ic_chevron_left,
+                        stringResource(R.string.congklak_back_to_menu),
+                        ::requestExit,
+                        Modifier.hud("back"),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    PlayerSeats(Modifier)
+                }
+                Spacer(Modifier.weight(1f))
+                Column(
+                    Modifier.width(148.dp).fillMaxHeight(),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    Row(Modifier.hud("buttons"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SoundToggles()
+                        CircleIconButton(R.drawable.ic_help, stringResource(R.string.congklak_rules_title), {
+                            showRules = true
+                        })
+                    }
+                    if (table.canEmote) Spacer(Modifier.height(8.dp))
+                    EmoteHud(
+                        canEmote = table.canEmote,
+                        emotes = table.emotes,
+                        playerName = { seat -> if (seat == table.mySeat) you else table.name(seat) },
+                        onSend = table::sendEmote,
+                        modifier = Modifier.hud("emote"),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    SideControls(Modifier.fillMaxWidth(), endAligned = true)
                 }
             }
         }

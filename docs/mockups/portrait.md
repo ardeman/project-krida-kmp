@@ -5,7 +5,7 @@ Proposal for optional portrait and foldables (owner decision 2026-11-30). Open
 matching Indonesian copy.
 
 Approved by the owner (2026-11-30). Android and iOS adaptive stage, menu, rooms and Ludo
-HUD shipped 2026-11-30.
+HUD shipped 2026-11-30; ular tangga, perang kapal and werewolf tall HUDs 2026-12-03.
 
 ## Goal
 
@@ -63,8 +63,9 @@ stack only when the window is tall.
 
 ## Next after approval
 
-1. Record the sizes and aspect-ratio rule in `docs/design.md`.
-2. Android: free rotation where supported; lock landscape for congklak (/ gaple); adaptive
+1. [x] Record the sizes and aspect-ratio rule in `docs/design.md`.
+2. [x] Android: free rotation where supported; lock landscape for congklak (/ gaple); adaptive
    home + Ludo; Fold cover + inner smoke.
-3. iOS: same + Duo cover punch hole in portrait; next session.
-4. Extend HUD pattern to ular tangga and perang kapal.
+3. [x] iOS: same + Duo cover punch hole in portrait.
+4. [x] Extend HUD pattern to ular tangga, perang kapal and werewolf.
+5. Device checks (phone portrait; Duo / Fold cover + inner if available).

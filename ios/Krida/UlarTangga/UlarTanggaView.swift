@@ -392,6 +392,7 @@ private struct UlarTanggaBoardView: View {
     @GestureState private var dieDown = false
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
+    @Environment(\.tallWindow) private var tall
     let onExit: () -> Void
     let loading: Bool
     let onDrawn: () -> Void
@@ -561,114 +562,160 @@ private struct UlarTanggaBoardView: View {
 
     // MARK: HUD
 
-    private var hud: some View {
+    @ViewBuilder
+    private var playerSeats: some View {
         let throwing = throwing
-        return HStack(alignment: .top, spacing: 0) {
-            // Left: back, then the players, two tiles a row.
-            VStack(alignment: .leading, spacing: 10 * s) {
-                CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
-                    .clearPunchHole(hole, .topLeading, already: 24 * s)
-                    .modifier(hudBox("back"))
-                Spacer().frame(height: 4 * s)
-                // Two tiles a row; each local seat keeps its timer / autopilot under the tile
-                // (same slot as congklak's pill), so the die column does not jump.
-                let rows = stride(from: 0, to: tileOrder.count, by: 2).map { Array(tileOrder[$0..<min($0 + 2, tileOrder.count)]) }
-                VStack(spacing: 8 * s) {
-                    ForEach(rows, id: \.self) { pair in
-                        HStack(alignment: .top, spacing: 8 * s) {
-                            ForEach(pair, id: \.self) { seat in
-                                VStack(spacing: 6 * s) {
-                                    tile(seat, on: seat == highlighted, roll: offRoll(seat), out: model.state.opening && !throwing.contains(seat))
-                                        .modifier(hudBox("seat-\(seat)"))
-                                    ZStack {
-                                        Color.clear.frame(width: 36 * s, height: 36 * s)
-                                        if table.isLocal(seat) {
-                                            let seatAuto = model.autoSeats.contains(seat)
-                                            TurnTimer(
-                                                seconds: seatAuto ? 0 : (seat == model.turn && model.ready ? model.rollSeconds : 0),
-                                                total: model.rollTotal,
-                                                auto: seatAuto,
-                                                size: 36,
-                                                onResume: model.resumeManual
-                                            )
-                                        }
-                                    }
+        let rows = stride(from: 0, to: tileOrder.count, by: 2).map { Array(tileOrder[$0..<min($0 + 2, tileOrder.count)]) }
+        VStack(spacing: 8 * s) {
+            ForEach(rows, id: \.self) { pair in
+                HStack(alignment: .top, spacing: 8 * s) {
+                    ForEach(pair, id: \.self) { seat in
+                        VStack(spacing: 6 * s) {
+                            tile(seat, on: seat == highlighted, roll: offRoll(seat), out: model.state.opening && !throwing.contains(seat))
+                                .modifier(hudBox("seat-\(seat)"))
+                            ZStack {
+                                Color.clear.frame(width: 36 * s, height: 36 * s)
+                                if table.isLocal(seat) {
+                                    let seatAuto = model.autoSeats.contains(seat)
+                                    TurnTimer(
+                                        seconds: seatAuto ? 0 : (seat == model.turn && model.ready ? model.rollSeconds : 0),
+                                        total: model.rollTotal,
+                                        auto: seatAuto,
+                                        size: 36,
+                                        onResume: model.resumeManual
+                                    )
                                 }
-                                .frame(maxWidth: .infinity)
                             }
-                            if pair.count == 1 { Color.clear.aspectRatio(1, contentMode: .fit) }
                         }
-                    }
-                }
-                .modifier(hudBox("players"))
-                Spacer(minLength: 0)
-            }
-            .frame(width: 136 * s)
-            .frame(maxHeight: .infinity)
-            Spacer(minLength: 0)
-            // Right: sound and rules, then the die and whose turn it is.
-            VStack(spacing: 0) {
-                HStack(spacing: 8 * s) {
-                    SoundToggles()
-                    CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
-                }
-                .modifier(hudBox("buttons"))
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                // Reactions sit right under the rules button.
-                if table.canEmote { Spacer().frame(height: 8 * s) }
-                EmoteHud(
-                    canEmote: table.canEmote,
-                    emotes: table.emotes,
-                    playerName: { seat in
-                        if table.mySeat == seat { return String(localized: "You", bundle: .app) }
-                        return table.name(seat)
-                    },
-                    onSend: table.sendEmote,
-                    s: s
-                )
-                .modifier(hudBox("emote"))
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                Spacer(minLength: 0)
-                // Die + status sit in the bottom-trailing camera corner; sound/rules stay flush.
-                VStack(spacing: 0) {
-                    // The die itself is 3D, drawn by the scene over this spot; tap it to toss it,
-                    // hold it to spin it and let go to throw it.
-                    Color.clear
-                        .frame(width: 104 * s, height: 104 * s)
-                        .contentShape(Rectangle())
-                        .gesture(dieGesture)
-                        .modifier(hudBox("die"))
-                        .accessibilityElement()
-                        .accessibilityLabel(Text("Roll"))
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityAction { model.roll(.short) }
-                    Text(status)
-                        .font(Theme.font(14 * s, .bold))
-                        .foregroundStyle(Theme.muted)
-                        .multilineTextAlignment(.center)
-                        // Two lines kept even for a short status, so the die and the board don't move.
-                        .lineLimit(2, reservesSpace: true)
                         .frame(maxWidth: .infinity)
-                        .modifier(hudBox("status"))
-                        .padding(.top, 10 * s)
-                    if let away = table.waiting {
-                        CountdownNotice(text: away.text, seconds: away.seconds, total: Int(Krida.shared.HANDOFF_WAIT_MS / 1000), fontSize: 13)
-                            .frame(maxWidth: .infinity)
-                            .modifier(hudBox("notice"))
-                    } else if let notice = table.notice {
-                        Text(notice)
-                            .font(Theme.font(13 * s, .bold))
-                            .foregroundStyle(Theme.error)
-                            .multilineTextAlignment(.center)
-                            .lineLimit(2)
-                            .frame(maxWidth: .infinity)
-                            .modifier(hudBox("notice"))
                     }
+                    if pair.count == 1 { Color.clear.aspectRatio(1, contentMode: .fit) }
                 }
-                .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
             }
-            .frame(width: 148 * s)
-            .frame(maxHeight: .infinity)
+        }
+        .modifier(hudBox("players"))
+    }
+
+    private var dieColumn: some View {
+        VStack(spacing: 0) {
+            // The die itself is 3D, drawn by the scene over this spot; tap it to toss it,
+            // hold it to spin it and let go to throw it.
+            Color.clear
+                .frame(width: 104 * s, height: 104 * s)
+                .contentShape(Rectangle())
+                .gesture(dieGesture)
+                .modifier(hudBox("die"))
+                .accessibilityElement()
+                .accessibilityLabel(Text("Roll"))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { model.roll(.short) }
+            Text(status)
+                .font(Theme.font(14 * s, .bold))
+                .foregroundStyle(Theme.muted)
+                .multilineTextAlignment(.center)
+                // Two lines kept even for a short status, so the die and the board don't move.
+                .lineLimit(2, reservesSpace: true)
+                .frame(maxWidth: .infinity)
+                .modifier(hudBox("status"))
+                .padding(.top, 10 * s)
+            if let away = table.waiting {
+                CountdownNotice(text: away.text, seconds: away.seconds, total: Int(Krida.shared.HANDOFF_WAIT_MS / 1000), fontSize: 13)
+                    .frame(maxWidth: .infinity)
+                    .modifier(hudBox("notice"))
+            } else if let notice = table.notice {
+                Text(notice)
+                    .font(Theme.font(13 * s, .bold))
+                    .foregroundStyle(Theme.error)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity)
+                    .modifier(hudBox("notice"))
+            }
+        }
+    }
+
+    private var hud: some View {
+        Group {
+            if tall {
+                VStack(alignment: .leading, spacing: 10 * s) {
+                    HStack {
+                        CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
+                            .clearPunchHole(hole, .topLeading, already: 24 * s)
+                            .modifier(hudBox("back"))
+                        Text(String(localized: "Snakes & ladders", bundle: .app))
+                            .font(Theme.font(20 * s, .black))
+                            .padding(.leading, 12 * s)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Spacer(minLength: 0)
+                        HStack(spacing: 8 * s) {
+                            SoundToggles()
+                            CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
+                        }
+                        .modifier(hudBox("buttons"))
+                    }
+                    playerSeats
+                    if table.canEmote {
+                        EmoteHud(
+                            canEmote: table.canEmote,
+                            emotes: table.emotes,
+                            playerName: { seat in
+                                if table.mySeat == seat { return String(localized: "You", bundle: .app) }
+                                return table.name(seat)
+                            },
+                            onSend: table.sendEmote,
+                            s: s
+                        )
+                        .modifier(hudBox("emote"))
+                    }
+                    Spacer(minLength: 0)
+                    dieColumn
+                        .frame(maxWidth: .infinity)
+                        .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
+                }
+            } else {
+                HStack(alignment: .top, spacing: 0) {
+                    // Left: back, then the players, two tiles a row.
+                    VStack(alignment: .leading, spacing: 10 * s) {
+                        CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
+                            .clearPunchHole(hole, .topLeading, already: 24 * s)
+                            .modifier(hudBox("back"))
+                        Spacer().frame(height: 4 * s)
+                        playerSeats
+                        Spacer(minLength: 0)
+                    }
+                    .frame(width: 136 * s)
+                    .frame(maxHeight: .infinity)
+                    Spacer(minLength: 0)
+                    // Right: sound and rules, then the die and whose turn it is.
+                    VStack(spacing: 0) {
+                        HStack(spacing: 8 * s) {
+                            SoundToggles()
+                            CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
+                        }
+                        .modifier(hudBox("buttons"))
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        if table.canEmote { Spacer().frame(height: 8 * s) }
+                        EmoteHud(
+                            canEmote: table.canEmote,
+                            emotes: table.emotes,
+                            playerName: { seat in
+                                if table.mySeat == seat { return String(localized: "You", bundle: .app) }
+                                return table.name(seat)
+                            },
+                            onSend: table.sendEmote,
+                            s: s
+                        )
+                        .modifier(hudBox("emote"))
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        Spacer(minLength: 0)
+                        dieColumn
+                            .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
+                    }
+                    .frame(width: 148 * s)
+                    .frame(maxHeight: .infinity)
+                }
+            }
         }
         .modifier(hudBox("room"))
         .padding(.horizontal, 24 * s)

@@ -67,6 +67,7 @@ import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.CountdownNotice
 import com.ardeman.krida.ui.EmoteHud
 import com.ardeman.krida.ui.HostLeaveConfirm
+import com.ardeman.krida.ui.LocalTallWindow
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
@@ -232,71 +233,130 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
         picking = null
     }
 
-    Box(Modifier.fillMaxSize().background(Theme.backdropBrush)) {
-        Row(
-            Modifier.fillMaxSize().windowInsetsPadding(gameInsets).padding(horizontal = 24.dp, vertical = 14.dp),
-        ) {
-            Column(Modifier.width(136.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CircleIconButton(R.drawable.ic_chevron_left, stringResource(R.string.congklak_back_to_menu), ::requestExit)
-                Text(stringResource(R.string.werewolf_title), style = Theme.font(16, FontWeight.Black, Theme.ink), maxLines = 1)
-                Column(
-                    Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    state.alive.indices.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { seat ->
-                                SeatTile(
-                                    table, state, seat,
-                                    modifier = Modifier.weight(1f),
-                                    onShowMyRole = { showRole = true },
-                                )
-                            }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
+    val tall = LocalTallWindow.current
+    val youLabel = stringResource(R.string.bot_you)
+    @Composable
+    fun SeatGrid(modifier: Modifier) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.alive.indices.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { seat ->
+                        SeatTile(
+                            table, state, seat,
+                            modifier = Modifier.weight(1f),
+                            onShowMyRole = { showRole = true },
+                        )
                     }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            Spacer(Modifier.weight(1f))
-            Column(
-                Modifier.widthIn(min = 220.dp, max = 340.dp).fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                PhasePanel(
-                    table, state, me, picking,
-                    onPick = { picking = it },
-                    onAction = { table.play(it) },
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            Column(Modifier.width(148.dp).fillMaxHeight(), horizontalAlignment = Alignment.End) {
+        }
+    }
+    @Composable
+    fun SideRail(modifier: Modifier = Modifier, endAligned: Boolean) {
+        Column(
+            modifier,
+            horizontalAlignment = if (endAligned) Alignment.End else Alignment.CenterHorizontally,
+        ) {
+            if (!tall) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SoundToggles()
                     CircleIconButton(R.drawable.ic_help, stringResource(R.string.congklak_rules_title), { showRules = true })
                 }
                 if (table.canEmote) Spacer(Modifier.height(8.dp))
-                val youLabel = stringResource(R.string.bot_you)
                 EmoteHud(
                     canEmote = table.canEmote,
                     emotes = table.emotes,
                     playerName = { seat -> if (seat == me) youLabel else table.name(seat) },
                     onSend = table::sendEmote,
                 )
-                ClaimFeed(table, me, Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp))
-                if (timerOn && phaseTotal > 0) {
-                    val night = state.phase == WerewolfPhase.NIGHT
-                    val timerInk = if (night) Color(0xFFF6EADC) else Color(0xFF2B1D14)
-                    TurnTimer(
-                        if (me in autoSeats && !hostDiscuss) 0 else phaseSeconds,
-                        phaseTotal,
-                        auto = me in autoSeats && !hostDiscuss,
-                        onResume = ::resumeManual,
-                        size = 52.dp,
-                        ink = timerInk,
+            }
+            ClaimFeed(
+                table, me,
+                Modifier
+                    .then(if (tall) Modifier.heightIn(max = 120.dp) else Modifier.weight(1f))
+                    .fillMaxWidth()
+                    .padding(top = if (tall) 0.dp else 8.dp),
+            )
+            if (timerOn && phaseTotal > 0) {
+                val night = state.phase == WerewolfPhase.NIGHT
+                val timerInk = if (night) Color(0xFFF6EADC) else Color(0xFF2B1D14)
+                TurnTimer(
+                    if (me in autoSeats && !hostDiscuss) 0 else phaseSeconds,
+                    phaseTotal,
+                    auto = me in autoSeats && !hostDiscuss,
+                    onResume = ::resumeManual,
+                    size = if (tall) 44.dp else 52.dp,
+                    ink = timerInk,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            StatusLine(table, state, modifier = Modifier.fillMaxWidth())
+        }
+    }
+    Box(Modifier.fillMaxSize().background(Theme.backdropBrush)) {
+        val hudPad = Modifier.fillMaxSize().windowInsetsPadding(gameInsets).padding(horizontal = 24.dp, vertical = 14.dp)
+        if (tall) {
+            Column(hudPad) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircleIconButton(R.drawable.ic_chevron_left, stringResource(R.string.congklak_back_to_menu), ::requestExit)
+                    Text(
+                        stringResource(R.string.werewolf_title),
+                        style = Theme.font(18, FontWeight.Black, Theme.ink),
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 12.dp).weight(1f),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SoundToggles()
+                        CircleIconButton(R.drawable.ic_help, stringResource(R.string.congklak_rules_title), { showRules = true })
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                SeatGrid(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp)
+                        .verticalScroll(rememberScrollState()),
+                )
+                if (table.canEmote) {
+                    Spacer(Modifier.height(8.dp))
+                    EmoteHud(
+                        canEmote = table.canEmote,
+                        emotes = table.emotes,
+                        playerName = { seat -> if (seat == me) youLabel else table.name(seat) },
+                        onSend = table::sendEmote,
                     )
                 }
+                Spacer(Modifier.height(10.dp))
+                PhasePanel(
+                    table, state, me, picking,
+                    onPick = { picking = it },
+                    onAction = { table.play(it) },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
                 Spacer(Modifier.height(8.dp))
-                StatusLine(table, state, modifier = Modifier.fillMaxWidth())
+                SideRail(Modifier.fillMaxWidth(), endAligned = false)
+            }
+        } else {
+            Row(hudPad) {
+                Column(Modifier.width(136.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CircleIconButton(R.drawable.ic_chevron_left, stringResource(R.string.congklak_back_to_menu), ::requestExit)
+                    Text(stringResource(R.string.werewolf_title), style = Theme.font(16, FontWeight.Black, Theme.ink), maxLines = 1)
+                    SeatGrid(Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                }
+                Spacer(Modifier.weight(1f))
+                Column(
+                    Modifier.widthIn(min = 220.dp, max = 340.dp).fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    PhasePanel(
+                        table, state, me, picking,
+                        onPick = { picking = it },
+                        onAction = { table.play(it) },
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                SideRail(Modifier.width(148.dp).fillMaxHeight(), endAligned = true)
             }
         }
 
@@ -455,6 +515,7 @@ private fun PhasePanel(
     picking: Int?,
     onPick: (Int) -> Unit,
     onAction: (WerewolfMove) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val night = state.phase == WerewolfPhase.NIGHT
     // Day stays a light panel with dark ink so it stays readable in dark appearance too.
@@ -469,10 +530,11 @@ private fun PhasePanel(
     val youLabel = stringResource(R.string.bot_you)
     fun seatLabel(seat: Int) = if (seat == me) youLabel else table.name(seat)
     Column(
-        Modifier.fillMaxWidth().fillMaxHeight().clip(shape)
+        modifier.fillMaxWidth().fillMaxHeight().clip(shape)
             .background(Brush.verticalGradient(listOf(skyTop, skyBottom)))
             .border(1.5.dp, line, shape)
-            .padding(16.dp),
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(phaseTitle(state), style = Theme.font(18, FontWeight.Black, ink), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())

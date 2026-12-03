@@ -315,6 +315,7 @@ private struct WerewolfBoardView: View {
     @State private var confirmingLeave = false
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
+    @Environment(\.tallWindow) private var tall
     let onExit: () -> Void
 
     init(table: WerewolfTable, onExit: @escaping () -> Void) {
@@ -336,12 +337,45 @@ private struct WerewolfBoardView: View {
     var body: some View {
         ZStack {
             atmosphere
-            HStack(alignment: .top, spacing: 0) {
-                leftColumn
-                Spacer(minLength: 12 * s)
-                centerPanel.frame(maxWidth: .infinity, maxHeight: .infinity)
-                Spacer(minLength: 12 * s)
-                rightColumn
+            Group {
+                if tall {
+                    VStack(alignment: .leading, spacing: 10 * s) {
+                        HStack {
+                            CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
+                                .clearPunchHole(hole, .topLeading, already: 24 * s)
+                            Text(String(localized: "Werewolf", bundle: .app))
+                                .font(Theme.font(18 * s, .black))
+                                .padding(.leading, 12 * s)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                            Spacer(minLength: 0)
+                            HStack(spacing: 8 * s) {
+                                SoundToggles()
+                                CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
+                            }
+                        }
+                        Text(phaseTitle).font(Theme.font(12 * s, .bold)).foregroundStyle(boardMuted).lineLimit(2)
+                        Text(String(localized: "Day \(state.day)", bundle: .app))
+                            .font(Theme.font(12 * s, .bold))
+                            .foregroundStyle(boardMuted)
+                        seatGrid
+                            .frame(maxHeight: 220 * s)
+                        if table.canEmote {
+                            EmoteHud(canEmote: true, emotes: table.emotes, playerName: seatName, onSend: table.sendEmote, s: s)
+                        }
+                        centerPanel
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        rightColumn
+                    }
+                } else {
+                    HStack(alignment: .top, spacing: 0) {
+                        leftColumn
+                        Spacer(minLength: 12 * s)
+                        centerPanel.frame(maxWidth: .infinity, maxHeight: .infinity)
+                        Spacer(minLength: 12 * s)
+                        rightColumn
+                    }
+                }
             }
             .padding(.horizontal, 24 * s)
             .padding(.vertical, 14 * s)
@@ -381,29 +415,33 @@ private struct WerewolfBoardView: View {
         seat == table.mySeat ? String(localized: "You", bundle: .app) : table.name(seat)
     }
 
-    private var leftColumn: some View {
+    private var seatGrid: some View {
         let count = Int(state.players)
         let rows = stride(from: 0, to: count, by: 2).map { Array($0..<min($0 + 2, count)) }
-        return VStack(alignment: .leading, spacing: 8 * s) {
+        return ScrollView {
+            VStack(spacing: 8 * s) {
+                ForEach(rows, id: \.self) { pair in
+                    HStack(spacing: 8 * s) {
+                        ForEach(pair, id: \.self) { seat in
+                            seatTile(seat)
+                        }
+                        if pair.count == 1 { Spacer(minLength: 0) }
+                    }
+                }
+            }
+        }
+    }
+
+    private var leftColumn: some View {
+        VStack(alignment: .leading, spacing: 8 * s) {
             CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
                 .clearPunchHole(hole, .topLeading, already: 24 * s)
-            Text("Werewolf").font(Theme.font(18 * s, .black))
+            Text(String(localized: "Werewolf", bundle: .app)).font(Theme.font(18 * s, .black))
             Text(phaseTitle).font(Theme.font(12 * s, .bold)).foregroundStyle(boardMuted).lineLimit(2)
             Text(String(localized: "Day \(state.day)", bundle: .app))
                 .font(Theme.font(12 * s, .bold))
                 .foregroundStyle(boardMuted)
-            ScrollView {
-                VStack(spacing: 8 * s) {
-                    ForEach(rows, id: \.self) { pair in
-                        HStack(spacing: 8 * s) {
-                            ForEach(pair, id: \.self) { seat in
-                                seatTile(seat)
-                            }
-                            if pair.count == 1 { Spacer(minLength: 0) }
-                        }
-                    }
-                }
-            }
+            seatGrid
             Spacer(minLength: 0)
         }
         .frame(width: 148 * s, alignment: .leading)
@@ -684,16 +722,19 @@ private struct WerewolfBoardView: View {
     }
 
     private var rightColumn: some View {
-        VStack(alignment: .trailing, spacing: 8 * s) {
-            HStack(spacing: 8 * s) {
-                SoundToggles()
-                CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
-            }
-            if table.canEmote {
-                EmoteHud(canEmote: true, emotes: table.emotes, playerName: seatName, onSend: table.sendEmote, s: s)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+        VStack(alignment: tall ? .center : .trailing, spacing: 8 * s) {
+            if !tall {
+                HStack(spacing: 8 * s) {
+                    SoundToggles()
+                    CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
+                }
+                if table.canEmote {
+                    EmoteHud(canEmote: true, emotes: table.emotes, playerName: seatName, onSend: table.sendEmote, s: s)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
             }
             claimFeed
+                .frame(maxHeight: tall ? 120 * s : .infinity)
             TurnTimer(
                 seconds: model.phaseSeconds,
                 total: model.phaseTotal(),
@@ -704,7 +745,8 @@ private struct WerewolfBoardView: View {
             )
             .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
         }
-        .frame(width: 136 * s)
+        .frame(width: tall ? nil : 136 * s)
+        .frame(maxWidth: tall ? .infinity : nil)
     }
 
     @ViewBuilder

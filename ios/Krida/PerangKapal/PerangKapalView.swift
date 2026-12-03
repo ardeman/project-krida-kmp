@@ -549,6 +549,7 @@ private struct PerangKapalBoardView: View {
     @State private var sideInsets = EdgeInsets()
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
+    @Environment(\.tallWindow) private var tall
     let onExit: () -> Void
     let loading: Bool
     let onDrawn: () -> Void
@@ -697,88 +698,137 @@ private struct PerangKapalBoardView: View {
         return model.canFire ? String(localized: "Your turn · tap a radar cell", bundle: .app) : ""
     }
 
-    /// HUD like ludo: left tiles, right controls + tray/fleet; board fills the room around them.
-    private var hud: some View {
+    /// HUD like ludo: wide = left tiles / right controls; tall = seats under header, tray at bottom.
+    @ViewBuilder
+    private var playerSeats: some View {
+        let near = model.viewer
+        HStack(alignment: .top, spacing: 8 * s) {
+            ForEach(0..<2, id: \.self) { seat in
+                VStack(spacing: 6 * s) {
+                    playerTile(seat, on: model.acting(seat))
+                    ZStack {
+                        Color.clear.frame(width: 36 * s, height: 36 * s)
+                        if !model.state.placing && !model.state.finished && table.isLocal(seat) {
+                            let seatAuto = model.autoSeats.contains(seat)
+                            TurnTimer(
+                                seconds: seatAuto ? 0 : (seat == near && model.acting(seat) ? model.fireSeconds : 0),
+                                total: model.fireTotal,
+                                auto: seatAuto,
+                                size: 36,
+                                onResume: model.resumeManual
+                            )
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .modifier(hudBox("players"))
+    }
+
+    @ViewBuilder
+    private var sideControls: some View {
         let near = model.viewer
         let far = 1 - model.viewer
-        return HStack(alignment: .top, spacing: 0) {
-            VStack(alignment: .leading, spacing: 8 * s) {
-                CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
-                    .clearPunchHole(hole, .topLeading, already: 24 * s)
-                    .modifier(hudBox("back"))
-                Spacer().frame(height: 4 * s)
-                HStack(alignment: .top, spacing: 8 * s) {
-                    ForEach(0..<2, id: \.self) { seat in
-                        VStack(spacing: 6 * s) {
-                            playerTile(seat, on: model.acting(seat))
-                            ZStack {
-                                Color.clear.frame(width: 36 * s, height: 36 * s)
-                                if !model.state.placing && !model.state.finished && table.isLocal(seat) {
-                                    let seatAuto = model.autoSeats.contains(seat)
-                                    TurnTimer(
-                                        seconds: seatAuto ? 0 : (seat == near && model.acting(seat) ? model.fireSeconds : 0),
-                                        total: model.fireTotal,
-                                        auto: seatAuto,
-                                        size: 36,
-                                        onResume: model.resumeManual
-                                    )
-                                }
-                            }
+        if model.canPlace {
+            tray
+                .modifier(hudBox("tray"))
+        }
+        if !model.state.placing {
+            VStack(alignment: tall ? .center : .trailing, spacing: 8 * s) {
+                fleetStatus("Enemy fleet", sunk: model.lost(far))
+                fleetStatus("Your fleet", sunk: model.lost(near))
+            }
+            .modifier(hudBox("fleet"))
+        }
+        Spacer().frame(height: 8 * s)
+        Group {
+            if let away = table.waiting {
+                CountdownNotice(text: away.text, seconds: away.seconds, total: Int(Krida.shared.HANDOFF_WAIT_MS / 1000), fontSize: 13)
+            } else if let notice = table.notice {
+                Text(notice).font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.error)
+            } else {
+                Text(shotLine).font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted)
+            }
+        }
+        .lineLimit(2)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .modifier(hudBox("status"))
+    }
+
+    private var hud: some View {
+        Group {
+            if tall {
+                VStack(alignment: .leading, spacing: 10 * s) {
+                    HStack {
+                        CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
+                            .clearPunchHole(hole, .topLeading, already: 24 * s)
+                            .modifier(hudBox("back"))
+                        Text(String(localized: "Battleship", bundle: .app))
+                            .font(Theme.font(20 * s, .black))
+                            .padding(.leading, 12 * s)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Spacer(minLength: 0)
+                        HStack(spacing: 8 * s) {
+                            SoundToggles()
+                            CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
                         }
+                        .modifier(hudBox("buttons"))
+                    }
+                    playerSeats
+                    if table.canEmote {
+                        EmoteHud(
+                            canEmote: table.canEmote,
+                            emotes: table.emotes,
+                            playerName: displayName,
+                            onSend: table.sendEmote,
+                            s: s
+                        )
+                        .modifier(hudBox("emote"))
+                    }
+                    Spacer(minLength: 0)
+                    sideControls
                         .frame(maxWidth: .infinity)
-                    }
+                        .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
                 }
-                .modifier(hudBox("players"))
-                Spacer(minLength: 0)
+            } else {
+                HStack(alignment: .top, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 8 * s) {
+                        CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
+                            .clearPunchHole(hole, .topLeading, already: 24 * s)
+                            .modifier(hudBox("back"))
+                        Spacer().frame(height: 4 * s)
+                        playerSeats
+                        Spacer(minLength: 0)
+                    }
+                    .frame(width: 136 * s)
+                    Spacer(minLength: 0)
+                    VStack(alignment: .trailing, spacing: 0) {
+                        HStack(spacing: 8 * s) {
+                            SoundToggles()
+                            CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
+                        }
+                        .modifier(hudBox("buttons"))
+                        if table.canEmote { Spacer().frame(height: 8 * s) }
+                        EmoteHud(
+                            canEmote: table.canEmote,
+                            emotes: table.emotes,
+                            playerName: displayName,
+                            onSend: table.sendEmote,
+                            s: s
+                        )
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .modifier(hudBox("emote"))
+                        Spacer(minLength: 0)
+                        sideControls
+                    }
+                    .frame(width: 148 * s)
+                    .frame(maxHeight: .infinity)
+                    .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
+                }
             }
-            .frame(width: 136 * s)
-            Spacer(minLength: 0)
-            VStack(alignment: .trailing, spacing: 0) {
-                HStack(spacing: 8 * s) {
-                    SoundToggles()
-                    CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
-                }
-                .modifier(hudBox("buttons"))
-                if table.canEmote { Spacer().frame(height: 8 * s) }
-                EmoteHud(
-                    canEmote: table.canEmote,
-                    emotes: table.emotes,
-                    playerName: displayName,
-                    onSend: table.sendEmote,
-                    s: s
-                )
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .modifier(hudBox("emote"))
-                Spacer(minLength: 0)
-                if model.canPlace {
-                    tray
-                        .modifier(hudBox("tray"))
-                }
-                if !model.state.placing {
-                    VStack(alignment: .trailing, spacing: 8 * s) {
-                        fleetStatus("Enemy fleet", sunk: model.lost(far))
-                        fleetStatus("Your fleet", sunk: model.lost(near))
-                    }
-                    .modifier(hudBox("fleet"))
-                }
-                Spacer().frame(height: 8 * s)
-                Group {
-                    if let away = table.waiting {
-                        CountdownNotice(text: away.text, seconds: away.seconds, total: Int(Krida.shared.HANDOFF_WAIT_MS / 1000), fontSize: 13)
-                    } else if let notice = table.notice {
-                        Text(notice).font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.error)
-                    } else {
-                        Text(shotLine).font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted)
-                    }
-                }
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .modifier(hudBox("status"))
-            }
-            .frame(width: 148 * s)
-            .frame(maxHeight: .infinity)
-            .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
         }
         .modifier(hudBox("room"))
         .padding(.horizontal, 24 * s)

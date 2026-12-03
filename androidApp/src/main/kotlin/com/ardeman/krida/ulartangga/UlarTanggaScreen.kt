@@ -91,6 +91,7 @@ import com.ardeman.krida.ui.EmoteHud
 import com.ardeman.krida.ui.HostLeaveConfirm
 import com.ardeman.krida.ui.LoadingScreen
 import com.ardeman.krida.ui.LocalStageTurned
+import com.ardeman.krida.ui.LocalTallWindow
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
@@ -444,78 +445,53 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
                 r.fitBoard(room, obstacles)
             }
         }
-        Row(
-            Modifier.fillMaxSize().onGloballyPositioned { rootX = it.positionInRoot().x; rootY = it.positionInRoot().y }
-                .windowInsetsPadding(gameInsets).padding(horizontal = 24.dp, vertical = 14.dp).hud(ROOM),
-        ) {
-            // Left: back, then the players.
-            Column(
-                Modifier.width(136.dp).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                CircleIconButton(R.drawable.ic_chevron_left, stringResource(R.string.congklak_back_to_menu), ::requestExit, Modifier.hud("back"))
-                Spacer(Modifier.height(4.dp))
-                // Two tiles a row; each local seat keeps its timer / autopilot under the tile
-                // (same slot as congklak's pill), so the die column does not jump.
-                Column(Modifier.hud("players"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    tileOrder.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { seat ->
-                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    PlayerTile(
-                                        table, state, seat, on = seat == highlighted,
-                                        roll = offRoll(seat), out = state.opening && seat !in throwing,
-                                        modifier = Modifier.fillMaxWidth().onGloballyPositioned {
-                                            val p = it.positionInRoot()
-                                            playerOrigins[seat] = floatArrayOf(p.x - rootX + it.size.width / 2f, p.y - rootY + it.size.height / 2f)
-                                        },
-                                    )
-                                    // Same height under every tile so a row of mixed local / bot
-                                    // seats stays level; only local seats wire the control.
-                                    Box(
-                                        Modifier.padding(top = 6.dp).size(36.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        if (table.isLocal(seat)) {
-                                            TurnTimer(
-                                                if (seat in autoSeats) 0 else if (seat == state.turn && throwReady()) rollSeconds else 0,
-                                                rollTotal,
-                                                auto = seat in autoSeats,
-                                                onResume = ::resumeManual,
-                                                size = 36.dp,
-                                            )
-                                        }
+        val tall = LocalTallWindow.current
+        val youLabel = stringResource(R.string.bot_you)
+        @Composable
+        fun PlayerSeats(modifier: Modifier) {
+            // Two tiles a row; each local seat keeps its timer / autopilot under the tile
+            // (same slot as congklak's pill), so the die column does not jump.
+            Column(modifier.hud("players"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                tileOrder.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { seat ->
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                PlayerTile(
+                                    table, state, seat, on = seat == highlighted,
+                                    roll = offRoll(seat), out = state.opening && seat !in throwing,
+                                    modifier = Modifier.fillMaxWidth().onGloballyPositioned {
+                                        val p = it.positionInRoot()
+                                        playerOrigins[seat] = floatArrayOf(p.x - rootX + it.size.width / 2f, p.y - rootY + it.size.height / 2f)
+                                    },
+                                )
+                                // Same height under every tile so a row of mixed local / bot
+                                // seats stays level; only local seats wire the control.
+                                Box(
+                                    Modifier.padding(top = 6.dp).size(36.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (table.isLocal(seat)) {
+                                        TurnTimer(
+                                            if (seat in autoSeats) 0 else if (seat == state.turn && throwReady()) rollSeconds else 0,
+                                            rollTotal,
+                                            auto = seat in autoSeats,
+                                            onResume = ::resumeManual,
+                                            size = 36.dp,
+                                        )
                                     }
                                 }
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
-            // Right: sound and rules (three 44 dp buttons, so 148 dp wide), then the die and whose turn it is.
-            Column(
-                Modifier.width(148.dp).fillMaxHeight(),
-                horizontalAlignment = Alignment.End,
-            ) {
-                Row(Modifier.hud("buttons"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SoundToggles()
-                    CircleIconButton(R.drawable.ic_help, stringResource(R.string.congklak_rules_title), { showRules = true })
-                }
-                // Reactions sit right under the rules button.
-                if (table.canEmote) Spacer(Modifier.height(8.dp))
-                val youLabel = stringResource(R.string.bot_you)
-                EmoteHud(
-                    canEmote = table.canEmote,
-                    emotes = table.emotes,
-                    playerName = { seat -> if (seat == table.mySeat) youLabel else table.name(seat) },
-                    onSend = table::sendEmote,
-                    modifier = Modifier.hud("emote"),
-                )
-                Spacer(Modifier.weight(1f))
+        }
+        @Composable
+        fun DieColumn(modifier: Modifier = Modifier) {
+            Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    Modifier.size(104.dp).align(Alignment.CenterHorizontally).hud("die")
+                    Modifier.size(104.dp).hud("die")
                         .onGloballyPositioned {
                             val p = it.positionInRoot()
                             dieSpot = floatArrayOf(p.x - rootX + it.size.width / 2f, p.y - rootY + it.size.height / 2f, it.size.width * 0.45f)
@@ -587,6 +563,66 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
                         maxLines = 2,
                         modifier = Modifier.fillMaxWidth().hud("notice"),
                     )
+                }
+            }
+        }
+        val hudPad = Modifier.fillMaxSize()
+            .onGloballyPositioned { rootX = it.positionInRoot().x; rootY = it.positionInRoot().y }
+            .windowInsetsPadding(gameInsets).padding(horizontal = 24.dp, vertical = 14.dp).hud(ROOM)
+        if (tall) {
+            Column(hudPad) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircleIconButton(R.drawable.ic_chevron_left, stringResource(R.string.congklak_back_to_menu), ::requestExit, Modifier.hud("back"))
+                    Text(stringResource(R.string.ular_title), style = Theme.font(20, FontWeight.Black, Theme.ink), modifier = Modifier.padding(start = 12.dp).weight(1f))
+                    Row(Modifier.hud("buttons"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SoundToggles()
+                        CircleIconButton(R.drawable.ic_help, stringResource(R.string.congklak_rules_title), { showRules = true })
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                PlayerSeats(Modifier.fillMaxWidth())
+                if (table.canEmote) {
+                    Spacer(Modifier.height(8.dp))
+                    EmoteHud(
+                        canEmote = table.canEmote,
+                        emotes = table.emotes,
+                        playerName = { seat -> if (seat == table.mySeat) youLabel else table.name(seat) },
+                        onSend = table::sendEmote,
+                        modifier = Modifier.hud("emote"),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                DieColumn(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(hudPad) {
+                Column(
+                    Modifier.width(136.dp).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CircleIconButton(R.drawable.ic_chevron_left, stringResource(R.string.congklak_back_to_menu), ::requestExit, Modifier.hud("back"))
+                    Spacer(Modifier.height(4.dp))
+                    PlayerSeats(Modifier)
+                }
+                Spacer(Modifier.weight(1f))
+                Column(
+                    Modifier.width(148.dp).fillMaxHeight(),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    Row(Modifier.hud("buttons"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SoundToggles()
+                        CircleIconButton(R.drawable.ic_help, stringResource(R.string.congklak_rules_title), { showRules = true })
+                    }
+                    if (table.canEmote) Spacer(Modifier.height(8.dp))
+                    EmoteHud(
+                        canEmote = table.canEmote,
+                        emotes = table.emotes,
+                        playerName = { seat -> if (seat == table.mySeat) youLabel else table.name(seat) },
+                        onSend = table::sendEmote,
+                        modifier = Modifier.hud("emote"),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    DieColumn(Modifier.fillMaxWidth())
                 }
             }
         }
