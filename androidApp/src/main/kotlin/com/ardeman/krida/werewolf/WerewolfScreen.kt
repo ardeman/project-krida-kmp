@@ -367,7 +367,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                 SeatGrid(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 220.dp)
+                        .heightIn(max = 160.dp)
                         .verticalScroll(rememberScrollState()),
                 )
                 if (table.canEmote) {
@@ -389,6 +389,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                     beating = beating,
                     onSkipBeat = ::skipVillageBeat,
                     dawnBeat = beating && state.phase == WerewolfPhase.DISCUSS,
+                    tall = true,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
@@ -415,6 +416,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                         beating = beating,
                         onSkipBeat = ::skipVillageBeat,
                         dawnBeat = beating && state.phase == WerewolfPhase.DISCUSS,
+                        tall = false,
                     )
                 }
                 Spacer(Modifier.weight(1f))
@@ -588,6 +590,7 @@ private fun PhasePanel(
     beating: Boolean,
     onSkipBeat: () -> Unit,
     dawnBeat: Boolean,
+    tall: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val night = state.phase == WerewolfPhase.NIGHT
@@ -607,6 +610,9 @@ private fun PhasePanel(
     } else {
         phaseTitle(state)
     }
+    // Tall: keep a dedicated ring band; claims scroll under it (sim check buried the ring).
+    val actionMax = if (tall) 112.dp else 160.dp
+    val ringMin = if (tall) 140.dp else 120.dp
     Box(
         modifier
             .fillMaxWidth()
@@ -622,24 +628,9 @@ private fun PhasePanel(
                 },
             ),
     ) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize().padding(top = 44.dp, bottom = 8.dp),
-            factory = { ctx ->
-                TextureView(ctx).also { view ->
-                    val renderer = WerewolfRenderer(view).apply { resume() }
-                    view.tag = renderer
-                    onVillage(renderer)
-                }
-            },
-            onRelease = { view ->
-                val own = view.tag as? WerewolfRenderer
-                own?.destroy()
-                if (village === own) onVillage(null)
-            },
-        )
         Column(
             Modifier.fillMaxSize().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
                 title,
@@ -653,46 +644,67 @@ private fun PhasePanel(
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.weight(1f))
-            Column(
+            Box(
                 Modifier
+                    .weight(1f)
                     .fillMaxWidth()
-                    .heightIn(max = 200.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .heightIn(min = ringMin),
             ) {
-                state.seerPeekRole?.let { peek ->
-                    val target = state.seerPeekTarget
-                    if (target != null) {
-                        Text(
-                            stringResource(R.string.werewolf_seer_result, seatLabel(target), roleLabel(peek)),
-                            style = Theme.font(13, FontWeight.Bold, ink),
-                        )
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        TextureView(ctx).also { view ->
+                            val renderer = WerewolfRenderer(view).apply { resume() }
+                            view.tag = renderer
+                            onVillage(renderer)
+                        }
+                    },
+                    onRelease = { view ->
+                        val own = view.tag as? WerewolfRenderer
+                        own?.destroy()
+                        if (village === own) onVillage(null)
+                    },
+                )
+            }
+            if (!beating) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = actionMax)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    state.seerPeekRole?.let { peek ->
+                        val target = state.seerPeekTarget
+                        if (target != null) {
+                            Text(
+                                stringResource(R.string.werewolf_seer_result, seatLabel(target), roleLabel(peek)),
+                                style = Theme.font(13, FontWeight.Bold, ink),
+                            )
+                        }
                     }
-                }
-                if (state.phase != WerewolfPhase.NIGHT) {
-                    if (state.lastDeaths.isNotEmpty()) {
-                        val names = state.lastDeaths.joinToString { seatLabel(it) }
-                        Text(
-                            stringResource(R.string.werewolf_dawn_deaths, names),
-                            style = Theme.font(13, FontWeight.Bold, Color.White),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(Color(0xFFC0392B))
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                        )
-                    } else if (state.day > 0 && state.phase == WerewolfPhase.DISCUSS) {
-                        Text(
-                            stringResource(R.string.werewolf_peaceful_night),
-                            style = Theme.font(13, FontWeight.Bold, ink),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(chip)
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                        )
+                    if (state.phase != WerewolfPhase.NIGHT) {
+                        if (state.lastDeaths.isNotEmpty()) {
+                            val names = state.lastDeaths.joinToString { seatLabel(it) }
+                            Text(
+                                stringResource(R.string.werewolf_dawn_deaths, names),
+                                style = Theme.font(13, FontWeight.Bold, Color.White),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(Color(0xFFC0392B))
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            )
+                        } else if (state.day > 0 && state.phase == WerewolfPhase.DISCUSS) {
+                            Text(
+                                stringResource(R.string.werewolf_peaceful_night),
+                                style = Theme.font(13, FontWeight.Bold, ink),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(chip)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            )
+                        }
                     }
-                }
-                if (!beating) {
                     ActionArea(
                         table, state, me, picking, onPick, onAction,
                         ink = ink, muted = muted, chip = chip, line = line,

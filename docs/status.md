@@ -28,7 +28,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Night + Dawn + Lynch + win pose; auto-skip after one Skip —
   [mockups/werewolf-village.md](mockups/werewolf-village.md). Android + iOS done
   2026-12-03 (`WerewolfVillage` shared meshes; Filament / RealityKit centre panel;
-  Skip once → auto-skip). Open: device checks (Pixel + iPhone, This phone vs computers).
+  Skip once → auto-skip). iOS Simulator smoke saw Dawn ring + Skip (2026-12-03); tall
+  layout keeps a min ring band above scrolling claims. Open: device checks (Pixel +
+  iPhone).
 - **What’s New after update:** once-per-marketing-version home card done 2026-11-16
   (Android + iOS; dismiss stores seen marketing version).
 - **Seat link dots (all linked games):** 4-dot quality cue under each seat tile (decisions,

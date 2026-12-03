@@ -369,7 +369,7 @@ private struct WerewolfBoardView: View {
                             .font(Theme.font(12 * s, .bold))
                             .foregroundStyle(boardMuted)
                         seatGrid
-                            .frame(maxHeight: 220 * s)
+                            .frame(maxHeight: 160 * s)
                         if table.canEmote {
                             EmoteHud(canEmote: true, emotes: table.emotes, playerName: seatName, onSend: table.sendEmote, s: s)
                         }
@@ -616,25 +616,35 @@ private struct WerewolfBoardView: View {
         let headline = dawnBeat
             ? String(localized: "Dawn", bundle: .app)
             : phaseHeadline
+        // Tall: dedicated ring band; claims scroll under it (sim check buried the ring).
+        let actionMax: CGFloat = tall ? 112 * s : 160 * s
+        let ringMin: CGFloat = tall ? 140 * s : 120 * s
         return ZStack(alignment: .bottomTrailing) {
-            WerewolfVillageContainer(view: village.scene.view)
-                .allowsHitTesting(false)
-                .padding(.top, 44 * s)
-            VStack(spacing: 8 * s) {
+            VStack(spacing: 6 * s) {
                 Text(headline).font(Theme.font(22 * s, .black)).multilineTextAlignment(.center)
                 Text(String(localized: "Day \(state.day)", bundle: .app))
                     .font(Theme.font(13 * s, .bold))
                     .foregroundStyle(boardMuted)
                     .multilineTextAlignment(.center)
-                Spacer(minLength: 0)
-                VStack(spacing: 8 * s) {
-                    if let body = phaseBody {
-                        Text(body).font(Theme.font(14 * s, .semibold)).foregroundStyle(boardMuted).multilineTextAlignment(.center)
+                WerewolfVillageContainer(view: village.scene.view)
+                    .allowsHitTesting(false)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(minHeight: ringMin)
+                if !beating {
+                    ScrollView {
+                        VStack(spacing: 6 * s) {
+                            if let body = phaseBody {
+                                Text(body)
+                                    .font(Theme.font(14 * s, .semibold))
+                                    .foregroundStyle(boardMuted)
+                                    .multilineTextAlignment(.center)
+                            }
+                            dawnBanner
+                            actionArea
+                        }
                     }
-                    dawnBanner
-                    if !beating { actionArea }
+                    .frame(maxHeight: actionMax)
                 }
-                .frame(maxHeight: 200 * s)
             }
             .padding(16 * s)
             if beating {
