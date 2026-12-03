@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -139,7 +140,19 @@ fun SecondaryButton(
     modifier: Modifier = Modifier,
     height: Dp = 44.dp,
     tint: Color = Theme.accent,
-) = KridaButton(text, onClick, modifier, height, true, Theme.surface, tint, BorderStroke(1.5.dp, if (tint == Theme.accent) Theme.accent else Theme.border))
+    /** Menu footer labels wrap; everywhere else stays one line. */
+    maxLines: Int = 1,
+) = KridaButton(
+    text,
+    onClick,
+    modifier,
+    height,
+    true,
+    Theme.surface,
+    tint,
+    BorderStroke(1.5.dp, if (tint == Theme.accent) Theme.accent else Theme.border),
+    maxLines,
+)
 
 @Composable
 private fun KridaButton(
@@ -151,6 +164,7 @@ private fun KridaButton(
     fill: Color,
     content: Color,
     border: BorderStroke?,
+    maxLines: Int = 1,
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -163,10 +177,15 @@ private fun KridaButton(
             .background(fill.copy(alpha = if (pressed) 0.8f else 1f))
             .then(if (border != null) Modifier.border(border, shape) else Modifier)
             .clickable(source, indication = null, enabled = enabled, role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onClick() }
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = if (maxLines > 1) 10.dp else 18.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = Theme.font(16, color = content), maxLines = 1)
+        Text(
+            text,
+            style = Theme.font(16, color = content),
+            maxLines = maxLines,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

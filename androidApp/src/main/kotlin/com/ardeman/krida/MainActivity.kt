@@ -101,6 +101,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -569,7 +570,7 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.weight(1f))
                         LanguagePicker()
                     }
-                    Ads.Banner(trailing = { RemoveAdsButton() })
+                    Ads.Banner(trailing = { RemoveAdsButton(maxLines = 2) })
                 }
             } else {
                 Row(
@@ -672,7 +673,10 @@ class MainActivity : ComponentActivity() {
                     }
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                 },
+                modifier = Modifier.weight(1f),
+                height = 52.dp,
                 tint = Theme.muted,
+                maxLines = 2,
             )
             SecondaryButton(
                 updateLabel,
@@ -683,10 +687,20 @@ class MainActivity : ComponentActivity() {
                         else -> AppUpdate.check(this@MainActivity)
                     }
                 },
+                modifier = Modifier.weight(1f),
+                height = 52.dp,
                 tint = Theme.muted,
+                maxLines = 2,
             )
             if (Ads.privacyOptionsRequired) {
-                SecondaryButton(stringResource(R.string.ads_privacy), onClick = { Ads.showPrivacyOptions(this@MainActivity) }, tint = Theme.muted)
+                SecondaryButton(
+                    stringResource(R.string.ads_privacy),
+                    onClick = { Ads.showPrivacyOptions(this@MainActivity) },
+                    modifier = Modifier.weight(1f),
+                    height = 52.dp,
+                    tint = Theme.muted,
+                    maxLines = 2,
+                )
             }
         }
     }
@@ -694,20 +708,29 @@ class MainActivity : ComponentActivity() {
     /**
      * "Hapus iklan" beside the banner where the ad is: the cards above keep the full height.
      * The price shows in Play's purchase sheet, not on the button. Only while ads are on and
-     * Play knows the product.
+     * Play knows the product. Portrait uses [maxLines] 2 so the label wraps and the banner
+     * gets the leftover width.
      */
     @Composable
-    private fun RemoveAdsButton() {
+    private fun RemoveAdsButton(maxLines: Int = 1) {
         // Don't wait for Play's price string — closed testers / slow Billing still need a
         // way in; the purchase sheet shows the price.
         val shape = RoundedCornerShape(14.dp)
         Box(
-            Modifier.height(50.dp).clip(shape).background(Theme.surface).border(1.5.dp, Theme.accent, shape)
+            Modifier
+                .height(if (maxLines > 1) 52.dp else 50.dp)
+                .then(if (maxLines > 1) Modifier.width(72.dp) else Modifier)
+                .clip(shape).background(Theme.surface).border(1.5.dp, Theme.accent, shape)
                 .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); Ads.buyRemoveAds(this@MainActivity) }
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = if (maxLines > 1) 10.dp else 14.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(stringResource(R.string.shop_remove_ads), style = Theme.font(14, color = Theme.accent), maxLines = 1)
+            Text(
+                stringResource(R.string.shop_remove_ads),
+                style = Theme.font(14, color = Theme.accent),
+                maxLines = maxLines,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 

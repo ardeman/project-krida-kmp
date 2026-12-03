@@ -269,23 +269,27 @@ struct PrimaryButtonStyle: ButtonStyle {
 struct SecondaryButtonStyle: ButtonStyle {
     var height: CGFloat = 44
     var tint: Color = Theme.accent
+    /// Menu footer labels wrap; everywhere else stays one line.
+    var lines: Int = 1
     func makeBody(configuration: Configuration) -> some View {
-        Styled(configuration: configuration, height: height, tint: tint)
+        Styled(configuration: configuration, height: height, tint: tint, lines: lines)
     }
 
     private struct Styled: View {
         let configuration: Configuration
         let height: CGFloat
         let tint: Color
+        let lines: Int
         @Environment(\.uiScale) private var s
 
         var body: some View {
             configuration.label
                 .font(Theme.font(16 * s))
-                .lineLimit(1)
+                .lineLimit(lines)
+                .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.75)
                 .foregroundStyle(tint)
-                .padding(.horizontal, 18 * s)
+                .padding(.horizontal, (lines > 1 ? 10 : 18) * s)
                 .frame(height: height * s)
                 .background(Theme.surface.opacity(configuration.isPressed ? 0.7 : 1), in: RoundedRectangle(cornerRadius: 14 * s))
                 .overlay(RoundedRectangle(cornerRadius: 14 * s).stroke(tint == Theme.accent ? Theme.accent : Theme.border, lineWidth: 1.5))

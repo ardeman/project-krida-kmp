@@ -435,7 +435,7 @@ struct ContentView: View {
                     if !ads.removed && ads.started {
                         HStack(spacing: 8 * s) {
                             AdBanner()
-                            RemoveAdsButton()
+                            RemoveAdsButton(lines: 2)
                         }
                         .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
                     }
@@ -890,6 +890,10 @@ private struct AdButtons: View {
         }
     }
 
+    private var footerStyle: SecondaryButtonStyle {
+        SecondaryButtonStyle(height: 52, tint: Theme.muted, lines: 2)
+    }
+
     var body: some View {
         HStack(spacing: 8 * s) {
             Button("Privacy policy") {
@@ -897,7 +901,8 @@ private struct AdButtons: View {
                 let url = language.code == .id ? Krida.shared.PRIVACY_URL_ID : Krida.shared.PRIVACY_URL_EN
                 if let link = URL(string: url) { openURL(link) }
             }
-            .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
+            .buttonStyle(footerStyle)
+            .frame(maxWidth: .infinity)
             Button(updateLabel) {
                 Sounds.shared.play(.tap)
                 switch appUpdate.status {
@@ -906,26 +911,28 @@ private struct AdButtons: View {
                 default: appUpdate.check()
                 }
             }
-            .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
+            .buttonStyle(footerStyle)
+            .frame(maxWidth: .infinity)
             if !ads.removed {
                 Button("Restore purchases", action: ads.restorePurchases)
-                    .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
+                    .buttonStyle(footerStyle)
+                    .frame(maxWidth: .infinity)
             }
             if ads.privacyOptionsRequired {
                 Button("Ad privacy", action: ads.showPrivacyOptions)
-                    .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
+                    .buttonStyle(footerStyle)
+                    .frame(maxWidth: .infinity)
             }
-            Spacer(minLength: 0)
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
     }
 }
 
 /// "Remove ads" beside the banner where the ad is: the cards above keep the full height.
 /// The price shows in the App Store sheet, not on the button. Shown whenever ads are on —
 /// don't wait for a price string (closed testers / slow StoreKit). Same as Android.
+/// Portrait passes [lines] 2 so the label wraps and the banner gets the leftover width.
 private struct RemoveAdsButton: View {
+    var lines: Int = 1
     @ObservedObject private var ads = Ads.shared
     @Environment(\.uiScale) private var s
 
@@ -933,9 +940,12 @@ private struct RemoveAdsButton: View {
         if !ads.removed && ads.started {
             Button(action: ads.buyRemoveAds) {
                 Text("Remove ads").font(Theme.font(14 * s)).foregroundStyle(Theme.accent)
-                .lineLimit(1)
-                .padding(.horizontal, 14 * s)
-                .frame(height: 50 * s)
+                .lineLimit(lines)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.85)
+                .padding(.horizontal, (lines > 1 ? 10 : 14) * s)
+                .frame(width: lines > 1 ? 72 * s : nil)
+                .frame(height: (lines > 1 ? 52 : 50) * s)
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14 * s))
                 .overlay(RoundedRectangle(cornerRadius: 14 * s).stroke(Theme.accent, lineWidth: 1.5))
             }
