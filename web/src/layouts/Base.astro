@@ -48,6 +48,12 @@ const abs = (path: string) => new URL(`${root}/${path}`, Astro.site);
     <meta property="og:locale" content={lang === "en" ? "en_US" : "id_ID"} />
     {alternates && <meta property="og:locale:alternate" content={lang === "en" ? "id_ID" : "en_US"} />}
     <meta property="og:type" content="website" />
+    <meta property="og:image" content={abs("og.png")} />
+    <meta property="og:image:width" content="1024" />
+    <meta property="og:image:height" content="500" />
+    <meta property="og:image:alt" content="Krida — Main bareng, di mana saja." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={abs("og.png")} />
   </head>
   <body>
     <slot />
