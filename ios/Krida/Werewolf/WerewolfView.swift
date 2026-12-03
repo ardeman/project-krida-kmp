@@ -307,12 +307,22 @@ struct WerewolfView: View {
     }
 }
 
+@MainActor
+private final class WerewolfVillageHolder {
+    let scene = WerewolfScene()
+}
+
 private struct WerewolfBoardView: View {
     @ObservedObject var table: WerewolfTable
     @StateObject private var model: WerewolfGameModel
     @ObservedObject private var ads = Ads.shared
     @State private var showRules = false
     @State private var confirmingLeave = false
+    @State private var village = WerewolfVillageHolder()
+    @State private var beating = false
+    @State private var autoSkipBeats = false
+    @State private var playedBeats: Set<String> = []
+    @State private var winBeatDone = false
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
     @Environment(\.tallWindow) private var tall
@@ -381,7 +391,7 @@ private struct WerewolfBoardView: View {
             .padding(.vertical, 14 * s)
             notices
             if model.showRole { roleCard }
-            if model.finished { resultCard }
+            if model.finished, winBeatDone { resultCard }
             if confirmingLeave {
                 HostLeaveConfirm(
                     onCancel: { confirmingLeave = false },
@@ -390,8 +400,66 @@ private struct WerewolfBoardView: View {
             }
         }
         .foregroundStyle(boardInk)
-        .onDisappear { model.stop() }
+        .onAppear { syncVillage() }
+        .onChange(of: villageSyncKey) { _, _ in syncVillage() }
+        .onChange(of: beating) { _, _ in syncVillage() }
+        .onDisappear {
+            village.scene.destroy()
+            model.stop()
+        }
         .sheet(isPresented: $showRules) { WerewolfRulesSheet() }
+    }
+
+    /// Phase / deaths / votes / pick — drives the village ring without requiring Equatable state.
+    private var villageSyncKey: String {
+        let deaths = state.lastDeaths.map(\.intValue)
+        let causes = state.lastDeathCauses
+        let votes = state.votes.map { ($0 as? KotlinInt)?.intValue ?? -9 }
+        let alive = state.alive.map { $0.boolValue ? 1 : 0 }
+        return "\(state.phase)-\(state.day)-\(deaths)-\(causes)-\(votes)-\(alive)-\(state.sheriff?.intValue ?? -1)-\(state.winnerSide ?? "")-\(model.selectedTarget ?? -1)-\(autoSkipBeats)"
+    }
+
+    private var focusSeat: Int? {
+        if let pick = model.selectedTarget { return pick }
+        if state.phase == WerewolfPhase.shared.VOTE || state.phase == WerewolfPhase.shared.SHERIFF_ELECT {
+            return topVotedSeat(state)
+        }
+        let me = model.me
+        guard state.alive.indices.contains(me), state.alive[me].boolValue else { return nil }
+        return me
+    }
+
+    private func syncVillage() {
+        let scene = village.scene
+        let aliveList = state.alive.map(\.boolValue)
+        scene.applyBoard(
+            players: Int(state.players),
+            aliveList: aliveList,
+            sheriffSeat: state.sheriff?.intValue,
+            me: model.me,
+            isNight: state.phase == WerewolfPhase.shared.NIGHT,
+            focusSeat: focusSeat
+        )
+        guard !scene.beating, !beating else { return }
+        guard let next = nextVillageBeat(state: state, played: playedBeats) else { return }
+        playedBeats.insert(next.key)
+        if autoSkipBeats {
+            if next.kind == .winTown || next.kind == .winWolves { winBeatDone = true }
+            return
+        }
+        beating = true
+        scene.onBeatEnded = {
+            beating = false
+            if next.kind == .winTown || next.kind == .winWolves { winBeatDone = true }
+        }
+        scene.playBeat(next.kind, sinkSeats: next.sinks)
+    }
+
+    private func skipVillageBeat() {
+        guard village.scene.beating || beating else { return }
+        autoSkipBeats = true
+        village.scene.skipBeat()
+        beating = false
     }
 
     private var atmosphere: some View {
@@ -544,18 +612,54 @@ private struct WerewolfBoardView: View {
     }
 
     private var centerPanel: some View {
-        VStack(spacing: 12 * s) {
-            Text(phaseHeadline).font(Theme.font(22 * s, .black)).multilineTextAlignment(.center)
-            if let body = phaseBody {
-                Text(body).font(Theme.font(14 * s, .semibold)).foregroundStyle(boardMuted).multilineTextAlignment(.center)
+        let dawnBeat = beating && state.phase == WerewolfPhase.shared.DISCUSS
+        let headline = dawnBeat
+            ? String(localized: "Dawn", bundle: .app)
+            : phaseHeadline
+        return ZStack(alignment: .bottomTrailing) {
+            WerewolfVillageContainer(view: village.scene.view)
+                .allowsHitTesting(false)
+                .padding(.top, 44 * s)
+            VStack(spacing: 8 * s) {
+                Text(headline).font(Theme.font(22 * s, .black)).multilineTextAlignment(.center)
+                Text(String(localized: "Day \(state.day)", bundle: .app))
+                    .font(Theme.font(13 * s, .bold))
+                    .foregroundStyle(boardMuted)
+                    .multilineTextAlignment(.center)
+                Spacer(minLength: 0)
+                VStack(spacing: 8 * s) {
+                    if let body = phaseBody {
+                        Text(body).font(Theme.font(14 * s, .semibold)).foregroundStyle(boardMuted).multilineTextAlignment(.center)
+                    }
+                    dawnBanner
+                    if !beating { actionArea }
+                }
+                .frame(maxHeight: 200 * s)
             }
-            // Role name stays on your seat tile; tap that seat to open the role card again.
-            dawnBanner
-            actionArea
+            .padding(16 * s)
+            if beating {
+                Button(action: skipVillageBeat) {
+                    Text(String(localized: "Skip", bundle: .app))
+                }
+                .buttonStyle(SecondaryButtonStyle(height: 40 * s, tint: boardMuted))
+                .padding(12 * s)
+            }
         }
-        .padding(16 * s)
-        .background(boardSurface, in: RoundedRectangle(cornerRadius: 20 * s))
+        .contentShape(Rectangle())
+        .onTapGesture { if beating { skipVillageBeat() } }
+        .background(
+            LinearGradient(
+                colors: [
+                    night ? Color(hex: 0x1A2332) : Color(hex: 0xB9D4EF),
+                    night ? Color(hex: 0x0F1520) : Color(hex: 0xF3E6D2),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            ),
+            in: RoundedRectangle(cornerRadius: 20 * s)
+        )
         .overlay(RoundedRectangle(cornerRadius: 20 * s).stroke(boardLine, lineWidth: 1.5))
+        .clipShape(RoundedRectangle(cornerRadius: 20 * s))
     }
 
     @ViewBuilder
@@ -568,7 +672,7 @@ private struct WerewolfBoardView: View {
                 .padding(.horizontal, 12 * s)
                 .padding(.vertical, 6 * s)
                 .background(Color(hex: 0xC0392B), in: Capsule())
-        } else if state.phase != WerewolfPhase.shared.NIGHT, state.lastDeaths.isEmpty, state.day > 0 {
+        } else if state.phase == WerewolfPhase.shared.DISCUSS, state.lastDeaths.isEmpty, state.day > 0 {
             Text(String(localized: "Peaceful night", bundle: .app))
                 .font(Theme.font(13 * s, .bold))
                 .foregroundStyle(boardInk)
@@ -858,7 +962,13 @@ private struct WerewolfBoardView: View {
                     Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
                         .buttonStyle(SecondaryButtonStyle(height: 48, tint: Theme.muted))
                     if table.canRestart {
-                        Button { ads.afterGame(then: model.restart) } label: {
+                        Button {
+                            playedBeats = []
+                            winBeatDone = false
+                            autoSkipBeats = false
+                            beating = false
+                            ads.afterGame(then: model.restart)
+                        } label: {
                             Text("Play again").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(PrimaryButtonStyle(height: 48))
@@ -935,6 +1045,59 @@ private func roleName(_ id: String) -> String {
     case WerewolfRole.shared.WITCH: String(localized: "Witch", bundle: .app)
     default: String(localized: "Villager", bundle: .app)
     }
+}
+
+private struct VillageBeatWant {
+    let key: String
+    let kind: WerewolfBeat
+    let sinks: [Int]
+}
+
+private func nextVillageBeat(state: WerewolfState, played: Set<String>) -> VillageBeatWant? {
+    if state.phase == WerewolfPhase.shared.FINISHED, let side = state.winnerSide {
+        let key = "win-\(side)"
+        if !played.contains(key) {
+            let kind: WerewolfBeat = side == "town" ? .winTown : .winWolves
+            return VillageBeatWant(key: key, kind: kind, sinks: [])
+        }
+    }
+    let deathSig = state.lastDeaths.map(\.intValue).sorted().map(String.init).joined(separator: ",")
+    let lynchSeats = state.lastDeaths.enumerated().compactMap { i, seat -> Int? in
+        guard state.lastDeathCauses.indices.contains(i), state.lastDeathCauses[i] == "lynch" else { return nil }
+        return seat.intValue
+    }
+    if !lynchSeats.isEmpty {
+        let key = "lynch-\(deathSig)"
+        if !played.contains(key) {
+            return VillageBeatWant(key: key, kind: .lynch, sinks: lynchSeats)
+        }
+    }
+    switch state.phase {
+    case WerewolfPhase.shared.NIGHT:
+        let key = "night-\(state.day)"
+        if !played.contains(key) {
+            return VillageBeatWant(key: key, kind: .night, sinks: [])
+        }
+    case WerewolfPhase.shared.DISCUSS:
+        let key = "dawn-\(state.day)-\(deathSig)"
+        if !played.contains(key) {
+            return VillageBeatWant(key: key, kind: .dawn, sinks: state.lastDeaths.map(\.intValue))
+        }
+    default:
+        break
+    }
+    return nil
+}
+
+private func topVotedSeat(_ state: WerewolfState) -> Int? {
+    var counts: [Int: Int] = [:]
+    let living = state.alive.indices.filter { state.alive[$0].boolValue }
+    for voter in living {
+        guard let target = (state.votes[voter] as? KotlinInt)?.intValue, target >= 0 else { continue }
+        let weight = state.sheriff?.intValue == voter ? 2 : 1
+        counts[target, default: 0] += weight
+    }
+    return counts.max(by: { $0.value < $1.value })?.key
 }
 
 private func roleBlurb(_ id: String) -> String {

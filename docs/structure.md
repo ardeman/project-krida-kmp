@@ -45,7 +45,7 @@ A change to one side usually needs the same change in the file on the same row.
 | Gaple table + settings | `gaple/GapleTable.kt`, `GapleSettings.kt` | `Gaple/GapleTable.swift` |
 | Werewolf screen | `werewolf/WerewolfScreen.kt` | `Werewolf/WerewolfView.swift` |
 | Werewolf table + settings | `werewolf/WerewolfTable.kt`, `WerewolfSettings.kt` | `Werewolf/WerewolfTable.swift` |
-| Werewolf village ring | `werewolf/WerewolfRenderer.kt` (+ shared `WerewolfVillage`) | (iOS open) |
+| Werewolf village ring | `werewolf/WerewolfRenderer.kt` (+ shared `WerewolfVillage`) | `Werewolf/WerewolfScene.swift` |
 | Werewolf menu preview | (in screen / MainActivity) | `Werewolf/WerewolfPreview.swift` |
 | Room state (nearby and online) | `nearby/NearbyRoom.kt` | `Nearby/NearbyRoom.swift` |
 | Lobby, join, QR, connecting screens | `nearby/NearbyScreens.kt` | `Nearby/NearbyScreens.swift` |

@@ -336,8 +336,8 @@ in the same commit as the code.
   Night / Dawn / Lynch and a short town/wolves **win pose** are ~2 s motions on that cast —
   not separate cutscenes. Seat tiles stay. Skip once → auto-skip later beats that match
   for that player; phase timer does not wait. Mockup:
-  [mockups/werewolf-village.md](mockups/werewolf-village.md). Android built 2026-12-03;
-  iOS still open.
+  [mockups/werewolf-village.md](mockups/werewolf-village.md). Android + iOS built
+  2026-12-03; device checks open.
 
 ## Link quality on seats
 

@@ -26,9 +26,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
   `main` drops open games — deploy deliberately.
   **Village board (approved 2026-12-03, `1A 2A 3A 4A`):** persistent voxel villager ring;
   Night + Dawn + Lynch + win pose; auto-skip after one Skip —
-  [mockups/werewolf-village.md](mockups/werewolf-village.md). Android done 2026-12-03
-  (`WerewolfVillage` shared meshes, `WerewolfRenderer` + centre panel; Skip once →
-  auto-skip). Open: device check on Pixel; iOS in a new chat.
+  [mockups/werewolf-village.md](mockups/werewolf-village.md). Android + iOS done
+  2026-12-03 (`WerewolfVillage` shared meshes; Filament / RealityKit centre panel;
+  Skip once → auto-skip). Open: device checks (Pixel + iPhone, This phone vs computers).
 - **What’s New after update:** once-per-marketing-version home card done 2026-11-16
   (Android + iOS; dismiss stores seen marketing version).
 - **Seat link dots (all linked games):** 4-dot quality cue under each seat tile (decisions,
