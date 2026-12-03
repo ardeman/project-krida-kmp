@@ -527,6 +527,8 @@
     <string name="werewolf_poison_someone">Racuni seseorang</string>
     <string name="werewolf_skip_poison">Lewati racun</string>
     <string name="werewolf_skip">Lewati malam ini</string>
+    <string name="werewolf_beat_skip">Lewati</string>
+    <string name="werewolf_phase_dawn">Fajar</string>
     <string name="werewolf_pick_target">Pilih target</string>
     <string name="werewolf_vote_lynch">Pilih untuk dihukum</string>
     <string name="werewolf_vote_sheriff">Pilih Kepala desa</string>

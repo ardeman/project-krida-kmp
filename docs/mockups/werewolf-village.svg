@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1812" height="920" viewBox="0 0 1812 920">
+<rect width="1812" height="920" fill="#191512"/>
+<defs>
+  <radialGradient id="night" cx="50%" cy="35%" r="85%"><stop stop-color="#243044"/><stop offset="1" stop-color="#0D121A"/></radialGradient>
+  <radialGradient id="dawn" cx="50%" cy="40%" r="90%"><stop stop-color="#E8A86A"/><stop offset="0.55" stop-color="#5A3A2A"/><stop offset="1" stop-color="#1A1520"/></radialGradient>
+  <radialGradient id="day" cx="50%" cy="30%" r="90%"><stop stop-color="#F7D7B5"/><stop offset="1" stop-color="#C45C26"/></radialGradient>
+  <radialGradient id="discuss" cx="45%" cy="30%" r="90%"><stop stop-color="#F3C79A"/><stop offset="1" stop-color="#D9783A"/></radialGradient>
+</defs>
+
+<!-- Panel 1: Night idle board -->
+<text x="16" y="36" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="700">Village board · Night (always on)</text>
+<g transform="translate(16,48)">
+  <rect width="874" height="402" rx="12" fill="url(#night)"/>
+  <!-- seat column -->
+  <rect x="16" y="16" width="168" height="370" rx="14" fill="#000000" opacity="0.28"/>
+  <text x="36" y="44" fill="#CDBFAE" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">seats</text>
+  <rect x="32" y="58" width="136" height="36" rx="10" fill="#C45C26" opacity="0.85"/>
+  <text x="100" y="81" text-anchor="middle" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">You</text>
+  <rect x="32" y="102" width="136" height="36" rx="10" fill="#FFFFFF" opacity="0.12"/>
+  <rect x="32" y="146" width="136" height="36" rx="10" fill="#FFFFFF" opacity="0.12"/>
+  <rect x="32" y="190" width="136" height="36" rx="10" fill="#FFFFFF" opacity="0.12"/>
+  <!-- chrome -->
+  <rect x="690" y="16" width="168" height="370" rx="14" fill="#000000" opacity="0.28"/>
+  <text x="734" y="44" fill="#CDBFAE" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">chrome</text>
+  <text x="774" y="88" text-anchor="middle" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="28" font-weight="800">0:42</text>
+  <!-- moon + ring -->
+  <circle cx="520" cy="78" r="22" fill="#F6EADC" opacity="0.9"/>
+  <circle cx="528" cy="72" r="18" fill="#243044"/>
+  <ellipse cx="437" cy="255" rx="150" ry="44" fill="#0A0E14" opacity="0.55"/>
+  <g>
+    <rect x="360" y="200" width="18" height="28" rx="3" fill="#C45C26"/><rect x="363" y="184" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="400" y="188" width="18" height="28" rx="3" fill="#2B6B4F"/><rect x="403" y="172" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="440" y="182" width="18" height="28" rx="3" fill="#3A6EA5"/><rect x="443" y="166" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="480" y="188" width="18" height="28" rx="3" fill="#8B5A2B"/><rect x="483" y="172" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="520" y="200" width="18" height="28" rx="3" fill="#6B3FA0"/><rect x="523" y="184" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="390" y="238" width="18" height="28" rx="3" fill="#B33A3A"/><rect x="393" y="222" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="460" y="244" width="18" height="28" rx="3" fill="#2B1D14"/><rect x="463" y="228" width="12" height="12" rx="2" fill="#F6EADC"/>
+  </g>
+  <text x="437" y="318" text-anchor="middle" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="18" font-weight="800">Night</text>
+  <text x="437" y="340" text-anchor="middle" fill="#CDBFAE" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="600">Ring stays · lighting only · no wolf spoil</text>
+  <!-- action strip -->
+  <rect x="250" y="352" width="374" height="34" rx="12" fill="#000000" opacity="0.4"/>
+  <text x="437" y="374" text-anchor="middle" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="700">Pick a victim · Skip</text>
+</g>
+
+<!-- Panel 2: Dawn after death -->
+<text x="922" y="36" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="700">Village board · Dawn (death motion)</text>
+<g transform="translate(922,48)">
+  <rect width="874" height="402" rx="12" fill="url(#dawn)"/>
+  <rect x="16" y="16" width="168" height="370" rx="14" fill="#000000" opacity="0.22"/>
+  <text x="36" y="44" fill="#CDBFAE" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">seats</text>
+  <rect x="32" y="58" width="136" height="36" rx="10" fill="#FFFFFF" opacity="0.12"/>
+  <rect x="32" y="102" width="136" height="36" rx="10" fill="#FFFFFF" opacity="0.08"/>
+  <text x="100" y="125" text-anchor="middle" fill="#CDBFAE" font-family="ui-rounded, system-ui, sans-serif" font-size="11" font-weight="600">dead</text>
+  <rect x="690" y="16" width="168" height="370" rx="14" fill="#000000" opacity="0.22"/>
+  <circle cx="300" cy="88" r="34" fill="#F6EADC" opacity="0.75"/>
+  <ellipse cx="437" cy="255" rx="150" ry="44" fill="#2A1810" opacity="0.45"/>
+  <g>
+    <rect x="360" y="200" width="18" height="28" rx="3" fill="#C45C26"/><rect x="363" y="184" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="400" y="188" width="18" height="28" rx="3" fill="#2B6B4F"/><rect x="403" y="172" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="430" y="218" width="28" height="14" rx="3" fill="#3A6EA5" opacity="0.4"/><rect x="452" y="212" width="12" height="12" rx="2" fill="#F6EADC" opacity="0.35"/>
+    <rect x="480" y="188" width="18" height="28" rx="3" fill="#8B5A2B"/><rect x="483" y="172" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="520" y="200" width="18" height="28" rx="3" fill="#6B3FA0"/><rect x="523" y="184" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="390" y="238" width="18" height="28" rx="3" fill="#B33A3A"/><rect x="393" y="222" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="460" y="244" width="18" height="28" rx="3" fill="#2B1D14"/><rect x="463" y="228" width="12" height="12" rx="2" fill="#F6EADC"/>
+  </g>
+  <text x="437" y="318" text-anchor="middle" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="18" font-weight="800">Dawn</text>
+  <text x="437" y="340" text-anchor="middle" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="600" opacity="0.85">Same ring · dead sinks · seat tile marks dead too</text>
+  <rect x="760" y="340" width="88" height="36" rx="10" fill="#000000" opacity="0.4" stroke="#CDBFAE"/>
+  <text x="804" y="363" text-anchor="middle" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="700">Skip</text>
+</g>
+
+<!-- Panel 3: Discuss / vote with highlight -->
+<text x="16" y="500" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="700">Village board · Discuss / vote (highlight)</text>
+<g transform="translate(16,512)">
+  <rect width="874" height="402" rx="12" fill="url(#discuss)"/>
+  <rect x="16" y="16" width="168" height="370" rx="14" fill="#FFFFFF" opacity="0.4"/>
+  <text x="36" y="44" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">seats</text>
+  <rect x="32" y="58" width="136" height="36" rx="10" fill="#C45C26"/>
+  <text x="100" y="81" text-anchor="middle" fill="#FFFFFF" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">You</text>
+  <rect x="32" y="102" width="136" height="36" rx="10" fill="#FFFFFF" stroke="#2B1D14" stroke-width="1"/>
+  <rect x="690" y="16" width="168" height="370" rx="14" fill="#FFFFFF" opacity="0.4"/>
+  <ellipse cx="437" cy="230" rx="150" ry="44" fill="#8A3A18" opacity="0.28"/>
+  <ellipse cx="448" cy="200" rx="34" ry="48" fill="none" stroke="#F6EADC" stroke-width="3"/>
+  <g>
+    <rect x="360" y="175" width="18" height="28" rx="3" fill="#C45C26"/><rect x="363" y="159" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="400" y="163" width="18" height="28" rx="3" fill="#2B6B4F"/><rect x="403" y="147" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="439" y="168" width="18" height="28" rx="3" fill="#3A6EA5"/><rect x="442" y="152" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="480" y="163" width="18" height="28" rx="3" fill="#8B5A2B"/><rect x="483" y="147" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <rect x="520" y="175" width="18" height="28" rx="3" fill="#6B3FA0"/><rect x="523" y="159" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <!-- dead stays dim -->
+    <rect x="390" y="220" width="28" height="12" rx="3" fill="#B33A3A" opacity="0.35"/><rect x="408" y="214" width="12" height="12" rx="2" fill="#F6EADC" opacity="0.3"/>
+    <rect x="460" y="218" width="18" height="28" rx="3" fill="#2B1D14"/><rect x="463" y="202" width="12" height="12" rx="2" fill="#F6EADC"/>
+    <!-- sheriff badge -->
+    <circle cx="471" cy="198" r="5" fill="#E8C84A"/>
+  </g>
+  <text x="437" y="292" text-anchor="middle" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="18" font-weight="800">Discussion</text>
+  <text x="437" y="314" text-anchor="middle" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="600" opacity="0.75">Target / suspect gets ground ring · chips stay UI</text>
+  <rect x="220" y="330" width="120" height="36" rx="12" fill="#FFFFFF" stroke="#2B1D14"/>
+  <text x="280" y="353" text-anchor="middle" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">I suspect…</text>
+  <rect x="350" y="330" width="120" height="36" rx="12" fill="#FFFFFF" stroke="#2B1D14"/>
+  <text x="410" y="353" text-anchor="middle" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">I am Seer…</text>
+  <rect x="480" y="330" width="120" height="36" rx="12" fill="#C45C26"/>
+  <text x="540" y="353" text-anchor="middle" fill="#FFFFFF" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">Protected…</text>
+</g>
+
+<!-- Panel 4: notes -->
+<text x="922" y="500" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="700">Notes</text>
+<g transform="translate(922,512)">
+  <rect width="874" height="402" rx="12" fill="#24180F" stroke="#4A3828" stroke-width="1.5"/>
+  <text x="40" y="56" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="18" font-weight="800">Approved 2026-12-03 · 1A 2A 3A 4A</text>
+  <text x="40" y="96" fill="#CDBFAE" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="600">• Ring is the centre board for the whole match</text>
+  <text x="40" y="124" fill="#CDBFAE" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="600">• Seat tiles stay — names, claims, link dots, leave</text>
+  <text x="40" y="152" fill="#CDBFAE" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="600">• Alive / dead / sheriff / highlight on figures</text>
+  <text x="40" y="180" fill="#CDBFAE" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="600">• Night / Dawn / Lynch = short motion on same cast</text>
+  <text x="40" y="208" fill="#CDBFAE" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="600">• Skip beats · phase timer never waits</text>
+  <text x="40" y="236" fill="#CDBFAE" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="600">• No role spoilers on meshes</text>
+  <text x="40" y="278" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="700">Locked:</text>
+  <text x="40" y="306" fill="#CDBFAE" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="600">1A ring always · 2A Night+Dawn+Lynch</text>
+  <text x="40" y="330" fill="#CDBFAE" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="600">3A win pose v1 · 4A auto-skip after one Skip</text>
+  <text x="40" y="362" fill="#E8C84A" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="700">Next: build Android, then iOS</text>
+</g>
+</svg>

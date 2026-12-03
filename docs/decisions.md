@@ -331,6 +331,13 @@ in the same commit as the code.
   quick match may fill empty seats with computers (final count 5–8).
 - **Timers:** night 45 s, discuss 60 s, election / vote / hunter / successor 20 s
   (`Krida.WEREWOLF_*` constants).
+- **Village board (owner 2026-12-03, `1A 2A 3A 4A`):** centre panel is a persistent
+  code-drawn voxel villager ring (alive/dead, Kepala desa badge, vote / self highlight).
+  Night / Dawn / Lynch and a short town/wolves **win pose** are ~2 s motions on that cast —
+  not separate cutscenes. Seat tiles stay. Skip once → auto-skip later beats that match
+  for that player; phase timer does not wait. Mockup:
+  [mockups/werewolf-village.md](mockups/werewolf-village.md). Android built 2026-12-03;
+  iOS still open.
 
 ## Link quality on seats
 

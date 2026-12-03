@@ -540,6 +540,8 @@
     <string name="werewolf_poison_someone">Poison someone</string>
     <string name="werewolf_skip_poison">Skip poison</string>
     <string name="werewolf_skip">Pass tonight</string>
+    <string name="werewolf_beat_skip">Skip</string>
+    <string name="werewolf_phase_dawn">Dawn</string>
     <string name="werewolf_pick_target">Pick a target</string>
     <string name="werewolf_vote_lynch">Vote to lynch</string>
     <string name="werewolf_vote_sheriff">Vote for Sheriff</string>

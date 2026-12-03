@@ -5,6 +5,7 @@ import com.ardeman.krida.account.BotFace
 import com.ardeman.krida.account.SeatAvatar
 import com.ardeman.krida.account.avatarOf
 import com.ardeman.krida.account.isBot
+import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
@@ -14,6 +15,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -54,6 +57,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.ardeman.krida.R
 import com.ardeman.krida.ads.Ads
 import com.ardeman.krida.core.games.WerewolfGame
@@ -67,20 +71,18 @@ import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.CountdownNotice
 import com.ardeman.krida.ui.EmoteHud
 import com.ardeman.krida.ui.HostLeaveConfirm
+import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.LocalTallWindow
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
-import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.TurnTimer
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.rememberGameLifetime
 import kotlin.random.Random
 import kotlinx.coroutines.delay
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 
 @Composable
 fun WerewolfScreen(table: WerewolfTable, onExit: () -> Unit) {
@@ -111,6 +113,11 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
     var showRole by remember { mutableStateOf(false) }
     var roleShown by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<Int?>(null) }
+    var village by remember { mutableStateOf<WerewolfRenderer?>(null) }
+    var beating by remember { mutableStateOf(false) }
+    var autoSkipBeats by remember { mutableStateOf(false) }
+    var playedBeats by remember { mutableStateOf(setOf<String>()) }
+    var winBeatDone by remember { mutableStateOf(false) }
     val me = table.mySeat
     val autoSeats = remember { mutableStateListOf<Int>() }
     var autoResume by remember { mutableIntStateOf(0) }
@@ -132,6 +139,42 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
         announceWerewolfPhase(state, me)
     }
 
+    val focusSeat = when {
+        picking != null -> picking
+        state.phase == WerewolfPhase.VOTE || state.phase == WerewolfPhase.SHERIFF_ELECT ->
+            topVotedSeat(state)
+        else -> me.takeIf { state.alive.getOrElse(it) { false } }
+    }
+    LaunchedEffect(village, state, lifetime.active, autoSkipBeats, beating, focusSeat) {
+        val r = village ?: return@LaunchedEffect
+        if (!lifetime.active) return@LaunchedEffect
+        r.applyBoard(
+            players = state.players,
+            alive = state.alive,
+            sheriffSeat = state.sheriff,
+            me = me,
+            isNight = state.phase == WerewolfPhase.NIGHT,
+            focusSeat = focusSeat,
+        )
+        if (r.beating || beating) return@LaunchedEffect
+        val next = nextVillageBeat(state, playedBeats) ?: return@LaunchedEffect
+        playedBeats = playedBeats + next.key
+        if (autoSkipBeats) {
+            if (next.kind == WerewolfBeat.WinTown || next.kind == WerewolfBeat.WinWolves) {
+                winBeatDone = true
+            }
+            return@LaunchedEffect
+        }
+        beating = true
+        r.onBeatEnded = {
+            beating = false
+            if (next.kind == WerewolfBeat.WinTown || next.kind == WerewolfBeat.WinWolves) {
+                winBeatDone = true
+            }
+        }
+        r.playBeat(next.kind, next.sinks)
+    }
+
     DisposableEffect(table) {
         table.onUpdate = { update ->
             if (lifetime.active) {
@@ -140,6 +183,14 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
             }
         }
         onDispose { table.onUpdate = null }
+    }
+
+    fun skipVillageBeat() {
+        val r = village ?: return
+        if (!r.beating && !beating) return
+        autoSkipBeats = true
+        r.skipBeat()
+        beating = false
     }
 
     LaunchedEffect(state, table.players, lifetime.active) {
@@ -333,6 +384,11 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                     table, state, me, picking,
                     onPick = { picking = it },
                     onAction = { table.play(it) },
+                    village = village,
+                    onVillage = { village = it },
+                    beating = beating,
+                    onSkipBeat = ::skipVillageBeat,
+                    dawnBeat = beating && state.phase == WerewolfPhase.DISCUSS,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
@@ -354,6 +410,11 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                         table, state, me, picking,
                         onPick = { picking = it },
                         onAction = { table.play(it) },
+                        village = village,
+                        onVillage = { village = it },
+                        beating = beating,
+                        onSkipBeat = ::skipVillageBeat,
+                        dawnBeat = beating && state.phase == WerewolfPhase.DISCUSS,
                     )
                 }
                 Spacer(Modifier.weight(1f))
@@ -381,11 +442,14 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
         if (showRole && myRole.isNotEmpty() && !WerewolfGame.isFinished(state)) {
             RoleCard(myRole) { showRole = false }
         }
-        if (WerewolfGame.isFinished(state)) {
+        if (WerewolfGame.isFinished(state) && winBeatDone) {
             ResultOverlay(table, state, onExit = ::requestExit, onRestart = {
                 roleShown = false
                 showRole = false
                 announcedKey = null
+                playedBeats = emptySet()
+                winBeatDone = false
+                autoSkipBeats = false
                 activity?.let { Ads.afterGame(it, table::restart) } ?: table.restart()
             })
         }
@@ -519,6 +583,11 @@ private fun PhasePanel(
     picking: Int?,
     onPick: (Int) -> Unit,
     onAction: (WerewolfMove) -> Unit,
+    village: WerewolfRenderer?,
+    onVillage: (WerewolfRenderer?) -> Unit,
+    beating: Boolean,
+    onSkipBeat: () -> Unit,
+    dawnBeat: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val night = state.phase == WerewolfPhase.NIGHT
@@ -533,54 +602,114 @@ private fun PhasePanel(
     val shape = RoundedCornerShape(20.dp)
     val youLabel = stringResource(R.string.bot_you)
     fun seatLabel(seat: Int) = if (seat == me) youLabel else table.name(seat)
-    Column(
-        modifier.fillMaxWidth().fillMaxHeight().clip(shape)
+    val title = if (dawnBeat) {
+        stringResource(R.string.werewolf_phase_dawn)
+    } else {
+        phaseTitle(state)
+    }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .fillMaxHeight()
+            .clip(shape)
             .background(Brush.verticalGradient(listOf(skyTop, skyBottom)))
             .border(1.5.dp, line, shape)
-            .padding(16.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .then(
+                if (beating) {
+                    Modifier.clickable(role = Role.Button, onClick = onSkipBeat)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
-        Text(phaseTitle(state), style = Theme.font(18, FontWeight.Black, ink), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Text(
-            stringResource(R.string.werewolf_day_n, state.day),
-            style = Theme.font(13, FontWeight.Bold, muted),
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
+        AndroidView(
+            modifier = Modifier.fillMaxSize().padding(top = 44.dp, bottom = 8.dp),
+            factory = { ctx ->
+                TextureView(ctx).also { view ->
+                    val renderer = WerewolfRenderer(view).apply { resume() }
+                    view.tag = renderer
+                    onVillage(renderer)
+                }
+            },
+            onRelease = { view ->
+                val own = view.tag as? WerewolfRenderer
+                own?.destroy()
+                if (village === own) onVillage(null)
+            },
         )
-        state.seerPeekRole?.let { peek ->
-            val target = state.seerPeekTarget
-            if (target != null) {
-                Text(
-                    stringResource(R.string.werewolf_seer_result, seatLabel(target), roleLabel(peek)),
-                    style = Theme.font(13, FontWeight.Bold, ink),
-                )
+        Column(
+            Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                title,
+                style = Theme.font(18, FontWeight.Black, ink),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                stringResource(R.string.werewolf_day_n, state.day),
+                style = Theme.font(13, FontWeight.Bold, muted),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.weight(1f))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 200.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                state.seerPeekRole?.let { peek ->
+                    val target = state.seerPeekTarget
+                    if (target != null) {
+                        Text(
+                            stringResource(R.string.werewolf_seer_result, seatLabel(target), roleLabel(peek)),
+                            style = Theme.font(13, FontWeight.Bold, ink),
+                        )
+                    }
+                }
+                if (state.phase != WerewolfPhase.NIGHT) {
+                    if (state.lastDeaths.isNotEmpty()) {
+                        val names = state.lastDeaths.joinToString { seatLabel(it) }
+                        Text(
+                            stringResource(R.string.werewolf_dawn_deaths, names),
+                            style = Theme.font(13, FontWeight.Bold, Color.White),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color(0xFFC0392B))
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    } else if (state.day > 0 && state.phase == WerewolfPhase.DISCUSS) {
+                        Text(
+                            stringResource(R.string.werewolf_peaceful_night),
+                            style = Theme.font(13, FontWeight.Bold, ink),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(chip)
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+                if (!beating) {
+                    ActionArea(
+                        table, state, me, picking, onPick, onAction,
+                        ink = ink, muted = muted, chip = chip, line = line,
+                    )
+                }
             }
         }
-        if (state.phase != WerewolfPhase.NIGHT) {
-            if (state.lastDeaths.isNotEmpty()) {
-                val names = state.lastDeaths.joinToString { seatLabel(it) }
-                Text(
-                    stringResource(R.string.werewolf_dawn_deaths, names),
-                    style = Theme.font(13, FontWeight.Bold, Color.White),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color(0xFFC0392B))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-            } else if (state.day > 0) {
-                Text(
-                    stringResource(R.string.werewolf_peaceful_night),
-                    style = Theme.font(13, FontWeight.Bold, ink),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(chip)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-            }
+        if (beating) {
+            SecondaryButton(
+                stringResource(R.string.werewolf_beat_skip),
+                onSkipBeat,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(12.dp),
+                tint = muted,
+            )
         }
-        Spacer(Modifier.height(4.dp))
-        ActionArea(table, state, me, picking, onPick, onAction, ink = ink, muted = muted, chip = chip, line = line)
     }
 }
 
@@ -892,6 +1021,51 @@ private fun ResultOverlay(table: WerewolfTable, state: WerewolfState, onExit: ()
             }
         }
     }
+}
+
+private data class VillageBeatWant(val key: String, val kind: WerewolfBeat, val sinks: List<Int>)
+
+/** Next Night / Dawn / Lynch / win motion that has not played yet this match. */
+private fun nextVillageBeat(state: WerewolfState, played: Set<String>): VillageBeatWant? {
+    val side = state.winnerSide
+    if (state.phase == WerewolfPhase.FINISHED && side != null) {
+        val key = "win-$side"
+        if (key !in played) {
+            val kind = if (side == "town") WerewolfBeat.WinTown else WerewolfBeat.WinWolves
+            return VillageBeatWant(key, kind, emptyList())
+        }
+    }
+    val deathSig = state.lastDeaths.sorted().joinToString(",")
+    val lynchSeats = state.lastDeaths.filterIndexed { i, _ ->
+        state.lastDeathCauses.getOrNull(i) == "lynch"
+    }
+    if (lynchSeats.isNotEmpty()) {
+        val key = "lynch-$deathSig"
+        if (key !in played) return VillageBeatWant(key, WerewolfBeat.Lynch, lynchSeats)
+    }
+    when (state.phase) {
+        WerewolfPhase.NIGHT -> {
+            val key = "night-${state.day}"
+            if (key !in played) return VillageBeatWant(key, WerewolfBeat.Night, emptyList())
+        }
+        WerewolfPhase.DISCUSS -> {
+            val key = "dawn-${state.day}-$deathSig"
+            if (key !in played) return VillageBeatWant(key, WerewolfBeat.Dawn, state.lastDeaths)
+        }
+    }
+    return null
+}
+
+/** Seat with the most weighted ballots so far (sheriff ×2), or null when none. */
+private fun topVotedSeat(state: WerewolfState): Int? {
+    val counts = mutableMapOf<Int, Int>()
+    for (voter in state.living()) {
+        val target = state.votes.getOrNull(voter) ?: continue
+        if (target < 0) continue
+        val weight = if (voter == state.sheriff) 2 else 1
+        counts[target] = (counts[target] ?: 0) + weight
+    }
+    return counts.maxByOrNull { it.value }?.key
 }
 
 /** Stable key so night bots finishing actions do not re-trigger “Night!”. */

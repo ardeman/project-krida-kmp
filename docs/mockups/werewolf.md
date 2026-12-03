@@ -7,6 +7,10 @@ implementation must include matching Indonesian copy (full rules below in both l
 Social deduction. Game id `werewolf`. Host stays authoritative; each seat sees only its own
 role (wolves also see fellow wolves) via `PrivateStateRules`.
 
+**Village board (approved 2026-12-03):** persistent voxel villager ring in the centre
+(alive/dead / highlights); Night / Dawn / Lynch + win pose as short motions — see
+[werewolf-village.md](werewolf-village.md). Not built yet.
+
 ## Modes
 
 - **This phone:** you against computers (5–8 seats, bot difficulty). Practice / quick-match
