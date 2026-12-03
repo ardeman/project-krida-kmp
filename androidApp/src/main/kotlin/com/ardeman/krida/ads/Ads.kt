@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -32,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.ardeman.krida.R
+import com.ardeman.krida.ui.LocalTallWindow
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.Theme
@@ -195,21 +198,30 @@ object Ads {
     }
 
     /**
-     * Anchored adaptive banner across the given width, with [trailing] beside it (the menu's
-     * "Hapus iklan"); nothing when ads are off or not allowed yet.
+     * Banner with [trailing] beside it (the menu's "Hapus iklan"). Portrait: width-filling
+     * adaptive at banner height. Landscape: fixed BANNER — large adaptive sizes eat the short
+     * menu. Nothing when ads are off or not allowed yet.
      */
     @Composable
     fun Banner(modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
         if (removed || !started) return
         val unit = stringResource(R.string.admob_banner)
         val context = LocalContext.current
+        val tall = LocalTallWindow.current
         Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             BoxWithConstraints(Modifier.weight(1f)) {
-                val width = maxWidth.value.toInt()
-                val size = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, width)
-                key(width) {
+                val width = maxWidth.value.toInt().coerceAtLeast(1)
+                val size = if (tall) {
+                    AdSize.getPortraitAnchoredAdaptiveBannerAdSize(context, width)
+                } else {
+                    AdSize.BANNER
+                }
+                key(width, tall, size.width, size.height) {
                     AndroidView(
-                        modifier = Modifier.fillMaxWidth().height(size.height.dp),
+                        modifier = Modifier
+                            .then(if (tall) Modifier.fillMaxWidth() else Modifier.width(size.width.dp))
+                            .height(size.height.dp)
+                            .clipToBounds(),
                         factory = { ctx ->
                             AdView(ctx).apply {
                                 setAdSize(size)

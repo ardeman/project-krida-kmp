@@ -21,6 +21,7 @@ A change to one side usually needs the same change in the file on the same row.
 |---|---|---|
 | App entry, navigation, menu, play card | `MainActivity.kt` | `KridaApp.swift`, `ContentView.swift` |
 | Theme, buttons, landscape stage | `ui/Theme.kt` | `Support/Theme.swift` |
+| Manual rotate (system lock) | `ui/Orientation.kt` | `OrientationGate` in `Support/Theme.swift` |
 | Loading screen | `ui/Loading.kt` | `Support/Loading.swift` |
 | Sounds | `ui/Sounds.kt` | `Support/Sounds.swift` |
 | Board task lifetime | `ui/GameLifetime.kt` (`rememberGameLifetime`) | `Support/GameLifetime.swift` |

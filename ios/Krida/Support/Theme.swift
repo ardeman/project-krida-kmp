@@ -124,14 +124,41 @@ extension EnvironmentValues {
     }
 }
 
-/// Congklak / gaple lock landscape; menus and upright games follow the device.
+/// Congklak / gaple lock landscape; menus and upright games follow the device, or a
+/// manual portrait / landscape pick when the system rotation lock holds the phone still.
 final class OrientationGate: ObservableObject {
     static let shared = OrientationGate()
+
+    enum Preferred { case free, portrait, landscape }
+
     @Published var forceLandscape = false {
         didSet {
             guard oldValue != forceLandscape else { return }
             Self.requestUpdate()
         }
+    }
+
+    /// Last choice from the rotate button; `.free` follows the sensor again.
+    @Published private(set) var preferred: Preferred = .free
+
+    /// Mask for `AppDelegate.supportedInterfaceOrientationsFor`.
+    var mask: UIInterfaceOrientationMask {
+        if forceLandscape { return .landscape }
+        switch preferred {
+        case .free: return .allButUpsideDown
+        case .portrait: return .portrait
+        case .landscape: return .landscape
+        }
+    }
+
+    /// Flip to the other orientation from the current window shape.
+    func flip(tallWindow: Bool) {
+        guard !forceLandscape else { return }
+        preferred = tallWindow ? .landscape : .portrait
+        Self.requestUpdate()
+        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
+        let orient: UIInterfaceOrientationMask = tallWindow ? .landscape : .portrait
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: orient)) { _ in }
     }
 
     static func requestUpdate() {

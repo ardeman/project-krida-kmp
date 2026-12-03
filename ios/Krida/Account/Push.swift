@@ -119,8 +119,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         Push.shared.registered(deviceToken)
     }
 
-    /// Congklak / gaple lock landscape; everything else follows the device (and Info.plist).
+    /// Congklak / gaple lock landscape; else the rotate-button preference or the device.
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        OrientationGate.shared.forceLandscape ? .landscape : .allButUpsideDown
+        OrientationGate.shared.mask
     }
 }

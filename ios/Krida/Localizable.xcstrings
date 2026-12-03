@@ -3502,6 +3502,38 @@
         }
       }
     },
+    "Rotate to landscape": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotate to landscape"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Putar ke lanskap"
+          }
+        }
+      }
+    },
+    "Rotate to portrait": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotate to portrait"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Putar ke potret"
+          }
+        }
+      }
+    },
     "Two players, taking turns on one phone": {
       "localizations": {
         "en": {

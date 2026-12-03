@@ -58,7 +58,8 @@ stack only when the window is tall.
 
 - Congklak / gaple portrait boards (locked landscape; stage may still turn on an upright window).
 - Flex / tabletop half-screen modes as a separate layout.
-- A “portrait mode” setting — system rotation only.
+- A persistent “portrait mode” preference. System rotation when unlocked; a rotate
+  button flips orientation when the system lock is on (decision 2026-12-03).
 - Redesigning components or copy.
 
 ## Next after approval

@@ -131,10 +131,12 @@ final class Sounds: ObservableObject {
     }
 }
 
-/// Sound and music on/off, as two round buttons.
+/// Sound and music on/off, plus rotate when the system lock holds the phone still.
 struct SoundToggles: View {
     @ObservedObject private var sounds = Sounds.shared
+    @ObservedObject private var orientation = OrientationGate.shared
     @Environment(\.uiScale) private var s
+    @Environment(\.tallWindow) private var tall
 
     var body: some View {
         HStack(spacing: 8 * s) {
@@ -143,6 +145,13 @@ struct SoundToggles: View {
             // SF Symbols has no slashed note, so music off is the note struck through.
             CircleIconButton(systemImage: "music.note", label: sounds.musicOn ? "Turn music off" : "Turn music on",
                              struck: !sounds.musicOn) { sounds.musicOn.toggle() }
+            // Wide boards already lock landscape; skip the flip there.
+            if !orientation.forceLandscape {
+                CircleIconButton(
+                    systemImage: tall ? "rotate.right" : "rotate.left",
+                    label: tall ? "Rotate to landscape" : "Rotate to portrait",
+                ) { orientation.flip(tallWindow: tall) }
+            }
         }
     }
 }

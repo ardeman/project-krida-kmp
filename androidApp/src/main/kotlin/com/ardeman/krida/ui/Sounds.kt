@@ -198,9 +198,10 @@ object Sounds {
     }
 }
 
-/** Sound and music on/off, as two round buttons. */
+/** Sound and music on/off, plus rotate when the system lock holds the phone still. */
 @Composable
 fun SoundToggles(modifier: Modifier = Modifier) {
+    val tall = LocalTallWindow.current
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CircleIconButton(
             if (Sounds.soundOn) R.drawable.ic_sound_on else R.drawable.ic_sound_off,
@@ -212,5 +213,13 @@ fun SoundToggles(modifier: Modifier = Modifier) {
             stringResource(if (Sounds.musicOn) R.string.music_off else R.string.music_on),
             Sounds::toggleMusic,
         )
+        // Wide boards already lock landscape; skip the flip there.
+        if (!Orientation.forceLandscape) {
+            CircleIconButton(
+                R.drawable.ic_rotate_cw,
+                stringResource(if (tall) R.string.rotate_landscape else R.string.rotate_portrait),
+                onClick = { Orientation.flip(tallWindow = tall) },
+            )
+        }
     }
 }

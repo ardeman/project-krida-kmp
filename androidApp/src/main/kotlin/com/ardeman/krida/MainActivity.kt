@@ -1,7 +1,6 @@
 package com.ardeman.krida
 
 import android.Manifest
-import android.content.pm.ActivityInfo
 import android.os.Build
 import android.content.Context
 import android.content.Intent
@@ -178,6 +177,7 @@ import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.Language
 import com.ardeman.krida.ui.LanguagePicker
 import com.ardeman.krida.ui.LoadingScreen
+import com.ardeman.krida.ui.Orientation
 import com.ardeman.krida.ui.rememberWordmark
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
@@ -300,13 +300,12 @@ class MainActivity : ComponentActivity() {
             val gaple = gapleTable ?: r?.gaple
             val werewolf = werewolfTable ?: r?.werewolf
             // Wide boards: lock landscape (and turn the stage if the OS still opens upright).
+            // Else the rotate button can force portrait / landscape when system lock is on.
             val forceLandscape = table != null || gaple != null
-            SideEffect {
-                requestedOrientation = if (forceLandscape) {
-                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                } else {
-                    ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
-                }
+            Orientation.forceLandscape = forceLandscape
+            val orientPref = Orientation.preferred
+            LaunchedEffect(forceLandscape, orientPref) {
+                Orientation.apply(this@MainActivity)
             }
             LandscapeStage(forceLandscape = forceLandscape) {
                 // Games and rooms can sit idle between turns / while waiting for a friend;

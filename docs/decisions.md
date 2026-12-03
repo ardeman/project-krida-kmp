@@ -29,6 +29,8 @@ in the same commit as the code.
   again after leave. Landscape 874 × 402 stays the design baseline; portrait / cover sizes
   are second layouts of the same components ([mockups/portrait.md](mockups/portrait.md)).
   Android and iOS ship adaptive layouts (Ludo + menus/rooms first).
+  **Rotate button** (owner, 2026-12-03): next to sound/music; flips portrait ↔ landscape when
+  the system rotation lock holds the phone still (congklak/gaple stay landscape-locked).
 - **Backdrop:** the terracotta radial glow on every screen and the website; apps follow the
   system light/dark setting. 3D boards render on a transparent view so the glow shows behind
   them. Rejected: plain cream/sand, sage green, an outline on the die.

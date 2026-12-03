@@ -260,29 +260,40 @@ struct AdGateOverlay: View {
     }
 }
 
-/// Anchored adaptive banner that fills the row beside "Remove ads" (same idea as Android).
-/// Always the portrait height: landscape adaptive is ~90 pt and would push the mode cards off.
+/// Banner beside "Remove ads". Portrait: width-filling adaptive at banner height. Landscape:
+/// fixed 320×50 — large adaptive sizes eat the short menu (same reason as before).
 /// Nothing when ads are off or not allowed yet.
 struct AdBanner: View {
     @ObservedObject private var ads = Ads.shared
+    @Environment(\.tallWindow) private var tall
     @State private var height: CGFloat = 50
 
     var body: some View {
         if !ads.removed && ads.started {
-            GeometryReader { geo in
-                let width = geo.size.width
-                if width > 0 {
-                    let adSize = largePortraitAnchoredAdaptiveBanner(width: width)
-                    BannerHost(adSize: adSize)
-                        .frame(width: width, height: adSize.size.height)
-                        .onAppear { height = adSize.size.height }
-                        .onChange(of: width) { _, w in
-                            height = largePortraitAnchoredAdaptiveBanner(width: w).size.height
-                        }
+            if tall {
+                GeometryReader { geo in
+                    let width = geo.size.width
+                    if width > 0 {
+                        // Banner-ratio adaptive (not "large") so the stacked menu stays short.
+                        let adSize = portraitAnchoredAdaptiveBanner(width: width)
+                        BannerHost(adSize: adSize)
+                            .frame(width: width, height: adSize.size.height)
+                            .clipped()
+                            .onAppear { height = adSize.size.height }
+                            .onChange(of: width) { _, w in
+                                height = portraitAnchoredAdaptiveBanner(width: w).size.height
+                            }
+                    }
                 }
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
+                .clipped()
+            } else {
+                BannerHost(adSize: AdSizeBanner)
+                    .frame(width: AdSizeBanner.size.width, height: AdSizeBanner.size.height)
+                    .frame(maxWidth: .infinity)
+                    .clipped()
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: height)
         }
     }
 }
