@@ -88,8 +88,8 @@
     <string name="whats_new_title">Yang Baru</string>
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">
-        <item>Gaple: kini 2–4 orang bisa main di satu HP secara bergiliran, dengan atau tanpa komputer.</item>
-        <item>Perang kapal dan gaple: ketukan di papan kini tepat sasaran.</item>
+        <item>Tata letak potret dan foldable: menu dan permainan menyesuaikan saat HP tegak.</item>
+        <item>Kursi Nearby dan Online punya titik link 4 buah yang tenang di bawah tiap pemain.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
     <string name="hint">Petunjuk (tonton iklan)</string>

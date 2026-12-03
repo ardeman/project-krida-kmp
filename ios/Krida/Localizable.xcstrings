@@ -8164,6 +8164,38 @@
           }
         }
       }
+    },
+    "Portrait and foldable layouts: menus and games adapt when you turn the phone upright.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portrait and foldable layouts: menus and games adapt when you turn the phone upright."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tata letak potret dan foldable: menu dan permainan menyesuaikan saat HP tegak."
+          }
+        }
+      }
+    },
+    "Nearby and Online seats show a quiet 4-dot link cue under each player tile.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nearby and Online seats show a quiet 4-dot link cue under each player tile."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kursi Nearby dan Online punya titik link 4 buah yang tenang di bawah tiap pemain."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

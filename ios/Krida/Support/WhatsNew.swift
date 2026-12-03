@@ -35,8 +35,8 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "Gaple: 2–4 people can now play on one phone, passing it round, with or without computers.",
-        "Battleship and gaple: taps on the board land where you aim.",
+        "Portrait and foldable layouts: menus and games adapt when you turn the phone upright.",
+        "Nearby and Online seats show a quiet 4-dot link cue under each player tile.",
     ]
 }
 

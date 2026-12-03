@@ -11,6 +11,18 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.8 (Android build 9 / iOS build 10) — 2026-12-03
+
+### id
+
+- Tata letak potret dan foldable: menu dan permainan menyesuaikan saat HP tegak.
+- Kursi Nearby dan Online punya titik link 4 buah yang tenang di bawah tiap pemain.
+
+### en-US
+
+- Portrait and foldable layouts: menus and games adapt when you turn the phone upright.
+- Nearby and Online seats show a quiet 4-dot link cue under each player tile.
+
 ## 1.0.7 (Android build 8 / iOS build 9) — 2026-11-22
 
 ### id

@@ -204,6 +204,9 @@ Real users will try online play first; don't push for these, ask whether feedbac
   uploaded to Play closed testing (alpha, `8 (1.0.7)`, completed) through the API. iOS build 9
   uploaded with altool (IPA exported with the Xcode account); App Store **1.0.7** submitted
   2026-11-22 through the ASC API → **Waiting for Review** (release after approval).
+  **1.0.8 / versionCode 9 / iOS build 10** (2026-12-03): portrait/foldable layouts + seat link
+  dots (Nearby/Online). Threads closed-tester invite posted first (@mr.ardeman). Upload
+  pending (Play closed testing + App Store production).
 - Once online play ships, drop the push trigger from the relay deploy workflow (a deploy
   drops open games).
 
