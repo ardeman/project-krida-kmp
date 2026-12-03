@@ -810,6 +810,9 @@ private struct LudoBoardView: View {
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+            if table.canEmote {
+                LinkDots(bars: table.linkBySeat[seat] ?? 0, s: s)
+            }
         }
         .padding(6 * s)
         .frame(maxWidth: .infinity)

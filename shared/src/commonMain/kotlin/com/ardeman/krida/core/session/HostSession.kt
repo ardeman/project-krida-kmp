@@ -92,6 +92,9 @@ class HostSession<S, M>(
     private val lastEmoteAt = mutableMapOf<Int, Long>()
     /** Last successful claim time per seat, for [WerewolfClaims.COOLDOWN_MS]. */
     private val lastClaimAt = mutableMapOf<Int, Long>()
+    /** Last measured RTT (ms) per connected guest peer, from [pingLinks] / [Message.Pong]. */
+    private val rttMsByPeer = mutableMapOf<String, Long>()
+    private val rttAtByPeer = mutableMapOf<String, Long>()
 
     init {
         transport.setListener(this)
@@ -277,6 +280,28 @@ class HostSession<S, M>(
         return fanoutClaim(seat, id, target)
     }
 
+    /**
+     * Pings every connected guest so [linkBars] can update. The host app calls this from its
+     * second ticker (the session has no timers of its own).
+     */
+    fun pingLinks() {
+        val t = clock()
+        remotePeers().forEach { send(it, Message.Ping(t)) }
+    }
+
+    /**
+     * How many of the four seat-tile link dots to fill for [seat] (0–[LinkQuality.BARS]).
+     * Local seats, bots, disconnected guests and stale samples stay at 0.
+     */
+    fun linkBars(seat: Int): Int {
+        val s = seats.getOrNull(seat) ?: return 0
+        val peer = s.peer ?: return 0
+        if (s.bot != null || !s.connected) return 0
+        val at = rttAtByPeer[peer] ?: return 0
+        if (clock() - at > LinkQuality.STALE_MS) return 0
+        return LinkQuality.barsFromRttMs(rttMsByPeer[peer])
+    }
+
     // ---- TransportListener -------------------------------------------------
 
     override fun onPeerConnected(peer: String) {
@@ -284,6 +309,8 @@ class HostSession<S, M>(
     }
 
     override fun onPeerDisconnected(peer: String) {
+        rttMsByPeer.remove(peer)
+        rttAtByPeer.remove(peer)
         val index = seats.indexOfFirst { it.peer == peer }
         if (index < 0 || !seats[index].connected) return
         if (!started) {
@@ -304,9 +331,18 @@ class HostSession<S, M>(
             is Message.Emote -> handleEmote(peer, msg)
             is Message.Claim -> handleClaim(peer, msg)
             is Message.Ping -> send(peer, Message.Pong(msg.t))
+            is Message.Pong -> recordRtt(peer, msg.t)
             is Message.Bye -> onPeerDisconnected(peer)
             else -> Unit // host ignores host->guest messages
         }
+    }
+
+    private fun recordRtt(peer: String, sentAt: Long) {
+        val now = clock()
+        val rtt = now - sentAt
+        if (rtt < 0L) return
+        rttMsByPeer[peer] = rtt
+        rttAtByPeer[peer] = now
     }
 
     // ---- internals -----------------------------------------------------------

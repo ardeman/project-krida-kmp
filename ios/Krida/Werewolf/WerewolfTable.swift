@@ -13,6 +13,8 @@ class WerewolfTable: ObservableObject {
     @Published fileprivate(set) var players: [PlayerInfo] = []
     @Published fileprivate(set) var notice: String?
     @Published fileprivate(set) var waiting: Waiting?
+    /// Filled link dots (0–4) per seat in Nearby / Online; empty when this phone only.
+    @Published fileprivate(set) var linkBySeat: [Int: Int] = [:]
     @Published fileprivate(set) var emotes: [EmoteEvent] = []
     @Published fileprivate(set) var claims: [ClaimEvent] = []
     private(set) var latest: WerewolfState
@@ -128,13 +130,21 @@ final class WerewolfHostTable: WerewolfTable {
                 _ = session.replaceWithBot(seat: s.int32Value, bot: WerewolfSettings.bot())
             }
             self.waiting = hostWaiting(players: session.players) { session.handOffInMs(seat: $0) }
+            if !(self.transport is LocalTransport) {
+                session.pingLinks()
+                var bars: [Int: Int] = [:]
+                for p in session.players {
+                    bars[Int(p.seat)] = Int(session.linkBars(seat: p.seat))
+                }
+                self.linkBySeat = bars
+            }
         }
         ticker?.start()
     }
 
     override var mySeat: Int { seat }
     override var isHost: Bool { true }
-    override var canEmote: Bool { true }
+    override var canEmote: Bool { !(transport is LocalTransport) }
     override var canClaim: Bool { true }
     override var canRestart: Bool { true }
     override var authority: WerewolfState? { session.state }
@@ -243,6 +253,12 @@ final class WerewolfGuestTable: WerewolfTable {
             guard let self else { return }
             let w = self.away.current(self.players)
             self.waiting = w.flatMap { $0.seconds > 0 ? $0 : nil }
+            session.pingLinks()
+            var bars: [Int: Int] = [:]
+            for p in session.players {
+                bars[Int(p.seat)] = Int(session.linkBars(seat: p.seat))
+            }
+            self.linkBySeat = bars
             if let w, w.host, w.seconds == 0 {
                 self.notice = String(localized: "Disconnected from the host", bundle: .app)
             }

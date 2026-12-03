@@ -16,6 +16,8 @@ class LudoTable: ObservableObject {
     @Published fileprivate(set) var notice: String?
     /// A dropped player the game waits for, with the seconds left; shown instead of `notice`.
     @Published fileprivate(set) var waiting: Waiting?
+    /// Filled link dots (0–4) per seat in Nearby / Online; empty when this phone only.
+    @Published fileprivate(set) var linkBySeat: [Int: Int] = [:]
     /// Latest preset reaction to show as a bubble; nil when none is up.
     @Published fileprivate(set) var emotes: [EmoteEvent] = []
     /// Latest snapshot; the screen starts from it.
@@ -110,6 +112,12 @@ final class LudoHostTable: LudoTable {
                     _ = session.replaceWithBot(seat: s.int32Value, bot: LudoBot(level: .normal))
                 }
                 self.waiting = hostWaiting(players: session.players) { session.handOffInMs(seat: $0) }
+                session.pingLinks()
+                var bars: [Int: Int] = [:]
+                for p in session.players {
+                    bars[Int(p.seat)] = Int(session.linkBars(seat: p.seat))
+                }
+                self.linkBySeat = bars
             }
             ticker?.start()
         }
@@ -193,6 +201,12 @@ final class LudoGuestTable: LudoTable {
             guard let self else { return }
             let w = self.away.current(self.players)
             self.waiting = w.flatMap { $0.seconds > 0 ? $0 : nil }
+            session.pingLinks()
+            var bars: [Int: Int] = [:]
+            for p in session.players {
+                bars[Int(p.seat)] = Int(session.linkBars(seat: p.seat))
+            }
+            self.linkBySeat = bars
             if let w, w.host, w.seconds == 0 {
                 self.notice = String(localized: "Disconnected from the host", bundle: .app)
             }

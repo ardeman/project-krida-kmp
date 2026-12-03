@@ -22,6 +22,7 @@ class GuestSession<S, M>(
     private val platform: Platform,
     /** Pass the token from a previous Welcome to reclaim the same seat. */
     rejoinToken: String? = null,
+    private val clock: () -> Long = HostSession.defaultClock(),
 ) : TransportListener {
 
     var seat: Int? = null
@@ -58,6 +59,9 @@ class GuestSession<S, M>(
         private set
 
     private var intentSeq = 0
+    /** Last measured RTT to the host (ms), from [pingLinks] / [Message.Pong]. */
+    private var hostRttMs: Long? = null
+    private var hostRttAt: Long = 0L
 
     var onLobby: ((List<PlayerInfo>) -> Unit)? = null
     var onState: ((S) -> Unit)? = null
@@ -133,12 +137,38 @@ class GuestSession<S, M>(
         transport.send(null, Codec.encode(Message.Claim(id, target = target)))
     }
 
+    /**
+     * Pings the host so [linkBars] can update. The guest app calls this from its second
+     * ticker (the session has no timers of its own).
+     */
+    fun pingLinks() {
+        if (seat == null) return
+        transport.send(null, Codec.encode(Message.Ping(clock())))
+    }
+
+    /**
+     * How many of the four seat-tile link dots to fill for [seat]. This guest only measures
+     * the host link, so host-side people ([PlayerInfo.local]) share that sample; own seat,
+     * bots and other guests stay at 0.
+     */
+    fun linkBars(seat: Int): Int {
+        val mine = this.seat ?: return 0
+        if (seat == mine) return 0
+        val p = players.firstOrNull { it.seat == seat } ?: return 0
+        if (p.bot || !p.connected || !p.local) return 0
+        val rtt = hostRttMs ?: return 0
+        if (clock() - hostRttAt > LinkQuality.STALE_MS) return 0
+        return LinkQuality.barsFromRttMs(rtt)
+    }
+
     override fun onPeerConnected(peer: String) {
         val hello = Message.Hello(Krida.PROTOCOL_VERSION, name, platform, rejoinToken)
         transport.send(null, Codec.encode(hello))
     }
 
     override fun onPeerDisconnected(peer: String) {
+        hostRttMs = null
+        hostRttAt = 0L
         onDisconnected?.invoke()
     }
 
@@ -198,6 +228,14 @@ class GuestSession<S, M>(
                 if (WerewolfClaims.valid(msg.id)) onClaim?.invoke(s, msg.id, msg.target)
             }
             is Message.Ping -> transport.send(null, Codec.encode(Message.Pong(msg.t)))
+            is Message.Pong -> {
+                val now = clock()
+                val rtt = now - msg.t
+                if (rtt >= 0L) {
+                    hostRttMs = rtt
+                    hostRttAt = now
+                }
+            }
             else -> Unit
         }
     }

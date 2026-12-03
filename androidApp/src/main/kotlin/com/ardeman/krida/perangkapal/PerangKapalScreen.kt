@@ -100,6 +100,7 @@ import com.ardeman.krida.ui.PassCover
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
+import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.rememberGameLifetime
@@ -547,6 +548,7 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
                             bot = seat in table.botSeats,
                             avatar = table.players.avatarOf(seat),
                             on = on(seat),
+                            linkBars = if (table.canEmote) table.linkBySeat[seat] ?: 0 else null,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Box(
@@ -760,6 +762,7 @@ private fun PlayerTile(
     bot: Boolean,
     avatar: String?,
     on: Boolean,
+    linkBars: Int? = null,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(14.dp)
@@ -802,6 +805,9 @@ private fun PlayerTile(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (linkBars != null) {
+            LinkDots(linkBars, on = on, modifier = Modifier.padding(top = 1.dp))
+        }
         Text(
             detail,
             style = Theme.font(10, FontWeight.SemiBold, if (on) Theme.onAccent else Theme.muted),

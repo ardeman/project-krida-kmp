@@ -15,6 +15,8 @@ struct OpponentPill: View {
     var on: Bool
     var detail: String
     var s: CGFloat
+    /// Nearby / Online link cue; nil hides the dots (this phone / vs computer).
+    var linkBars: Int? = nil
 
     var body: some View {
         HStack(spacing: 10 * s) {
@@ -23,6 +25,9 @@ struct OpponentPill: View {
             // Shrinks first so a long detail never covers a countdown beside the pill.
             Text(detail).font(Theme.font(13 * s, .bold)).foregroundStyle(on ? Color(hex: 0xFBE7D3) : Theme.muted)
                 .lineLimit(1).truncationMode(.tail).layoutPriority(-1)
+            if let linkBars {
+                LinkDots(bars: linkBars, on: on, s: s)
+            }
         }
         .lineLimit(1)
         .padding(.leading, 6 * s)
@@ -42,6 +47,8 @@ struct PlayerPill: View {
     var on: Bool
     var status: String
     var s: CGFloat
+    /// Nearby / Online link cue; nil hides the dots (this phone / vs computer).
+    var linkBars: Int? = nil
 
     var body: some View {
         HStack(spacing: 10 * s) {
@@ -50,6 +57,9 @@ struct PlayerPill: View {
             // Shrinks first so long status ("Your turn · …") never covers the timer.
             Text(status).font(Theme.font(15 * s, .bold)).foregroundStyle(on ? Color(hex: 0xFBE7D3) : Theme.muted)
                 .lineLimit(1).truncationMode(.tail).layoutPriority(-1)
+            if let linkBars {
+                LinkDots(bars: linkBars, on: on, s: s)
+            }
         }
         .lineLimit(1)
         .padding(.leading, 6 * s)

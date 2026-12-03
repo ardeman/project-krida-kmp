@@ -413,6 +413,7 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
                         on = active(seats.far),
                         detail = listOfNotNull(table.botLevel?.takeIf { seats.far == seats.botSeat }, status(seats.far)).joinToString(" · "),
                         modifier = Modifier,
+                        linkBars = if (table.canEmote) table.linkBySeat[seats.far] ?: 0 else null,
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -454,6 +455,7 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
                             seats.pill(seats.near),
                             active(seats.near),
                             status(seats.near),
+                            linkBars = if (table.canEmote) table.linkBySeat[seats.near] ?: 0 else null,
                         )
                         if (seats.isLocal(seats.near)) {
                             TurnTimer(

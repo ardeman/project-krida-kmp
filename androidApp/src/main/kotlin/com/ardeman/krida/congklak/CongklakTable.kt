@@ -44,6 +44,9 @@ abstract class CongklakTable {
     /** A dropped player the game waits for, with the seconds left; shown instead of [notice]. */
     var waiting by mutableStateOf<Waiting?>(null)
         protected set
+    /** Filled link dots (0–4) per seat in Nearby / Online; empty when this phone only. */
+    var linkBySeat by mutableStateOf<Map<Int, Int>>(emptyMap())
+        protected set
 
     /** Latest preset reaction to show as a bubble; null when none is up. */
     var emotes by mutableStateOf<List<EmoteEvent>>(emptyList())
@@ -102,6 +105,8 @@ class HostTable(
     private val ticker = SecondTicker {
         session.expiredSeats().forEach { session.replaceWithBot(it, CongklakBot(CongklakBot.Level.NORMAL)) }
         waiting = session.waiting()
+        session.pingLinks()
+        linkBySeat = session.players.associate { it.seat to session.linkBars(it.seat) }
     }
 
     init {
@@ -179,6 +184,8 @@ class GuestTable(private val session: GuestSession<CongklakState, CongklakMove>)
     private val ticker = SecondTicker {
         val w = away.current(players)
         waiting = w?.takeIf { it.seconds > 0 }
+        session.pingLinks()
+        linkBySeat = session.players.associate { it.seat to session.linkBars(it.seat) }
         if (w?.host == true && w.seconds == 0) notice = R.string.nearby_host_lost
     }
 

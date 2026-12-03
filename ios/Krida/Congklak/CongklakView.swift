@@ -473,7 +473,13 @@ private struct CongklakBoardView: View {
                     }
                     // Pill stays centred; near seat's timer / autopilot sits on the far right.
                     ZStack {
-                        PlayerPill(seat: pill(nearSeat), on: active(nearSeat), status: status(nearSeat), s: s)
+                        PlayerPill(
+                            seat: pill(nearSeat),
+                            on: active(nearSeat),
+                            status: status(nearSeat),
+                            s: s,
+                            linkBars: table.canEmote ? (table.linkBySeat[nearSeat] ?? 0) : nil
+                        )
                         if isLocal(nearSeat) {
                             TurnTimer(
                                 seconds: model.turn == nearSeat ? model.turnSeconds : 0,
@@ -519,7 +525,13 @@ private struct CongklakBoardView: View {
     private var opponentPill: some View {
         let seat = farSeat
         let detail = [table.botLevel.flatMap { seat == botSeat ? $0 : nil }, status(seat)].compactMap { $0 }.joined(separator: " · ")
-        return OpponentPill(seat: pill(seat), on: active(seat), detail: detail, s: s)
+        return OpponentPill(
+            seat: pill(seat),
+            on: active(seat),
+            detail: detail,
+            s: s,
+            linkBars: table.canEmote ? (table.linkBySeat[seat] ?? 0) : nil
+        )
     }
 
     // MARK: Counts on the rim

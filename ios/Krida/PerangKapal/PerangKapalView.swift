@@ -882,6 +882,9 @@ private struct PerangKapalBoardView: View {
                 .foregroundStyle(on ? .white : Theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+            if table.canEmote {
+                LinkDots(bars: table.linkBySeat[seat] ?? 0, on: on, s: s)
+            }
             Text(seatStatus(seat))
                 .font(Theme.font(10 * s, .semibold))
                 .foregroundStyle(on ? Color(hex: 0xFBE7D3) : Theme.muted)

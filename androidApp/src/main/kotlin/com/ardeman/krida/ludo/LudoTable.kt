@@ -39,6 +39,9 @@ abstract class LudoTable {
         protected set
     var waiting by mutableStateOf<Waiting?>(null)
         protected set
+    /** Filled link dots (0–4) per seat in Nearby / Online; empty when this phone only. */
+    var linkBySeat by mutableStateOf<Map<Int, Int>>(emptyMap())
+        protected set
     var emotes by mutableStateOf<List<EmoteEvent>>(emptyList())
         protected set
 
@@ -95,6 +98,8 @@ class LudoHostTable(
     private val ticker = SecondTicker {
         session.expiredSeats().forEach { session.replaceWithBot(it, LudoBot()) }
         waiting = session.waiting()
+        session.pingLinks()
+        linkBySeat = session.players.associate { it.seat to session.linkBars(it.seat) }
     }
 
     init {
@@ -166,6 +171,8 @@ class LudoGuestTable(
     private val ticker = SecondTicker {
         val w = away.current(players)
         waiting = w?.takeIf { it.seconds > 0 }
+        session.pingLinks()
+        linkBySeat = session.players.associate { it.seat to session.linkBars(it.seat) }
         if (w?.host == true && w.seconds == 0) notice = R.string.nearby_host_lost
     }
 

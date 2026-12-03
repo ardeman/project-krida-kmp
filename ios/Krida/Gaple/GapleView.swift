@@ -637,6 +637,9 @@ private struct GapleBoardView: View {
                 }
             }
             Text(seatName(seat)).font(Theme.font(11 * s, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+            if table.canEmote {
+                LinkDots(bars: table.linkBySeat[seat] ?? 0, s: s)
+            }
             Text(verbatim: tiles + team)
                 .font(Theme.font(10 * s, .semibold))
                 .foregroundStyle(Theme.muted)

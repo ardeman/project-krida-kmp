@@ -501,6 +501,9 @@ private struct WerewolfBoardView: View {
                 .font(Theme.font(10 * s, .bold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
+            if table.canEmote {
+                LinkDots(bars: table.linkBySeat[seat] ?? 0, s: s)
+            }
             if seat == table.mySeat, !model.myRole.isEmpty, !model.finished {
                 Text(roleName(model.myRole))
                     .font(Theme.font(9 * s, .bold))

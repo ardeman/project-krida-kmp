@@ -96,6 +96,7 @@ import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
+import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.rememberGameLifetime
@@ -746,6 +747,9 @@ private fun PlayerTile(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 3.dp),
         )
+        if (table.canEmote) {
+            LinkDots(table.linkBySeat[seat] ?: 0, on = on, modifier = Modifier.padding(top = 2.dp))
+        }
     }
 }
 

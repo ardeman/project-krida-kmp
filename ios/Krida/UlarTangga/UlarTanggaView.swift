@@ -785,6 +785,9 @@ private struct UlarTanggaBoardView: View {
                 .font(Theme.font(11 * s, .bold))
                 .foregroundStyle(on ? .white : Theme.ink)
                 .lineLimit(1)
+            if table.canEmote {
+                LinkDots(bars: table.linkBySeat[seat] ?? 0, on: on, s: s)
+            }
         }
         .padding(4 * s)
         .frame(maxWidth: .infinity)

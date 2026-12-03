@@ -100,6 +100,7 @@ import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.PassCover
+import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.rememberGameLifetime
@@ -694,6 +695,9 @@ private fun PlayerTile(table: GapleTable, state: GapleState, seat: Int, on: Bool
             }
         }
         Text(seatName(table, seat), style = Theme.font(11, FontWeight.Bold, Theme.ink), maxLines = 1)
+        if (table.canEmote) {
+            LinkDots(table.linkBySeat[seat] ?: 0, modifier = Modifier.padding(top = 1.dp, bottom = 1.dp))
+        }
         Text(
             stringResource(R.string.gaple_tiles_left, tiles) + team,
             style = Theme.font(10, FontWeight.SemiBold, Theme.muted),

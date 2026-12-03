@@ -27,7 +27,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
 - **What’s New after update:** once-per-marketing-version home card done 2026-11-16
   (Android + iOS; dismiss stores seen marketing version).
 - **Seat link dots (all linked games):** 4-dot quality cue under each seat tile (decisions,
-  2026-11-16). Not built yet.
+  2026-11-16). Built 2026-12-03: shared `LinkQuality` + session `ping`/`pong` RTT,
+  `LinkDots` on Android and iOS for every linked game (congklak pills too). Dim for
+  local/bot/unknown; host measures each guest, guest measures the host link. Open: device
+  check in a Nearby or Online room.
 - **Perang kapal** (fourth game): shared, Android and iOS done 2026-11-12
   ([mockups/perang-kapal.md](mockups/perang-kapal.md)); both build, nothing played on a
   device yet. Reworked the same day on the owner's notes (voxel ships, tap/drag placement,

@@ -37,7 +37,14 @@ class PillSeat(val name: String, val avatar: String?, val bot: Boolean)
 
 /** The far seat, above the board: who you play against and what they're doing. */
 @Composable
-fun OpponentPill(seat: PillSeat, on: Boolean, detail: String, modifier: Modifier = Modifier) {
+fun OpponentPill(
+    seat: PillSeat,
+    on: Boolean,
+    detail: String,
+    modifier: Modifier = Modifier,
+    /** Nearby / Online link cue; null hides the dots (this phone / vs computer). */
+    linkBars: Int? = null,
+) {
     Pill(on, height = 40.dp, glow = on, modifier = modifier) {
         PillAvatar(seat, on, 30.dp)
         Text(seat.name, style = Theme.font(16, color = if (on) Color.White else Theme.ink), maxLines = 1)
@@ -49,12 +56,20 @@ fun OpponentPill(seat: PillSeat, on: Boolean, detail: String, modifier: Modifier
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (linkBars != null) LinkDots(linkBars, on = on)
     }
 }
 
 /** The near seat, below the board; glows on its turn. */
 @Composable
-fun PlayerPill(seat: PillSeat, on: Boolean, status: String, modifier: Modifier = Modifier) {
+fun PlayerPill(
+    seat: PillSeat,
+    on: Boolean,
+    status: String,
+    modifier: Modifier = Modifier,
+    /** Nearby / Online link cue; null hides the dots (this phone / vs computer). */
+    linkBars: Int? = null,
+) {
     val ring = if (on) Modifier.border(4.dp, Theme.gold.copy(alpha = 0.45f), CircleShape).padding(2.dp) else Modifier
     Box(modifier.then(ring)) {
         Pill(on, height = 46.dp, glow = false, endPadding = 20.dp) {
@@ -68,6 +83,7 @@ fun PlayerPill(seat: PillSeat, on: Boolean, status: String, modifier: Modifier =
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (linkBars != null) LinkDots(linkBars, on = on)
         }
     }
 }
