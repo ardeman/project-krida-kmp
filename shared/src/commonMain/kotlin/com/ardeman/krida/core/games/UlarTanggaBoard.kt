@@ -10,15 +10,16 @@ import kotlin.math.sqrt
 /**
  * The ular tangga board as both platforms draw it, in world units (y up, the camera on +z).
  * Ten rows of ten tiles; square 1 is bottom-left, nearest the camera, and rows run
- * boustrophedon up to 100 at the far left. Pieces wait on a start pad left of square 1
- * (square 0). Pure geometry, so the Android (Filament) and iOS (RealityKit) boards match.
+ * boustrophedon up to 100 at the far left. Pieces wait on a start pad just below the near
+ * edge under squares 1–2 (square 0). Pure geometry, so the Android (Filament) and iOS
+ * (RealityKit) boards match.
  */
 object UlarTanggaBoard {
     const val PIECES = 4
 
     /** Camera, shared so both platforms frame the board the same way; the board fills the height. */
-    val cameraEye = floatArrayOf(-0.8f, 33f, 15f)
-    val cameraTarget = floatArrayOf(-0.8f, 0f, 1.2f)
+    val cameraEye = floatArrayOf(0f, 33f, 15f)
+    val cameraTarget = floatArrayOf(0f, 0f, 1.2f)
     const val CAMERA_VERTICAL_FOV_DEGREES = 38f
 
 
@@ -31,7 +32,8 @@ object UlarTanggaBoard {
     /** Height of the tile tops; pieces stand on it. */
     const val TOP = 0.7f
 
-    private val PAD_CENTER = floatArrayOf(-HALF - RIM - 1.7f, HALF - TILE / 2)
+    /** Start pad under squares 1–2, just past the near rim (toward the camera / screen bottom). */
+    private val PAD_CENTER = floatArrayOf(-HALF + TILE, HALF + RIM + 1.7f)
     private const val PAD_HALF = 1.3f
 
     private const val PIECE_SCALE = 1.25f
@@ -85,8 +87,8 @@ object UlarTanggaBoard {
     /**
      * Boxes around everything drawn, each as its eight corners (x, y, z): the board with its
      * frame first, then the start pad, both up to a pawn's height. Platforms size the room to
-     * the board (like ludo) and only require that hull to clear the HUD; the pad may tuck under
-     * the left tiles beside the board's near corner.
+     * the board (like ludo) and only require that hull to clear the HUD; the pad may sit in the
+     * gap below the board toward the die without widening the fit.
      */
     fun bounds(): List<List<FloatArray>> {
         val e = HALF + RIM
@@ -246,10 +248,10 @@ object UlarTanggaBoard {
         val mesh = VoxelMesh()
         val e = HALF + RIM
         mesh.box(floatArrayOf(-e, 0f, -e), floatArrayOf(e, FRAME_TOP, e), WOOD)
-        // The start pad, joined to the frame by a short bridge.
+        // The start pad, joined to the near rim by a short bridge.
         val p = PAD_CENTER
         mesh.box(floatArrayOf(p[0] - PAD_HALF - 0.2f, 0f, p[1] - PAD_HALF - 0.2f), floatArrayOf(p[0] + PAD_HALF + 0.2f, FRAME_TOP, p[1] + PAD_HALF + 0.2f), WOOD)
-        mesh.box(floatArrayOf(p[0] + PAD_HALF, 0f, p[1] - 0.5f), floatArrayOf(-e, FRAME_TOP, p[1] + 0.5f), WOOD)
+        mesh.box(floatArrayOf(p[0] - 0.5f, 0f, e), floatArrayOf(p[0] + 0.5f, FRAME_TOP, p[1] - PAD_HALF), WOOD)
         mesh.box(floatArrayOf(p[0] - PAD_HALF, FRAME_TOP, p[1] - PAD_HALF), floatArrayOf(p[0] + PAD_HALF, TOP, p[1] + PAD_HALF), CREAM)
 
         for (square in 1..UlarTanggaGame.LAST) {
