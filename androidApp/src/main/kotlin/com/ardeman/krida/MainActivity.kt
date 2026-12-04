@@ -608,7 +608,7 @@ class MainActivity : ComponentActivity() {
                             Modifier.padding(horizontal = frameSide(true)),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            SoundToggles()
+                            SoundToggles(opensUp = true)
                             Spacer(Modifier.weight(1f))
                             LanguagePicker()
                         }
@@ -655,7 +655,7 @@ class MainActivity : ComponentActivity() {
                             }
                             GameCard(game, onGame = { game = it }, Modifier.weight(1f), onReady = { menuReady = true })
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                SoundToggles()
+                                SoundToggles(opensUp = true)
                                 Spacer(Modifier.weight(1f))
                                 LanguagePicker()
                             }

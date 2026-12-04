@@ -4,16 +4,38 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.SoundPool
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import com.ardeman.krida.R
 
 /**
@@ -199,36 +221,94 @@ object Sounds {
     }
 }
 
-/** One cog that opens sound, music, and rotate (when the system lock holds the phone still). */
+/**
+ * One cog that opens sound, music, and rotate in a dropdown (when the system lock holds the
+ * phone still). Only the cog takes layout space; the menu floats so nearby HUD buttons stay put.
+ * [opensUp] hangs the menu above the cog (home footer); game HUDs keep the default (opens down).
+ */
 @Composable
-fun SoundToggles(modifier: Modifier = Modifier) {
+fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false) {
     val tall = LocalTallWindow.current
     var open by remember { mutableStateOf(false) }
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val gap = with(LocalDensity.current) { (44.dp + 8.dp).roundToPx() }
+    Box(modifier) {
         CircleIconButton(
             if (open) R.drawable.ic_close else R.drawable.ic_settings,
             stringResource(if (open) R.string.settings_close else R.string.settings),
             onClick = { open = !open },
         )
         if (open) {
-            CircleIconButton(
-                if (Sounds.soundOn) R.drawable.ic_sound_on else R.drawable.ic_sound_off,
-                stringResource(if (Sounds.soundOn) R.string.sound_off else R.string.sound_on),
-                Sounds::toggleSound,
-            )
-            CircleIconButton(
-                if (Sounds.musicOn) R.drawable.ic_music_on else R.drawable.ic_music_off,
-                stringResource(if (Sounds.musicOn) R.string.music_off else R.string.music_on),
-                Sounds::toggleMusic,
-            )
-            // Wide boards already lock landscape; skip the flip there.
-            if (!Orientation.forceLandscape) {
-                CircleIconButton(
-                    R.drawable.ic_rotate_cw,
-                    stringResource(if (tall) R.string.rotate_landscape else R.string.rotate_portrait),
-                    onClick = { Orientation.flip(tallWindow = tall) },
-                )
+            Popup(
+                alignment = if (opensUp) Alignment.BottomStart else Alignment.TopStart,
+                offset = IntOffset(0, if (opensUp) -gap else gap),
+                onDismissRequest = { open = false },
+                properties = PopupProperties(focusable = true),
+            ) {
+                val shape = RoundedCornerShape(16.dp)
+                Column(
+                    Modifier
+                        .widthIn(min = 200.dp)
+                        .clip(shape)
+                        .background(Theme.surface)
+                        .border(1.5.dp, Theme.line, shape)
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    SettingsMenuRow(
+                        if (Sounds.soundOn) R.drawable.ic_sound_on else R.drawable.ic_sound_off,
+                        stringResource(if (Sounds.soundOn) R.string.sound_off else R.string.sound_on),
+                        muted = !Sounds.soundOn,
+                        onClick = Sounds::toggleSound,
+                    )
+                    SettingsMenuRow(
+                        if (Sounds.musicOn) R.drawable.ic_music_on else R.drawable.ic_music_off,
+                        stringResource(if (Sounds.musicOn) R.string.music_off else R.string.music_on),
+                        muted = !Sounds.musicOn,
+                        onClick = Sounds::toggleMusic,
+                    )
+                    // Wide boards already lock landscape; skip the flip there.
+                    if (!Orientation.forceLandscape) {
+                        SettingsMenuRow(
+                            R.drawable.ic_rotate_cw,
+                            stringResource(if (tall) R.string.rotate_landscape else R.string.rotate_portrait),
+                            onClick = {
+                                open = false
+                                Orientation.flip(tallWindow = tall)
+                            },
+                        )
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsMenuRow(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    muted: Boolean = false,
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier
+            .height(44.dp)
+            .clip(shape)
+            .clickable(role = Role.Button) {
+                Sounds.play(Sounds.Effect.Tap)
+                onClick()
+            }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            painterResource(icon),
+            contentDescription = null,
+            tint = if (muted) Theme.muted else Theme.ink,
+            modifier = Modifier.size(22.dp),
+        )
+        Text(label, style = Theme.font(14, FontWeight.Bold, if (muted) Theme.muted else Theme.ink))
     }
 }
