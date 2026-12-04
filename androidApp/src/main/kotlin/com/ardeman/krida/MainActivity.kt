@@ -554,16 +554,18 @@ class MainActivity : ComponentActivity() {
                 val cutoutTop = with(density) { WindowInsets.displayCutout.getTop(this).toDp() }
                 val statusTop = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
                 val topPad = maxOf(cutoutTop, statusTop, 59.dp)
+                val earTop = PortraitEars.topPadding(topPad)
+                // Card clears the die + next-line "Krida" letters (peach, Congklak-sized).
+                val cardTop = maxOf(topPad, PortraitEars.brandBlockBottom(topPad) + 8.dp)
                 Box(Modifier.fillMaxSize()) {
                     Column(
                         Modifier
                             .fillMaxSize()
-                            // Keep clear of side/bottom cutout and the keyboard; top pad is the ear band.
                             .windowInsetsPadding(
                                 WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
                                     .union(WindowInsets.ime),
                             )
-                            .padding(top = topPad, bottom = 16.dp),
+                            .padding(top = cardTop, bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         GameCard(
@@ -596,26 +598,27 @@ class MainActivity : ComponentActivity() {
                             Ads.Banner(trailing = { RemoveAdsButton(maxLines = 2) })
                         }
                     }
-                    // Die + "Krida" letters (peach, under the die) / account right.
-                    // Die and crown stay level; letters stay off the brown card.
-                    val dieHeight = 36.dp
-                    val earTop = PortraitEars.topPadding(topPad)
-                    Row(
+                    // Die + account level with the cutout; "Krida" on the next line, larger
+                    // (Congklak title size), separated — still peach, not on the brown card.
+                    Column(
                         Modifier
                             .align(Alignment.TopCenter)
                             .fillMaxWidth()
                             .padding(top = earTop)
                             .padding(horizontal = frameSide(true)),
-                        verticalAlignment = Alignment.Top,
+                        verticalArrangement = Arrangement.spacedBy(PortraitEars.lettersGap),
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            BrandDie(height = dieHeight)
-                            BrandLetters(height = 13.dp)
+                        Row(
+                            Modifier.height(PortraitEars.iconSize),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            BrandDie(height = PortraitEars.dieHeight)
+                            Spacer(Modifier.weight(1f))
+                            Box(Modifier.padding(top = maxOf(0.dp, (PortraitEars.dieHeight - PortraitEars.iconSize) / 2))) {
+                                AccountMenuButton { showingAccount = true }
+                            }
                         }
-                        Spacer(Modifier.weight(1f))
-                        Box(Modifier.padding(top = maxOf(0.dp, (dieHeight - PortraitEars.iconSize) / 2))) {
-                            AccountMenuButton { showingAccount = true }
-                        }
+                        BrandLetters(height = PortraitEars.lettersHeight)
                     }
                 }
             } else {

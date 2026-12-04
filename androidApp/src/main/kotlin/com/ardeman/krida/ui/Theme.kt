@@ -245,6 +245,14 @@ fun frameSide(tall: Boolean) = if (tall) 16.dp else 24.dp
 /** Portrait home / NearbyFrame ear metrics: icons level with the cutout / island, slightly lower. */
 object PortraitEars {
     val iconSize = 44.dp
+    val dieHeight = 36.dp
+    /**
+     * Optical match for the game-card title (Congklak is 20sp black; wordmark letters only
+     * fill ~72% of the SVG viewBox, so the crop is taller).
+     */
+    val lettersHeight = 32.dp
+    /** Gap between the die and the next-line "Krida" letters. */
+    val lettersGap = 10.dp
     private val islandTop = 11.dp
     private val islandHeight = 37.dp
     private val lowerNudge = 5.dp
@@ -254,6 +262,10 @@ object PortraitEars {
         val center = islandTop + islandHeight / 2 + lowerNudge
         return minOf(maxOf(0.dp, center - iconSize / 2), maxOf(0.dp, band - iconSize))
     }
+
+    /** Bottom of the die + separated "Krida" letters block (peach), so the brown card clears it. */
+    fun brandBlockBottom(band: Dp): Dp =
+        topPadding(band) + dieHeight + lettersGap + lettersHeight
 }
 
 /** The tallest landscape stage allowed, as height / width. */

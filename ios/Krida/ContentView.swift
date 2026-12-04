@@ -432,9 +432,10 @@ struct ContentView: View {
                     // Stage ignores top in portrait, so this inset is the island / notch band.
                     let top = max(outer.safeAreaInsets.top, Self.windowSafeTop, 59 * s)
                     let bottom = max(outer.safeAreaInsets.bottom, Self.windowSafeBottom, 14 * s)
+                    let earTop = PortraitEars.topPadding(band: top, scale: s)
+                    // Card clears the die + next-line "Krida" letters (peach, Congklak-sized).
+                    let cardTop = max(top, PortraitEars.brandBlockBottom(band: top, scale: s) + 8 * s)
                     ZStack(alignment: .top) {
-                        // Card starts at the bottom of the ear band (flush under the island) —
-                        // peach stays in the ears; brown does not climb to the physical top.
                         VStack(spacing: 12 * s) {
                             GameCard(game: $game) { menuReady = true }
                                 .frame(maxHeight: 280 * s)
@@ -471,24 +472,25 @@ struct ContentView: View {
                                 .clearPunchHole(hole, .bottomTrailing, already: side)
                             }
                         }
-                        .padding(.top, top)
+                        .padding(.top, cardTop)
                         .padding(.bottom, bottom)
                         .frame(width: outer.size.width, height: outer.size.height, alignment: .top)
 
-                        // Die + "Krida" letters (peach, under the die) / account right.
-                        // Die and crown stay level; letters stay off the brown card.
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 4 * s) {
-                                BrandDieMark(height: 36 * s)
-                                BrandLettersMark(height: 13 * s)
+                        // Die + account level with the island; "Krida" on the next line, larger
+                        // (Congklak title size), separated — still peach, not on the brown card.
+                        VStack(alignment: .leading, spacing: PortraitEars.lettersGap * s) {
+                            HStack {
+                                BrandDieMark(height: PortraitEars.dieHeight * s)
+                                    .clearPunchHole(hole, .topLeading, already: side)
+                                Spacer(minLength: 8 * s)
+                                accountMenuButton
+                                    .padding(.top, max(0, (PortraitEars.dieHeight * s - PortraitEars.iconSize * s) / 2))
                             }
-                            .clearPunchHole(hole, .topLeading, already: side)
-                            Spacer(minLength: 8 * s)
-                            accountMenuButton
-                                .padding(.top, max(0, (36 * s - PortraitEars.iconSize * s) / 2))
+                            .frame(height: PortraitEars.iconSize * s, alignment: .center)
+                            BrandLettersMark(height: PortraitEars.lettersHeight * s)
                         }
                         .padding(.horizontal, side)
-                        .padding(.top, PortraitEars.topPadding(band: top, scale: s))
+                        .padding(.top, earTop)
                     }
                 }
             } else {

@@ -127,6 +127,12 @@ extension EnvironmentValues {
 /// Portrait home / NearbyFrame ear metrics: icons level with the Dynamic Island, slightly lower.
 enum PortraitEars {
     static let iconSize: CGFloat = 44
+    static let dieHeight: CGFloat = 36
+    /// Optical match for the game-card title (`Congklak` is 20pt black; wordmark letters
+    /// only fill ~72% of the SVG viewBox, so the crop is taller).
+    static let lettersHeight: CGFloat = 32
+    /// Gap between the die and the next-line "Krida" letters.
+    static let lettersGap: CGFloat = 10
     static let islandTop: CGFloat = 11
     static let islandHeight: CGFloat = 37
     static let lowerNudge: CGFloat = 5
@@ -136,6 +142,11 @@ enum PortraitEars {
         let icon = iconSize * scale
         let center = islandTop + islandHeight / 2 + lowerNudge
         return min(max(0, center - icon / 2), max(0, band - icon))
+    }
+
+    /// Bottom of the die + separated "Krida" letters block (peach), so the brown card clears it.
+    static func brandBlockBottom(band: CGFloat, scale: CGFloat) -> CGFloat {
+        topPadding(band: band, scale: scale) + dieHeight * scale + lettersGap * scale + lettersHeight * scale
     }
 }
 
