@@ -327,6 +327,30 @@ struct ContentView: View {
             && !creatingOnlineRoom && !playingQuickMatch
     }
 
+    /// Window safe-area top (Dynamic Island / notch). GeometryReader insets are often 0 once
+    /// `LandscapeStage` has already laid the menu out inside the safe area.
+    private static var windowSafeTop: CGFloat {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            let inset = windowScene.keyWindow?.safeAreaInsets.top
+                ?? windowScene.windows.first?.safeAreaInsets.top
+                ?? 0
+            if inset > 0 { return inset }
+        }
+        return 0
+    }
+
+    private static var windowSafeBottom: CGFloat {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            let inset = windowScene.keyWindow?.safeAreaInsets.bottom
+                ?? windowScene.windows.first?.safeAreaInsets.bottom
+                ?? 0
+            if inset > 0 { return inset }
+        }
+        return 0
+    }
+
     private func openJoin() {
         joinOnline = RoomCode.shared.isValidOnline(code: roomCode)
         place = joinOnline ? .online : .nearby
@@ -405,14 +429,14 @@ struct ContentView: View {
             if tall {
                 GeometryReader { outer in
                     let side = LandscapeStage<EmptyView>.frameSide(tall: true) * s
-                    // Ear band: under the island / cutout, or at least the die + account height.
-                    let top = max(outer.safeAreaInsets.top, 44 * s)
-                    let bottom = max(outer.safeAreaInsets.bottom, 14 * s)
+                    // Stage ignores top in portrait, so this inset is the island / notch band.
+                    let top = max(outer.safeAreaInsets.top, Self.windowSafeTop, 59 * s)
+                    let bottom = max(outer.safeAreaInsets.bottom, Self.windowSafeBottom, 14 * s)
                     ZStack(alignment: .top) {
-                        // Game card meets the ear band — no reserved peach strip under the island.
+                        // Brown card from the physical top; chromeTop pads title/arrows under the island.
                         VStack(spacing: 12 * s) {
-                            GameCard(game: $game) { menuReady = true }
-                                .frame(maxHeight: 280 * s)
+                            GameCard(game: $game, chromeTop: top) { menuReady = true }
+                                .frame(height: 280 * s + top)
                                 .padding(.horizontal, side)
                                 .onChange(of: game) { _, g in
                                     if g == .werewolf { nearbyLink = .wifi }
@@ -446,7 +470,6 @@ struct ContentView: View {
                                 .clearPunchHole(hole, .bottomTrailing, already: side)
                             }
                         }
-                        .padding(.top, top)
                         .padding(.bottom, bottom)
                         .frame(width: outer.size.width, height: outer.size.height, alignment: .top)
 
@@ -458,11 +481,9 @@ struct ContentView: View {
                             accountMenuButton
                         }
                         .padding(.horizontal, side)
-                        .frame(height: top)
+                        .frame(height: top, alignment: .center)
                     }
                 }
-                // Reach the island ears and the home-indicator strip.
-                .ignoresSafeArea(.container, edges: [.top, .bottom])
             } else {
                 HStack(alignment: .top, spacing: 24 * s) {
                     VStack(alignment: .leading, spacing: 14 * s) {
@@ -1289,6 +1310,8 @@ enum MenuGame: CaseIterable {
 /// swipe) switch to the other game, and the play card on the right follows.
 private struct GameCard: View {
     @Binding var game: MenuGame
+    /// Extra top inset when the brown face extends under the status / Dynamic Island chrome.
+    var chromeTop: CGFloat = 0
     /// Called once the first board snapshot is on screen.
     let onReady: () -> Void
     @Environment(\.uiScale) private var s
@@ -1315,7 +1338,7 @@ private struct GameCard: View {
                 ZStack {
                     ForEach(pos - 1...pos + 1, id: \.self) { p in
                         let t = min(abs(CGFloat(p - pos) + drag / stride), 1)
-                        GameCardFace(game: Self.game(at: p), onReady: onReady)
+                        GameCardFace(game: Self.game(at: p), chromeTop: chromeTop, onReady: onReady)
                             .frame(width: geo.size.width, height: geo.size.height)
                             // Neighbours ease smaller and fade a little, as on Android.
                             .scaleEffect(1 - 0.06 * t)
@@ -1341,10 +1364,18 @@ private struct GameCard: View {
                 arrow("chevron.left", label: "Previous game") { slide(-1) }
                 arrow("chevron.right", label: "Next game") { slide(1) }
             }
-            .padding(.top, 12 * s)
+            .padding(.top, chromeTop + 12 * s)
             .padding(.trailing, 10 * s)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 22 * s))
+        // Flat top under the island; keep the usual bottom corners.
+        .clipShape(
+            UnevenRoundedRectangle(
+                topLeadingRadius: chromeTop > 0 ? 0 : 22 * s,
+                bottomLeadingRadius: 22 * s,
+                bottomTrailingRadius: 22 * s,
+                topTrailingRadius: chromeTop > 0 ? 0 : 22 * s
+            )
+        )
         .frame(maxHeight: .infinity)
         .onAppear { pos = Self.all.firstIndex(of: game)! }
         // A change from outside: slide the short way to it.
@@ -1389,8 +1420,18 @@ private struct GameCard: View {
 
 private struct GameCardFace: View {
     let game: MenuGame
+    var chromeTop: CGFloat = 0
     let onReady: () -> Void
     @Environment(\.uiScale) private var s
+
+    private var cardShape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
+            topLeadingRadius: chromeTop > 0 ? 0 : 22 * s,
+            bottomLeadingRadius: 22 * s,
+            bottomTrailingRadius: 22 * s,
+            topTrailingRadius: chromeTop > 0 ? 0 : 22 * s
+        )
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10 * s) {
@@ -1421,12 +1462,12 @@ private struct GameCardFace: View {
         }
         .padding(.leading, 16 * s)
         .padding(.trailing, 16 * s)
-        .padding(.top, 12 * s)
+        .padding(.top, chromeTop + 12 * s)
         .padding(.bottom, 14 * s)
         .frame(maxHeight: .infinity)
         .background(
-            RoundedRectangle(cornerRadius: 22 * s).fill(game.edge)
-                .overlay(RoundedRectangle(cornerRadius: 22 * s).fill(game.face).padding(.bottom, 6 * s))
+            cardShape.fill(game.edge)
+                .overlay(cardShape.fill(game.face).padding(.bottom, 6 * s))
         )
     }
 }

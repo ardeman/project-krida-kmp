@@ -33,8 +33,9 @@ match across platforms: `RoomLobby`, `JoinScreen`, `ConnectingScreen` exist on b
   `@Environment(\.punchHole)` — clear **only that corner** with `.clearPunchHole`, never the
   whole side (the rest of the strip is usable). Dynamic Island still uses both-side insets.
   Portrait home overlays the die mark and account control in the status / cutout ears (left
-  and right of the island); the game card meets that band so there is no empty backdrop strip
-  under the island. Landscape keeps the full wordmark row.
+  and right of the island); the brown game card extends under that chrome (flat top) so peach
+  does not show under the island, with title and arrows padded below. Landscape keeps the full
+  wordmark row.
 - **Two columns when wide, stack when tall.** Landscape has little height: cards side by side
   (`Row`/`HStack` with 14 spacing). Tall windows stack the same cards. A single centred card
   is fine for status screens.

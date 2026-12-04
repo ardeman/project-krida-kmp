@@ -67,6 +67,9 @@ struct NearbyFrame<Content: View>: View {
             alignment: .topLeading
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        // Portrait stage ignores the top/bottom safe area so home can draw under the island;
+        // room frames keep their header clear of the island and home indicator.
+        .safeAreaPadding(tall ? [.top, .bottom] : [])
         .background(Theme.backdropGradient)
         .foregroundStyle(Theme.ink)
     }

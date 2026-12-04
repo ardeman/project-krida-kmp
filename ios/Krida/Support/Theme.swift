@@ -234,10 +234,15 @@ struct LandscapeStage<Content: View>: View {
                     .rotationEffect(.degrees(turn ? 90 : 0))
                     .frame(width: geo.size.width, height: geo.size.height)
             }
+            // Island: keep that side clear. Punch-hole covers clear only the corner via
+            // `clearPunchHole`. Portrait home draws under the top inset; other tall screens
+            // add `.safeAreaPadding` themselves (see NearbyFrame).
             .safeAreaPadding(island ? islandEdge : [], island ? max(insets.leading, insets.trailing) : 0)
-            .ignoresSafeArea(.container, edges: hole == nil && !island ? [] : .horizontal)
         }
+        // Edge-to-edge so portrait home can fill under the Dynamic Island; without this the
+        // outer GeometryReader stays in the safe area and child ignoresSafeArea cannot grow.
         .background(Theme.backdropGradient.ignoresSafeArea())
+        .ignoresSafeArea()
         .onAppear(perform: updateIsland)
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
             // The scene takes a moment to turn after the device does.
