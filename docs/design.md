@@ -32,6 +32,8 @@ match across platforms: `RoomLobby`, `JoinScreen`, `ConnectingScreen` exist on b
 - **Insets.** Android: `.windowInsetsPadding(gameInsets)`. iOS: a foldable cover camera is
   `@Environment(\.punchHole)` — clear **only that corner** with `.clearPunchHole`, never the
   whole side (the rest of the strip is usable). Dynamic Island still uses both-side insets.
+  Portrait home puts the die mark and account control in the status / cutout ears (left and
+  right of the island); landscape keeps the full wordmark row.
 - **Two columns when wide, stack when tall.** Landscape has little height: cards side by side
   (`Row`/`HStack` with 14 spacing). Tall windows stack the same cards. A single centred card
   is fine for status screens.

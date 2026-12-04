@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ardeman.krida.R
 import kotlin.math.cos
@@ -214,3 +215,21 @@ private fun SpinningDie(angle: Double, modifier: Modifier = Modifier) {
 /** The wordmark; its letters follow the system's light or dark theme (@color/krida_ink). */
 @Composable
 fun rememberWordmark(): ImageVector = ImageVector.vectorResource(R.drawable.krida_wordmark)
+
+/**
+ * The die cube from the wordmark (letters start at x = 7.6 in the 27.255×7.3 viewBox).
+ * Use where space is square or tiny (portrait home ears beside a cutout).
+ */
+@Composable
+fun BrandDie(modifier: Modifier = Modifier, height: Dp = 36.dp) {
+    val label = stringResource(R.string.app_name)
+    // Crop the wordmark to the die: scale to [height], keep leading 7.6/7.3 of width.
+    val width = height * (7.6f / 7.3f)
+    Image(
+        rememberWordmark(),
+        contentDescription = label,
+        contentScale = ContentScale.Crop,
+        alignment = Alignment.CenterStart,
+        modifier = modifier.size(width, height),
+    )
+}

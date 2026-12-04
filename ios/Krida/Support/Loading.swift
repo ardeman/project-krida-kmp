@@ -51,6 +51,26 @@ struct LoadingIndicator: View {
     }
 }
 
+/// The die cube from the wordmark asset (letters start at x = 7.6 in the 27.255×7.3 viewBox).
+/// Use where space is square or tiny (portrait home ears beside the Dynamic Island).
+struct BrandDieMark: View {
+    var height: CGFloat
+
+    /// Same crop constants as `ProgressWord`.
+    private static let aspect = 27.255 / 7.3
+    private static let dieShare = 7.6 / 27.255
+
+    var body: some View {
+        let fullWidth = height * Self.aspect
+        let dieWidth = fullWidth * Self.dieShare
+        Image("Wordmark").resizable()
+            .frame(width: fullWidth, height: height)
+            .frame(width: dieWidth, height: height, alignment: .leading)
+            .clipped()
+            .accessibilityLabel("Krida")
+    }
+}
+
 /// The wordmark's "Krida" letters (the asset minus its die), dimmed, with the same letters in
 /// full color revealed from left to right.
 private struct ProgressWord: View {
