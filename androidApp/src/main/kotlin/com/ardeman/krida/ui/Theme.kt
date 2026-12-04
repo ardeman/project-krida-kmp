@@ -242,7 +242,10 @@ private const val PORTRAIT_HEIGHT = 874f
 /** Frame side inset: tighter in portrait so home / lobby cards use the stage width. */
 fun frameSide(tall: Boolean) = if (tall) 16.dp else 24.dp
 
-/** Portrait home / NearbyFrame ear metrics: icons level with the cutout / island, slightly lower. */
+/**
+ * Portrait home / NearbyFrame: brand row sits on peach **below** the status / cutout band
+ * so time and signal stay free; landscape boards keep the status bar hidden.
+ */
 object PortraitEars {
     val iconSize = 44.dp
     val dieHeight = 36.dp
@@ -251,15 +254,11 @@ object PortraitEars {
      * fill ~72% of the SVG viewBox, so the crop is taller).
      */
     val lettersHeight = 32.dp
-    private val islandTop = 11.dp
-    private val islandHeight = 37.dp
-    private val lowerNudge = 5.dp
+    /** Small gap between the status / cutout band and the brand row. */
+    val rowGap = 4.dp
 
-    /** Top padding so an ear icon sits near the island / cutout centre (nudged a little lower). */
-    fun topPadding(band: Dp): Dp {
-        val center = islandTop + islandHeight / 2 + lowerNudge
-        return minOf(maxOf(0.dp, center - iconSize / 2), maxOf(0.dp, band - iconSize))
-    }
+    /** Top of the brand row: just under the status / cutout band (not level with the clock). */
+    fun topPadding(band: Dp): Dp = band + rowGap
 
     /** Height of the ear row: die + Krida letters + crown, all on one line. */
     fun rowHeight(): Dp = maxOf(iconSize, dieHeight, lettersHeight)

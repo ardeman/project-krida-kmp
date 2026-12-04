@@ -124,16 +124,16 @@ extension EnvironmentValues {
     }
 }
 
-/// Portrait home / NearbyFrame ear metrics: icons level with the Dynamic Island, slightly lower.
+/// Portrait home / NearbyFrame: brand row sits on peach **below** the status / island band
+/// so time and signal stay free; landscape boards keep the status bar hidden.
 enum PortraitEars {
     static let iconSize: CGFloat = 44
     static let dieHeight: CGFloat = 36
     /// Optical match for the game-card title (`Congklak` is 20pt black; wordmark letters
     /// only fill ~72% of the SVG viewBox, so the crop is taller).
     static let lettersHeight: CGFloat = 32
-    static let islandTop: CGFloat = 11
-    static let islandHeight: CGFloat = 37
-    static let lowerNudge: CGFloat = 5
+    /// Small gap between the status / island band and the brand row.
+    static let rowGap: CGFloat = 4
     /// Floor for the ear band when GeometryReader insets are 0 (stage already ignores safe area).
     static let bandFloor: CGFloat = 59
 
@@ -161,16 +161,14 @@ enum PortraitEars {
         return 0
     }
 
-    /// Ear band height: GeometryReader inset, window inset, or the 59pt floor.
+    /// Status / island band height: GeometryReader inset, window inset, or the 59pt floor.
     static func band(geometryTop: CGFloat, scale: CGFloat) -> CGFloat {
         max(geometryTop, windowSafeTop, bandFloor * scale)
     }
 
-    /// Top padding so an ear icon sits near the island centre (nudged a little lower).
+    /// Top of the brand row: just under the status / island band (not level with the clock).
     static func topPadding(band: CGFloat, scale: CGFloat) -> CGFloat {
-        let icon = iconSize * scale
-        let center = islandTop + islandHeight / 2 + lowerNudge
-        return min(max(0, center - icon / 2), max(0, band - icon))
+        band + rowGap * scale
     }
 
     /// Height of the ear row: die + Krida letters + crown, all on one line.
