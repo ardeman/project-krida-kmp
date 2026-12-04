@@ -37,8 +37,9 @@ fallback for landscape-locked games on an upright window).
 
 **Tall window** (phone portrait, cover):
 
-1. Die mark + account overlaid in the peach status / Dynamic Island ears (punch hole clears
-   the leading corner on cover). Landscape keeps the full wordmark + account row.
+1. Die mark with **Krida** letters under it, and account, in the peach status / Dynamic Island
+   ears (punch hole clears the leading corner on cover). Landscape keeps the full wordmark +
+   account row.
 2. **Game card** full width, top edge flush under the ear band (peach stays in the ears;
    brown does not reach the physical top).
 3. **Play card** full width; Start visible without scrolling on 402 × 874 / 320 × 700.

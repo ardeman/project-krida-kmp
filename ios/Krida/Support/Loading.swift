@@ -51,23 +51,41 @@ struct LoadingIndicator: View {
     }
 }
 
-/// The die cube from the wordmark asset (letters start at x = 7.6 in the 27.255×7.3 viewBox).
+/// Shared wordmark crop metrics (viewBox 27.255×7.3; letters start at x = 7.6).
+private enum BrandWordmarkCrop {
+    static let aspect = 27.255 / 7.3
+    static let dieShare = 7.6 / 27.255
+    static let letterShare = 1 - dieShare
+}
+
+/// The die cube from the wordmark asset.
 /// Use where space is square or tiny (portrait home ears beside the Dynamic Island).
 struct BrandDieMark: View {
     var height: CGFloat
 
-    /// Same crop constants as `ProgressWord`.
-    private static let aspect = 27.255 / 7.3
-    private static let dieShare = 7.6 / 27.255
-
     var body: some View {
-        let fullWidth = height * Self.aspect
-        let dieWidth = fullWidth * Self.dieShare
+        let fullWidth = height * BrandWordmarkCrop.aspect
+        let dieWidth = fullWidth * BrandWordmarkCrop.dieShare
         Image("Wordmark").resizable()
             .frame(width: fullWidth, height: height)
             .frame(width: dieWidth, height: height, alignment: .leading)
             .clipped()
             .accessibilityLabel("Krida")
+    }
+}
+
+/// The "Krida" letters from the wordmark (asset minus its die). Portrait home stacks this under the die.
+struct BrandLettersMark: View {
+    var height: CGFloat
+
+    var body: some View {
+        let fullWidth = height * BrandWordmarkCrop.aspect
+        let letterWidth = fullWidth * BrandWordmarkCrop.letterShare
+        Image("Wordmark").resizable()
+            .frame(width: fullWidth, height: height)
+            .frame(width: letterWidth, height: height, alignment: .trailing)
+            .clipped()
+            .accessibilityHidden(true)
     }
 }
 
@@ -77,25 +95,16 @@ private struct ProgressWord: View {
     let progress: Double
     let height: CGFloat
 
-    /// The wordmark's viewBox is 27.255 x 7.3 and its letters start at x = 7.6, after the die.
-    private static let aspect = 27.255 / 7.3
-    private static let letterShare = 1 - 7.6 / 27.255
-
     var body: some View {
-        let width = height * Self.aspect * Self.letterShare
-        letters(width: width)
+        let width = height * BrandWordmarkCrop.aspect * BrandWordmarkCrop.letterShare
+        BrandLettersMark(height: height)
+            .frame(width: width, alignment: .leading)
             .opacity(0.2)
             .overlay(alignment: .leading) {
-                letters(width: width)
+                BrandLettersMark(height: height)
+                    .frame(width: width, alignment: .leading)
                     .mask(alignment: .leading) { Rectangle().frame(width: width * progress) }
             }
-    }
-
-    private func letters(width: CGFloat) -> some View {
-        Image("Wordmark").resizable()
-            .frame(width: height * Self.aspect, height: height)
-            .frame(width: width, height: height, alignment: .trailing)
-            .clipped()
     }
 }
 

@@ -216,8 +216,13 @@ private fun SpinningDie(angle: Double, modifier: Modifier = Modifier) {
 @Composable
 fun rememberWordmark(): ImageVector = ImageVector.vectorResource(R.drawable.krida_wordmark)
 
+/** Wordmark crop metrics (viewBox 27.255×7.3; letters start at x = 7.6). */
+private const val wordmarkAspect = 27.255f / 7.3f
+private const val wordmarkDieShare = 7.6f / 27.255f
+private const val wordmarkLetterShare = 1f - wordmarkDieShare
+
 /**
- * The die cube from the wordmark (letters start at x = 7.6 in the 27.255×7.3 viewBox).
+ * The die cube from the wordmark.
  * Use where space is square or tiny (portrait home ears beside a cutout).
  */
 @Composable
@@ -230,6 +235,19 @@ fun BrandDie(modifier: Modifier = Modifier, height: Dp = 36.dp) {
         contentDescription = label,
         contentScale = ContentScale.Crop,
         alignment = Alignment.CenterStart,
+        modifier = modifier.size(width, height),
+    )
+}
+
+/** The "Krida" letters from the wordmark (asset minus its die). Portrait home stacks this under the die. */
+@Composable
+fun BrandLetters(modifier: Modifier = Modifier, height: Dp = 13.dp) {
+    val width = height * wordmarkAspect * wordmarkLetterShare
+    Image(
+        rememberWordmark(),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        alignment = Alignment.CenterEnd,
         modifier = modifier.size(width, height),
     )
 }

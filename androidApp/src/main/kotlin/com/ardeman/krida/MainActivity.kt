@@ -189,6 +189,7 @@ import com.ardeman.krida.ui.LanguagePicker
 import com.ardeman.krida.ui.LoadingScreen
 import com.ardeman.krida.ui.Orientation
 import com.ardeman.krida.ui.BrandDie
+import com.ardeman.krida.ui.BrandLetters
 import com.ardeman.krida.ui.rememberWordmark
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
@@ -594,8 +595,10 @@ class MainActivity : ComponentActivity() {
                             Ads.Banner(trailing = { RemoveAdsButton(maxLines = 2) })
                         }
                     }
-                    // Ear icons level with each other, near the cutout / island centre (slightly lower).
+                    // Die + "Krida" letters left / account right. Die and account stay level;
+                    // letters sit under the die in the peach strip.
                     val earIcon = 44.dp
+                    val dieHeight = 36.dp
                     val islandCenter = 11.dp + 37.dp / 2 + 5.dp
                     val earTop = minOf(maxOf(0.dp, islandCenter - earIcon / 2), maxOf(0.dp, topPad - earIcon))
                     Row(
@@ -603,13 +606,18 @@ class MainActivity : ComponentActivity() {
                             .align(Alignment.TopCenter)
                             .fillMaxWidth()
                             .padding(top = earTop)
-                            .height(earIcon)
                             .padding(horizontal = frameSide(true)),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.Top,
                     ) {
-                        BrandDie(height = 36.dp)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            BrandDie(height = dieHeight)
+                            BrandLetters(height = 13.dp)
+                        }
                         Spacer(Modifier.weight(1f))
-                        AccountMenuButton { showingAccount = true }
+                        // Keep the crown level with the die (not the die+letters stack).
+                        Box(Modifier.padding(top = maxOf(0.dp, (dieHeight - earIcon) / 2))) {
+                            AccountMenuButton { showingAccount = true }
+                        }
                     }
                 }
             } else {

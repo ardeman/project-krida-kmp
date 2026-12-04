@@ -490,16 +490,20 @@ struct ContentView: View {
                         .padding(.bottom, bottom)
                         .frame(width: outer.size.width, height: outer.size.height, alignment: .top)
 
-                        // Die left / account right — vertically centred on the Dynamic Island
-                        // capsule (not mid-safe-area, not flush to the physical top).
-                        HStack {
-                            BrandDieMark(height: 36 * s)
-                                .clearPunchHole(hole, .topLeading, already: side)
+                        // Die + "Krida" letters left / account right. Die and account stay level
+                        // (island-centred); letters sit under the die in the peach strip.
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 4 * s) {
+                                BrandDieMark(height: 36 * s)
+                                BrandLettersMark(height: 13 * s)
+                            }
+                            .clearPunchHole(hole, .topLeading, already: side)
                             Spacer(minLength: 8 * s)
                             accountMenuButton
+                                // Keep the crown level with the die (not the die+letters stack).
+                                .padding(.top, max(0, (36 * s - Self.earIconSize * s) / 2))
                         }
                         .padding(.horizontal, side)
-                        .frame(height: Self.earIconSize * s, alignment: .center)
                         .padding(.top, Self.earTopPadding(band: top, scale: s))
                     }
                 }
