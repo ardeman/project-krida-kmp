@@ -124,6 +124,21 @@ extension EnvironmentValues {
     }
 }
 
+/// Portrait home / NearbyFrame ear metrics: icons level with the Dynamic Island, slightly lower.
+enum PortraitEars {
+    static let iconSize: CGFloat = 44
+    static let islandTop: CGFloat = 11
+    static let islandHeight: CGFloat = 37
+    static let lowerNudge: CGFloat = 5
+
+    /// Top padding so an ear icon sits near the island centre (nudged a little lower).
+    static func topPadding(band: CGFloat, scale: CGFloat) -> CGFloat {
+        let icon = iconSize * scale
+        let center = islandTop + islandHeight / 2 + lowerNudge
+        return min(max(0, center - icon / 2), max(0, band - icon))
+    }
+}
+
 /// Congklak / gaple lock landscape; menus and upright games follow the device, or a
 /// manual portrait / landscape pick when the system rotation lock holds the phone still.
 final class OrientationGate: ObservableObject {

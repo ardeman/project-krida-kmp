@@ -242,6 +242,20 @@ private const val PORTRAIT_HEIGHT = 874f
 /** Frame side inset: tighter in portrait so home / lobby cards use the stage width. */
 fun frameSide(tall: Boolean) = if (tall) 16.dp else 24.dp
 
+/** Portrait home / NearbyFrame ear metrics: icons level with the cutout / island, slightly lower. */
+object PortraitEars {
+    val iconSize = 44.dp
+    private val islandTop = 11.dp
+    private val islandHeight = 37.dp
+    private val lowerNudge = 5.dp
+
+    /** Top padding so an ear icon sits near the island / cutout centre (nudged a little lower). */
+    fun topPadding(band: Dp): Dp {
+        val center = islandTop + islandHeight / 2 + lowerNudge
+        return minOf(maxOf(0.dp, center - iconSize / 2), maxOf(0.dp, band - iconSize))
+    }
+}
+
 /** The tallest landscape stage allowed, as height / width. */
 private const val MAX_HEIGHT_RATIO = 3f / 4f
 /** The most the phone design is grown on big screens. */

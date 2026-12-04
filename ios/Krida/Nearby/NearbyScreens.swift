@@ -29,49 +29,80 @@ struct NearbyFrame<Content: View>: View {
     @Environment(\.tallWindow) private var tall
 
     var body: some View {
+        Group {
+            if tall {
+                tallBody
+            } else {
+                wideBody
+            }
+        }
+        .background(Theme.backdropGradient)
+        .foregroundStyle(Theme.ink)
+    }
+
+    /// Portrait: back in the island ear (like the home die); title + place line under it on peach
+    /// (like "Krida" under the die) — clear of the Dynamic Island.
+    private var tallBody: some View {
+        GeometryReader { outer in
+            let side = LandscapeStage<EmptyView>.frameSide(tall: true) * s
+            let top = outer.safeAreaInsets.top
+            let bottom = outer.safeAreaInsets.bottom
+            VStack(alignment: .leading, spacing: 10 * s) {
+                CircleIconButton(systemImage: "chevron.left", label: backLabel, action: onBack)
+                    .clearPunchHole(hole, .topLeading, already: side)
+                    .frame(height: PortraitEars.iconSize * s, alignment: .leading)
+                    .padding(.top, PortraitEars.topPadding(band: top, scale: s))
+
+                VStack(alignment: .leading, spacing: 2 * s) {
+                    title.font(Theme.font(20 * s, .black)).lineLimit(1)
+                    HStack(spacing: 4 * s) {
+                        Image(systemName: online ? "globe" : "antenna.radiowaves.left.and.right")
+                            .font(.system(size: 12 * s, weight: .bold))
+                        subtitle.font(Theme.font(13 * s, .bold)).lineLimit(1)
+                    }
+                    .foregroundStyle(Theme.muted)
+                }
+
+                ScrollView {
+                    VStack(spacing: 14 * s) { content }
+                        .frame(maxWidth: .infinity)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .padding(.horizontal, side)
+            .padding(.bottom, max(18 * s, bottom))
+            .frame(width: outer.size.width, height: outer.size.height, alignment: .top)
+        }
+        .ignoresSafeArea(.container, edges: [.top, .bottom])
+    }
+
+    private var wideBody: some View {
         VStack(alignment: .leading, spacing: 12 * s) {
             HStack(spacing: 12 * s) {
                 CircleIconButton(systemImage: "chevron.left", label: backLabel, action: onBack)
                 VStack(alignment: .leading, spacing: 2 * s) {
                     title.font(Theme.font(20 * s, .black)).lineLimit(1)
                     HStack(spacing: 4 * s) {
-                        Image(systemName: online ? "globe" : "antenna.radiowaves.left.and.right").font(.system(size: 12 * s, weight: .bold))
+                        Image(systemName: online ? "globe" : "antenna.radiowaves.left.and.right")
+                            .font(.system(size: 12 * s, weight: .bold))
                         subtitle.font(Theme.font(13 * s, .bold)).lineLimit(1)
                     }
                     .foregroundStyle(Theme.muted)
                 }
             }
-            // Top-leading camera only — the header row. Cards keep the full trailing strip;
-            // a bottom-trailing hole sits over empty card corner, not the whole side.
-            .clearPunchHole(hole, .topLeading, already: LandscapeStage<EmptyView>.frameSide(tall: tall) * s)
-            Group {
-                if tall {
-                    ScrollView {
-                        VStack(spacing: 14 * s) { content }
-                            .frame(maxWidth: .infinity)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    HStack(spacing: 14 * s) { content }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
+            .clearPunchHole(hole, .topLeading, already: LandscapeStage<EmptyView>.frameSide(tall: false) * s)
+            HStack(spacing: 14 * s) { content }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(.horizontal, LandscapeStage<EmptyView>.frameSide(tall: tall) * s)
+        .padding(.horizontal, LandscapeStage<EmptyView>.frameSide(tall: false) * s)
         .padding(.top, 16 * s)
         .padding(.bottom, 18 * s)
         .frame(
-            // Portrait: full stage width (same as the home menu). Landscape keeps the design cap.
-            maxWidth: tall ? .infinity : LandscapeStage<EmptyView>.designSize.width * s,
-            maxHeight: tall ? .infinity : 460 * s,
+            maxWidth: LandscapeStage<EmptyView>.designSize.width * s,
+            maxHeight: 460 * s,
             alignment: .topLeading
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-        // Portrait stage ignores the top/bottom safe area so home can draw under the island;
-        // room frames keep their header clear of the island and home indicator.
-        .safeAreaPadding(tall ? [.top, .bottom] : [])
-        .background(Theme.backdropGradient)
-        .foregroundStyle(Theme.ink)
     }
 }
 

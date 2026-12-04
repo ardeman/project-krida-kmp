@@ -351,21 +351,6 @@ struct ContentView: View {
         return 0
     }
 
-    /// Account control size — ear row height matches this.
-    private static let earIconSize: CGFloat = 44
-    /// Dynamic Island capsule (pt): top gap + height, shared across island phones.
-    private static let dynamicIslandTop: CGFloat = 11
-    private static let dynamicIslandHeight: CGFloat = 37
-    /// Nudge ear icons a little below true island centre (owner preference).
-    private static let earLowerNudge: CGFloat = 5
-
-    /// Top padding so the ear icons stay level with each other, near the island centre.
-    private static func earTopPadding(band: CGFloat, scale: CGFloat) -> CGFloat {
-        let icon = earIconSize * scale
-        let center = dynamicIslandTop + dynamicIslandHeight / 2 + earLowerNudge
-        return min(max(0, center - icon / 2), max(0, band - icon))
-    }
-
     private func openJoin() {
         joinOnline = RoomCode.shared.isValidOnline(code: roomCode)
         place = joinOnline ? .online : .nearby
@@ -490,8 +475,8 @@ struct ContentView: View {
                         .padding(.bottom, bottom)
                         .frame(width: outer.size.width, height: outer.size.height, alignment: .top)
 
-                        // Die + "Krida" letters left / account right. Die and account stay level
-                        // (island-centred); letters sit under the die in the peach strip.
+                        // Die + "Krida" letters (peach, under the die) / account right.
+                        // Die and crown stay level; letters stay off the brown card.
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 4 * s) {
                                 BrandDieMark(height: 36 * s)
@@ -500,11 +485,10 @@ struct ContentView: View {
                             .clearPunchHole(hole, .topLeading, already: side)
                             Spacer(minLength: 8 * s)
                             accountMenuButton
-                                // Keep the crown level with the die (not the die+letters stack).
-                                .padding(.top, max(0, (36 * s - Self.earIconSize * s) / 2))
+                                .padding(.top, max(0, (36 * s - PortraitEars.iconSize * s) / 2))
                         }
                         .padding(.horizontal, side)
-                        .padding(.top, Self.earTopPadding(band: top, scale: s))
+                        .padding(.top, PortraitEars.topPadding(band: top, scale: s))
                     }
                 }
             } else {

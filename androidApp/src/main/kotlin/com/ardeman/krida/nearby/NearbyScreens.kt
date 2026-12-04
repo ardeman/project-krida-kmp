@@ -28,8 +28,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -90,6 +98,7 @@ import com.ardeman.krida.ui.LoadingIndicator
 import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.HostLeaveConfirm
 import com.ardeman.krida.ui.LocalTallWindow
+import com.ardeman.krida.ui.PortraitEars
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.Sounds
@@ -122,35 +131,73 @@ internal fun NearbyFrame(
     BackHandler(onBack = onBack)
     val tall = LocalTallWindow.current
     val side = frameSide(tall)
-    Box(Modifier.fillMaxSize().background(Theme.backdropBrush).windowInsetsPadding(gameInsets), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier
-                .then(
-                    if (tall) Modifier.fillMaxSize()
-                    else Modifier.sizeIn(maxWidth = 874.dp, maxHeight = 460.dp).fillMaxSize(),
-                )
-                .padding(start = side, end = side, top = 16.dp, bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CircleIconButton(R.drawable.ic_chevron_left, backLabel, onBack)
-                Column {
+    if (tall) {
+        // Portrait: back in the cutout ear (like the home die); title + place line under it on
+        // peach (like "Krida" under the die) — clear of the island / status cutout.
+        val density = LocalDensity.current
+        val cutoutTop = with(density) { WindowInsets.displayCutout.getTop(this).toDp() }
+        val statusTop = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
+        val topPad = maxOf(cutoutTop, statusTop, 59.dp)
+        val earTop = PortraitEars.topPadding(topPad)
+        Box(Modifier.fillMaxSize().background(Theme.backdropBrush)) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(
+                        WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                            .union(WindowInsets.ime),
+                    )
+                    .padding(bottom = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    Modifier
+                        .padding(top = earTop)
+                        .height(PortraitEars.iconSize)
+                        .padding(horizontal = side),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    CircleIconButton(R.drawable.ic_chevron_left, backLabel, onBack)
+                }
+                Column(Modifier.padding(horizontal = side)) {
                     Text(title, style = Theme.font(20, FontWeight.Black, Theme.ink), maxLines = 1)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(painterResource(if (online) R.drawable.ic_globe else R.drawable.ic_nearby), contentDescription = null, tint = Theme.muted, modifier = Modifier.size(14.dp))
+                        Icon(
+                            painterResource(if (online) R.drawable.ic_globe else R.drawable.ic_nearby),
+                            contentDescription = null,
+                            tint = Theme.muted,
+                            modifier = Modifier.size(14.dp),
+                        )
                         Text(subtitle, style = Theme.font(13, FontWeight.Bold, Theme.muted), maxLines = 1)
                     }
                 }
-            }
-            if (tall) {
-                // Stack the landscape row's children; weight → full width, natural height.
                 Column(
-                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = side).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     TallFrameScope.content()
                 }
-            } else {
+            }
+        }
+    } else {
+        Box(Modifier.fillMaxSize().background(Theme.backdropBrush).windowInsetsPadding(gameInsets), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier
+                    .sizeIn(maxWidth = 874.dp, maxHeight = 460.dp)
+                    .fillMaxSize()
+                    .padding(start = side, end = side, top = 16.dp, bottom = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircleIconButton(R.drawable.ic_chevron_left, backLabel, onBack)
+                    Column {
+                        Text(title, style = Theme.font(20, FontWeight.Black, Theme.ink), maxLines = 1)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(painterResource(if (online) R.drawable.ic_globe else R.drawable.ic_nearby), contentDescription = null, tint = Theme.muted, modifier = Modifier.size(14.dp))
+                            Text(subtitle, style = Theme.font(13, FontWeight.Bold, Theme.muted), maxLines = 1)
+                        }
+                    }
+                }
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), content = content)
             }
         }

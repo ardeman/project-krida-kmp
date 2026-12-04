@@ -190,6 +190,7 @@ import com.ardeman.krida.ui.LoadingScreen
 import com.ardeman.krida.ui.Orientation
 import com.ardeman.krida.ui.BrandDie
 import com.ardeman.krida.ui.BrandLetters
+import com.ardeman.krida.ui.PortraitEars
 import com.ardeman.krida.ui.rememberWordmark
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
@@ -595,12 +596,10 @@ class MainActivity : ComponentActivity() {
                             Ads.Banner(trailing = { RemoveAdsButton(maxLines = 2) })
                         }
                     }
-                    // Die + "Krida" letters left / account right. Die and account stay level;
-                    // letters sit under the die in the peach strip.
-                    val earIcon = 44.dp
+                    // Die + "Krida" letters (peach, under the die) / account right.
+                    // Die and crown stay level; letters stay off the brown card.
                     val dieHeight = 36.dp
-                    val islandCenter = 11.dp + 37.dp / 2 + 5.dp
-                    val earTop = minOf(maxOf(0.dp, islandCenter - earIcon / 2), maxOf(0.dp, topPad - earIcon))
+                    val earTop = PortraitEars.topPadding(topPad)
                     Row(
                         Modifier
                             .align(Alignment.TopCenter)
@@ -614,8 +613,7 @@ class MainActivity : ComponentActivity() {
                             BrandLetters(height = 13.dp)
                         }
                         Spacer(Modifier.weight(1f))
-                        // Keep the crown level with the die (not the die+letters stack).
-                        Box(Modifier.padding(top = maxOf(0.dp, (dieHeight - earIcon) / 2))) {
+                        Box(Modifier.padding(top = maxOf(0.dp, (dieHeight - PortraitEars.iconSize) / 2))) {
                             AccountMenuButton { showingAccount = true }
                         }
                     }

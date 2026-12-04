@@ -239,7 +239,10 @@ fun BrandDie(modifier: Modifier = Modifier, height: Dp = 36.dp) {
     )
 }
 
-/** The "Krida" letters from the wordmark (asset minus its die). Portrait home stacks this under the die. */
+/**
+ * The "Krida" letters from the wordmark (asset minus its die).
+ * Portrait home stacks these under the die in the peach ears (not on the brown card).
+ */
 @Composable
 fun BrandLetters(modifier: Modifier = Modifier, height: Dp = 13.dp) {
     val width = height * wordmarkAspect * wordmarkLetterShare

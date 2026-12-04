@@ -74,7 +74,8 @@ struct BrandDieMark: View {
     }
 }
 
-/// The "Krida" letters from the wordmark (asset minus its die). Portrait home stacks this under the die.
+/// The "Krida" letters from the wordmark (asset minus its die).
+/// Portrait home stacks these under the die in the peach ears (not on the brown card).
 struct BrandLettersMark: View {
     var height: CGFloat
 
