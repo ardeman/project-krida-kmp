@@ -9,8 +9,8 @@ import SwiftUI
 /// ([removed]) turns all of it off; hints are then free. Launch order: UMP consent (where
 /// required), then App Tracking Transparency, then ad requests — Apple 5.1.2. Leave /
 /// continue runs first, then an interstitial overlays if one is ready; rewarded ads still
-/// open behind a short gate with "Remove ads" (AdMob forbids overlaying the creative).
-/// Mirrors androidApp/.../ads/Ads.kt. Ad unit ids live in AdIds.swift.
+/// open behind a short gate with "Remove ads" / "Watch ad" / "Cancel" (AdMob forbids
+/// overlaying the creative). Mirrors androidApp/.../ads/Ads.kt. Ad unit ids live in AdIds.swift.
 @MainActor
 final class Ads: NSObject, ObservableObject {
     static let shared = Ads()
@@ -142,6 +142,11 @@ final class Ads: NSObject, ObservableObject {
         action?()
     }
 
+    /// Dismiss the gate and return to the game without watching or buying.
+    func cancelGate() {
+        gate = nil
+    }
+
     private func startAds() {
         guard !started, !removed, ConsentInformation.shared.canRequestAds else { return }
         started = true
@@ -216,12 +221,13 @@ final class Ads: NSObject, ObservableObject {
     }
 }
 
-/// Content for the pre-ad sheet (Remove ads + continue/watch).
+/// Content for the pre-ad sheet (Remove ads + continue/watch + Cancel).
 struct AdGate {
     let title: String
     let body: String
     let continueLabel: String
     let onContinue: () -> Void
+    /// Purchase completed while the gate is up: grant the reward without the creative.
     let onSkip: () -> Void
 }
 
@@ -252,7 +258,9 @@ struct AdGateOverlay: View {
     var body: some View {
         if let gate = ads.gate {
             ZStack {
-                Color.black.opacity(0.45).ignoresSafeArea()
+                Color.black.opacity(0.45)
+                    .ignoresSafeArea()
+                    .onTapGesture(perform: ads.cancelGate)
                 VStack(alignment: .leading, spacing: 12 * s) {
                     Text(gate.title).font(Theme.font(20 * s, .black)).foregroundStyle(Theme.ink)
                     Text(gate.body).font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.muted)
@@ -264,6 +272,9 @@ struct AdGateOverlay: View {
                             .buttonStyle(PrimaryButtonStyle())
                             .frame(maxWidth: .infinity)
                     }
+                    Button("Cancel", action: ads.cancelGate)
+                        .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
+                        .frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, 24 * s)
                 .padding(.vertical, 22 * s)
