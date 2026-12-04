@@ -131,8 +131,12 @@ final class Sounds: ObservableObject {
     }
 }
 
-/// One cog that opens sound, music, and rotate (when the system lock holds the phone still).
+/// One cog that opens sound, music, and rotate in a dropdown (when the system lock holds the
+/// phone still). Only the cog takes layout space; the menu floats so nearby HUD buttons stay put.
+/// `opensUp` hangs the menu above the cog (home footer); game HUDs keep the default (opens down).
 struct SoundToggles: View {
+    var opensUp = false
+
     @ObservedObject private var sounds = Sounds.shared
     @ObservedObject private var orientation = OrientationGate.shared
     @Environment(\.uiScale) private var s
@@ -140,25 +144,81 @@ struct SoundToggles: View {
     @State private var open = false
 
     var body: some View {
-        HStack(spacing: 8 * s) {
-            CircleIconButton(
-                systemImage: open ? "xmark" : "gearshape.fill",
-                label: open ? "Close settings" : "Settings",
-            ) { open.toggle() }
+        CircleIconButton(
+            systemImage: open ? "xmark" : "gearshape.fill",
+            label: open ? "Close settings" : "Settings",
+        ) { open.toggle() }
+        .overlay(alignment: opensUp ? .bottomLeading : .topLeading) {
             if open {
-                CircleIconButton(systemImage: sounds.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill",
-                                 label: sounds.soundOn ? "Turn sound off" : "Turn sound on") { sounds.soundOn.toggle() }
-                // SF Symbols has no slashed note, so music off is the note struck through.
-                CircleIconButton(systemImage: "music.note", label: sounds.musicOn ? "Turn music off" : "Turn music on",
-                                 struck: !sounds.musicOn) { sounds.musicOn.toggle() }
-                // Wide boards already lock landscape; skip the flip there.
-                if !orientation.forceLandscape {
-                    CircleIconButton(
-                        systemImage: tall ? "rotate.right" : "rotate.left",
-                        label: tall ? "Rotate to landscape" : "Rotate to portrait",
-                    ) { orientation.flip(tallWindow: tall) }
+                settingsMenu
+                    .fixedSize()
+                    .padding(opensUp ? .bottom : .top, 44 * s + 8 * s)
+                    .transition(.opacity)
+            }
+        }
+        .zIndex(1)
+        .animation(.easeOut(duration: 0.15), value: open)
+    }
+
+    private var settingsMenu: some View {
+        VStack(alignment: .leading, spacing: 2 * s) {
+            SettingsMenuRow(
+                systemImage: sounds.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill",
+                label: sounds.soundOn ? "Turn sound off" : "Turn sound on",
+                muted: !sounds.soundOn,
+            ) { sounds.soundOn.toggle() }
+            // SF Symbols has no slashed note; mute the row when music is off.
+            SettingsMenuRow(
+                systemImage: "music.note",
+                label: sounds.musicOn ? "Turn music off" : "Turn music on",
+                muted: !sounds.musicOn,
+            ) { sounds.musicOn.toggle() }
+            // Wide boards already lock landscape; skip the flip there.
+            if !orientation.forceLandscape {
+                SettingsMenuRow(
+                    systemImage: tall ? "rotate.right" : "rotate.left",
+                    label: tall ? "Rotate to landscape" : "Rotate to portrait",
+                ) {
+                    open = false
+                    orientation.flip(tallWindow: tall)
                 }
             }
         }
+        .padding(8 * s)
+        .frame(minWidth: 200 * s, alignment: .leading)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16 * s, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16 * s, style: .continuous).stroke(Theme.line, lineWidth: 1.5))
+    }
+}
+
+private struct SettingsMenuRow: View {
+    let systemImage: String
+    let label: LocalizedStringKey
+    var muted = false
+    let action: () -> Void
+    @Environment(\.uiScale) private var s
+
+    var body: some View {
+        Button {
+            Sounds.shared.play(.tap)
+            action()
+        } label: {
+            HStack(spacing: 12 * s) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 18 * s, weight: .bold))
+                    .foregroundStyle(muted ? Theme.muted : Theme.ink)
+                    .frame(width: 22 * s, height: 22 * s)
+                Text(label)
+                    .font(Theme.font(14 * s, .bold))
+                    .foregroundStyle(muted ? Theme.muted : Theme.ink)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12 * s)
+            .frame(height: 44 * s)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
     }
 }
