@@ -405,10 +405,52 @@ struct ContentView: View {
             if tall {
                 GeometryReader { outer in
                     let side = LandscapeStage<EmptyView>.frameSide(tall: true) * s
-                    let top = outer.safeAreaInsets.top
+                    // Ear band: under the island / cutout, or at least the die + account height.
+                    let top = max(outer.safeAreaInsets.top, 44 * s)
                     let bottom = max(outer.safeAreaInsets.bottom, 14 * s)
-                    VStack(spacing: 12 * s) {
-                        // Die left / account right of the island (or notch), in the status strip.
+                    ZStack(alignment: .top) {
+                        // Game card meets the ear band — no reserved peach strip under the island.
+                        VStack(spacing: 12 * s) {
+                            GameCard(game: $game) { menuReady = true }
+                                .frame(maxHeight: 280 * s)
+                                .padding(.horizontal, side)
+                                .onChange(of: game) { _, g in
+                                    if g == .werewolf { nearbyLink = .wifi }
+                                }
+                            ScrollViewReader { proxy in
+                                ScrollView {
+                                    VStack(spacing: 10 * s) {
+                                        if let saved = lastRoom.current { rejoinCard(saved) }
+                                        playCard
+                                        AdButtons()
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("menu")).maxY } action: { menuEnd = $0 }
+                                    .id("menuContent")
+                                }
+                                .scrollBounceBehavior(.basedOnSize)
+                                .coordinateSpace(name: "menu")
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { menuViewport = $0 }
+                                .overlay(alignment: .bottom) { moreBelowHint(proxy) }
+                            }
+                            .frame(maxHeight: .infinity)
+                            .padding(.horizontal, side)
+                            HStack { SoundToggles(); Spacer(minLength: 8 * s); LanguagePicker() }
+                                .padding(.horizontal, side)
+                            if !ads.removed && ads.started {
+                                HStack(spacing: 8 * s) {
+                                    AdBanner()
+                                    RemoveAdsButton(lines: 2)
+                                }
+                                .padding(.horizontal, side)
+                                .clearPunchHole(hole, .bottomTrailing, already: side)
+                            }
+                        }
+                        .padding(.top, top)
+                        .padding(.bottom, bottom)
+                        .frame(width: outer.size.width, height: outer.size.height, alignment: .top)
+
+                        // Die left / account right of the island (or notch), overlaid in the ears.
                         HStack {
                             BrandDieMark(height: 36 * s)
                                 .clearPunchHole(hole, .topLeading, already: side)
@@ -416,45 +458,8 @@ struct ContentView: View {
                             accountMenuButton
                         }
                         .padding(.horizontal, side)
-                        .frame(height: max(top, 44 * s))
-
-                        GameCard(game: $game) { menuReady = true }
-                            .frame(maxHeight: 280 * s)
-                            .padding(.horizontal, side)
-                            .onChange(of: game) { _, g in
-                                if g == .werewolf { nearbyLink = .wifi }
-                            }
-                        ScrollViewReader { proxy in
-                            ScrollView {
-                                VStack(spacing: 10 * s) {
-                                    if let saved = lastRoom.current { rejoinCard(saved) }
-                                    playCard
-                                    AdButtons()
-                                }
-                                .frame(maxWidth: .infinity)
-                                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("menu")).maxY } action: { menuEnd = $0 }
-                                .id("menuContent")
-                            }
-                            .scrollBounceBehavior(.basedOnSize)
-                            .coordinateSpace(name: "menu")
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { menuViewport = $0 }
-                            .overlay(alignment: .bottom) { moreBelowHint(proxy) }
-                        }
-                        .frame(maxHeight: .infinity)
-                        .padding(.horizontal, side)
-                        HStack { SoundToggles(); Spacer(minLength: 8 * s); LanguagePicker() }
-                            .padding(.horizontal, side)
-                        if !ads.removed && ads.started {
-                            HStack(spacing: 8 * s) {
-                                AdBanner()
-                                RemoveAdsButton(lines: 2)
-                            }
-                            .padding(.horizontal, side)
-                            .clearPunchHole(hole, .bottomTrailing, already: side)
-                        }
+                        .frame(height: top)
                     }
-                    .padding(.bottom, bottom)
-                    .frame(width: outer.size.width, height: outer.size.height, alignment: .top)
                 }
                 // Reach the island ears and the home-indicator strip.
                 .ignoresSafeArea(.container, edges: [.top, .bottom])

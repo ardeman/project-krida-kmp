@@ -37,9 +37,10 @@ fallback for landscape-locked games on an upright window).
 
 **Tall window** (phone portrait, cover):
 
-1. Die mark + account in the status / Dynamic Island ears (punch hole clears the
+1. Die mark + account overlaid in the status / Dynamic Island ears (punch hole clears the
    leading corner on cover). Landscape keeps the full wordmark + account row.
-2. **Game card** full width.
+2. **Game card** full width, top edge meeting the ear band (no empty backdrop under the
+   island).
 3. **Play card** full width; Start visible without scrolling on 402 × 874 / 320 × 700.
 4. Sound / language and banner at the bottom.
 
