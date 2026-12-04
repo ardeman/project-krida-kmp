@@ -16,8 +16,6 @@ struct KridaApp: App {
                 ContentView(roomCode: $roomCode)
                     .overlay { AdGateOverlay() }
             }
-                // A game: no clock over the cards (iPad windows, the unfolded Duo).
-                .statusBarHidden()
                 // The app language, switched in-app without a relaunch (see Language).
                 .environment(\.locale, language.locale)
                 // QR join links: krida://join?room=ABCD

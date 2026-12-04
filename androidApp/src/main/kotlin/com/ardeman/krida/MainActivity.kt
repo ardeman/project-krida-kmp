@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -110,6 +111,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ardeman.krida.ads.Ads
@@ -187,6 +189,8 @@ import com.ardeman.krida.ui.LanguagePicker
 import com.ardeman.krida.ui.LoadingScreen
 import com.ardeman.krida.ui.Orientation
 import com.ardeman.krida.ui.BrandDie
+import com.ardeman.krida.ui.BrandLetters
+import com.ardeman.krida.ui.PortraitEars
 import com.ardeman.krida.ui.rememberWordmark
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
@@ -252,17 +256,29 @@ class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        // Dialogs and full-screen ads can bring the bars back; hide them again on return.
-        if (hasFocus) hideSystemBars()
+        // Dialogs and full-screen ads can bring the bars back; restore the portrait/landscape policy.
+        if (hasFocus) applySystemBars()
     }
 
-    /** Full screen like a game: no status bar or navigation bar until the player swipes from an edge. */
-    private fun hideSystemBars() {
+    /**
+     * Portrait menus: status bar visible (time + signal) over the peach ears; nav bar stays
+     * hidden. Landscape / boards: immersive — both bars hidden until an edge swipe.
+     */
+    private fun applySystemBars(showStatus: Boolean = lastShowStatusBar) {
+        lastShowStatusBar = showStatus
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.systemBars())
+            isAppearanceLightStatusBars = !Theme.dark
+            hide(WindowInsetsCompat.Type.navigationBars())
+            if (showStatus) {
+                show(WindowInsetsCompat.Type.statusBars())
+            } else {
+                hide(WindowInsetsCompat.Type.statusBars())
+            }
         }
     }
+
+    private var lastShowStatusBar = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -270,7 +286,7 @@ class MainActivity : ComponentActivity() {
         Theme.dark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        hideSystemBars()
+        applySystemBars(showStatus = false)
         Sounds.init(this)
         // A language change recreates the activity, so this follows the picker.
         Sounds.english = Language.current(this) == Language.Lang.EN
@@ -317,6 +333,12 @@ class MainActivity : ComponentActivity() {
                 Orientation.apply(this@MainActivity)
             }
             LandscapeStage(forceLandscape = forceLandscape) {
+                val tall = LocalTallWindow.current
+                // Portrait: show signal / time in the status bar. Landscape boards stay immersive.
+                DisposableEffect(tall) {
+                    applySystemBars(showStatus = tall)
+                    onDispose { }
+                }
                 // Games and rooms can sit idle between turns / while waiting for a friend;
                 // keep the screen awake so the phone doesn't sleep mid-session.
                 val keepAwake = werewolf != null || gaple != null || perang != null || ludo != null || ular != null || table != null || r != null
@@ -542,61 +564,73 @@ class MainActivity : ComponentActivity() {
         // link opens the app ready to join; the host's Welcome says which game it plays.
         var game by rememberSaveable { mutableStateOf(Game.CONGKLAK) }
         val tall = LocalTallWindow.current
-        // Landscape: 874×460 cap. Portrait: die + account in the cutout ears; cards below.
+        // Landscape: 874×460 cap. Portrait: die + account in the peach cutout ears; brown game
+        // card starts flush under that band (does not climb to the physical top).
         Box(Modifier.fillMaxSize().background(Theme.backdropBrush), contentAlignment = Alignment.Center) {
             if (tall) {
                 val density = LocalDensity.current
                 val cutoutTop = with(density) { WindowInsets.displayCutout.getTop(this).toDp() }
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        // Keep clear of side/bottom cutout and the keyboard; the top row uses the cutout band.
-                        .windowInsetsPadding(
-                            WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-                                .union(WindowInsets.ime),
+                val statusTop = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
+                val topPad = maxOf(cutoutTop, statusTop, 59.dp)
+                val earTop = PortraitEars.topPadding(topPad)
+                // Card clears the inline die / Krida / crown row on peach.
+                val cardTop = maxOf(topPad, PortraitEars.brandBlockBottom(topPad) + 8.dp)
+                Box(Modifier.fillMaxSize()) {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .windowInsetsPadding(
+                                WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                                    .union(WindowInsets.ime),
+                            )
+                            .padding(top = cardTop, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        GameCard(
+                            game,
+                            onGame = { game = it },
+                            Modifier.fillMaxWidth().heightIn(max = 280.dp).padding(horizontal = frameSide(true)),
+                            onReady = { menuReady = true },
                         )
-                        .padding(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
+                        val scroll = rememberScrollState()
+                        Box(Modifier.weight(1f).padding(horizontal = frameSide(true))) {
+                            Column(
+                                Modifier.fillMaxSize().verticalScroll(scroll),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                LastRoom.current?.let { RejoinCard(it) }
+                                PlayCard(game)
+                                AdButtons()
+                            }
+                            MoreBelowHint(scroll, Modifier.align(Alignment.BottomCenter))
+                        }
+                        Row(
+                            Modifier.padding(horizontal = frameSide(true)),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SoundToggles()
+                            Spacer(Modifier.weight(1f))
+                            LanguagePicker()
+                        }
+                        Box(Modifier.padding(horizontal = frameSide(true))) {
+                            Ads.Banner(trailing = { RemoveAdsButton(maxLines = 2) })
+                        }
+                    }
+                    // Die + Krida + crown on one line (peach), level with each other.
                     Row(
                         Modifier
+                            .align(Alignment.TopCenter)
                             .fillMaxWidth()
-                            .heightIn(min = maxOf(cutoutTop, 44.dp))
+                            .padding(top = earTop)
+                            .height(PortraitEars.rowHeight())
                             .padding(horizontal = frameSide(true)),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        BrandDie(height = 36.dp)
+                        BrandDie(height = PortraitEars.dieHeight)
+                        BrandLetters(height = PortraitEars.lettersHeight)
                         Spacer(Modifier.weight(1f))
                         AccountMenuButton { showingAccount = true }
-                    }
-                    GameCard(
-                        game,
-                        onGame = { game = it },
-                        Modifier.fillMaxWidth().heightIn(max = 280.dp).padding(horizontal = frameSide(true)),
-                        onReady = { menuReady = true },
-                    )
-                    val scroll = rememberScrollState()
-                    Box(Modifier.weight(1f).padding(horizontal = frameSide(true))) {
-                        Column(
-                            Modifier.fillMaxSize().verticalScroll(scroll),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            LastRoom.current?.let { RejoinCard(it) }
-                            PlayCard(game)
-                            AdButtons()
-                        }
-                        MoreBelowHint(scroll, Modifier.align(Alignment.BottomCenter))
-                    }
-                    Row(
-                        Modifier.padding(horizontal = frameSide(true)),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SoundToggles()
-                        Spacer(Modifier.weight(1f))
-                        LanguagePicker()
-                    }
-                    Box(Modifier.padding(horizontal = frameSide(true))) {
-                        Ads.Banner(trailing = { RemoveAdsButton(maxLines = 2) })
                     }
                 }
             } else {

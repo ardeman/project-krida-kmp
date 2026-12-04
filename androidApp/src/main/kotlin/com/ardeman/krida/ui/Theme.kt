@@ -217,8 +217,8 @@ fun RowScope.IconTile(@DrawableRes icon: Int) {
 }
 
 /**
- * What screens keep clear of. The system bars are hidden (they only slide in over the app
- * on a swipe), so that is the camera cutout plus the keyboard, not the bars' space.
+ * What screens keep clear of. Landscape / boards hide the system bars (swipe to peek);
+ * portrait menus show the status bar for time and signal. Always include the cutout and IME.
  */
 val gameInsets: WindowInsets
     @Composable get() = WindowInsets.displayCutout.union(WindowInsets.ime)
@@ -241,6 +241,31 @@ private const val PORTRAIT_HEIGHT = 874f
 
 /** Frame side inset: tighter in portrait so home / lobby cards use the stage width. */
 fun frameSide(tall: Boolean) = if (tall) 16.dp else 24.dp
+
+/**
+ * Portrait home / NearbyFrame: brand row sits on peach **below** the status / cutout band
+ * so time and signal stay free; landscape boards keep the status bar hidden.
+ */
+object PortraitEars {
+    val iconSize = 44.dp
+    val dieHeight = 36.dp
+    /**
+     * Optical match for the game-card title (Congklak is 20sp black; wordmark letters only
+     * fill ~72% of the SVG viewBox, so the crop is taller).
+     */
+    val lettersHeight = 32.dp
+    /** Small gap between the status / cutout band and the brand row. */
+    val rowGap = 4.dp
+
+    /** Top of the brand row: just under the status / cutout band (not level with the clock). */
+    fun topPadding(band: Dp): Dp = band + rowGap
+
+    /** Height of the ear row: die + Krida letters + crown, all on one line. */
+    fun rowHeight(): Dp = maxOf(iconSize, dieHeight, lettersHeight)
+
+    /** Bottom of the inline die / Krida / crown row (peach), so the brown card clears it. */
+    fun brandBlockBottom(band: Dp): Dp = topPadding(band) + rowHeight()
+}
 
 /** The tallest landscape stage allowed, as height / width. */
 private const val MAX_HEIGHT_RATIO = 3f / 4f

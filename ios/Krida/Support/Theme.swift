@@ -124,6 +124,64 @@ extension EnvironmentValues {
     }
 }
 
+/// Portrait home / NearbyFrame: brand row sits on peach **below** the status / island band
+/// so time and signal stay free; landscape boards keep the status bar hidden.
+enum PortraitEars {
+    static let iconSize: CGFloat = 44
+    static let dieHeight: CGFloat = 36
+    /// Optical match for the game-card title (`Congklak` is 20pt black; wordmark letters
+    /// only fill ~72% of the SVG viewBox, so the crop is taller).
+    static let lettersHeight: CGFloat = 32
+    /// Small gap between the status / island band and the brand row.
+    static let rowGap: CGFloat = 4
+    /// Floor for the ear band when GeometryReader insets are 0 (stage already ignores safe area).
+    static let bandFloor: CGFloat = 59
+
+    /// Window safe-area top (Dynamic Island / notch). GeometryReader insets are often 0 once
+    /// `LandscapeStage` has laid content out ignoring the safe area.
+    static var windowSafeTop: CGFloat {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            let inset = windowScene.keyWindow?.safeAreaInsets.top
+                ?? windowScene.windows.first?.safeAreaInsets.top
+                ?? 0
+            if inset > 0 { return inset }
+        }
+        return 0
+    }
+
+    static var windowSafeBottom: CGFloat {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            let inset = windowScene.keyWindow?.safeAreaInsets.bottom
+                ?? windowScene.windows.first?.safeAreaInsets.bottom
+                ?? 0
+            if inset > 0 { return inset }
+        }
+        return 0
+    }
+
+    /// Status / island band height: GeometryReader inset, window inset, or the 59pt floor.
+    static func band(geometryTop: CGFloat, scale: CGFloat) -> CGFloat {
+        max(geometryTop, windowSafeTop, bandFloor * scale)
+    }
+
+    /// Top of the brand row: just under the status / island band (not level with the clock).
+    static func topPadding(band: CGFloat, scale: CGFloat) -> CGFloat {
+        band + rowGap * scale
+    }
+
+    /// Height of the ear row: die + Krida letters + crown, all on one line.
+    static func rowHeight(scale: CGFloat) -> CGFloat {
+        max(iconSize, dieHeight, lettersHeight) * scale
+    }
+
+    /// Bottom of the inline die / Krida / crown row (peach), so the brown card clears it.
+    static func brandBlockBottom(band: CGFloat, scale: CGFloat) -> CGFloat {
+        topPadding(band: band, scale: scale) + rowHeight(scale: scale)
+    }
+}
+
 /// Congklak / gaple lock landscape; menus and upright games follow the device, or a
 /// manual portrait / landscape pick when the system rotation lock holds the phone still.
 final class OrientationGate: ObservableObject {
@@ -231,13 +289,21 @@ struct LandscapeStage<Content: View>: View {
                     .environment(\.uiScale, stage.scale)
                     .environment(\.tallWindow, stage.tallLayout)
                     .environment(\.punchHole, turn ? nil : hole)
+                    // Portrait menus / upright games: show time + signal in the ear band.
+                    // Landscape and turned boards stay immersive.
+                    .statusBarHidden(!stage.tallLayout)
                     .rotationEffect(.degrees(turn ? 90 : 0))
                     .frame(width: geo.size.width, height: geo.size.height)
             }
+            // Island: keep that side clear. Punch-hole covers clear only the corner via
+            // `clearPunchHole`. Portrait home draws under the top inset; other tall screens
+            // add `.safeAreaPadding` themselves (see NearbyFrame).
             .safeAreaPadding(island ? islandEdge : [], island ? max(insets.leading, insets.trailing) : 0)
-            .ignoresSafeArea(.container, edges: hole == nil && !island ? [] : .horizontal)
         }
+        // Edge-to-edge so portrait home can fill under the Dynamic Island; without this the
+        // outer GeometryReader stays in the safe area and child ignoresSafeArea cannot grow.
         .background(Theme.backdropGradient.ignoresSafeArea())
+        .ignoresSafeArea()
         .onAppear(perform: updateIsland)
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
             // The scene takes a moment to turn after the device does.

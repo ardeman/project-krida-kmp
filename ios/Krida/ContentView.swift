@@ -398,66 +398,73 @@ struct ContentView: View {
     }
 
     /// Wide: two columns. Tall: stacked game card over play card (portrait mockup).
-    /// Portrait: die + account sit in the Dynamic Island ears; landscape keeps the wordmark row.
+    /// Portrait: die + Krida + crown on one peach ear row; landscape keeps the wordmark row.
     /// A corner punch hole sits beside the top-leading mark or the banner (bottom-trailing).
     private var menu: some View {
         Group {
             if tall {
                 GeometryReader { outer in
                     let side = LandscapeStage<EmptyView>.frameSide(tall: true) * s
-                    let top = outer.safeAreaInsets.top
-                    let bottom = max(outer.safeAreaInsets.bottom, 14 * s)
-                    VStack(spacing: 12 * s) {
-                        // Die left / account right of the island (or notch), in the status strip.
-                        HStack {
-                            BrandDieMark(height: 36 * s)
+                    // Stage ignores top in portrait, so this inset is the island / notch band.
+                    let top = PortraitEars.band(geometryTop: outer.safeAreaInsets.top, scale: s)
+                    let bottom = max(outer.safeAreaInsets.bottom, PortraitEars.windowSafeBottom, 14 * s)
+                    let earTop = PortraitEars.topPadding(band: top, scale: s)
+                    // Card clears the inline die / Krida / crown row on peach.
+                    let cardTop = max(top, PortraitEars.brandBlockBottom(band: top, scale: s) + 8 * s)
+                    ZStack(alignment: .top) {
+                        VStack(spacing: 12 * s) {
+                            GameCard(game: $game) { menuReady = true }
+                                .frame(maxHeight: 280 * s)
+                                .padding(.horizontal, side)
+                                .onChange(of: game) { _, g in
+                                    if g == .werewolf { nearbyLink = .wifi }
+                                }
+                            ScrollViewReader { proxy in
+                                ScrollView {
+                                    VStack(spacing: 10 * s) {
+                                        if let saved = lastRoom.current { rejoinCard(saved) }
+                                        playCard
+                                        AdButtons()
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("menu")).maxY } action: { menuEnd = $0 }
+                                    .id("menuContent")
+                                }
+                                .scrollBounceBehavior(.basedOnSize)
+                                .coordinateSpace(name: "menu")
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { menuViewport = $0 }
+                                .overlay(alignment: .bottom) { moreBelowHint(proxy) }
+                            }
+                            .frame(maxHeight: .infinity)
+                            .padding(.horizontal, side)
+                            HStack { SoundToggles(); Spacer(minLength: 8 * s); LanguagePicker() }
+                                .padding(.horizontal, side)
+                            if !ads.removed && ads.started {
+                                HStack(spacing: 8 * s) {
+                                    AdBanner()
+                                    RemoveAdsButton(lines: 2)
+                                }
+                                .padding(.horizontal, side)
+                                .clearPunchHole(hole, .bottomTrailing, already: side)
+                            }
+                        }
+                        .padding(.top, cardTop)
+                        .padding(.bottom, bottom)
+                        .frame(width: outer.size.width, height: outer.size.height, alignment: .top)
+
+                        // Die + Krida + crown on one line (peach), level with each other.
+                        HStack(alignment: .center, spacing: 8 * s) {
+                            BrandDieMark(height: PortraitEars.dieHeight * s)
                                 .clearPunchHole(hole, .topLeading, already: side)
+                            BrandLettersMark(height: PortraitEars.lettersHeight * s)
                             Spacer(minLength: 8 * s)
                             accountMenuButton
                         }
+                        .frame(height: PortraitEars.rowHeight(scale: s), alignment: .center)
                         .padding(.horizontal, side)
-                        .frame(height: max(top, 44 * s))
-
-                        GameCard(game: $game) { menuReady = true }
-                            .frame(maxHeight: 280 * s)
-                            .padding(.horizontal, side)
-                            .onChange(of: game) { _, g in
-                                if g == .werewolf { nearbyLink = .wifi }
-                            }
-                        ScrollViewReader { proxy in
-                            ScrollView {
-                                VStack(spacing: 10 * s) {
-                                    if let saved = lastRoom.current { rejoinCard(saved) }
-                                    playCard
-                                    AdButtons()
-                                }
-                                .frame(maxWidth: .infinity)
-                                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("menu")).maxY } action: { menuEnd = $0 }
-                                .id("menuContent")
-                            }
-                            .scrollBounceBehavior(.basedOnSize)
-                            .coordinateSpace(name: "menu")
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { menuViewport = $0 }
-                            .overlay(alignment: .bottom) { moreBelowHint(proxy) }
-                        }
-                        .frame(maxHeight: .infinity)
-                        .padding(.horizontal, side)
-                        HStack { SoundToggles(); Spacer(minLength: 8 * s); LanguagePicker() }
-                            .padding(.horizontal, side)
-                        if !ads.removed && ads.started {
-                            HStack(spacing: 8 * s) {
-                                AdBanner()
-                                RemoveAdsButton(lines: 2)
-                            }
-                            .padding(.horizontal, side)
-                            .clearPunchHole(hole, .bottomTrailing, already: side)
-                        }
+                        .padding(.top, earTop)
                     }
-                    .padding(.bottom, bottom)
-                    .frame(width: outer.size.width, height: outer.size.height, alignment: .top)
                 }
-                // Reach the island ears and the home-indicator strip.
-                .ignoresSafeArea(.container, edges: [.top, .bottom])
             } else {
                 HStack(alignment: .top, spacing: 24 * s) {
                     VStack(alignment: .leading, spacing: 14 * s) {
