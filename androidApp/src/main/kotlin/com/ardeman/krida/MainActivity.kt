@@ -184,6 +184,7 @@ import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.Theme
+import com.ardeman.krida.ui.frameSide
 import kotlinx.coroutines.delay
 
 /**
@@ -533,12 +534,11 @@ class MainActivity : ComponentActivity() {
         // link opens the app ready to join; the host's Welcome says which game it plays.
         var game by rememberSaveable { mutableStateOf(Game.CONGKLAK) }
         val tall = LocalTallWindow.current
-        // Landscape: 874×460 cap. Portrait: 402×874 (cover can be narrower).
+        // Landscape: 874×460 cap. Portrait: full stage with tighter side inset (no 402 letterbox).
         Box(Modifier.fillMaxSize().background(Theme.backdropBrush).windowInsetsPadding(gameInsets), contentAlignment = Alignment.Center) {
             if (tall) {
                 Column(
-                    Modifier.sizeIn(maxWidth = 402.dp, maxHeight = 874.dp).fillMaxSize()
-                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                    Modifier.fillMaxSize().padding(horizontal = frameSide(true), vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

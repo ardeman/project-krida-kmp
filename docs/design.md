@@ -79,7 +79,7 @@ Text: `Theme.font(size, weight)` (Android adds the colour as third argument). Si
 | Gap between cards | 14 |
 | Gap inside a card | 12 |
 | Gap between buttons in a row | 10 |
-| Frame padding | 24 sides, 16 top, 18 bottom |
+| Frame padding | 24 sides (landscape), **16 sides in portrait** (home, rooms; `frameSide(tall)`), 16 top, 18 bottom |
 | Minimum touch target | 44 |
 
 Android cards: `Modifier.card()` (in `nearby/NearbyScreens.kt`). iOS: `.background(Theme.surface,
