@@ -43,7 +43,7 @@ struct NearbyFrame<Content: View>: View {
             }
             // Top-leading camera only — the header row. Cards keep the full trailing strip;
             // a bottom-trailing hole sits over empty card corner, not the whole side.
-            .clearPunchHole(hole, .topLeading, already: 24 * s)
+            .clearPunchHole(hole, .topLeading, already: LandscapeStage<EmptyView>.frameSide(tall: tall) * s)
             Group {
                 if tall {
                     ScrollView {
@@ -57,13 +57,13 @@ struct NearbyFrame<Content: View>: View {
                 }
             }
         }
-        .padding(.horizontal, 24 * s)
+        .padding(.horizontal, LandscapeStage<EmptyView>.frameSide(tall: tall) * s)
         .padding(.top, 16 * s)
         .padding(.bottom, 18 * s)
         .frame(
-            maxWidth: (tall ? LandscapeStage<EmptyView>.portraitDesignSize.width
-                            : LandscapeStage<EmptyView>.designSize.width) * s,
-            maxHeight: (tall ? LandscapeStage<EmptyView>.portraitDesignSize.height : 460) * s,
+            // Portrait: full stage width (same as the home menu). Landscape keeps the design cap.
+            maxWidth: tall ? .infinity : LandscapeStage<EmptyView>.designSize.width * s,
+            maxHeight: tall ? .infinity : 460 * s,
             alignment: .topLeading
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
@@ -117,6 +117,7 @@ struct RoomLobby: View {
     @ObservedObject var room: NearbyRoom
     let onLeave: () -> Void
     @Environment(\.uiScale) private var s
+    @Environment(\.tallWindow) private var tall
     @State private var showRules = false
     @State private var inviting = false
     @State private var confirmingLeave = false
@@ -147,45 +148,9 @@ struct RoomLobby: View {
                 backLabel: room.isHost ? "Back" : "Leave room",
                 onBack: onBack
             ) {
-                GeometryReader { geo in
-                    HStack(spacing: 14 * s) {
-                        // Shares the width with the seats, so a narrow phone still fits "+ Komputer".
-                        VStack(spacing: 10 * s) {
-                            if room.isHost {
-                                if room.online {
-                                    Text(room.publicRoom ? "Public" : "Private")
-                                        .font(Theme.font(13 * s, .heavy)).foregroundStyle(Theme.muted)
-                                }
-                                hostCode
-                            } else { joinedNote }
-                        }
-                        .padding(.horizontal, 16 * s)
-                        .padding(.vertical, 14 * s)
-                        .frame(width: min((geo.size.width - 14 * s) * 0.37, 290 * s))
-                        .frame(maxHeight: .infinity)
-                        .nearbyCard(s)
-                        VStack(alignment: .leading, spacing: 10 * s) {
-                            if inviting && canInvite {
-                                InvitePicker(room: room, onBack: { inviting = false })
-                            } else {
-                                playersHeader
-                                if room.colorCount > 0 { colorRow }
-                                seats
-                                if room.canInvite { WaitingInvites(room: room) }
-                                Spacer(minLength: 0)
-                            }
-                        }
-                        // The picker closes by itself once the last seat is taken.
-                        .onChange(of: canInvite, initial: true) { _, can in
-                            if can { account.loadFriends() } else { inviting = false }
-                        }
-                        .padding(.horizontal, 16 * s)
-                        .padding(.top, 12 * s)
-                        .padding(.bottom, 14 * s)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .nearbyCard(s)
-                    }
-                }
+                // NearbyFrame already stacks its children when tall; emit two cards, not one HStack.
+                codeCard
+                seatsCard
             }
             if confirmingLeave {
                 HostLeaveConfirm(
@@ -197,6 +162,49 @@ struct RoomLobby: View {
                 )
             }
         }
+    }
+
+    /// Room code / QR (host) or joined note (guest).
+    private var codeCard: some View {
+        VStack(spacing: 10 * s) {
+            if room.isHost {
+                if room.online {
+                    Text(room.publicRoom ? "Public" : "Private")
+                        .font(Theme.font(13 * s, .heavy)).foregroundStyle(Theme.muted)
+                }
+                hostCode
+            } else { joinedNote }
+        }
+        .padding(.horizontal, 16 * s)
+        .padding(.vertical, 14 * s)
+        // Landscape: narrow column (capped); portrait: full width in NearbyFrame's stack.
+        .frame(maxWidth: tall ? .infinity : 290 * s)
+        .frame(maxHeight: tall ? nil : .infinity)
+        .nearbyCard(s)
+    }
+
+    /// Seats, colours, invite picker.
+    private var seatsCard: some View {
+        VStack(alignment: .leading, spacing: 10 * s) {
+            if inviting && canInvite {
+                InvitePicker(room: room, onBack: { inviting = false })
+            } else {
+                playersHeader
+                if room.colorCount > 0 { colorRow }
+                seats
+                if room.canInvite { WaitingInvites(room: room) }
+                if !tall { Spacer(minLength: 0) }
+            }
+        }
+        // The picker closes by itself once the last seat is taken.
+        .onChange(of: canInvite, initial: true) { _, can in
+            if can { account.loadFriends() } else { inviting = false }
+        }
+        .padding(.horizontal, 16 * s)
+        .padding(.top, 12 * s)
+        .padding(.bottom, 14 * s)
+        .frame(maxWidth: .infinity, maxHeight: tall ? nil : .infinity)
+        .nearbyCard(s)
     }
 
     private var hostCode: some View {

@@ -238,6 +238,10 @@ private const val DESIGN_HEIGHT = 402f
 /** Portrait phone design size (swap of landscape). */
 private const val PORTRAIT_WIDTH = 402f
 private const val PORTRAIT_HEIGHT = 874f
+
+/** Frame side inset: tighter in portrait so home / lobby cards use the stage width. */
+fun frameSide(tall: Boolean) = if (tall) 16.dp else 24.dp
+
 /** The tallest landscape stage allowed, as height / width. */
 private const val MAX_HEIGHT_RATIO = 3f / 4f
 /** The most the phone design is grown on big screens. */

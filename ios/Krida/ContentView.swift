@@ -405,7 +405,7 @@ struct ContentView: View {
                 VStack(spacing: 12 * s) {
                     HStack {
                         Image("Wordmark").resizable().scaledToFit().frame(height: 40 * s).accessibilityLabel("Krida")
-                            .clearPunchHole(hole, .topLeading, already: 24 * s)
+                            .clearPunchHole(hole, .topLeading, already: LandscapeStage<EmptyView>.frameSide(tall: true) * s)
                         Spacer(minLength: 8 * s)
                         accountMenuButton
                     }
@@ -437,14 +437,13 @@ struct ContentView: View {
                             AdBanner()
                             RemoveAdsButton(lines: 2)
                         }
-                        .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
+                        .clearPunchHole(hole, .bottomTrailing, already: LandscapeStage<EmptyView>.frameSide(tall: true) * s)
                     }
                 }
-                .padding(.horizontal, 24 * s)
+                // Portrait: full stage width with 16-side inset (no 402×874 letterbox).
+                .padding(.horizontal, LandscapeStage<EmptyView>.frameSide(tall: true) * s)
                 .padding(.top, 16 * s)
                 .padding(.bottom, 14 * s)
-                .frame(maxWidth: LandscapeStage<EmptyView>.portraitDesignSize.width * s,
-                       maxHeight: LandscapeStage<EmptyView>.portraitDesignSize.height * s)
             } else {
                 HStack(alignment: .top, spacing: 24 * s) {
                     VStack(alignment: .leading, spacing: 14 * s) {

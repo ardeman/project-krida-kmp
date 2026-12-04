@@ -94,6 +94,7 @@ import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.Theme
+import com.ardeman.krida.ui.frameSide
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ulartangga.UlarTanggaRulesDialog
 import com.ardeman.krida.ulartangga.pawnColor
@@ -120,15 +121,15 @@ internal fun NearbyFrame(
 ) {
     BackHandler(onBack = onBack)
     val tall = LocalTallWindow.current
+    val side = frameSide(tall)
     Box(Modifier.fillMaxSize().background(Theme.backdropBrush).windowInsetsPadding(gameInsets), contentAlignment = Alignment.Center) {
         Column(
             Modifier
-                .sizeIn(
-                    maxWidth = if (tall) 402.dp else 874.dp,
-                    maxHeight = if (tall) 874.dp else 460.dp,
+                .then(
+                    if (tall) Modifier.fillMaxSize()
+                    else Modifier.sizeIn(maxWidth = 874.dp, maxHeight = 460.dp).fillMaxSize(),
                 )
-                .fillMaxSize()
-                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 18.dp),
+                .padding(start = side, end = side, top = 16.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -219,13 +220,20 @@ fun RoomLobby(room: NearbyRoom, onLeave: () -> Unit) {
             stringResource(if (room.isHost) R.string.congklak_back else R.string.nearby_leave_room),
             onBack,
         ) {
-            // Shares the width with the seats, so a narrow phone still fits "+ Komputer".
-            // Inner column scrolls when code + QR + hint are taller than the landscape card —
-            // otherwise the card's rounded clip chops the bottom of the hint line.
-            Box(Modifier.weight(0.37f).widthIn(max = 290.dp).fillMaxHeight().card()) {
+            // Landscape: share the row (code ~37%, seats the rest). Portrait: NearbyFrame stacks
+            // these; weight → fillMaxWidth and we drop fillMaxHeight so cards wrap their content.
+            val tall = LocalTallWindow.current
+            Box(
+                Modifier
+                    .weight(0.37f)
+                    .then(if (tall) Modifier else Modifier.widthIn(max = 290.dp).fillMaxHeight())
+                    .card(),
+            ) {
                 Column(
                     // Bottom padding ≥ card corner radius so the hint isn't shaved by the clip.
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    Modifier
+                        .then(if (tall) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+                        .verticalScroll(rememberScrollState())
                         .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
@@ -237,7 +245,11 @@ fun RoomLobby(room: NearbyRoom, onLeave: () -> Unit) {
                 }
             }
             Column(
-                Modifier.weight(0.63f).fillMaxHeight().card().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
+                Modifier
+                    .weight(0.63f)
+                    .then(if (tall) Modifier else Modifier.fillMaxHeight())
+                    .card()
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (inviting && canInvite) {

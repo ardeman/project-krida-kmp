@@ -192,6 +192,8 @@ struct LandscapeStage<Content: View>: View {
     static var designSize: CGSize { CGSize(width: 874, height: 402) }
     /// Portrait phone design size (swap of landscape).
     static var portraitDesignSize: CGSize { CGSize(width: 402, height: 874) }
+    /// Frame side inset: tighter in portrait so home / lobby cards use the stage width.
+    static func frameSide(tall: Bool) -> CGFloat { tall ? 16 : 24 }
     /// The tallest landscape stage allowed, as height / width.
     private static var maxHeightRatio: CGFloat { 3.0 / 4.0 }
 
