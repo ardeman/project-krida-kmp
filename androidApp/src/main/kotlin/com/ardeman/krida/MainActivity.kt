@@ -55,7 +55,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -545,8 +544,8 @@ class MainActivity : ComponentActivity() {
         // link opens the app ready to join; the host's Welcome says which game it plays.
         var game by rememberSaveable { mutableStateOf(Game.CONGKLAK) }
         val tall = LocalTallWindow.current
-        // Landscape: 874×460 cap. Portrait: die + account overlaid in the cutout ears; brown game
-        // card extends under the status chrome so peach does not show under the island.
+        // Landscape: 874×460 cap. Portrait: die + account in the peach cutout ears; brown game
+        // card starts flush under that band (does not climb to the physical top).
         Box(Modifier.fillMaxSize().background(Theme.backdropBrush), contentAlignment = Alignment.Center) {
             if (tall) {
                 val density = LocalDensity.current
@@ -557,7 +556,7 @@ class MainActivity : ComponentActivity() {
                     Column(
                         Modifier
                             .fillMaxSize()
-                            // Keep clear of side/bottom cutout and the keyboard; card is offset under the top cutout.
+                            // Keep clear of side/bottom cutout and the keyboard; top pad is the ear band.
                             .windowInsetsPadding(
                                 WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
                                     .union(WindowInsets.ime),
@@ -568,13 +567,8 @@ class MainActivity : ComponentActivity() {
                         GameCard(
                             game,
                             onGame = { game = it },
-                            Modifier
-                                .fillMaxWidth()
-                                .height(280.dp + topPad)
-                                .padding(horizontal = frameSide(true))
-                                .offset(y = -topPad),
+                            Modifier.fillMaxWidth().heightIn(max = 280.dp).padding(horizontal = frameSide(true)),
                             onReady = { menuReady = true },
-                            chromeTop = topPad,
                         )
                         val scroll = rememberScrollState()
                         Box(Modifier.weight(1f).padding(horizontal = frameSide(true))) {
@@ -1503,13 +1497,7 @@ private fun LevelPicker(level: CongklakBot.Level, onChange: (CongklakBot.Level) 
  * slide to the next game (the play card on the right follows).
  */
 @Composable
-private fun GameCard(
-    game: Game,
-    onGame: (Game) -> Unit,
-    modifier: Modifier,
-    onReady: () -> Unit,
-    chromeTop: Dp = 0.dp,
-) {
+private fun GameCard(game: Game, onGame: (Game) -> Unit, modifier: Modifier, onReady: () -> Unit) {
     val games = Game.entries
     val n = games.size
     // A looping carousel: the pages repeat the games, starting far from both ends, so a swipe or
@@ -1546,13 +1534,10 @@ private fun GameCard(
                 val scale = lerp(1f, 0.94f, t)
                 scaleX = scale
                 scaleY = scale
-            }, chromeTop = chromeTop)
+            })
         }
         // The arrows stay put above the sliding cards, so they're always in the same spot.
-        Row(
-            Modifier.align(Alignment.TopEnd).padding(top = chromeTop + 12.dp, end = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+        Row(Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SwitchArrow(R.drawable.ic_chevron_left, stringResource(R.string.menu_prev_game)) { step(-1) }
             SwitchArrow(R.drawable.ic_chevron_right, stringResource(R.string.menu_next_game)) { step(1) }
         }
@@ -1560,17 +1545,12 @@ private fun GameCard(
 }
 
 @Composable
-private fun GameCardFace(game: Game, onReady: () -> Unit, modifier: Modifier = Modifier, chromeTop: Dp = 0.dp) {
-    // Flat top under the status cutout; keep the usual bottom corners.
-    val shape = if (chromeTop > 0.dp) RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp) else RoundedCornerShape(22.dp)
+private fun GameCardFace(game: Game, onReady: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(22.dp)
     val cream = Color(0xFFF3DDBE)
     Box(modifier.fillMaxSize().background(game.edge, shape)) {
         Column(
-            Modifier
-                .fillMaxSize()
-                .padding(bottom = 6.dp)
-                .background(game.face, shape)
-                .padding(start = 16.dp, end = 10.dp, top = chromeTop + 12.dp, bottom = 14.dp),
+            Modifier.fillMaxSize().padding(bottom = 6.dp).background(game.face, shape).padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Room on the right for the arrows, which GameCard draws above the pages.

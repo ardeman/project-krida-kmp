@@ -433,10 +433,11 @@ struct ContentView: View {
                     let top = max(outer.safeAreaInsets.top, Self.windowSafeTop, 59 * s)
                     let bottom = max(outer.safeAreaInsets.bottom, Self.windowSafeBottom, 14 * s)
                     ZStack(alignment: .top) {
-                        // Brown card from the physical top; chromeTop pads title/arrows under the island.
+                        // Card starts at the bottom of the ear band (flush under the island) —
+                        // peach stays in the ears; brown does not climb to the physical top.
                         VStack(spacing: 12 * s) {
-                            GameCard(game: $game, chromeTop: top) { menuReady = true }
-                                .frame(height: 280 * s + top)
+                            GameCard(game: $game) { menuReady = true }
+                                .frame(maxHeight: 280 * s)
                                 .padding(.horizontal, side)
                                 .onChange(of: game) { _, g in
                                     if g == .werewolf { nearbyLink = .wifi }
@@ -470,10 +471,11 @@ struct ContentView: View {
                                 .clearPunchHole(hole, .bottomTrailing, already: side)
                             }
                         }
+                        .padding(.top, top)
                         .padding(.bottom, bottom)
                         .frame(width: outer.size.width, height: outer.size.height, alignment: .top)
 
-                        // Die left / account right of the island (or notch), overlaid in the ears.
+                        // Die left / account right of the island (or notch), overlaid in the peach ears.
                         HStack {
                             BrandDieMark(height: 36 * s)
                                 .clearPunchHole(hole, .topLeading, already: side)
@@ -1310,8 +1312,6 @@ enum MenuGame: CaseIterable {
 /// swipe) switch to the other game, and the play card on the right follows.
 private struct GameCard: View {
     @Binding var game: MenuGame
-    /// Extra top inset when the brown face extends under the status / Dynamic Island chrome.
-    var chromeTop: CGFloat = 0
     /// Called once the first board snapshot is on screen.
     let onReady: () -> Void
     @Environment(\.uiScale) private var s
@@ -1338,7 +1338,7 @@ private struct GameCard: View {
                 ZStack {
                     ForEach(pos - 1...pos + 1, id: \.self) { p in
                         let t = min(abs(CGFloat(p - pos) + drag / stride), 1)
-                        GameCardFace(game: Self.game(at: p), chromeTop: chromeTop, onReady: onReady)
+                        GameCardFace(game: Self.game(at: p), onReady: onReady)
                             .frame(width: geo.size.width, height: geo.size.height)
                             // Neighbours ease smaller and fade a little, as on Android.
                             .scaleEffect(1 - 0.06 * t)
@@ -1364,18 +1364,10 @@ private struct GameCard: View {
                 arrow("chevron.left", label: "Previous game") { slide(-1) }
                 arrow("chevron.right", label: "Next game") { slide(1) }
             }
-            .padding(.top, chromeTop + 12 * s)
+            .padding(.top, 12 * s)
             .padding(.trailing, 10 * s)
         }
-        // Flat top under the island; keep the usual bottom corners.
-        .clipShape(
-            UnevenRoundedRectangle(
-                topLeadingRadius: chromeTop > 0 ? 0 : 22 * s,
-                bottomLeadingRadius: 22 * s,
-                bottomTrailingRadius: 22 * s,
-                topTrailingRadius: chromeTop > 0 ? 0 : 22 * s
-            )
-        )
+        .clipShape(RoundedRectangle(cornerRadius: 22 * s))
         .frame(maxHeight: .infinity)
         .onAppear { pos = Self.all.firstIndex(of: game)! }
         // A change from outside: slide the short way to it.
@@ -1420,18 +1412,8 @@ private struct GameCard: View {
 
 private struct GameCardFace: View {
     let game: MenuGame
-    var chromeTop: CGFloat = 0
     let onReady: () -> Void
     @Environment(\.uiScale) private var s
-
-    private var cardShape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(
-            topLeadingRadius: chromeTop > 0 ? 0 : 22 * s,
-            bottomLeadingRadius: 22 * s,
-            bottomTrailingRadius: 22 * s,
-            topTrailingRadius: chromeTop > 0 ? 0 : 22 * s
-        )
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10 * s) {
@@ -1462,12 +1444,12 @@ private struct GameCardFace: View {
         }
         .padding(.leading, 16 * s)
         .padding(.trailing, 16 * s)
-        .padding(.top, chromeTop + 12 * s)
+        .padding(.top, 12 * s)
         .padding(.bottom, 14 * s)
         .frame(maxHeight: .infinity)
         .background(
-            cardShape.fill(game.edge)
-                .overlay(cardShape.fill(game.face).padding(.bottom, 6 * s))
+            RoundedRectangle(cornerRadius: 22 * s).fill(game.edge)
+                .overlay(RoundedRectangle(cornerRadius: 22 * s).fill(game.face).padding(.bottom, 6 * s))
         )
     }
 }
