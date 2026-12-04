@@ -8,10 +8,9 @@ import UIKit
 /// a ladder). The die waits on screen at `dieSpot`; `throwDie` throws it onto the board to land
 /// on a value and `recallDie` brings it back. Port of Android's `UlarTanggaRenderer`.
 ///
-/// RealityKit's camera has no projection shift, so the board is moved on screen by making the
-/// view larger than the screen and offsetting it (`viewFrame`): the same picture as a shifted
-/// projection, cropped by the screen. The enlarged view keeps the screen's aspect ratio —
-/// padding only one axis stretched the die and board when the ARView was sized to `viewFrame`.
+/// RealityKit's camera has no projection shift, so the board is moved by offsetting a
+/// screen-sized view (`viewFrame`), same as Gaple. Enlarging the view to cover the shift used
+/// to change its aspect and stretch the die and voxels when SwiftUI sized the ARView.
 @MainActor
 final class UlarTanggaScene {
     let view: ARView
@@ -219,14 +218,10 @@ final class UlarTanggaScene {
             (k, dx, dy) = overview()
         }
         let nextTan = base / Float(k)
-        // Pad both axes so w/h matches the screen. Portrait board shifts (|dy| ≫ |dx|) used to
-        // make a tall viewFrame; landscape (|dx| ≫ |dy|) a wide one — cubes became prisms.
-        let ax = abs(dx), ay = abs(dy)
-        let padX = max(ax, ay * size.width / size.height)
-        let padY = max(ay, ax * size.height / size.width)
-        let w = size.width + 2 * padX, h = size.height + 2 * padY
-        let nextFrame = CGRect(x: c.x + dx - w / 2, y: c.y + dy - h / 2, width: w, height: h)
-        let nextFov = 2 * atan(nextTan * Float(h / size.height)) * 180 / .pi
+        // Screen-sized frame, only offset (Gaple). Backdrop fills any edge the shift uncovers.
+        let nextFrame = CGRect(x: c.x + dx - size.width / 2, y: c.y + dy - size.height / 2,
+                               width: size.width, height: size.height)
+        let nextFov = 2 * atan(nextTan) * 180 / .pi
         targetFrame = nextFrame
         targetFov = nextFov
         if snap {
@@ -632,9 +627,9 @@ final class UlarTanggaScene {
         guard let spot = dieSpot, viewFrame.width > 0, screen.height > 0 else { return }
         let (fwd, right, up) = Self.basis()
         let eye = Self.vec(board.cameraEye)
-        // In the enlarged view: same angle per point as the screen-sized picture.
+        // viewFrame is screen-sized and only offset; angles match the live FOV.
         let w = Float(viewFrame.width), h = Float(viewFrame.height)
-        let tanV = tanHalf * h / Float(screen.height)
+        let tanV = tanHalf
         let tanH = tanV * w / h
         let nx = Float(spot.center.x - viewFrame.minX) * 2 / w - 1
         let ny = 1 - Float(spot.center.y - viewFrame.minY) * 2 / h
@@ -693,7 +688,7 @@ final class UlarTanggaScene {
         let fov = camera.camera.fieldOfViewInDegrees + (targetFov - camera.camera.fieldOfViewInDegrees) * k
         viewFrame = next
         camera.camera.fieldOfViewInDegrees = fov
-        tanHalf = tan(fov * .pi / 360) * Float(screen.height / max(next.height, 1))
+        tanHalf = tan(fov * .pi / 360)
         updateHome()
         onViewFrame?(viewFrame)
         let done = abs(to.minX - next.minX) < 0.5 && abs(to.minY - next.minY) < 0.5
@@ -701,7 +696,7 @@ final class UlarTanggaScene {
         if done {
             viewFrame = to
             camera.camera.fieldOfViewInDegrees = targetFov
-            tanHalf = tan(targetFov * .pi / 360) * Float(screen.height / max(to.height, 1))
+            tanHalf = tan(targetFov * .pi / 360)
             camSettled = true
             updateHome()
             onViewFrame?(viewFrame)

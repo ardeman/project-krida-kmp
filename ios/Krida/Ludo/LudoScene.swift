@@ -8,10 +8,9 @@ import UIKit
 /// onto the board to land on a value and `recallDie` brings it back. Port of Android's
 /// `LudoRenderer`. The die mesh is the shared ular tangga dadu, as on Android.
 ///
-/// RealityKit's camera has no projection shift, so the board is moved on screen by making the
-/// view larger than the screen and offsetting it (`viewFrame`): the same picture as a shifted
-/// projection, cropped by the screen. The enlarged view keeps the screen's aspect ratio —
-/// same fix as `UlarTanggaScene`. `watch` eases that frame the same way.
+/// RealityKit's camera has no projection shift, so the board is moved by offsetting a
+/// screen-sized view (`viewFrame`), same as Gaple / `UlarTanggaScene`. `watch` eases that
+/// frame the same way.
 @MainActor
 final class LudoScene {
     let view: ARView
@@ -233,13 +232,10 @@ final class LudoScene {
             (k, dx, dy) = overview()
         }
         let nextTan = base / Float(k)
-        // Pad both axes so w/h matches the screen (see UlarTanggaScene).
-        let ax = abs(dx), ay = abs(dy)
-        let padX = max(ax, ay * size.width / size.height)
-        let padY = max(ay, ax * size.height / size.width)
-        let w = size.width + 2 * padX, h = size.height + 2 * padY
-        let nextFrame = CGRect(x: c.x + dx - w / 2, y: c.y + dy - h / 2, width: w, height: h)
-        let nextFov = 2 * atan(nextTan * Float(h / size.height)) * 180 / .pi
+        // Screen-sized frame, only offset (Gaple / UlarTanggaScene).
+        let nextFrame = CGRect(x: c.x + dx - size.width / 2, y: c.y + dy - size.height / 2,
+                               width: size.width, height: size.height)
+        let nextFov = 2 * atan(nextTan) * 180 / .pi
         targetFrame = nextFrame
         targetFov = nextFov
         if snap {
@@ -671,7 +667,7 @@ final class LudoScene {
         let (fwd, right, up) = basis()
         let eye = eyePosition()
         let w = Float(viewFrame.width), h = Float(viewFrame.height)
-        let tanV = tanHalf * h / Float(screen.height)
+        let tanV = tanHalf
         let tanH = tanV * w / h
         let nx = Float(spot.center.x - viewFrame.minX) * 2 / w - 1
         let ny = 1 - Float(spot.center.y - viewFrame.minY) * 2 / h
@@ -729,7 +725,7 @@ final class LudoScene {
         let fov = camera.camera.fieldOfViewInDegrees + (targetFov - camera.camera.fieldOfViewInDegrees) * k
         viewFrame = next
         camera.camera.fieldOfViewInDegrees = fov
-        tanHalf = tan(fov * .pi / 360) * Float(screen.height / max(next.height, 1))
+        tanHalf = tan(fov * .pi / 360)
         updateHome()
         onViewFrame?(viewFrame)
         let done = abs(to.minX - next.minX) < 0.5 && abs(to.minY - next.minY) < 0.5
@@ -737,7 +733,7 @@ final class LudoScene {
         if done {
             viewFrame = to
             camera.camera.fieldOfViewInDegrees = targetFov
-            tanHalf = tan(targetFov * .pi / 360) * Float(screen.height / max(to.height, 1))
+            tanHalf = tan(targetFov * .pi / 360)
             camSettled = true
             updateHome()
             onViewFrame?(viewFrame)
