@@ -35,8 +35,10 @@ match across platforms: `RoomLobby`, `JoinScreen`, `ConnectingScreen` exist on b
   Portrait home puts the die, **Krida** letters (Congklak-title size) and account crown on one
   inline peach row **below** the status / island band (so time + signal stay free); Account /
   NearbyFrame keep the back button inline with the title on that same row. The brown game card
-  starts flush under the brand row — it does not climb into the status band. Portrait shows the
-  system status bar; landscape boards stay immersive. Landscape menus keep the full wordmark
+  starts flush under the brand row — it does not climb into the status band.   Portrait ular
+  tangga HUD (back, title, sound/rules) likewise starts under that band; the same peach
+  gradient covers Metal there so the status band matches the rest of the screen. Portrait shows
+  the system status bar; landscape boards stay immersive. Landscape menus keep the full wordmark
   row.
 - **Two columns when wide, stack when tall.** Landscape has little height: cards side by side
   (`Row`/`HStack` with 14 spacing). Tall windows stack the same cards. A single centred card

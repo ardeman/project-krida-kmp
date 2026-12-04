@@ -407,8 +407,9 @@ private struct UlarTanggaBoardView: View {
 
     private static let space = "ularTangga"
 
-    /// Safe-area insets, read before the board view ignores them so the HUD can still keep
-    /// clear of the Dynamic Island (sides in landscape, top in portrait) and the home bar.
+    /// Safe-area insets from the expanded board. Landscape sides come from here; portrait top
+    /// often reads 0 once `LandscapeStage` has already reserved the status band, so the HUD
+    /// falls back to `PortraitEars.band` (same as home).
     @State private var sideInsets = EdgeInsets()
 
     var body: some View {
@@ -417,6 +418,14 @@ private struct UlarTanggaBoardView: View {
                 .onAppear { sideInsets = outer.safeAreaInsets }
                 .onChange(of: outer.safeAreaInsets) { _, new in sideInsets = new }
         }
+        // Expand under the status / island band so the peach board fills the screen; the HUD
+        // re-applies the top inset as padding (home brand-row pattern).
+        .ignoresSafeArea()
+    }
+
+    /// Status / island band height in portrait; 0 in landscape (immersive, no status chrome).
+    private var statusBand: CGFloat {
+        tall ? PortraitEars.band(geometryTop: sideInsets.top, scale: s) : sideInsets.top
     }
 
     private var board: some View {
@@ -433,10 +442,16 @@ private struct UlarTanggaBoardView: View {
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             // In the background: the view is larger than the screen and must not size the HUD.
+            // Peach gradient sits above Metal so the status band matches the rest of the screen
+            // (no solid `Theme.backdrop` strip) and the board still cannot speck under the icons.
             .background(alignment: .topLeading) {
-                BoardContainer(view: model.scene.view)
-                    .frame(width: model.viewFrame.width, height: model.viewFrame.height)
-                    .offset(x: model.viewFrame.minX, y: model.viewFrame.minY)
+                Theme.backdropGradient
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .overlay(alignment: .topLeading) {
+                        BoardContainer(view: model.scene.view)
+                            .frame(width: model.viewFrame.width, height: model.viewFrame.height)
+                            .offset(x: model.viewFrame.minX, y: model.viewFrame.minY)
+                    }
                     .allowsHitTesting(false)
             }
             .coordinateSpace(name: Self.space)
@@ -446,8 +461,7 @@ private struct UlarTanggaBoardView: View {
             }
             .onChange(of: geo.size) { _, new in size = new }
         }
-        .ignoresSafeArea()
-        .background(Theme.backdropGradient)
+        .background(Theme.backdropGradient.ignoresSafeArea())
         .onDisappear { model.stop() }
         .onChange(of: boxes) { _, _ in relayout() }
         .onChange(of: size) { _, _ in relayout() }
@@ -719,13 +733,14 @@ private struct UlarTanggaBoardView: View {
         }
         .modifier(hudBox("room"))
         .padding(.horizontal, 24 * s)
-        // Safe edges beyond the base padding: island strip in landscape, notch / island on
-        // top in portrait, home indicator at the bottom. Punch hole stays corner-only above.
+        // Safe edges beyond the base padding: island strip in landscape, status / island band
+        // on top in portrait (below time + signal, like the home brand row), home indicator at
+        // the bottom. Punch hole stays corner-only above.
         .padding(.leading, max(sideInsets.leading - 24 * s, 0))
         .padding(.trailing, max(sideInsets.trailing - 24 * s, 0))
         .padding(.vertical, 14 * s)
-        .padding(.top, max(sideInsets.top - 14 * s, 0))
-        .padding(.bottom, max(sideInsets.bottom - 14 * s, 0))
+        .padding(.top, max(statusBand - 14 * s, 0))
+        .padding(.bottom, max(max(sideInsets.bottom, tall ? PortraitEars.windowSafeBottom : 0) - 14 * s, 0))
         .foregroundStyle(Theme.ink)
     }
 
