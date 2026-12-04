@@ -10,7 +10,8 @@ import UIKit
 ///
 /// RealityKit's camera has no projection shift, so the board is moved on screen by making the
 /// view larger than the screen and offsetting it (`viewFrame`): the same picture as a shifted
-/// projection, cropped by the screen. `watch` eases that frame the way `UlarTanggaScene` does.
+/// projection, cropped by the screen. The enlarged view keeps the screen's aspect ratio —
+/// same fix as `UlarTanggaScene`. `watch` eases that frame the same way.
 @MainActor
 final class LudoScene {
     let view: ARView
@@ -232,7 +233,11 @@ final class LudoScene {
             (k, dx, dy) = overview()
         }
         let nextTan = base / Float(k)
-        let w = size.width + 2 * abs(dx), h = size.height + 2 * abs(dy)
+        // Pad both axes so w/h matches the screen (see UlarTanggaScene).
+        let ax = abs(dx), ay = abs(dy)
+        let padX = max(ax, ay * size.width / size.height)
+        let padY = max(ay, ax * size.height / size.width)
+        let w = size.width + 2 * padX, h = size.height + 2 * padY
         let nextFrame = CGRect(x: c.x + dx - w / 2, y: c.y + dy - h / 2, width: w, height: h)
         let nextFov = 2 * atan(nextTan * Float(h / size.height)) * 180 / .pi
         targetFrame = nextFrame
