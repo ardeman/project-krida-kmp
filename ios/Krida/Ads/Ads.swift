@@ -7,10 +7,10 @@ import SwiftUI
 /// AdMob: a banner on the menus, an interstitial when leaving a game or restarting after a
 /// finish (when one is ready), and a rewarded ad that pays for a hint. Owning "Remove ads"
 /// ([removed]) turns all of it off; hints are then free. Launch order: UMP consent (where
-/// required), then App Tracking Transparency, then ad requests — Apple 5.1.2. Interstitials
-/// show as soon as one is ready; rewarded ads still open behind a short gate with "Remove
-/// ads" (AdMob forbids overlaying the creative). Mirrors androidApp/.../ads/Ads.kt. Ad unit
-/// ids live in AdIds.swift.
+/// required), then App Tracking Transparency, then ad requests — Apple 5.1.2. Leave /
+/// continue runs first, then an interstitial overlays if one is ready; rewarded ads still
+/// open behind a short gate with "Remove ads" (AdMob forbids overlaying the creative).
+/// Mirrors androidApp/.../ads/Ads.kt. Ad unit ids live in AdIds.swift.
 @MainActor
 final class Ads: NSObject, ObservableObject {
     static let shared = Ads()
@@ -31,6 +31,8 @@ final class Ads: NSObject, ObservableObject {
     private var interstitial: InterstitialAd?
     /// `systemUptime` when the last interstitial closed; nil until one has shown.
     private var lastInterstitialClosed: TimeInterval?
+    /// True while an afterGame interstitial is on screen; dismiss (not fail) starts the gap.
+    private var countInterstitialClose = false
     private var rewarded: RewardedAd?
     private var loadingInterstitial = false
     private var loadingRewarded = false
@@ -82,23 +84,29 @@ final class Ads: NSObject, ObservableObject {
 
     func showPrivacyOptions() { ConsentForm.presentPrivacyOptionsForm(from: nil) { _ in } }
 
-    /// Call when the player leaves a game (back / Menu) or restarts after a finish; [then]
-    /// runs after the interstitial closes, or immediately if ads are off / none ready yet.
-    /// No confirm gate — the creative plays straight away when one is loaded.
-    /// At most one per `Krida.INTERSTITIAL_GAP_MS`, counted from when the last one closed.
+    /// Call when the player leaves a game (back / Menu) or restarts after a finish.
+    /// `then` always runs on this call (leave / continue first) so a missing creative, the
+    /// gap, remove-ads, or a hung `present` can never trap the player on a dead board. When
+    /// an interstitial is ready and outside `Krida.INTERSTITIAL_GAP_MS`, it plays immediately
+    /// over whatever `then` opened — no confirm gate. The gap is counted from when the last
+    /// creative actually closed.
     func afterGame(then: @escaping () -> Void) {
         guard !removed, let ad = interstitial else {
             loadInterstitial()
-            return then()
+            then()
+            return
         }
         let gap = Double(Krida.shared.INTERSTITIAL_GAP_MS) / 1000
-        if let last = lastInterstitialClosed, ProcessInfo.processInfo.systemUptime - last < gap { return then() }
-        interstitial = nil
-        onClosed = { [weak self] in
-            self?.lastInterstitialClosed = ProcessInfo.processInfo.systemUptime
-            self?.loadInterstitial()
+        if let last = lastInterstitialClosed, ProcessInfo.processInfo.systemUptime - last < gap {
             then()
+            return
         }
+        interstitial = nil
+        // Navigate / continue first; only then try to show. A failed or silent present must
+        // not leave `then` waiting on a FullScreenContentDelegate that never fires.
+        then()
+        countInterstitialClose = true
+        onClosed = { [weak self] in self?.loadInterstitial() }
         ad.present(from: nil)
     }
 
@@ -219,11 +227,20 @@ struct AdGate {
 
 extension Ads: FullScreenContentDelegate {
     nonisolated func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
-        Task { @MainActor in closed() }
+        Task { @MainActor in
+            if countInterstitialClose {
+                lastInterstitialClosed = ProcessInfo.processInfo.systemUptime
+            }
+            countInterstitialClose = false
+            closed()
+        }
     }
 
     nonisolated func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        Task { @MainActor in closed() }
+        Task { @MainActor in
+            countInterstitialClose = false
+            closed()
+        }
     }
 }
 

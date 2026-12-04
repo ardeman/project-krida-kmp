@@ -67,9 +67,10 @@ import com.google.android.ump.UserMessagingPlatform
  * AdMob: a banner on the menus, an interstitial when leaving a game or restarting after a
  * finish (when one is ready), and a rewarded ad that pays for a hint. Owning "Hapus iklan"
  * ([removed]) turns all of it off; hints are then free. Nothing is requested before the UMP
- * consent flow allows it. Interstitials show as soon as one is ready; rewarded ads still open
- * behind a short gate with "Hapus iklan" (AdMob forbids overlaying the creative). Ad unit ids
- * live in res/values/ads.xml (real ids in release; Google's test ids in debug).
+ * consent flow allows it. Leave / continue runs first, then an interstitial overlays if one
+ * is ready; rewarded ads still open behind a short gate with "Hapus iklan" (AdMob forbids
+ * overlaying the creative). Ad unit ids live in res/values/ads.xml (real ids in release;
+ * Google's test ids in debug).
  */
 object Ads {
 
@@ -149,24 +150,39 @@ object Ads {
     fun showPrivacyOptions(activity: Activity) = UserMessagingPlatform.showPrivacyOptionsForm(activity) { }
 
     /**
-     * Call when the player leaves a game (back / Menu) or restarts after a finish; [then]
-     * runs after the interstitial closes, or immediately if ads are off / none ready yet.
-     * No confirm gate — the creative plays straight away when one is loaded. At most one per
-     * [Krida.INTERSTITIAL_GAP_MS], counted from when the last one closed.
+     * Call when the player leaves a game (back / Menu) or restarts after a finish.
+     * [then] always runs on this call (leave / continue first) so a missing creative, the
+     * gap, remove-ads, or a hung [InterstitialAd.show] can never trap the player on a dead
+     * board. When an interstitial is ready and outside [Krida.INTERSTITIAL_GAP_MS], it plays
+     * immediately over whatever [then] opened — no confirm gate. The gap is counted from when
+     * the last creative actually closed.
      */
     fun afterGame(activity: Activity, then: () -> Unit) {
         val ad = interstitial
         if (removed || ad == null) {
             loadInterstitial()
-            return then()
+            then()
+            return
         }
         val since = lastInterstitialClosed?.let { SystemClock.elapsedRealtime() - it }
-        if (since != null && since < Krida.INTERSTITIAL_GAP_MS) return then()
-        interstitial = null
-        ad.fullScreenContentCallback = closed {
-            lastInterstitialClosed = SystemClock.elapsedRealtime()
-            loadInterstitial()
+        if (since != null && since < Krida.INTERSTITIAL_GAP_MS) {
             then()
+            return
+        }
+        interstitial = null
+        // Navigate / continue first; only then try to show. A failed or silent show must not
+        // leave [then] waiting on a FullScreenContentCallback that never arrives.
+        then()
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdDismissedFullScreenContent() {
+                main.post {
+                    lastInterstitialClosed = SystemClock.elapsedRealtime()
+                    loadInterstitial()
+                }
+            }
+            override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                main.post { loadInterstitial() }
+            }
         }
         ad.show(activity)
     }
