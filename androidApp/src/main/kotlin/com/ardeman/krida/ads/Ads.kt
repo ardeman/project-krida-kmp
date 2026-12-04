@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,6 +40,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -68,9 +70,9 @@ import com.google.android.ump.UserMessagingPlatform
  * finish (when one is ready), and a rewarded ad that pays for a hint. Owning "Hapus iklan"
  * ([removed]) turns all of it off; hints are then free. Nothing is requested before the UMP
  * consent flow allows it. Leave / continue runs first, then an interstitial overlays if one
- * is ready; rewarded ads still open behind a short gate with "Hapus iklan" (AdMob forbids
- * overlaying the creative). Ad unit ids live in res/values/ads.xml (real ids in release;
- * Google's test ids in debug).
+ * is ready; rewarded ads still open behind a short gate with "Hapus iklan" / "Tonton iklan" /
+ * "Batal" (AdMob forbids overlaying the creative). Ad unit ids live in res/values/ads.xml
+ * (real ids in release; Google's test ids in debug).
  */
 object Ads {
 
@@ -315,7 +317,10 @@ object Ads {
                     if (removed) finishGateAsSkipped()
                 }
                 Box(
-                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .clickable(role = Role.Button, onClick = { dismissGateView() }),
                     contentAlignment = Alignment.Center,
                 ) {
                     val shape = RoundedCornerShape(20.dp)
@@ -326,6 +331,7 @@ object Ads {
                             .clip(shape)
                             .background(Theme.surface)
                             .border(1.5.dp, Theme.line, shape)
+                            .clickable(enabled = false, onClick = {})
                             .padding(horizontal = 24.dp, vertical = 22.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -346,6 +352,12 @@ object Ads {
                                 Modifier.weight(1f),
                             )
                         }
+                        SecondaryButton(
+                            stringResource(R.string.button_cancel),
+                            onClick = { dismissGateView() },
+                            Modifier.fillMaxWidth(),
+                            tint = Theme.muted,
+                        )
                     }
                 }
             }
