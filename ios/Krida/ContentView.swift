@@ -351,6 +351,19 @@ struct ContentView: View {
         return 0
     }
 
+    /// Account control size — ear row height matches this.
+    private static let earIconSize: CGFloat = 44
+    /// Dynamic Island capsule (pt): top gap + height, shared across island phones.
+    private static let dynamicIslandTop: CGFloat = 11
+    private static let dynamicIslandHeight: CGFloat = 37
+
+    /// Top padding so the ear icons' vertical centre matches the island capsule centre.
+    private static func earTopPadding(band: CGFloat, scale: CGFloat) -> CGFloat {
+        let icon = earIconSize * scale
+        let center = dynamicIslandTop + dynamicIslandHeight / 2
+        return min(max(0, center - icon / 2), max(0, band - icon))
+    }
+
     private func openJoin() {
         joinOnline = RoomCode.shared.isValidOnline(code: roomCode)
         place = joinOnline ? .online : .nearby
@@ -475,7 +488,8 @@ struct ContentView: View {
                         .padding(.bottom, bottom)
                         .frame(width: outer.size.width, height: outer.size.height, alignment: .top)
 
-                        // Die left / account right of the island (or notch), overlaid in the peach ears.
+                        // Die left / account right — vertically centred on the Dynamic Island
+                        // capsule (not mid-safe-area, not flush to the physical top).
                         HStack {
                             BrandDieMark(height: 36 * s)
                                 .clearPunchHole(hole, .topLeading, already: side)
@@ -483,7 +497,8 @@ struct ContentView: View {
                             accountMenuButton
                         }
                         .padding(.horizontal, side)
-                        .frame(height: top, alignment: .center)
+                        .frame(height: Self.earIconSize * s, alignment: .center)
+                        .padding(.top, Self.earTopPadding(band: top, scale: s))
                     }
                 }
             } else {
