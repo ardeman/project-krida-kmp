@@ -407,8 +407,8 @@ private struct UlarTanggaBoardView: View {
 
     private static let space = "ularTangga"
 
-    /// Horizontal safe-area insets (the Dynamic Island's strip), read before the board view
-    /// ignores the safe area so the HUD can still keep clear of the island.
+    /// Safe-area insets, read before the board view ignores them so the HUD can still keep
+    /// clear of the Dynamic Island (sides in landscape, top in portrait) and the home bar.
     @State private var sideInsets = EdgeInsets()
 
     var body: some View {
@@ -719,10 +719,13 @@ private struct UlarTanggaBoardView: View {
         }
         .modifier(hudBox("room"))
         .padding(.horizontal, 24 * s)
-        // Dynamic Island / system strip only — punch hole is corner-only above.
+        // Safe edges beyond the base padding: island strip in landscape, notch / island on
+        // top in portrait, home indicator at the bottom. Punch hole stays corner-only above.
         .padding(.leading, max(sideInsets.leading - 24 * s, 0))
         .padding(.trailing, max(sideInsets.trailing - 24 * s, 0))
         .padding(.vertical, 14 * s)
+        .padding(.top, max(sideInsets.top - 14 * s, 0))
+        .padding(.bottom, max(sideInsets.bottom - 14 * s, 0))
         .foregroundStyle(Theme.ink)
     }
 

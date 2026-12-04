@@ -616,15 +616,16 @@ class UlarTanggaRenderer(textureView: TextureView) : VoxelStage(textureView, Ula
             val ny = (dx * up[0] + dy * up[1] + dz * up[2]) / (depth * tanBase)
             return floatArrayOf(cx * (1 + nx), cy * (1 - ny))
         }
-        // One convex outline per part (board, start pad), so the pad may sit beside a HUD box.
+        // One convex outline per part (board, start pad), so the pad may sit below the board
+        // in the gap toward the die without widening the fit AABB.
         val hulls = UlarTanggaBoard.bounds().map { part -> convexHull(part.map { (x, y, z) -> screen(x, y, z) }) }
         val room = this.room ?: floatArrayOf(0f, 0f, width.toFloat(), height.toFloat())
         fun scaleFor(fov: Float) = tanBase / tan(fov * PI.toFloat() / 360f)
         fun place(k: Float): FloatArray? {
             val shapes = hulls.map { hull -> hull.map { floatArrayOf(cx + (it[0] - cx) * k, cy + (it[1] - cy) * k) } }
             // Room size follows the main board only (like ludo's single square). The start pad
-            // is a separate hull that may tuck under the left HUD; including it in the room
-            // AABB was shrinking the board below ludo.
+            // is a separate hull that may sit below the board toward the die; including it in
+            // the room AABB was shrinking the board below ludo.
             val board = shapes.firstOrNull() ?: return null
             val x0 = board.minOf { it[0] }; val x1 = board.maxOf { it[0] }
             val y0 = board.minOf { it[1] }; val y1 = board.maxOf { it[1] }

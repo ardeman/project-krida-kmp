@@ -155,12 +155,13 @@ final class UlarTanggaScene {
             // A narrower view scales the picture about the screen's center and the view's offset
             // moves it, so the board's outline is projected once, then scaled and moved: find the
             // largest scale with a place in the room clear of the HUD, nearest the room's middle.
-            // One convex outline per part (board, start pad), so the pad may sit beside a HUD box.
+            // One convex outline per part (board, start pad), so the pad may sit below the
+            // board toward the die without widening the fit AABB.
             let hulls = board.bounds().map { part in Self.convexHull(part.map { project(Self.vec($0), tanV: base, size: size) }) }
             func place(_ k: CGFloat) -> CGPoint? {
                 let shapes = hulls.map { hull in hull.map { CGPoint(x: c.x + ($0.x - c.x) * k, y: c.y + ($0.y - c.y) * k) } }
-                // Room size follows the main board only (like ludo). The start pad may tuck
-                // under the left HUD; counting it in the room AABB shrank the board.
+                // Room size follows the main board only (like ludo). The start pad may sit
+                // below the board toward the die; counting it in the room AABB shrank the board.
                 guard let boardShape = shapes.first else { return nil }
                 let x0 = boardShape.map(\.x).min()!, x1 = boardShape.map(\.x).max()!
                 let y0 = boardShape.map(\.y).min()!, y1 = boardShape.map(\.y).max()!

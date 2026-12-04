@@ -25,10 +25,12 @@ class UlarTanggaBoardTest {
         val spots = (0 until 4).map { UlarTanggaBoard.pieceSpot(37, it, shared = true).toList() }
         assertEquals(4, spots.toSet().size)
         assertEquals(UlarTanggaBoard.squareAnchor(37).toList(), UlarTanggaBoard.pieceSpot(37, 2, shared = false).toList())
-        // The start pad always spreads them, and sits left of square 1.
+        // The start pad always spreads them, and sits below the near edge under squares 1–2.
         val pad = UlarTanggaBoard.pieceSpot(0, 0, shared = false)
         assertNotEquals(UlarTanggaBoard.pieceSpot(0, 1, shared = false).toList(), pad.toList())
-        assertTrue(pad[0] < UlarTanggaBoard.squareAnchor(1)[0] - 2f)
+        val one = UlarTanggaBoard.squareAnchor(1)
+        assertTrue(pad[2] > one[2] + 2f, "start pad is nearer the camera than square 1")
+        assertTrue(abs(pad[0] - (one[0] + 1f)) < 1.5f, "start pad sits under squares 1–2")
     }
 
     @Test
