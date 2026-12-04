@@ -71,6 +71,8 @@
     <string name="nearby_unknown_game">This room plays a game this app doesn\'t have. Update the app.</string>
     <string name="ular_player_lost">A player disconnected. The computer takes over after 15 seconds.</string>
     <string name="ular_detail_nearby">Up to 4 phones over Bluetooth, no internet</string>
+    <string name="settings">Settings</string>
+    <string name="settings_close">Close settings</string>
     <string name="sound_on">Turn sound on</string>
     <string name="sound_off">Turn sound off</string>
     <string name="music_on">Turn music on</string>

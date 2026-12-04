@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -198,28 +199,36 @@ object Sounds {
     }
 }
 
-/** Sound and music on/off, plus rotate when the system lock holds the phone still. */
+/** One cog that opens sound, music, and rotate (when the system lock holds the phone still). */
 @Composable
 fun SoundToggles(modifier: Modifier = Modifier) {
     val tall = LocalTallWindow.current
+    var open by remember { mutableStateOf(false) }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CircleIconButton(
-            if (Sounds.soundOn) R.drawable.ic_sound_on else R.drawable.ic_sound_off,
-            stringResource(if (Sounds.soundOn) R.string.sound_off else R.string.sound_on),
-            Sounds::toggleSound,
+            if (open) R.drawable.ic_close else R.drawable.ic_settings,
+            stringResource(if (open) R.string.settings_close else R.string.settings),
+            onClick = { open = !open },
         )
-        CircleIconButton(
-            if (Sounds.musicOn) R.drawable.ic_music_on else R.drawable.ic_music_off,
-            stringResource(if (Sounds.musicOn) R.string.music_off else R.string.music_on),
-            Sounds::toggleMusic,
-        )
-        // Wide boards already lock landscape; skip the flip there.
-        if (!Orientation.forceLandscape) {
+        if (open) {
             CircleIconButton(
-                R.drawable.ic_rotate_cw,
-                stringResource(if (tall) R.string.rotate_landscape else R.string.rotate_portrait),
-                onClick = { Orientation.flip(tallWindow = tall) },
+                if (Sounds.soundOn) R.drawable.ic_sound_on else R.drawable.ic_sound_off,
+                stringResource(if (Sounds.soundOn) R.string.sound_off else R.string.sound_on),
+                Sounds::toggleSound,
             )
+            CircleIconButton(
+                if (Sounds.musicOn) R.drawable.ic_music_on else R.drawable.ic_music_off,
+                stringResource(if (Sounds.musicOn) R.string.music_off else R.string.music_on),
+                Sounds::toggleMusic,
+            )
+            // Wide boards already lock landscape; skip the flip there.
+            if (!Orientation.forceLandscape) {
+                CircleIconButton(
+                    R.drawable.ic_rotate_cw,
+                    stringResource(if (tall) R.string.rotate_landscape else R.string.rotate_portrait),
+                    onClick = { Orientation.flip(tallWindow = tall) },
+                )
+            }
         }
     }
 }
