@@ -431,13 +431,6 @@ private struct UlarTanggaBoardView: View {
     private var board: some View {
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
-                // Opaque peach under the status icons so the Metal board cannot speck through.
-                if statusBand > 0 {
-                    Theme.backdrop
-                        .frame(maxWidth: .infinity)
-                        .frame(height: statusBand)
-                        .allowsHitTesting(false)
-                }
                 hud
                 if model.state.finished && !model.animating { gameOver }
                 if confirmingLeave {
@@ -449,10 +442,16 @@ private struct UlarTanggaBoardView: View {
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             // In the background: the view is larger than the screen and must not size the HUD.
+            // Peach gradient sits above Metal so the status band matches the rest of the screen
+            // (no solid `Theme.backdrop` strip) and the board still cannot speck under the icons.
             .background(alignment: .topLeading) {
-                BoardContainer(view: model.scene.view)
-                    .frame(width: model.viewFrame.width, height: model.viewFrame.height)
-                    .offset(x: model.viewFrame.minX, y: model.viewFrame.minY)
+                Theme.backdropGradient
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .overlay(alignment: .topLeading) {
+                        BoardContainer(view: model.scene.view)
+                            .frame(width: model.viewFrame.width, height: model.viewFrame.height)
+                            .offset(x: model.viewFrame.minX, y: model.viewFrame.minY)
+                    }
                     .allowsHitTesting(false)
             }
             .coordinateSpace(name: Self.space)
