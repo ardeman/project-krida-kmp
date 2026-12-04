@@ -327,30 +327,6 @@ struct ContentView: View {
             && !creatingOnlineRoom && !playingQuickMatch
     }
 
-    /// Window safe-area top (Dynamic Island / notch). GeometryReader insets are often 0 once
-    /// `LandscapeStage` has already laid the menu out inside the safe area.
-    private static var windowSafeTop: CGFloat {
-        for scene in UIApplication.shared.connectedScenes {
-            guard let windowScene = scene as? UIWindowScene else { continue }
-            let inset = windowScene.keyWindow?.safeAreaInsets.top
-                ?? windowScene.windows.first?.safeAreaInsets.top
-                ?? 0
-            if inset > 0 { return inset }
-        }
-        return 0
-    }
-
-    private static var windowSafeBottom: CGFloat {
-        for scene in UIApplication.shared.connectedScenes {
-            guard let windowScene = scene as? UIWindowScene else { continue }
-            let inset = windowScene.keyWindow?.safeAreaInsets.bottom
-                ?? windowScene.windows.first?.safeAreaInsets.bottom
-                ?? 0
-            if inset > 0 { return inset }
-        }
-        return 0
-    }
-
     private func openJoin() {
         joinOnline = RoomCode.shared.isValidOnline(code: roomCode)
         place = joinOnline ? .online : .nearby
@@ -430,8 +406,8 @@ struct ContentView: View {
                 GeometryReader { outer in
                     let side = LandscapeStage<EmptyView>.frameSide(tall: true) * s
                     // Stage ignores top in portrait, so this inset is the island / notch band.
-                    let top = max(outer.safeAreaInsets.top, Self.windowSafeTop, 59 * s)
-                    let bottom = max(outer.safeAreaInsets.bottom, Self.windowSafeBottom, 14 * s)
+                    let top = PortraitEars.band(geometryTop: outer.safeAreaInsets.top, scale: s)
+                    let bottom = max(outer.safeAreaInsets.bottom, PortraitEars.windowSafeBottom, 14 * s)
                     let earTop = PortraitEars.topPadding(band: top, scale: s)
                     // Card clears the die + next-line "Krida" letters (peach, Congklak-sized).
                     let cardTop = max(top, PortraitEars.brandBlockBottom(band: top, scale: s) + 8 * s)

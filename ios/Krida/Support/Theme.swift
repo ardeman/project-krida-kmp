@@ -136,6 +136,37 @@ enum PortraitEars {
     static let islandTop: CGFloat = 11
     static let islandHeight: CGFloat = 37
     static let lowerNudge: CGFloat = 5
+    /// Floor for the ear band when GeometryReader insets are 0 (stage already ignores safe area).
+    static let bandFloor: CGFloat = 59
+
+    /// Window safe-area top (Dynamic Island / notch). GeometryReader insets are often 0 once
+    /// `LandscapeStage` has laid content out ignoring the safe area.
+    static var windowSafeTop: CGFloat {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            let inset = windowScene.keyWindow?.safeAreaInsets.top
+                ?? windowScene.windows.first?.safeAreaInsets.top
+                ?? 0
+            if inset > 0 { return inset }
+        }
+        return 0
+    }
+
+    static var windowSafeBottom: CGFloat {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            let inset = windowScene.keyWindow?.safeAreaInsets.bottom
+                ?? windowScene.windows.first?.safeAreaInsets.bottom
+                ?? 0
+            if inset > 0 { return inset }
+        }
+        return 0
+    }
+
+    /// Ear band height: GeometryReader inset, window inset, or the 59pt floor.
+    static func band(geometryTop: CGFloat, scale: CGFloat) -> CGFloat {
+        max(geometryTop, windowSafeTop, bandFloor * scale)
+    }
 
     /// Top padding so an ear icon sits near the island centre (nudged a little lower).
     static func topPadding(band: CGFloat, scale: CGFloat) -> CGFloat {

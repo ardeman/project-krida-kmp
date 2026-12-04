@@ -40,18 +40,24 @@ struct NearbyFrame<Content: View>: View {
         .foregroundStyle(Theme.ink)
     }
 
-    /// Portrait: back in the island ear (like the home die); title + place line under it on peach
-    /// (like "Krida" under the die) — clear of the Dynamic Island.
+    /// Portrait: back in the island ear at the same level as the home crown; title + place
+    /// line under it on peach (like "Krida" under the die) — clear of the Dynamic Island.
     private var tallBody: some View {
         GeometryReader { outer in
             let side = LandscapeStage<EmptyView>.frameSide(tall: true) * s
-            let top = outer.safeAreaInsets.top
-            let bottom = outer.safeAreaInsets.bottom
+            // Same ear band as home (GeometryReader top is often 0 once the stage ignores safe area).
+            let top = PortraitEars.band(geometryTop: outer.safeAreaInsets.top, scale: s)
+            let bottom = max(outer.safeAreaInsets.bottom, PortraitEars.windowSafeBottom, 14 * s)
+            let earTop = PortraitEars.topPadding(band: top, scale: s)
             VStack(alignment: .leading, spacing: 10 * s) {
-                CircleIconButton(systemImage: "chevron.left", label: backLabel, action: onBack)
-                    .clearPunchHole(hole, .topLeading, already: side)
-                    .frame(height: PortraitEars.iconSize * s, alignment: .leading)
-                    .padding(.top, PortraitEars.topPadding(band: top, scale: s))
+                // Match home crown: 44pt ear row, island-centred — not flush to the physical top.
+                HStack {
+                    CircleIconButton(systemImage: "chevron.left", label: backLabel, action: onBack)
+                        .clearPunchHole(hole, .topLeading, already: side)
+                    Spacer(minLength: 0)
+                }
+                .frame(height: PortraitEars.iconSize * s, alignment: .center)
+                .padding(.top, earTop)
 
                 VStack(alignment: .leading, spacing: 2 * s) {
                     title.font(Theme.font(20 * s, .black)).lineLimit(1)
