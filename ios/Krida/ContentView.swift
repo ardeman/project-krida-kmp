@@ -398,7 +398,7 @@ struct ContentView: View {
     }
 
     /// Wide: two columns. Tall: stacked game card over play card (portrait mockup).
-    /// Portrait: die + account sit in the Dynamic Island ears; landscape keeps the wordmark row.
+    /// Portrait: die + Krida + crown on one peach ear row; landscape keeps the wordmark row.
     /// A corner punch hole sits beside the top-leading mark or the banner (bottom-trailing).
     private var menu: some View {
         Group {
@@ -409,7 +409,7 @@ struct ContentView: View {
                     let top = PortraitEars.band(geometryTop: outer.safeAreaInsets.top, scale: s)
                     let bottom = max(outer.safeAreaInsets.bottom, PortraitEars.windowSafeBottom, 14 * s)
                     let earTop = PortraitEars.topPadding(band: top, scale: s)
-                    // Card clears the die + next-line "Krida" letters (peach, Congklak-sized).
+                    // Card clears the inline die / Krida / crown row on peach.
                     let cardTop = max(top, PortraitEars.brandBlockBottom(band: top, scale: s) + 8 * s)
                     ZStack(alignment: .top) {
                         VStack(spacing: 12 * s) {
@@ -452,19 +452,15 @@ struct ContentView: View {
                         .padding(.bottom, bottom)
                         .frame(width: outer.size.width, height: outer.size.height, alignment: .top)
 
-                        // Die + account level with the island; "Krida" on the next line, larger
-                        // (Congklak title size), separated — still peach, not on the brown card.
-                        VStack(alignment: .leading, spacing: PortraitEars.lettersGap * s) {
-                            HStack {
-                                BrandDieMark(height: PortraitEars.dieHeight * s)
-                                    .clearPunchHole(hole, .topLeading, already: side)
-                                Spacer(minLength: 8 * s)
-                                accountMenuButton
-                                    .padding(.top, max(0, (PortraitEars.dieHeight * s - PortraitEars.iconSize * s) / 2))
-                            }
-                            .frame(height: PortraitEars.iconSize * s, alignment: .center)
+                        // Die + Krida + crown on one line (peach), level with each other.
+                        HStack(alignment: .center, spacing: 8 * s) {
+                            BrandDieMark(height: PortraitEars.dieHeight * s)
+                                .clearPunchHole(hole, .topLeading, already: side)
                             BrandLettersMark(height: PortraitEars.lettersHeight * s)
+                            Spacer(minLength: 8 * s)
+                            accountMenuButton
                         }
+                        .frame(height: PortraitEars.rowHeight(scale: s), alignment: .center)
                         .padding(.horizontal, side)
                         .padding(.top, earTop)
                     }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -132,8 +133,7 @@ internal fun NearbyFrame(
     val tall = LocalTallWindow.current
     val side = frameSide(tall)
     if (tall) {
-        // Portrait: back in the cutout ear (like the home die); title + place line under it on
-        // peach (like "Krida" under the die) — clear of the island / status cutout.
+        // Portrait: back + title + place line on one ear row (same level as home die / Krida / crown).
         val density = LocalDensity.current
         val cutoutTop = with(density) { WindowInsets.displayCutout.getTop(this).toDp() }
         val statusTop = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
@@ -150,25 +150,27 @@ internal fun NearbyFrame(
                     .padding(bottom = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Box(
+                // Back inline with title (same ear row as home die / Krida / crown).
+                Row(
                     Modifier
                         .padding(top = earTop)
-                        .height(PortraitEars.iconSize)
+                        .heightIn(min = PortraitEars.iconSize)
                         .padding(horizontal = side),
-                    contentAlignment = Alignment.CenterStart,
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     CircleIconButton(R.drawable.ic_chevron_left, backLabel, onBack)
-                }
-                Column(Modifier.padding(horizontal = side)) {
-                    Text(title, style = Theme.font(20, FontWeight.Black, Theme.ink), maxLines = 1)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(
-                            painterResource(if (online) R.drawable.ic_globe else R.drawable.ic_nearby),
-                            contentDescription = null,
-                            tint = Theme.muted,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(subtitle, style = Theme.font(13, FontWeight.Bold, Theme.muted), maxLines = 1)
+                    Column {
+                        Text(title, style = Theme.font(20, FontWeight.Black, Theme.ink), maxLines = 1)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(
+                                painterResource(if (online) R.drawable.ic_globe else R.drawable.ic_nearby),
+                                contentDescription = null,
+                                tint = Theme.muted,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(subtitle, style = Theme.font(13, FontWeight.Bold, Theme.muted), maxLines = 1)
+                        }
                     }
                 }
                 Column(

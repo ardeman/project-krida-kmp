@@ -40,8 +40,7 @@ struct NearbyFrame<Content: View>: View {
         .foregroundStyle(Theme.ink)
     }
 
-    /// Portrait: back in the island ear at the same level as the home crown; title + place
-    /// line under it on peach (like "Krida" under the die) — clear of the Dynamic Island.
+    /// Portrait: back + title + place line on one ear row (same level as home die / Krida / crown).
     private var tallBody: some View {
         GeometryReader { outer in
             let side = LandscapeStage<EmptyView>.frameSide(tall: true) * s
@@ -50,24 +49,23 @@ struct NearbyFrame<Content: View>: View {
             let bottom = max(outer.safeAreaInsets.bottom, PortraitEars.windowSafeBottom, 14 * s)
             let earTop = PortraitEars.topPadding(band: top, scale: s)
             VStack(alignment: .leading, spacing: 10 * s) {
-                // Match home crown: 44pt ear row, island-centred — not flush to the physical top.
-                HStack {
+                // Back inline with title (same ear row as home die / Krida / crown).
+                HStack(alignment: .center, spacing: 12 * s) {
                     CircleIconButton(systemImage: "chevron.left", label: backLabel, action: onBack)
                         .clearPunchHole(hole, .topLeading, already: side)
+                    VStack(alignment: .leading, spacing: 2 * s) {
+                        title.font(Theme.font(20 * s, .black)).lineLimit(1)
+                        HStack(spacing: 4 * s) {
+                            Image(systemName: online ? "globe" : "antenna.radiowaves.left.and.right")
+                                .font(.system(size: 12 * s, weight: .bold))
+                            subtitle.font(Theme.font(13 * s, .bold)).lineLimit(1)
+                        }
+                        .foregroundStyle(Theme.muted)
+                    }
                     Spacer(minLength: 0)
                 }
-                .frame(height: PortraitEars.iconSize * s, alignment: .center)
+                .frame(minHeight: PortraitEars.iconSize * s, alignment: .center)
                 .padding(.top, earTop)
-
-                VStack(alignment: .leading, spacing: 2 * s) {
-                    title.font(Theme.font(20 * s, .black)).lineLimit(1)
-                    HStack(spacing: 4 * s) {
-                        Image(systemName: online ? "globe" : "antenna.radiowaves.left.and.right")
-                            .font(.system(size: 12 * s, weight: .bold))
-                        subtitle.font(Theme.font(13 * s, .bold)).lineLimit(1)
-                    }
-                    .foregroundStyle(Theme.muted)
-                }
 
                 ScrollView {
                     VStack(spacing: 14 * s) { content }

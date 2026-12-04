@@ -256,17 +256,29 @@ class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        // Dialogs and full-screen ads can bring the bars back; hide them again on return.
-        if (hasFocus) hideSystemBars()
+        // Dialogs and full-screen ads can bring the bars back; restore the portrait/landscape policy.
+        if (hasFocus) applySystemBars()
     }
 
-    /** Full screen like a game: no status bar or navigation bar until the player swipes from an edge. */
-    private fun hideSystemBars() {
+    /**
+     * Portrait menus: status bar visible (time + signal) over the peach ears; nav bar stays
+     * hidden. Landscape / boards: immersive — both bars hidden until an edge swipe.
+     */
+    private fun applySystemBars(showStatus: Boolean = lastShowStatusBar) {
+        lastShowStatusBar = showStatus
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.systemBars())
+            isAppearanceLightStatusBars = !Theme.dark
+            hide(WindowInsetsCompat.Type.navigationBars())
+            if (showStatus) {
+                show(WindowInsetsCompat.Type.statusBars())
+            } else {
+                hide(WindowInsetsCompat.Type.statusBars())
+            }
         }
     }
+
+    private var lastShowStatusBar = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -274,7 +286,7 @@ class MainActivity : ComponentActivity() {
         Theme.dark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        hideSystemBars()
+        applySystemBars(showStatus = false)
         Sounds.init(this)
         // A language change recreates the activity, so this follows the picker.
         Sounds.english = Language.current(this) == Language.Lang.EN
@@ -321,6 +333,12 @@ class MainActivity : ComponentActivity() {
                 Orientation.apply(this@MainActivity)
             }
             LandscapeStage(forceLandscape = forceLandscape) {
+                val tall = LocalTallWindow.current
+                // Portrait: show signal / time in the status bar. Landscape boards stay immersive.
+                DisposableEffect(tall) {
+                    applySystemBars(showStatus = tall)
+                    onDispose { }
+                }
                 // Games and rooms can sit idle between turns / while waiting for a friend;
                 // keep the screen awake so the phone doesn't sleep mid-session.
                 val keepAwake = werewolf != null || gaple != null || perang != null || ludo != null || ular != null || table != null || r != null
@@ -555,7 +573,7 @@ class MainActivity : ComponentActivity() {
                 val statusTop = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
                 val topPad = maxOf(cutoutTop, statusTop, 59.dp)
                 val earTop = PortraitEars.topPadding(topPad)
-                // Card clears the die + next-line "Krida" letters (peach, Congklak-sized).
+                // Card clears the inline die / Krida / crown row on peach.
                 val cardTop = maxOf(topPad, PortraitEars.brandBlockBottom(topPad) + 8.dp)
                 Box(Modifier.fillMaxSize()) {
                     Column(
@@ -598,27 +616,21 @@ class MainActivity : ComponentActivity() {
                             Ads.Banner(trailing = { RemoveAdsButton(maxLines = 2) })
                         }
                     }
-                    // Die + account level with the cutout; "Krida" on the next line, larger
-                    // (Congklak title size), separated — still peach, not on the brown card.
-                    Column(
+                    // Die + Krida + crown on one line (peach), level with each other.
+                    Row(
                         Modifier
                             .align(Alignment.TopCenter)
                             .fillMaxWidth()
                             .padding(top = earTop)
+                            .height(PortraitEars.rowHeight())
                             .padding(horizontal = frameSide(true)),
-                        verticalArrangement = Arrangement.spacedBy(PortraitEars.lettersGap),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Row(
-                            Modifier.height(PortraitEars.iconSize),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            BrandDie(height = PortraitEars.dieHeight)
-                            Spacer(Modifier.weight(1f))
-                            Box(Modifier.padding(top = maxOf(0.dp, (PortraitEars.dieHeight - PortraitEars.iconSize) / 2))) {
-                                AccountMenuButton { showingAccount = true }
-                            }
-                        }
+                        BrandDie(height = PortraitEars.dieHeight)
                         BrandLetters(height = PortraitEars.lettersHeight)
+                        Spacer(Modifier.weight(1f))
+                        AccountMenuButton { showingAccount = true }
                     }
                 }
             } else {

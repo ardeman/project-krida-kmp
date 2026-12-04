@@ -217,8 +217,8 @@ fun RowScope.IconTile(@DrawableRes icon: Int) {
 }
 
 /**
- * What screens keep clear of. The system bars are hidden (they only slide in over the app
- * on a swipe), so that is the camera cutout plus the keyboard, not the bars' space.
+ * What screens keep clear of. Landscape / boards hide the system bars (swipe to peek);
+ * portrait menus show the status bar for time and signal. Always include the cutout and IME.
  */
 val gameInsets: WindowInsets
     @Composable get() = WindowInsets.displayCutout.union(WindowInsets.ime)
@@ -251,8 +251,6 @@ object PortraitEars {
      * fill ~72% of the SVG viewBox, so the crop is taller).
      */
     val lettersHeight = 32.dp
-    /** Gap between the die and the next-line "Krida" letters. */
-    val lettersGap = 10.dp
     private val islandTop = 11.dp
     private val islandHeight = 37.dp
     private val lowerNudge = 5.dp
@@ -263,9 +261,11 @@ object PortraitEars {
         return minOf(maxOf(0.dp, center - iconSize / 2), maxOf(0.dp, band - iconSize))
     }
 
-    /** Bottom of the die + separated "Krida" letters block (peach), so the brown card clears it. */
-    fun brandBlockBottom(band: Dp): Dp =
-        topPadding(band) + dieHeight + lettersGap + lettersHeight
+    /** Height of the ear row: die + Krida letters + crown, all on one line. */
+    fun rowHeight(): Dp = maxOf(iconSize, dieHeight, lettersHeight)
+
+    /** Bottom of the inline die / Krida / crown row (peach), so the brown card clears it. */
+    fun brandBlockBottom(band: Dp): Dp = topPadding(band) + rowHeight()
 }
 
 /** The tallest landscape stage allowed, as height / width. */

@@ -131,8 +131,6 @@ enum PortraitEars {
     /// Optical match for the game-card title (`Congklak` is 20pt black; wordmark letters
     /// only fill ~72% of the SVG viewBox, so the crop is taller).
     static let lettersHeight: CGFloat = 32
-    /// Gap between the die and the next-line "Krida" letters.
-    static let lettersGap: CGFloat = 10
     static let islandTop: CGFloat = 11
     static let islandHeight: CGFloat = 37
     static let lowerNudge: CGFloat = 5
@@ -175,9 +173,14 @@ enum PortraitEars {
         return min(max(0, center - icon / 2), max(0, band - icon))
     }
 
-    /// Bottom of the die + separated "Krida" letters block (peach), so the brown card clears it.
+    /// Height of the ear row: die + Krida letters + crown, all on one line.
+    static func rowHeight(scale: CGFloat) -> CGFloat {
+        max(iconSize, dieHeight, lettersHeight) * scale
+    }
+
+    /// Bottom of the inline die / Krida / crown row (peach), so the brown card clears it.
     static func brandBlockBottom(band: CGFloat, scale: CGFloat) -> CGFloat {
-        topPadding(band: band, scale: scale) + dieHeight * scale + lettersGap * scale + lettersHeight * scale
+        topPadding(band: band, scale: scale) + rowHeight(scale: scale)
     }
 }
 
@@ -288,6 +291,9 @@ struct LandscapeStage<Content: View>: View {
                     .environment(\.uiScale, stage.scale)
                     .environment(\.tallWindow, stage.tallLayout)
                     .environment(\.punchHole, turn ? nil : hole)
+                    // Portrait menus / upright games: show time + signal in the ear band.
+                    // Landscape and turned boards stay immersive.
+                    .statusBarHidden(!stage.tallLayout)
                     .rotationEffect(.degrees(turn ? 90 : 0))
                     .frame(width: geo.size.width, height: geo.size.height)
             }
