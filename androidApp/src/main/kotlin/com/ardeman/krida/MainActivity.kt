@@ -594,9 +594,9 @@ class MainActivity : ComponentActivity() {
                             Ads.Banner(trailing = { RemoveAdsButton(maxLines = 2) })
                         }
                     }
-                    // Ear icons vertically centred on the cutout / island capsule, not mid-status.
+                    // Ear icons level with each other, near the cutout / island centre (slightly lower).
                     val earIcon = 44.dp
-                    val islandCenter = 11.dp + 37.dp / 2
+                    val islandCenter = 11.dp + 37.dp / 2 + 5.dp
                     val earTop = minOf(maxOf(0.dp, islandCenter - earIcon / 2), maxOf(0.dp, topPad - earIcon))
                     Row(
                         Modifier

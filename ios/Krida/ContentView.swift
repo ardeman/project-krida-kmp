@@ -356,11 +356,13 @@ struct ContentView: View {
     /// Dynamic Island capsule (pt): top gap + height, shared across island phones.
     private static let dynamicIslandTop: CGFloat = 11
     private static let dynamicIslandHeight: CGFloat = 37
+    /// Nudge ear icons a little below true island centre (owner preference).
+    private static let earLowerNudge: CGFloat = 5
 
-    /// Top padding so the ear icons' vertical centre matches the island capsule centre.
+    /// Top padding so the ear icons stay level with each other, near the island centre.
     private static func earTopPadding(band: CGFloat, scale: CGFloat) -> CGFloat {
         let icon = earIconSize * scale
-        let center = dynamicIslandTop + dynamicIslandHeight / 2
+        let center = dynamicIslandTop + dynamicIslandHeight / 2 + earLowerNudge
         return min(max(0, center - icon / 2), max(0, band - icon))
     }
 
