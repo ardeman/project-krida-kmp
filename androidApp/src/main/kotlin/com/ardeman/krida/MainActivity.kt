@@ -56,15 +56,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.ardeman.krida.ui.Segmented
 import com.ardeman.krida.ui.LandscapeStage
 import com.ardeman.krida.ui.LocalTallWindow
+import com.ardeman.krida.ui.frameSide
 import com.ardeman.krida.ui.gameInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -178,13 +186,13 @@ import com.ardeman.krida.ui.Language
 import com.ardeman.krida.ui.LanguagePicker
 import com.ardeman.krida.ui.LoadingScreen
 import com.ardeman.krida.ui.Orientation
+import com.ardeman.krida.ui.BrandDie
 import com.ardeman.krida.ui.rememberWordmark
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.Theme
-import com.ardeman.krida.ui.frameSide
 import kotlinx.coroutines.delay
 
 /**
@@ -534,26 +542,41 @@ class MainActivity : ComponentActivity() {
         // link opens the app ready to join; the host's Welcome says which game it plays.
         var game by rememberSaveable { mutableStateOf(Game.CONGKLAK) }
         val tall = LocalTallWindow.current
-        // Landscape: 874×460 cap. Portrait: full stage with tighter side inset (no 402 letterbox).
-        Box(Modifier.fillMaxSize().background(Theme.backdropBrush).windowInsetsPadding(gameInsets), contentAlignment = Alignment.Center) {
+        // Landscape: 874×460 cap. Portrait: die + account in the cutout ears; cards below.
+        Box(Modifier.fillMaxSize().background(Theme.backdropBrush), contentAlignment = Alignment.Center) {
             if (tall) {
+                val density = LocalDensity.current
+                val cutoutTop = with(density) { WindowInsets.displayCutout.getTop(this).toDp() }
                 Column(
-                    Modifier.fillMaxSize().padding(horizontal = frameSide(true), vertical = 16.dp),
+                    Modifier
+                        .fillMaxSize()
+                        // Keep clear of side/bottom cutout and the keyboard; the top row uses the cutout band.
+                        .windowInsetsPadding(
+                            WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                                .union(WindowInsets.ime),
+                        )
+                        .padding(bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            rememberWordmark(),
-                            contentDescription = stringResource(R.string.app_name),
-                            modifier = Modifier.height(40.dp),
-                            alignment = Alignment.CenterStart,
-                        )
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = maxOf(cutoutTop, 44.dp))
+                            .padding(horizontal = frameSide(true)),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BrandDie(height = 36.dp)
                         Spacer(Modifier.weight(1f))
                         AccountMenuButton { showingAccount = true }
                     }
-                    GameCard(game, onGame = { game = it }, Modifier.fillMaxWidth().heightIn(max = 280.dp), onReady = { menuReady = true })
+                    GameCard(
+                        game,
+                        onGame = { game = it },
+                        Modifier.fillMaxWidth().heightIn(max = 280.dp).padding(horizontal = frameSide(true)),
+                        onReady = { menuReady = true },
+                    )
                     val scroll = rememberScrollState()
-                    Box(Modifier.weight(1f)) {
+                    Box(Modifier.weight(1f).padding(horizontal = frameSide(true))) {
                         Column(
                             Modifier.fillMaxSize().verticalScroll(scroll),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -564,50 +587,60 @@ class MainActivity : ComponentActivity() {
                         }
                         MoreBelowHint(scroll, Modifier.align(Alignment.BottomCenter))
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.padding(horizontal = frameSide(true)),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         SoundToggles()
                         Spacer(Modifier.weight(1f))
                         LanguagePicker()
                     }
-                    Ads.Banner(trailing = { RemoveAdsButton(maxLines = 2) })
+                    Box(Modifier.padding(horizontal = frameSide(true))) {
+                        Ads.Banner(trailing = { RemoveAdsButton(maxLines = 2) })
+                    }
                 }
             } else {
-                Row(
-                    Modifier.sizeIn(maxWidth = 874.dp, maxHeight = 460.dp).fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                Box(
+                    Modifier.fillMaxSize().windowInsetsPadding(gameInsets),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Column(Modifier.width(236.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Image(
-                                rememberWordmark(),
-                                contentDescription = stringResource(R.string.app_name),
-                                modifier = Modifier.height(40.dp),
-                                alignment = Alignment.CenterStart,
-                            )
-                            Spacer(Modifier.weight(1f))
-                            AccountMenuButton { showingAccount = true }
-                        }
-                        GameCard(game, onGame = { game = it }, Modifier.weight(1f), onReady = { menuReady = true })
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            SoundToggles()
-                            Spacer(Modifier.weight(1f))
-                            LanguagePicker()
-                        }
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        val scroll = rememberScrollState()
-                        Box(Modifier.weight(1f)) {
-                            Column(
-                                Modifier.fillMaxSize().verticalScroll(scroll),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                LastRoom.current?.let { RejoinCard(it) }
-                                PlayCard(game)
-                                AdButtons()
+                    Row(
+                        Modifier.sizeIn(maxWidth = 874.dp, maxHeight = 460.dp).fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    ) {
+                        Column(Modifier.width(236.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Image(
+                                    rememberWordmark(),
+                                    contentDescription = stringResource(R.string.app_name),
+                                    modifier = Modifier.height(40.dp),
+                                    alignment = Alignment.CenterStart,
+                                )
+                                Spacer(Modifier.weight(1f))
+                                AccountMenuButton { showingAccount = true }
                             }
-                            MoreBelowHint(scroll, Modifier.align(Alignment.BottomCenter))
+                            GameCard(game, onGame = { game = it }, Modifier.weight(1f), onReady = { menuReady = true })
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                SoundToggles()
+                                Spacer(Modifier.weight(1f))
+                                LanguagePicker()
+                            }
                         }
-                        Ads.Banner(trailing = { RemoveAdsButton() })
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val scroll = rememberScrollState()
+                            Box(Modifier.weight(1f)) {
+                                Column(
+                                    Modifier.fillMaxSize().verticalScroll(scroll),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    LastRoom.current?.let { RejoinCard(it) }
+                                    PlayCard(game)
+                                    AdButtons()
+                                }
+                                MoreBelowHint(scroll, Modifier.align(Alignment.BottomCenter))
+                            }
+                            Ads.Banner(trailing = { RemoveAdsButton() })
+                        }
                     }
                 }
             }
