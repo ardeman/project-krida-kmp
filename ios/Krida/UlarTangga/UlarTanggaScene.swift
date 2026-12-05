@@ -8,13 +8,13 @@ import UIKit
 /// a ladder). The die waits on screen at `dieSpot`; `throwDie` throws it onto the board to land
 /// on a value and `recallDie` brings it back. Port of Android's `UlarTanggaRenderer`.
 ///
-/// RealityKit's camera has no projection shift, so the board is moved on screen by making the
-/// view larger than the screen and offsetting it (`viewFrame`): the same picture as a shifted
-/// projection, cropped by the screen.
+/// RealityKit has no projection shift, so framing pans the camera in the view plane while the
+/// ARView stays full-screen (same aspect as the phone). Offsetting/enlarging the UIView used to
+/// stretch the Metal drawable — die and voxels became tall in portrait and wide in landscape.
 @MainActor
 final class UlarTanggaScene {
     let view: ARView
-    /// Where the view goes, in the screen's coordinates; set by `layout`.
+    /// Always the full screen; kept for the view's layout API (no offset).
     private(set) var viewFrame: CGRect = .zero
 
     private let anchor = AnchorEntity(world: .zero)
@@ -72,7 +72,7 @@ final class UlarTanggaScene {
         drawnRot = dieRot
 
         anchor.addChild(camera)
-        camera.look(at: Self.vec(board.cameraTarget), from: Self.vec(board.cameraEye), relativeTo: nil)
+        aimCamera()
         view.scene.addAnchor(anchor)
 
         // No die until the HUD gives it a spot (the menu's preview never does).
@@ -101,12 +101,15 @@ final class UlarTanggaScene {
     private var obstacles: [CGRect] = []
     private var menuFocus: [SIMD3<Float>]? = nil
     private var watchFocus: [SIMD3<Float>]? = nil
-    private var targetFrame: CGRect = .zero
     private var targetFov: Float = 0
+    private var panRight: Float = 0
+    private var panUp: Float = 0
+    private var targetPanRight: Float = 0
+    private var targetPanUp: Float = 0
     private var camSettled = true
-    /// Notified whenever [viewFrame] changes during a watch ease (SwiftUI offsets the view).
+    /// Notified when layout settles (view stays full-screen; pan is on the camera).
     var onViewFrame: ((CGRect) -> Void)?
-    /// Vertical field of view of the screen-sized picture, before the view is enlarged.
+    /// Vertical half-angle tangent of the live FOV.
     private var tanHalf: Float = 0
     /// Scale of the waiting die. Zoomed in, `home` stays at the normal-view depth (farther
     /// would put it behind the board), so the die shrinks to keep its size on screen.
@@ -218,15 +221,20 @@ final class UlarTanggaScene {
             (k, dx, dy) = overview()
         }
         let nextTan = base / Float(k)
-        let w = size.width + 2 * abs(dx), h = size.height + 2 * abs(dy)
-        let nextFrame = CGRect(x: c.x + dx - w / 2, y: c.y + dy - h / 2, width: w, height: h)
-        let nextFov = 2 * atan(nextTan * Float(h / size.height)) * 180 / .pi
-        targetFrame = nextFrame
+        // Full-screen view (correct Metal aspect); (dx, dy) become a view-plane camera pan.
+        let nextFrame = CGRect(origin: .zero, size: size)
+        let nextFov = 2 * atan(nextTan) * 180 / .pi
+        let (nextPanR, nextPanU) = panAmounts(dx: dx, dy: dy, tanV: nextTan, size: size)
         targetFov = nextFov
+        targetPanRight = nextPanR
+        targetPanUp = nextPanU
         if snap {
             tanHalf = nextTan
+            panRight = nextPanR
+            panUp = nextPanU
             viewFrame = nextFrame
             camera.camera.fieldOfViewInDegrees = nextFov
+            aimCamera()
             camSettled = true
             updateHome()
             onViewFrame?(viewFrame)
@@ -234,6 +242,25 @@ final class UlarTanggaScene {
             camSettled = false
         }
         return viewFrame
+    }
+
+    /// Parallel eye/look-at offset that shifts the picture by `(dx, dy)` pixels (Android NDC shift).
+    private func panAmounts(dx: CGFloat, dy: CGFloat, tanV: Float, size: CGSize) -> (Float, Float) {
+        let eye = Self.vec(board.cameraEye)
+        let at = Self.vec(board.cameraTarget)
+        let depth = simd_length(at - eye)
+        let tanH = tanV * Float(size.width / size.height)
+        let panR = -Float(dx) / Float(size.width / 2) * depth * tanH
+        let panU = Float(dy) / Float(size.height / 2) * depth * tanV
+        return (panR, panU)
+    }
+
+    private func aimCamera() {
+        let (_, right, up) = Self.basis()
+        let eye = Self.vec(board.cameraEye)
+        let at = Self.vec(board.cameraTarget)
+        let o = right * panRight + up * panUp
+        camera.look(at: at + o, from: eye + o, relativeTo: nil)
     }
 
     /// Corners around `points` so a short hop still has air to breathe.
@@ -623,15 +650,14 @@ final class UlarTanggaScene {
 
     /// Puts `home` on the line of sight through `dieSpot`, at the depth that gives the die its size.
     private func updateHome() {
-        guard let spot = dieSpot, viewFrame.width > 0, screen.height > 0 else { return }
+        guard let spot = dieSpot, screen.width > 0, screen.height > 0, tanHalf > 0 else { return }
         let (fwd, right, up) = Self.basis()
-        let eye = Self.vec(board.cameraEye)
-        // In the enlarged view: same angle per point as the screen-sized picture.
-        let w = Float(viewFrame.width), h = Float(viewFrame.height)
-        let tanV = tanHalf * h / Float(screen.height)
+        let eye = Self.vec(board.cameraEye) + right * panRight + up * panUp
+        let w = Float(screen.width), h = Float(screen.height)
+        let tanV = tanHalf
         let tanH = tanV * w / h
-        let nx = Float(spot.center.x - viewFrame.minX) * 2 / w - 1
-        let ny = 1 - Float(spot.center.y - viewFrame.minY) * 2 / h
+        let nx = Float(spot.center.x) * 2 / w - 1
+        let ny = 1 - Float(spot.center.y) * 2 / h
         // A narrower (zoomed-in) FOV would need the die farther away, past the board; keep the
         // normal-view depth and shrink the die instead.
         homeScale = min(1, tanHalf / tan(board.CAMERA_VERTICAL_FOV_DEGREES * .pi / 360))
@@ -672,30 +698,27 @@ final class UlarTanggaScene {
         }
     }
 
-    /// Ease the view frame and FOV toward the watch target.
+    /// Ease FOV and view-plane pan toward the watch target (view stays full-screen).
     private func stepCamera(_ dt: Float) {
         guard !camSettled, screen.width > 0 else { return }
         let k = 1 - exp(-min(dt, Self.maxCameraDt) / Self.cameraTau)
-        let from = viewFrame
-        let to = targetFrame
-        let next = CGRect(
-            x: from.minX + (to.minX - from.minX) * CGFloat(k),
-            y: from.minY + (to.minY - from.minY) * CGFloat(k),
-            width: from.width + (to.width - from.width) * CGFloat(k),
-            height: from.height + (to.height - from.height) * CGFloat(k)
-        )
         let fov = camera.camera.fieldOfViewInDegrees + (targetFov - camera.camera.fieldOfViewInDegrees) * k
-        viewFrame = next
+        panRight += (targetPanRight - panRight) * k
+        panUp += (targetPanUp - panUp) * k
+        viewFrame = CGRect(origin: .zero, size: screen)
         camera.camera.fieldOfViewInDegrees = fov
-        tanHalf = tan(fov * .pi / 360) * Float(screen.height / max(next.height, 1))
+        tanHalf = tan(fov * .pi / 360)
+        aimCamera()
         updateHome()
         onViewFrame?(viewFrame)
-        let done = abs(to.minX - next.minX) < 0.5 && abs(to.minY - next.minY) < 0.5
-            && abs(to.width - next.width) < 0.5 && abs(targetFov - fov) < 0.05
+        let done = abs(targetPanRight - panRight) < 0.002 && abs(targetPanUp - panUp) < 0.002
+            && abs(targetFov - fov) < 0.05
         if done {
-            viewFrame = to
+            panRight = targetPanRight
+            panUp = targetPanUp
             camera.camera.fieldOfViewInDegrees = targetFov
-            tanHalf = tan(targetFov * .pi / 360) * Float(screen.height / max(to.height, 1))
+            tanHalf = tan(targetFov * .pi / 360)
+            aimCamera()
             camSettled = true
             updateHome()
             onViewFrame?(viewFrame)

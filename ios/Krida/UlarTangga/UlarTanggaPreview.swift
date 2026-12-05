@@ -13,18 +13,16 @@ struct UlarTanggaPreview: View {
 
     var body: some View {
         GeometryReader { geo in
-            ZStack(alignment: .topLeading) {
+            ZStack {
                 if let image {
                     Image(uiImage: image).resizable()
-                        .frame(width: frame.width, height: frame.height)
-                        .offset(x: frame.minX, y: frame.minY)
+                        .frame(width: geo.size.width, height: geo.size.height)
                 } else if let scene {
                     PreviewContainer(view: scene.view)
-                        .frame(width: frame.width, height: frame.height)
-                        .offset(x: frame.minX, y: frame.minY)
+                        .frame(width: geo.size.width, height: geo.size.height)
                 }
             }
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
             .onAppear { draw(geo.size) }
             .onChange(of: geo.size) { _, size in draw(size) }
@@ -49,7 +47,7 @@ struct UlarTanggaPreview: View {
         for (seat, spot) in pawns.enumerated() { board.place(seat, spot) }
         let squares = [4, 5, 25, 27].map { UlarTanggaScene.vec(UlarTanggaBoard.shared.squareAnchor(square: Int32($0))) }
         frame = board.layout(size: size, room: CGRect(origin: .zero, size: size), focus: squares)
-        board.view.frame = CGRect(origin: .zero, size: frame.size)
+        board.view.frame = CGRect(origin: .zero, size: size)
         scene = board
         snapshot(board, size: size, tries: 4)
     }

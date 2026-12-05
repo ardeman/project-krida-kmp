@@ -500,6 +500,11 @@ private struct LudoBoardView: View {
     private var board: some View {
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
+                // Full-screen ARView (Congklak-style): Metal drawable aspect matches the phone.
+                // Framing pans the camera; do not offset/enlarge this view.
+                LudoBoardContainer(view: model.scene.view)
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .allowsHitTesting(false)
                 Color.clear
                     .contentShape(Rectangle())
                     .onTapGesture(coordinateSpace: .named(Self.space)) { model.tapToken(at: $0) }
@@ -514,12 +519,6 @@ private struct LudoBoardView: View {
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-            .background(alignment: .topLeading) {
-                LudoBoardContainer(view: model.scene.view)
-                    .frame(width: model.viewFrame.width, height: model.viewFrame.height)
-                    .offset(x: model.viewFrame.minX, y: model.viewFrame.minY)
-                    .allowsHitTesting(false)
-            }
             .coordinateSpace(name: Self.space)
             .onAppear {
                 model.scene.whenDrawn(onDrawn)
@@ -937,8 +936,19 @@ struct LudoRulesSheet: View {
     }
 }
 
+/// Hosts the RealityKit view. A plain host UIView forces `ARView` to the SwiftUI size each
+/// layout pass (returning the ARView alone can leave a stale Metal drawable).
 private struct LudoBoardContainer: UIViewRepresentable {
     let view: ARView
-    func makeUIView(context: Context) -> ARView { view }
-    func updateUIView(_ uiView: ARView, context: Context) {}
+    func makeUIView(context: Context) -> UIView {
+        let host = UIView()
+        host.isUserInteractionEnabled = false
+        host.backgroundColor = .clear
+        view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        host.addSubview(view)
+        return host
+    }
+    func updateUIView(_ uiView: UIView, context: Context) {
+        view.frame = uiView.bounds
+    }
 }
