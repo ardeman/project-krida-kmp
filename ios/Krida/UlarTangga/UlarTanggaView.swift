@@ -597,10 +597,16 @@ private struct UlarTanggaBoardView: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    if pair.count == 1 { Color.clear.aspectRatio(1, contentMode: .fit) }
+                    // Keep a lone seat from stretching full width (same as Android weight spacer).
+                    if pair.count == 1 {
+                        Color.clear
+                            .aspectRatio(1, contentMode: .fit)
+                            .frame(maxWidth: .infinity)
+                    }
                 }
             }
         }
+        .frame(maxWidth: .infinity)
         .modifier(hudBox("players"))
     }
 
@@ -763,53 +769,59 @@ private struct UlarTanggaBoardView: View {
         let bot = table.botSeats.contains(seat)
         let avatar = table.players.avatar(of: seat)
         let shape = RoundedRectangle(cornerRadius: 14 * s)
-        return VStack(spacing: 3 * s) {
-            ZStack(alignment: .bottomTrailing) {
-                if avatar != nil || bot {
-                    if bot {
-                        BotFace(avatar: avatar, size: 34)
-                            .overlay(Circle().stroke(.white, lineWidth: 1.5 * s))
-                    } else if let avatar {
-                        AvatarBadge(avatar: avatar, size: 34)
-                            .overlay(Circle().stroke(.white, lineWidth: 1.5 * s))
+        // Square that fills the row column (Android `fillMaxWidth` + `aspectRatio(1f)`).
+        // A content-sized VStack + aspectRatio shrinks to the avatar; overlay on a clear
+        // square keeps the tile flush with the header's 24pt side padding.
+        return Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: .infinity)
+            .overlay {
+                VStack(spacing: 3 * s) {
+                    ZStack(alignment: .bottomTrailing) {
+                        if avatar != nil || bot {
+                            if bot {
+                                BotFace(avatar: avatar, size: 34)
+                                    .overlay(Circle().stroke(.white, lineWidth: 1.5 * s))
+                            } else if let avatar {
+                                AvatarBadge(avatar: avatar, size: 34)
+                                    .overlay(Circle().stroke(.white, lineWidth: 1.5 * s))
+                            }
+                            Text(text)
+                                .font(Theme.font((start ? 7 : 10) * s, .black))
+                                .foregroundStyle(light ? Theme.inkOnLight : .white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                                .frame(width: 17 * s, height: 17 * s)
+                                .background(pawnColor(color), in: Circle())
+                                .padding(1.5 * s)
+                                .background(.white, in: Circle())
+                        } else {
+                            Text(text)
+                                .font(Theme.font((start ? 9 : 14) * s, .black))
+                                .foregroundStyle(light ? Theme.inkOnLight : .white)
+                                .lineLimit(1)
+                                .frame(width: 30 * s, height: 30 * s)
+                                .background(pawnColor(color), in: Circle())
+                                .padding(2 * s)
+                                .background(.white, in: Circle())
+                        }
                     }
-                    Text(text)
-                        .font(Theme.font((start ? 7 : 10) * s, .black))
-                        .foregroundStyle(light ? Theme.inkOnLight : .white)
+                    Text(displayName(seat))
+                        .font(Theme.font(11 * s, .bold))
+                        .foregroundStyle(on ? .white : Theme.ink)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .frame(width: 17 * s, height: 17 * s)
-                        .background(pawnColor(color), in: Circle())
-                        .padding(1.5 * s)
-                        .background(.white, in: Circle())
-                } else {
-                    Text(text)
-                        .font(Theme.font((start ? 9 : 14) * s, .black))
-                        .foregroundStyle(light ? Theme.inkOnLight : .white)
-                        .lineLimit(1)
-                        .frame(width: 30 * s, height: 30 * s)
-                        .background(pawnColor(color), in: Circle())
-                        .padding(2 * s)
-                        .background(.white, in: Circle())
+                    if table.canEmote {
+                        LinkDots(bars: table.linkBySeat[seat] ?? 0, on: on, s: s)
+                    }
                 }
+                .padding(4 * s)
             }
-            Text(displayName(seat))
-                .font(Theme.font(11 * s, .bold))
-                .foregroundStyle(on ? .white : Theme.ink)
-                .lineLimit(1)
-            if table.canEmote {
-                LinkDots(bars: table.linkBySeat[seat] ?? 0, on: on, s: s)
-            }
-        }
-        .padding(4 * s)
-        .frame(maxWidth: .infinity)
-        .aspectRatio(1, contentMode: .fit)
-        .background(on ? Theme.accent : Theme.surface, in: shape)
-        .overlay(shape.stroke(on ? .clear : Theme.line, lineWidth: 1.5))
-        .shadow(color: on ? Theme.gold.opacity(0.6) : .clear, radius: 6 * s)
-        .opacity(out ? 0.4 : 1)
-        .animation(.easeOut(duration: 0.2), value: on)
-        .accessibilityElement(children: .combine)
+            .background(on ? Theme.accent : Theme.surface, in: shape)
+            .overlay(shape.stroke(on ? .clear : Theme.line, lineWidth: 1.5))
+            .shadow(color: on ? Theme.gold.opacity(0.6) : .clear, radius: 6 * s)
+            .opacity(out ? 0.4 : 1)
+            .animation(.easeOut(duration: 0.2), value: on)
+            .accessibilityElement(children: .combine)
     }
 
     // MARK: End of game
