@@ -14,18 +14,16 @@ struct LudoPreview: View {
 
     var body: some View {
         GeometryReader { geo in
-            ZStack(alignment: .topLeading) {
+            ZStack {
                 if let image {
                     Image(uiImage: image).resizable()
-                        .frame(width: frame.width, height: frame.height)
-                        .offset(x: frame.minX, y: frame.minY)
+                        .frame(width: geo.size.width, height: geo.size.height)
                 } else if let scene {
                     LudoPreviewContainer(view: scene.view)
-                        .frame(width: frame.width, height: frame.height)
-                        .offset(x: frame.minX, y: frame.minY)
+                        .frame(width: geo.size.width, height: geo.size.height)
                 }
             }
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
             .onAppear { draw(geo.size) }
             .onChange(of: geo.size) { _, size in draw(size) }
@@ -61,7 +59,7 @@ struct LudoPreview: View {
             LudoScene.vec(LudoBoard.shared.tokenAnchor(color: 0, pawn: Int32($0), pos: LudoGame.shared.YARD))
         } + (0...5).map { LudoScene.vec(LudoBoard.shared.tokenAnchor(color: 0, pawn: 0, pos: Int32($0))) }
         frame = board.layout(size: size, room: CGRect(origin: .zero, size: size), focus: focus)
-        board.view.frame = CGRect(origin: .zero, size: frame.size)
+        board.view.frame = CGRect(origin: .zero, size: size)
         scene = board
         snapshot(board, size: size, tries: 4)
     }

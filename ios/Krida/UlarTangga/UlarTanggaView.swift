@@ -431,6 +431,13 @@ private struct UlarTanggaBoardView: View {
     private var board: some View {
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
+                // Full-screen ARView (Congklak-style): Metal drawable aspect matches the phone.
+                // Framing pans the camera; do not offset/enlarge this view.
+                Theme.backdropGradient
+                    .frame(width: geo.size.width, height: geo.size.height)
+                BoardContainer(view: model.scene.view)
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .allowsHitTesting(false)
                 hud
                 if model.state.finished && !model.animating { gameOver }
                 if confirmingLeave {
@@ -441,19 +448,6 @@ private struct UlarTanggaBoardView: View {
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-            // In the background: the view is larger than the screen and must not size the HUD.
-            // Peach gradient sits above Metal so the status band matches the rest of the screen
-            // (no solid `Theme.backdrop` strip) and the board still cannot speck under the icons.
-            .background(alignment: .topLeading) {
-                Theme.backdropGradient
-                    .frame(width: geo.size.width, height: geo.size.height)
-                    .overlay(alignment: .topLeading) {
-                        BoardContainer(view: model.scene.view)
-                            .frame(width: model.viewFrame.width, height: model.viewFrame.height)
-                            .offset(x: model.viewFrame.minX, y: model.viewFrame.minY)
-                    }
-                    .allowsHitTesting(false)
-            }
             .coordinateSpace(name: Self.space)
             .onAppear {
                 model.scene.whenDrawn(onDrawn)
@@ -934,9 +928,19 @@ struct UlarTanggaRulesSheet: View {
     }
 }
 
-/// Hosts the RealityKit view owned by the model.
+/// Hosts the RealityKit view owned by the model. A plain host UIView forces `ARView` to the
+/// SwiftUI size each layout pass (returning the ARView alone can leave a stale Metal drawable).
 private struct BoardContainer: UIViewRepresentable {
     let view: ARView
-    func makeUIView(context: Context) -> ARView { view }
-    func updateUIView(_ uiView: ARView, context: Context) {}
+    func makeUIView(context: Context) -> UIView {
+        let host = UIView()
+        host.isUserInteractionEnabled = false
+        host.backgroundColor = .clear
+        view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        host.addSubview(view)
+        return host
+    }
+    func updateUIView(_ uiView: UIView, context: Context) {
+        view.frame = uiView.bounds
+    }
 }
