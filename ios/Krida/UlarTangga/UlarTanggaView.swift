@@ -570,6 +570,25 @@ private struct UlarTanggaBoardView: View {
 
     // MARK: HUD
 
+    /// Extra side inset for the portrait title row so back / settings / help line up with the
+    /// outer edges of the content-sized seat tiles (centered in each half-column under the
+    /// shared 24pt HUD padding). Landscape keeps the tighter chrome.
+    private var portraitHeaderInset: CGFloat {
+        guard tall else { return 0 }
+        let base = 24 * s
+        let contentLeading = base + max(sideInsets.leading - base, 0)
+        let seats = (0..<model.players).compactMap { boxes["seat-\($0)"] }.filter { $0.width > 1 }
+        if let leftmost = seats.min(by: { $0.minX < $1.minX }) {
+            return max(leftmost.minX - contentLeading, 0)
+        }
+        // Before the first seat layout: same geometry as a ~58pt content tile in a half-row.
+        guard size.width > 0 else { return 56 * s }
+        let inner = size.width - 2 * base
+            - max(sideInsets.leading - base, 0) - max(sideInsets.trailing - base, 0)
+        let half = max((inner - 8 * s) / 2, 0)
+        return max((half - 58 * s) / 2, 0)
+    }
+
     @ViewBuilder
     private var playerSeats: some View {
         let throwing = throwing
@@ -597,16 +616,10 @@ private struct UlarTanggaBoardView: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    // Keep a lone seat from stretching full width (same as Android weight spacer).
-                    if pair.count == 1 {
-                        Color.clear
-                            .aspectRatio(1, contentMode: .fit)
-                            .frame(maxWidth: .infinity)
-                    }
+                    if pair.count == 1 { Color.clear.aspectRatio(1, contentMode: .fit) }
                 }
             }
         }
-        .frame(maxWidth: .infinity)
         .modifier(hudBox("players"))
     }
 
@@ -654,7 +667,7 @@ private struct UlarTanggaBoardView: View {
                 VStack(alignment: .leading, spacing: 10 * s) {
                     HStack {
                         CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
-                            .clearPunchHole(hole, .topLeading, already: 24 * s)
+                            .clearPunchHole(hole, .topLeading, already: 24 * s + portraitHeaderInset)
                             .modifier(hudBox("back"))
                         Text(String(localized: "Snakes & ladders", bundle: .app))
                             .font(Theme.font(20 * s, .black))
@@ -668,6 +681,8 @@ private struct UlarTanggaBoardView: View {
                         }
                         .modifier(hudBox("buttons"))
                     }
+                    // Match seat-tile outer edges (content-sized tiles sit inward of the 24pt HUD pad).
+                    .padding(.horizontal, portraitHeaderInset)
                     playerSeats
                     if table.canEmote {
                         EmoteHud(
@@ -769,59 +784,53 @@ private struct UlarTanggaBoardView: View {
         let bot = table.botSeats.contains(seat)
         let avatar = table.players.avatar(of: seat)
         let shape = RoundedRectangle(cornerRadius: 14 * s)
-        // Square that fills the row column (Android `fillMaxWidth` + `aspectRatio(1f)`).
-        // A content-sized VStack + aspectRatio shrinks to the avatar; overlay on a clear
-        // square keeps the tile flush with the header's 24pt side padding.
-        return Color.clear
-            .aspectRatio(1, contentMode: .fit)
-            .frame(maxWidth: .infinity)
-            .overlay {
-                VStack(spacing: 3 * s) {
-                    ZStack(alignment: .bottomTrailing) {
-                        if avatar != nil || bot {
-                            if bot {
-                                BotFace(avatar: avatar, size: 34)
-                                    .overlay(Circle().stroke(.white, lineWidth: 1.5 * s))
-                            } else if let avatar {
-                                AvatarBadge(avatar: avatar, size: 34)
-                                    .overlay(Circle().stroke(.white, lineWidth: 1.5 * s))
-                            }
-                            Text(text)
-                                .font(Theme.font((start ? 7 : 10) * s, .black))
-                                .foregroundStyle(light ? Theme.inkOnLight : .white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-                                .frame(width: 17 * s, height: 17 * s)
-                                .background(pawnColor(color), in: Circle())
-                                .padding(1.5 * s)
-                                .background(.white, in: Circle())
-                        } else {
-                            Text(text)
-                                .font(Theme.font((start ? 9 : 14) * s, .black))
-                                .foregroundStyle(light ? Theme.inkOnLight : .white)
-                                .lineLimit(1)
-                                .frame(width: 30 * s, height: 30 * s)
-                                .background(pawnColor(color), in: Circle())
-                                .padding(2 * s)
-                                .background(.white, in: Circle())
-                        }
+        return VStack(spacing: 3 * s) {
+            ZStack(alignment: .bottomTrailing) {
+                if avatar != nil || bot {
+                    if bot {
+                        BotFace(avatar: avatar, size: 34)
+                            .overlay(Circle().stroke(.white, lineWidth: 1.5 * s))
+                    } else if let avatar {
+                        AvatarBadge(avatar: avatar, size: 34)
+                            .overlay(Circle().stroke(.white, lineWidth: 1.5 * s))
                     }
-                    Text(displayName(seat))
-                        .font(Theme.font(11 * s, .bold))
-                        .foregroundStyle(on ? .white : Theme.ink)
+                    Text(text)
+                        .font(Theme.font((start ? 7 : 10) * s, .black))
+                        .foregroundStyle(light ? Theme.inkOnLight : .white)
                         .lineLimit(1)
-                    if table.canEmote {
-                        LinkDots(bars: table.linkBySeat[seat] ?? 0, on: on, s: s)
-                    }
+                        .minimumScaleFactor(0.6)
+                        .frame(width: 17 * s, height: 17 * s)
+                        .background(pawnColor(color), in: Circle())
+                        .padding(1.5 * s)
+                        .background(.white, in: Circle())
+                } else {
+                    Text(text)
+                        .font(Theme.font((start ? 9 : 14) * s, .black))
+                        .foregroundStyle(light ? Theme.inkOnLight : .white)
+                        .lineLimit(1)
+                        .frame(width: 30 * s, height: 30 * s)
+                        .background(pawnColor(color), in: Circle())
+                        .padding(2 * s)
+                        .background(.white, in: Circle())
                 }
-                .padding(4 * s)
             }
-            .background(on ? Theme.accent : Theme.surface, in: shape)
-            .overlay(shape.stroke(on ? .clear : Theme.line, lineWidth: 1.5))
-            .shadow(color: on ? Theme.gold.opacity(0.6) : .clear, radius: 6 * s)
-            .opacity(out ? 0.4 : 1)
-            .animation(.easeOut(duration: 0.2), value: on)
-            .accessibilityElement(children: .combine)
+            Text(displayName(seat))
+                .font(Theme.font(11 * s, .bold))
+                .foregroundStyle(on ? .white : Theme.ink)
+                .lineLimit(1)
+            if table.canEmote {
+                LinkDots(bars: table.linkBySeat[seat] ?? 0, on: on, s: s)
+            }
+        }
+        .padding(4 * s)
+        .frame(maxWidth: .infinity)
+        .aspectRatio(1, contentMode: .fit)
+        .background(on ? Theme.accent : Theme.surface, in: shape)
+        .overlay(shape.stroke(on ? .clear : Theme.line, lineWidth: 1.5))
+        .shadow(color: on ? Theme.gold.opacity(0.6) : .clear, radius: 6 * s)
+        .opacity(out ? 0.4 : 1)
+        .animation(.easeOut(duration: 0.2), value: on)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: End of game
