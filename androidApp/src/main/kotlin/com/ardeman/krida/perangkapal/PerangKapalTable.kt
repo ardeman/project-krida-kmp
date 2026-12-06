@@ -56,6 +56,9 @@ abstract class PerangKapalTable {
 
     val botSeats: Set<Int> get() = players.filter { it.bot }.map { it.seat }.toSet()
 
+    /** Localised difficulty, set for a game on this phone against the computer. */
+    var botLevel: String? = null
+
     open val canEmote: Boolean get() = false
 
     protected fun first(state: PerangKapalState, seq: Int) {
@@ -166,14 +169,14 @@ class PerangKapalHostTable(
     }
 
     companion object {
-        /** This phone: you vs the computer. */
-        fun vsComputer(you: String, computer: String): PerangKapalTable {
+        /** This phone: you vs the computer at [level]. */
+        fun vsComputer(you: String, computer: String, level: PerangKapalBot.Level, levelName: String): PerangKapalTable {
             val transport = LocalTransport()
             val session = HostSession(StandardRules.perangKapal, transport, roomCode = "LOCAL")
             session.addLocalPlayer(you, Platform.ANDROID)
-            session.addBot(computer, Platform.ANDROID, PerangKapalBot())
+            session.addBot(computer, Platform.ANDROID, PerangKapalBot(level))
             session.start()
-            return PerangKapalHostTable(session, mySeat = 0, transport = transport)
+            return PerangKapalHostTable(session, mySeat = 0, transport = transport).apply { botLevel = levelName }
         }
 
         /** This phone: two people, passing it for each turn. */

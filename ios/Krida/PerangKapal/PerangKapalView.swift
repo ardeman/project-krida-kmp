@@ -885,7 +885,7 @@ private struct PerangKapalBoardView: View {
             if table.canEmote {
                 LinkDots(bars: table.linkBySeat[seat] ?? 0, on: on, s: s)
             }
-            Text(seatStatus(seat))
+            Text([table.botLevel.flatMap { bot ? $0 : nil }, seatStatus(seat)].compactMap { $0 }.joined(separator: " · "))
                 .font(Theme.font(10 * s, .semibold))
                 .foregroundStyle(on ? Color(hex: 0xFBE7D3) : Theme.muted)
                 .lineLimit(1)

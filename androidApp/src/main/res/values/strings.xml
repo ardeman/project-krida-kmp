@@ -418,7 +418,6 @@
     <string name="perang_kapal_player_lost">A player disconnected. The computer takes over after 15 seconds.</string>
     <string name="perang_kapal_detail_nearby">2 phones over Bluetooth, no internet</string>
     <string name="perang_kapal_detail_online">2 phones over the internet, friends anywhere</string>
-    <string name="perang_kapal_detail_computer">You against the computer.</string>
     <string name="perang_kapal_hint">Classic · one shot each turn</string>
     <string name="perang_kapal_place_fleet">Place your fleet</string>
     <string name="perang_kapal_place_hint">Drag ships onto your ocean · tap one to turn it</string>

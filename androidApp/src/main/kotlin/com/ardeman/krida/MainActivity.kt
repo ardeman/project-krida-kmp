@@ -133,6 +133,7 @@ import com.ardeman.krida.ulartangga.UlarTanggaScreen
 import com.ardeman.krida.ulartangga.UlarTanggaSettings
 import com.ardeman.krida.core.games.GapleGame
 import com.ardeman.krida.core.games.LudoGame
+import com.ardeman.krida.core.games.PerangKapalBot
 import com.ardeman.krida.core.games.PerangKapalGame
 import com.ardeman.krida.gaple.GapleHostTable
 import com.ardeman.krida.gaple.GaplePreview
@@ -408,7 +409,9 @@ class MainActivity : ComponentActivity() {
                                     }
                                     LocalPlayer(name, computer = seat != 0, color = seat)
                                 })
-                                PerangKapalGame.id -> perangKapalTable = PerangKapalHostTable.vsComputer(you, computer)
+                                PerangKapalGame.id -> perangKapalTable = PerangKapalHostTable.vsComputer(
+                                    you, computer, PerangKapalBot.Level.NORMAL, getString(R.string.bot_normal),
+                                )
                                 GapleGame.id -> gapleTable = GapleHostTable.vsComputer(you, count - 1) { n ->
                                     if (count <= 2) computer else getString(R.string.ular_computer_n, n + 1)
                                 }
@@ -891,10 +894,14 @@ class MainActivity : ComponentActivity() {
             .map { stringResource(it) }
         val computerN = (1..3).map { stringResource(R.string.ular_computer_n, it) }
         var level by rememberSaveable { mutableStateOf(CongklakBot.Level.NORMAL) }
+        var kapalLevel by rememberSaveable { mutableStateOf(PerangKapalBot.Level.NORMAL) }
         val names = listOf(stringResource(R.string.congklak_player_1), stringResource(R.string.congklak_player_2))
         val you = stringResource(R.string.bot_you)
         val computer = stringResource(R.string.bot_name)
         val levelName = stringResource(levelLabel(level))
+        val kapalLevelName = stringResource(levelLabel(kapalLevel))
+        // Congklak and perang kapal: seat 0 red, seat 1 blue.
+        val twoPlayerColors = listOf(Color(0xFFD6453D), Color(0xFF2F6FD1))
         val shape = RoundedCornerShape(20.dp)
         Column(
             Modifier.fillMaxWidth().clip(shape).background(Theme.surface).border(1.5.dp, Theme.line, shape)
@@ -949,7 +956,7 @@ class MainActivity : ComponentActivity() {
                     colors = if (multi) {
                         seats.indices.map { i -> seatColors[i].takeIf { it >= 0 }?.let(::pawnColor) ?: Theme.border }
                     } else {
-                        listOf(Theme.wood, Theme.seed)
+                        twoPlayerColors
                     },
                     // Congklak's first seat is always a person; the second is a person or the computer.
                     tappable = if (multi) seats.indices.toSet() else setOf(1),
@@ -966,7 +973,7 @@ class MainActivity : ComponentActivity() {
                 SettingRow(stringResource(R.string.play_players)) {
                     SeatTiles(
                         seats = seats,
-                        colors = listOf(Color(0xFFD6453D), Color(0xFF2F6FD1)),
+                        colors = twoPlayerColors,
                         tappable = setOf(1),
                         onTap = { i -> kapalSeats = LocalSeats.encode(LocalSeats.next(kapalSeatList, i, allowEmpty = false)) },
                     )
@@ -1013,7 +1020,8 @@ class MainActivity : ComponentActivity() {
                                 computers == 0 -> R.string.gaple_detail_phone
                                 else -> R.string.gaple_detail_mixed
                             }))
-                            kapal -> Detail(stringResource(if (computers > 0) R.string.perang_kapal_detail_computer else R.string.mode_pass_detail))
+                            kapal && computers > 0 -> LevelPicker(kapalLevel) { kapalLevel = it }
+                            kapal -> Detail(stringResource(R.string.mode_pass_detail))
                             !multi && computers > 0 -> LevelPicker(level) { level = it }
                             !multi -> Detail(stringResource(R.string.mode_pass_detail))
                             computers == 0 -> Detail(stringResource(if (ludo) R.string.ludo_detail_phone else R.string.ular_detail_phone))
@@ -1086,8 +1094,11 @@ class MainActivity : ComponentActivity() {
                                         personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
                                         computerName = { n -> if (computers == 1) computer else computerN[n - 1] },
                                     )
-                                    kapal -> perangKapalTable = if (computers > 0) PerangKapalHostTable.vsComputer(you, computer)
-                                    else PerangKapalHostTable.passAndPlay(names)
+                                    kapal -> perangKapalTable = if (computers > 0) {
+                                        PerangKapalHostTable.vsComputer(you, computer, kapalLevel, kapalLevelName)
+                                    } else {
+                                        PerangKapalHostTable.passAndPlay(names)
+                                    }
                                     multi -> {
                                         var nextComputer = 0
                                         val players = seats.mapIndexedNotNull { i, kind ->
@@ -1195,6 +1206,12 @@ class MainActivity : ComponentActivity() {
 private fun levelLabel(level: CongklakBot.Level) = when (level) {
     CongklakBot.Level.EASY -> R.string.bot_easy
     CongklakBot.Level.HARD -> R.string.bot_hard
+    else -> R.string.bot_normal
+}
+
+private fun levelLabel(level: PerangKapalBot.Level) = when (level) {
+    PerangKapalBot.Level.EASY -> R.string.bot_easy
+    PerangKapalBot.Level.HARD -> R.string.bot_hard
     else -> R.string.bot_normal
 }
 
@@ -1554,6 +1571,15 @@ private fun Detail(text: String) =
 private fun LevelPicker(level: CongklakBot.Level, onChange: (CongklakBot.Level) -> Unit) = Segmented(
     fill = true,
     options = listOf(CongklakBot.Level.EASY, CongklakBot.Level.NORMAL, CongklakBot.Level.HARD).map { it to stringResource(levelLabel(it)) },
+    current = level,
+    label = stringResource(R.string.bot_level),
+    onChange = onChange,
+)
+
+@Composable
+private fun LevelPicker(level: PerangKapalBot.Level, onChange: (PerangKapalBot.Level) -> Unit) = Segmented(
+    fill = true,
+    options = listOf(PerangKapalBot.Level.EASY, PerangKapalBot.Level.NORMAL, PerangKapalBot.Level.HARD).map { it to stringResource(levelLabel(it)) },
     current = level,
     label = stringResource(R.string.bot_level),
     onChange = onChange,

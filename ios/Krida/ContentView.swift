@@ -25,6 +25,7 @@ struct ContentView: View {
     @AppStorage(GapleSettings.seatsKey) private var gapleSeatsText = ""
     @State private var room: NearbyRoom?
     @State private var level: CongklakBot.Level = .normal
+    @State private var kapalLevel: PerangKapalBot.Level = .normal
     /// The join screen (scan the host's QR or type the code) is up.
     @State private var joining = false
     /// The join screen takes a 6-letter online code instead of a 4-letter nearby one.
@@ -624,6 +625,8 @@ struct ContentView: View {
         let computerColors = Set(seats.indices.compactMap { i -> Int? in
             i < seatColors.count && seatColors[i] >= 0 && seats[i] == .computer ? seatColors[i] : nil
         })
+        // Congklak and perang kapal: seat 0 red, seat 1 blue.
+        let twoPlayerColors = [Color(hex: 0xD6453D), Color(hex: 0x2F6FD1)]
         let places: [(Place, LocalizedStringKey, String?)] = [
             (.phone, "This phone", "person.2"), (.nearby, "Nearby", "antenna.radiowaves.left.and.right"),
             (.online, "Online", "globe"),
@@ -663,7 +666,7 @@ struct ContentView: View {
                         seats: seats,
                         colors: multi
                             ? seats.indices.map { seatColors[$0] >= 0 ? pawnColor(seatColors[$0]) : Theme.border }
-                            : kapal ? [Color(hex: 0xD6453D), Color(hex: 0x2F6FD1)] : [Theme.wood, Theme.seed],
+                            : twoPlayerColors,
                         tappable: multi ? Set(seats.indices) : [1]
                     ) { i in
                         if ludo {
@@ -683,7 +686,7 @@ struct ContentView: View {
             }
             // The description above equally sized Join/Create buttons, as on Android. Online
             // rules move to the Create room screen.
-            SettingRow(label: !multi && !kapal && !gaple && !werewolf && !nearby && computers > 0 ? "Level" : nil) {
+            SettingRow(label: !multi && !gaple && !werewolf && !nearby && computers > 0 ? "Level" : nil) {
                 VStack(alignment: .leading, spacing: 8 * s) {
                     if online {
                         detail(werewolf ? "Up to 8 phones over the internet, each role hidden on its phone"
@@ -702,8 +705,10 @@ struct ContentView: View {
                         detail(people == 1 ? "You against the computer. Hands stay hidden."
                             : computers == 0 ? "Pass the phone round; a cover hides each hand."
                             : "Pass the phone round; computers play on their own.")
+                    } else if kapal && computers > 0 {
+                        Segmented(options: [(.easy, "Easy", nil), (.normal, "Medium", nil), (.hard, "Hard", nil)], selection: $kapalLevel, label: "Difficulty")
                     } else if kapal {
-                        detail(computers > 0 ? "You against the computer." : "Two players, taking turns on one phone")
+                        detail("Two players, taking turns on one phone")
                     } else if !multi && computers > 0 {
                         Segmented(options: [(.easy, "Easy", nil), (.normal, "Medium", nil), (.hard, "Hard", nil)], selection: $level, label: "Difficulty")
                     } else if !multi {
@@ -827,7 +832,7 @@ struct ContentView: View {
         }
         if game == .gaple { return startGaple() }
         if game == .ludo { return startLudo() }
-        if game == .perangKapal { return startPerangKapal(computer: kapalSeats.contains(.computer)) }
+        if game == .perangKapal { return startPerangKapal(computer: kapalSeats.contains(.computer), level: kapalLevel) }
         if game == .ularTangga { return startUlarTangga() }
         if congklakSeats.contains(.computer) { startVsComputer(level) } else { startPassAndPlay() }
     }
@@ -878,10 +883,16 @@ struct ContentView: View {
         ludoTable = LudoHostTable.local(players: localPlayers(ludoSeats))
     }
 
-    private func startPerangKapal(computer: Bool) {
+    private func startPerangKapal(computer: Bool, level: PerangKapalBot.Level = .normal) {
+        let name = switch level {
+        case .easy: String(localized: "Easy", bundle: .app)
+        case .hard: String(localized: "Hard", bundle: .app)
+        default: String(localized: "Medium", bundle: .app)
+        }
         perangKapalTable = computer
             ? PerangKapalHostTable.vsComputer(
-                you: String(localized: "You", bundle: .app), computer: String(localized: "Computer", bundle: .app))
+                you: String(localized: "You", bundle: .app), computer: String(localized: "Computer", bundle: .app),
+                level: level, levelName: name)
             : PerangKapalHostTable.passAndPlay(
                 names: [String(localized: "Player 1", bundle: .app), String(localized: "Player 2", bundle: .app)])
     }

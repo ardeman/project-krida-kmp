@@ -83,7 +83,8 @@ in the same commit as the code.
   match stays on Play again.
 - **Play card** (owner, 2026-12-06): "Past store" and "Next player" are toggle chips under
   Rules, same as ular tangga and ludo, with one hint for the last tapped chip. Who starts
-  stays Me / Opponent / Random.
+  stays Me / Opponent / Random. The two seat tiles use the same red and blue as perang kapal.
+  Board seeds stay cream and tan.
 - **Computer strength** (owner, 2026-12-06): medium looks one move ahead and slips into a
   random legal hole about half the time, so it is much weaker than hard, which searches five
   plies and does not slip. Easy stays a random legal hole. Do not close that gap.
@@ -243,6 +244,9 @@ in the same commit as the code.
 - **2 seats only.** This phone is person vs computer, or two people passing the phone behind
   a "Pass the phone to …" cover (owner, 2026-11-12; first decided as vs computer only).
   Nearby / Online allow person / computer seats like the other 2-player games.
+- **Computer strength** (owner, 2026-12-06): on this phone the play card offers Easy, Medium
+  and Hard, the same row as congklak. Easy wanders more often; hard hunts on a checkerboard
+  until it hits. Quick match stays on Medium. A shot the timer fires is still the easy shot.
 - **10 × 10 grid**, fleet 5 / 4 / 3 / 3 / 2 (Kapal induk, perang, penjelajah, selam, perusak).
   Ships orthogonal, no overlap or overhang; **may touch**. Alternate **one shot** per turn
   (hit does not grant another). No host rule chips in v1; quick match uses

@@ -544,7 +544,7 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
                             } else {
                                 PerangKapalGame.KINDS - state.lost(seat).size
                             },
-                            detail = status(seat),
+                            detail = listOfNotNull(table.botLevel?.takeIf { seat in table.botSeats }, status(seat)).joinToString(" · "),
                             bot = seat in table.botSeats,
                             avatar = table.players.avatarOf(seat),
                             on = on(seat),

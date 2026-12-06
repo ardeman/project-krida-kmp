@@ -38,6 +38,8 @@ class PerangKapalTable: ObservableObject {
 
     /// Seats the computer plays (including dropped guests handed to it).
     var botSeats: Set<Int> { Set(players.filter(\.bot).map { Int($0.seat) }) }
+    /// Localised difficulty, set for a game on this phone against the computer.
+    @Published fileprivate(set) var botLevel: String?
 
     fileprivate init(first: PerangKapalState, seq: Int32) {
         latest = first
@@ -186,15 +188,17 @@ final class PerangKapalHostTable: PerangKapalTable {
         transport.close()
     }
 
-    /// This phone: you against the computer.
-    static func vsComputer(you: String, computer: String) -> PerangKapalTable {
+    /// This phone: you against the computer at `level`.
+    static func vsComputer(you: String, computer: String, level: PerangKapalBot.Level, levelName: String) -> PerangKapalTable {
         let transport = LocalTransport()
         let session = HostSession<PerangKapalState, PerangKapalMove>(
             rules: StandardRules.shared.perangKapal, transport: transport, roomCode: "LOCAL")
         _ = session.addLocalPlayer(name: you, platform: .ios)
-        _ = session.addBot(name: computer, platform: .ios, bot: PerangKapalBot())
+        _ = session.addBot(name: computer, platform: .ios, bot: PerangKapalBot(level: level))
         session.start()
-        return PerangKapalHostTable(session: session, mySeat: 0, transport: transport)
+        let table = PerangKapalHostTable(session: session, mySeat: 0, transport: transport)
+        table.botLevel = levelName
+        return table
     }
 
     /// This phone: two people, passing it for each turn.

@@ -405,7 +405,6 @@
     <string name="perang_kapal_player_lost">Pemain terputus. Komputer menggantikan setelah 15 detik.</string>
     <string name="perang_kapal_detail_nearby">2 HP lewat Bluetooth, tanpa internet</string>
     <string name="perang_kapal_detail_online">2 HP lewat internet, teman di mana saja</string>
-    <string name="perang_kapal_detail_computer">Kamu melawan komputer.</string>
     <string name="perang_kapal_hint">Klasik · satu tembakan tiap giliran</string>
     <string name="perang_kapal_place_fleet">Susun armadamu</string>
     <string name="perang_kapal_place_hint">Seret kapal ke lautmu · ketuk untuk memutar</string>
