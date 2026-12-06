@@ -326,6 +326,8 @@ private struct WerewolfBoardView: View {
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
     @Environment(\.tallWindow) private var tall
+    /// Safe area of the stage, before this board ignores it. Same source Ludo uses.
+    @State private var sideInsets = EdgeInsets()
     let onExit: () -> Void
 
     init(table: WerewolfTable, onExit: @escaping () -> Void) {
@@ -345,6 +347,15 @@ private struct WerewolfBoardView: View {
     private var boardLine: Color { night ? Color.white.opacity(0.4) : Color(hex: 0x8B6F52) }
 
     var body: some View {
+        GeometryReader { outer in
+            board
+                .onAppear { sideInsets = outer.safeAreaInsets }
+                .onChange(of: outer.safeAreaInsets) { _, new in sideInsets = new }
+        }
+    }
+
+    /// Edge to edge, then one island inset (same as Ludo). The stage already pads that side.
+    private var board: some View {
         ZStack {
             atmosphere
             Group {
@@ -390,7 +401,7 @@ private struct WerewolfBoardView: View {
             }
             .padding(.horizontal, 24 * s)
             .padding(.vertical, 14 * s)
-            .gameHudSafePadding(tall: tall, scale: s, horizontal: 24 * s, vertical: 14 * s)
+            .gameHudSafePadding(tall: tall, scale: s, horizontal: 24 * s, vertical: 14 * s, geometry: sideInsets)
             notices
             if model.showRole { roleCard }
             if model.finished, winBeatDone { resultCard }
@@ -401,6 +412,7 @@ private struct WerewolfBoardView: View {
                 )
             }
         }
+        .ignoresSafeArea()
         .foregroundStyle(boardInk)
         .onAppear { syncVillage() }
         .onChange(of: villageSyncKey) { _, _ in syncVillage() }
