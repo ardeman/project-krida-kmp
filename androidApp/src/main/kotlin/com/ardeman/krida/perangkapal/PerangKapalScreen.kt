@@ -489,14 +489,19 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
             )
         }
         val margin = with(LocalDensity.current) { 12.dp.toPx() }
+        val tall = LocalTallWindow.current
+        LaunchedEffect(renderer, tall) {
+            renderer?.setFleetBelow(tall)
+        }
         LaunchedEffect(renderer, state.placing) {
             val r = renderer ?: return@LaunchedEffect
             snapshotFlow { hud.toMap() }.collect { boxes ->
                 // Ludo-style: board fills the room and dodges discrete HUD boxes. In battle the
-                // left tiles are not obstacles so the mini ocean may sit under them.
+                // left tiles are not obstacles, so in landscape the mini ocean may sit under
+                // them. Portrait draws that fleet under the radar instead.
                 val room = boxes["room"] ?: return@collect
                 val keys = if (state.placing) {
-                    listOf("back", "players", "buttons", "emote", "tray", "status")
+                    listOf("back", "players", "buttons", "emote", "placeTimer", "tray", "status")
                 } else {
                     listOf("buttons", "emote", "fleet", "status")
                 }
@@ -530,7 +535,6 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
         val far = 1 - viewer
 
         // HUD like ludo: wide = left tiles / right controls; tall = seats under header, tray at bottom.
-        val tall = LocalTallWindow.current
         @Composable
         fun PlayerSeats(modifier: Modifier) {
             Row(modifier.hud("players"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -600,6 +604,7 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
                         canReady = canReady,
                         seconds = placeSeconds,
                         total = placeTotal,
+                        timerModifier = Modifier.hud("placeTimer"),
                         onReady = {
                             if (table.ready(viewer)) Sounds.play(Sounds.Effect.Tap)
                         },
@@ -860,6 +865,7 @@ private fun ShipTray(
     total: Int,
     onReady: () -> Unit,
     modifier: Modifier = Modifier,
+    timerModifier: Modifier = Modifier,
 ) {
     val touch = rememberUpdatedState(onTouch)
     val release = rememberUpdatedState(onRelease)
@@ -869,7 +875,11 @@ private fun ShipTray(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         horizontalAlignment = Alignment.End,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            timerModifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (seconds > 0) CountdownRing(seconds, total, size = 30.dp)
             Text(stringResource(R.string.perang_kapal_place_fleet), style = Theme.font(13, FontWeight.Bold, Theme.ink), textAlign = TextAlign.End)
         }

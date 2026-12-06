@@ -510,6 +510,7 @@ private struct GapleBoardView: View {
                     SoundToggles()
                     CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
                 }
+                .zIndex(1)
                 if table.canEmote { Spacer().frame(height: 8 * s) }
                 EmoteHud(
                     canEmote: table.canEmote,

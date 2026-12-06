@@ -31,6 +31,9 @@ class UlarTanggaBoardTest {
         val one = UlarTanggaBoard.squareAnchor(1)
         assertTrue(pad[2] > one[2] + 2f, "start pad is nearer the camera than square 1")
         assertTrue(abs(pad[0] - (one[0] + 1f)) < 1.5f, "start pad sits under squares 1–2")
+        val left = UlarTanggaBoard.pieceSpot(0, 0, shared = false, landscape = true)
+        assertTrue(left[0] < one[0] - 2f, "landscape start pad is left of square 1")
+        assertTrue(abs(left[2] - one[2]) < 2f, "landscape start pad stays on square 1's row")
     }
 
     @Test
@@ -50,6 +53,8 @@ class UlarTanggaBoardTest {
     @Test
     fun meshesAreBuilt() {
         assertTrue(UlarTanggaBoard.boardMesh().vertexCount > 1000)
+        assertTrue(UlarTanggaBoard.startPadMesh(false).vertexCount > 0)
+        assertTrue(UlarTanggaBoard.startPadMesh(true).vertexCount > 0)
         repeat(UlarTanggaBoard.PIECES) { assertTrue(UlarTanggaBoard.pieceMesh(it).vertexCount > 0) }
     }
 

@@ -351,7 +351,15 @@ struct LandscapeStage<Content: View>: View {
                     let fit = min(width / Self.designSize.width, height / Self.designSize.height)
                     return (width, height, min(max(fit, 0.85), 1.5), false)
                 }()
+                // Turned from portrait, the island stays on the physical top. A clockwise
+                // quarter-turn puts that edge on the content's leading side, and the HUD's
+                // own side inset never sees it (the window still reports a top inset).
+                let turnedBand = PortraitEars.band(
+                    geometryTop: max(outer.safeAreaInsets.top, WindowSafe.insets.top),
+                    scale: stage.scale
+                )
                 content
+                    .padding(.leading, turn ? turnedBand : 0)
                     .frame(width: stage.width, height: stage.height)
                     .environment(\.uiScale, stage.scale)
                     .environment(\.tallWindow, stage.tallLayout)
@@ -372,10 +380,20 @@ struct LandscapeStage<Content: View>: View {
         // outer GeometryReader stays in the safe area and child ignoresSafeArea cannot grow.
         .background(Theme.backdropGradient.ignoresSafeArea())
         .ignoresSafeArea()
-        .onAppear(perform: updateIsland)
+        .onAppear(perform: scheduleIsland)
+        .onChange(of: forceLandscape) { _, _ in scheduleIsland() }
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
-            // The scene takes a moment to turn after the device does.
-            for delay in [0.1, 0.5] { DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: updateIsland) }
+            scheduleIsland()
+        }
+    }
+
+    /// The interface can flip to landscape because the game locked it, while the phone
+    /// stays upright. The device-orientation notification does not fire then, so the
+    /// island side would stay on the default edge and the tiles sit under the island.
+    private func scheduleIsland() {
+        updateIsland()
+        for delay in [0.15, 0.5, 1.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: updateIsland)
         }
     }
 

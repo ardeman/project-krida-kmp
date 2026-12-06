@@ -364,6 +364,7 @@ private struct WerewolfBoardView: View {
                                 CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
                             }
                         }
+                        .zIndex(1)
                         Text(phaseTitle).font(Theme.font(12 * s, .bold)).foregroundStyle(boardMuted).lineLimit(2)
                         Text(String(localized: "Day \(state.day)", bundle: .app))
                             .font(Theme.font(12 * s, .bold))
@@ -846,6 +847,7 @@ private struct WerewolfBoardView: View {
                     SoundToggles()
                     CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
                 }
+                .zIndex(1)
                 if table.canEmote {
                     EmoteHud(canEmote: true, emotes: table.emotes, playerName: seatName, onSend: table.sendEmote, s: s)
                         .frame(maxWidth: .infinity, alignment: .trailing)

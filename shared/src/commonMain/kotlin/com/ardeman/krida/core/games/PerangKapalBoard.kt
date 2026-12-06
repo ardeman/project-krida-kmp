@@ -5,7 +5,9 @@ import kotlin.math.floor
 
 /**
  * Perang kapal grids in world units (y up, camera on +z). One 10×10 ocean; in battle the
- * radar grid sits beside it and the ocean shrinks ([MINI_SCALE]). Pure geometry so Android and iOS match.
+ * radar is the board you fire at and your ocean shrinks ([MINI_SCALE]). The small ocean sits
+ * under the radar when the phone is upright, and to its left in landscape. Pure geometry so
+ * Android and iOS match.
  *
  * Cell 0 is bottom-left (nearest the camera, column A / row 1). Rows run toward −z.
  */
@@ -33,13 +35,19 @@ object PerangKapalBoard {
     /**
      * In battle the radar is the board to play on; your own ocean is only looked at, so the
      * ocean and everything on it is drawn at this scale (around the world origin) and then
-     * moved by [miniOffset] to sit left of the radar, its near edge in line with the radar's.
-     * The camera looks at the radar, which fills the free space; the small ocean may sit under
-     * the HUD's left column, below the player tiles.
+     * moved by [miniOffset]. Upright, it sits under the radar (toward the camera). Landscape,
+     * it sits left of the radar with its near edge in line with the radar's, where it may
+     * tuck under the player tiles.
      */
     const val MINI_SCALE = 0.32f
     private const val MINI_GAP = 0.6f
-    val miniOffset = floatArrayOf(RADAR_OFFSET_X - EDGE - MINI_GAP - EDGE * MINI_SCALE, 0f, EDGE * (1 - MINI_SCALE))
+
+    /** Where the scaled ocean moves in battle. [below] puts your fleet under the radar. */
+    fun miniOffset(below: Boolean): FloatArray = if (below) {
+        floatArrayOf(RADAR_OFFSET_X, 0f, EDGE + MINI_GAP + EDGE * MINI_SCALE)
+    } else {
+        floatArrayOf(RADAR_OFFSET_X - EDGE - MINI_GAP - EDGE * MINI_SCALE, 0f, EDGE * (1 - MINI_SCALE))
+    }
 
     private val WOOD = floatArrayOf(0.64f, 0.42f, 0.24f)
     private val CREAM = floatArrayOf(0.99f, 0.95f, 0.85f)
@@ -210,8 +218,11 @@ object PerangKapalBoard {
     }
 
     /** Battle: the corners of the small ocean, which must stay on screen. */
-    fun miniBounds(): List<FloatArray> = bounds(0f).map {
-        floatArrayOf(it[0] * MINI_SCALE + miniOffset[0], it[1] * MINI_SCALE, it[2] * MINI_SCALE + miniOffset[2])
+    fun miniBounds(below: Boolean): List<FloatArray> {
+        val o = miniOffset(below)
+        return bounds(0f).map {
+            floatArrayOf(it[0] * MINI_SCALE + o[0], it[1] * MINI_SCALE, it[2] * MINI_SCALE + o[2])
+        }
     }
 
     fun pegMesh(cell: Int, hit: Boolean, originX: Float = 0f): VoxelMesh {

@@ -61,6 +61,7 @@ import com.ardeman.krida.nearby.NearbyFrame
 import com.ardeman.krida.nearby.card
 import com.ardeman.krida.nearby.subtitle
 import com.ardeman.krida.ui.LoadingIndicator
+import com.ardeman.krida.ui.LocalTallWindow
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.Theme
@@ -72,12 +73,12 @@ private val googleText get() = Color(if (Theme.dark) 0xFFE3E3E3 else 0xFF1F1F1F)
 
 /** "Sign in with Google" with the "G" mark, as Google's branding guidelines require; shared button size. */
 @Composable
-private fun GoogleButton(onClick: () -> Unit, enabled: Boolean) {
+private fun GoogleButton(onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val shape = RoundedCornerShape(14.dp)
     Row(
-        Modifier
+        modifier
             .height(44.dp)
             .alpha(if (enabled) 1f else 0.5f)
             .clip(shape)
@@ -86,7 +87,7 @@ private fun GoogleButton(onClick: () -> Unit, enabled: Boolean) {
             .clickable(source, indication = null, enabled = enabled, role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onClick() }
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
     ) {
         Image(painterResource(R.drawable.ic_google_g), contentDescription = null, modifier = Modifier.size(20.dp))
         Text(stringResource(R.string.account_google), style = Theme.font(16, color = googleText), maxLines = 1)
@@ -172,20 +173,32 @@ fun AccountScreen(onBack: () -> Unit) {
                     Text(stringResource(R.string.account_failed), style = Theme.font(14, FontWeight.Bold, Theme.error), textAlign = TextAlign.Center)
                 }
                 if (withFriends) OwnCode(Account.friendCode)
-                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val wide = Modifier.widthIn(min = 130.dp)
-                    when {
-                        confirming -> {
-                            SecondaryButton(stringResource(R.string.nearby_cancel), onClick = { confirmingDelete = false }, tint = Theme.muted, modifier = wide)
-                            PrimaryButton(stringResource(R.string.account_delete), onClick = { confirmingDelete = false; Account.delete() }, modifier = wide)
-                        }
-                        user != null -> {
-                            SecondaryButton(stringResource(R.string.account_delete), onClick = { if (!Account.busy) confirmingDelete = true }, tint = Theme.muted, modifier = wide)
-                            PrimaryButton(stringResource(R.string.account_sign_out), onClick = Account::signOut, modifier = wide, enabled = !Account.busy)
-                        }
-                        else -> {
-                            SecondaryButton(back, onClick = onBack, tint = Theme.muted, modifier = wide)
-                            GoogleButton(onClick = { Account.signInWithGoogle(context) }, enabled = !Account.busy)
+                val wide = Modifier.widthIn(min = 130.dp)
+                val signedOut = !confirming && user == null
+                if (signedOut && LocalTallWindow.current) {
+                    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SecondaryButton(back, onClick = onBack, tint = Theme.muted, modifier = Modifier.fillMaxWidth())
+                        GoogleButton(
+                            onClick = { Account.signInWithGoogle(context) },
+                            enabled = !Account.busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                } else {
+                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        when {
+                            confirming -> {
+                                SecondaryButton(stringResource(R.string.nearby_cancel), onClick = { confirmingDelete = false }, tint = Theme.muted, modifier = wide)
+                                PrimaryButton(stringResource(R.string.account_delete), onClick = { confirmingDelete = false; Account.delete() }, modifier = wide)
+                            }
+                            user != null -> {
+                                SecondaryButton(stringResource(R.string.account_delete), onClick = { if (!Account.busy) confirmingDelete = true }, tint = Theme.muted, modifier = wide)
+                                PrimaryButton(stringResource(R.string.account_sign_out), onClick = Account::signOut, modifier = wide, enabled = !Account.busy)
+                            }
+                            else -> {
+                                SecondaryButton(back, onClick = onBack, tint = Theme.muted, modifier = wide)
+                                GoogleButton(onClick = { Account.signInWithGoogle(context) }, enabled = !Account.busy)
+                            }
                         }
                     }
                 }

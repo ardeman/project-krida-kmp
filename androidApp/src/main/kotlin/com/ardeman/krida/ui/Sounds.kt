@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -236,13 +237,22 @@ object Sounds {
  * phone still). Only the cog takes layout space; the menu floats so nearby HUD buttons stay put.
  * [opensUp] hangs the menu above the cog (home footer, start side). Game HUDs keep the default:
  * opens down and toward the start so a trailing cog is not clipped by the screen edge.
- * [lobby] adds the home footer's privacy, update, and ad-privacy rows. In-game cogs stay short.
+ * [lobby] adds privacy, update, and ad-privacy rows. In-game cogs stay short.
  */
 @Composable
 fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false, lobby: Boolean = false) {
     val tall = LocalTallWindow.current
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
+    if (lobby) {
+        val updateStatus = AppUpdate.status
+        LaunchedEffect(updateStatus) {
+            if (updateStatus == AppUpdate.Status.UpToDate || updateStatus == AppUpdate.Status.Failed) {
+                kotlinx.coroutines.delay(2_500)
+                AppUpdate.clearStatus()
+            }
+        }
+    }
     val gap = with(LocalDensity.current) { (44.dp + 8.dp).roundToPx() }
     Box(modifier) {
         CircleIconButton(

@@ -40,6 +40,7 @@ struct AccountScreen: View {
     @State private var editing = ProcessInfo.processInfo.arguments.contains("-openProfileEdit")
     @Environment(\.uiScale) private var s
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.tallWindow) private var tall
 
     /// The question only makes sense while signed in and idle.
     private var confirming: Bool { confirmingDelete && account.user != nil && !account.busy }
@@ -132,44 +133,25 @@ struct AccountScreen: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if withFriends { OwnCode(code: account.friendCode) }
-                HStack(spacing: 10 * s) {
+                Group {
                     if confirming {
-                        Button { confirmingDelete = false } label: { Text("Cancel").frame(minWidth: 94 * s) }
-                            .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
-                        Button { confirmingDelete = false; account.delete() } label: { Text("Delete account").frame(minWidth: 94 * s) }
-                            .buttonStyle(PrimaryButtonStyle())
+                        HStack(spacing: 10 * s) {
+                            Button { confirmingDelete = false } label: { Text("Cancel").frame(minWidth: 94 * s) }
+                                .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
+                            Button { confirmingDelete = false; account.delete() } label: { Text("Delete account").frame(minWidth: 94 * s) }
+                                .buttonStyle(PrimaryButtonStyle())
+                        }
                     } else if account.user != nil {
-                        Button { confirmingDelete = true } label: { Text("Delete account").frame(minWidth: 94 * s) }
-                            .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
-                        Button { account.signOut() } label: { Text("Sign out").frame(minWidth: 94 * s) }
-                            .buttonStyle(PrimaryButtonStyle())
+                        HStack(spacing: 10 * s) {
+                            Button { confirmingDelete = true } label: { Text("Delete account").frame(minWidth: 94 * s) }
+                                .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
+                            Button { account.signOut() } label: { Text("Sign out").frame(minWidth: 94 * s) }
+                                .buttonStyle(PrimaryButtonStyle())
+                        }
+                    } else if tall {
+                        VStack(spacing: 10 * s) { appleSignIn; googleSignIn }
                     } else {
-                        // Drawn here to Apple's button guidelines (logo, black or white) instead of
-                        // the system button, whose title ignores the in-app language until a relaunch.
-                        Button {
-                            Sounds.shared.play(.tap)
-                            account.signInWithApple()
-                        } label: {
-                            HStack(spacing: 6 * s) {
-                                Image(systemName: "apple.logo").font(.system(size: 17 * s, weight: .medium))
-                                Text("Sign in with Apple").font(Theme.font(16 * s, .bold)).lineLimit(1).minimumScaleFactor(0.8)
-                            }
-                            .padding(.horizontal, 12 * s)
-                            .frame(maxWidth: .infinity, minHeight: 44 * s)
-                        }
-                        .buttonStyle(AppleButtonStyle(dark: scheme == .dark, corner: 14 * s))
-                        Button {
-                            Sounds.shared.play(.tap)
-                            account.signInWithGoogle()
-                        } label: {
-                            HStack(spacing: 8 * s) {
-                                Image("GoogleG").resizable().frame(width: 18 * s, height: 18 * s)
-                                Text("Sign in with Google").font(Theme.font(16 * s, .bold)).lineLimit(1).minimumScaleFactor(0.8)
-                            }
-                            .padding(.horizontal, 12 * s)
-                            .frame(maxWidth: .infinity, minHeight: 44 * s)
-                        }
-                        .buttonStyle(GoogleButtonStyle(dark: scheme == .dark, corner: 14 * s))
+                        HStack(spacing: 10 * s) { appleSignIn; googleSignIn }
                     }
                 }
                 .disabled(account.busy)
@@ -178,6 +160,38 @@ struct AccountScreen: View {
             .padding(.horizontal, (withFriends ? 20 : 24) * s)
             .padding(.vertical, (withFriends ? 16 : 22) * s)
             .frame(maxWidth: .infinity)
+    }
+
+    /// Apple's button look (logo, black or white), not the system button: its title ignores
+    /// the in-app language until a relaunch. Portrait stacks this above Google so the label fits.
+    private var appleSignIn: some View {
+        Button {
+            Sounds.shared.play(.tap)
+            account.signInWithApple()
+        } label: {
+            HStack(spacing: 6 * s) {
+                Image(systemName: "apple.logo").font(.system(size: 17 * s, weight: .medium))
+                Text("Sign in with Apple").font(Theme.font(16 * s, .bold)).lineLimit(1)
+            }
+            .padding(.horizontal, 12 * s)
+            .frame(maxWidth: .infinity, minHeight: 44 * s)
+        }
+        .buttonStyle(AppleButtonStyle(dark: scheme == .dark, corner: 14 * s))
+    }
+
+    private var googleSignIn: some View {
+        Button {
+            Sounds.shared.play(.tap)
+            account.signInWithGoogle()
+        } label: {
+            HStack(spacing: 8 * s) {
+                Image("GoogleG").resizable().frame(width: 18 * s, height: 18 * s)
+                Text("Sign in with Google").font(Theme.font(16 * s, .bold)).lineLimit(1)
+            }
+            .padding(.horizontal, 12 * s)
+            .frame(maxWidth: .infinity, minHeight: 44 * s)
+        }
+        .buttonStyle(GoogleButtonStyle(dark: scheme == .dark, corner: 14 * s))
     }
 }
 

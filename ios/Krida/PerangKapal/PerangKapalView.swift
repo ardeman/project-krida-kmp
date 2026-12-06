@@ -631,12 +631,13 @@ private struct PerangKapalBoardView: View {
     private var trayUnit: CGFloat { 132 * s / CGFloat(PerangKapalBoard.shared.shipLength(kind: 0)) }
 
     /// Ludo-style: board fills the room and dodges discrete HUD boxes. In battle the left
-    /// tiles are not obstacles so the mini ocean may sit under them.
+    /// tiles are not obstacles, so in landscape the mini ocean may sit under them. Portrait
+    /// draws that fleet under the radar instead.
     private func relayout() {
         guard size.width > 0, let room = boxes["room"], room.width > 0 else { return }
         let margin = 12 * s
         let keys = model.state.placing
-            ? ["back", "players", "buttons", "emote", "tray", "status"]
+            ? ["back", "players", "buttons", "emote", "placeTimer", "tray", "status"]
             : ["buttons", "emote", "fleet", "status"]
         let obstacles = keys.compactMap { boxes[$0]?.insetBy(dx: -margin, dy: -margin) }
         model.layout(size: size, room: room, obstacles: obstacles)
@@ -777,6 +778,7 @@ private struct PerangKapalBoardView: View {
                         }
                         .modifier(hudBox("buttons"))
                     }
+                    .zIndex(1)
                     playerSeats
                     if table.canEmote {
                         EmoteHud(
@@ -811,6 +813,7 @@ private struct PerangKapalBoardView: View {
                             CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
                         }
                         .modifier(hudBox("buttons"))
+                        .zIndex(1)
                         if table.canEmote { Spacer().frame(height: 8 * s) }
                         EmoteHud(
                             canEmote: table.canEmote,
@@ -912,6 +915,7 @@ private struct PerangKapalBoardView: View {
                     .font(Theme.font(13 * s, .bold))
                     .lineLimit(1)
             }
+            .modifier(hudBox("placeTimer"))
             ForEach(shipNames.indices, id: \.self) { kind in
                 let on = kind == model.selectedKind
                 let shape = RoundedRectangle(cornerRadius: 10 * s)
@@ -1057,8 +1061,19 @@ struct PerangKapalRulesSheet: View {
     }
 }
 
+/// Hosts the RealityKit view. Returning the ARView alone leaves its Metal drawable at the
+/// previous size after a rotation, so the ocean draws over the placement timer.
 private struct PerangKapalBoardContainer: UIViewRepresentable {
     let view: ARView
-    func makeUIView(context: Context) -> ARView { view }
-    func updateUIView(_ uiView: ARView, context: Context) {}
+    func makeUIView(context: Context) -> UIView {
+        let host = UIView()
+        host.isUserInteractionEnabled = false
+        host.backgroundColor = .clear
+        view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        host.addSubview(view)
+        return host
+    }
+    func updateUIView(_ uiView: UIView, context: Context) {
+        view.frame = uiView.bounds
+    }
 }

@@ -28,6 +28,8 @@ object UlarTanggaGlb {
     fun build(): ByteBuffer {
         val glb = GlbWriter()
         glb.node("board", glb.mesh(UlarTanggaBoard.boardMesh()))
+        glb.node("startPad", glb.mesh(UlarTanggaBoard.startPadMesh(false)))
+        glb.node("startPadLeft", glb.mesh(UlarTanggaBoard.startPadMesh(true)))
         repeat(UlarTanggaBoard.PIECES) { glb.node(pieceName(it), glb.mesh(UlarTanggaBoard.pieceMesh(it))) }
         glb.node(DIE_SHADOW, glb.mesh(UlarTanggaBoard.dieShadowMesh()))
         glb.node(DIE, glb.mesh(UlarTanggaBoard.dieMesh()))
@@ -43,6 +45,20 @@ object UlarTanggaGlb {
  * only rendered while something moves. Call everything on the main thread.
  */
 class UlarTanggaRenderer(textureView: TextureView) : VoxelStage(textureView, UlarTanggaGlb.build()) {
+
+    private val padNear = entity("startPad")
+    private val padLeft = entity("startPadLeft")
+
+    init {
+        show(padLeft, false)
+    }
+
+    /** Landscape shows the pad on the left of the board; upright keeps it under squares 1–2. */
+    fun setStartOnLeft(on: Boolean) {
+        show(padNear, !on)
+        show(padLeft, on)
+        invalidate()
+    }
 
     private class Motion(val path: List<FloatArray>, val seconds: Float, val hop: Float) {
         var elapsed = 0f
@@ -126,6 +142,9 @@ class UlarTanggaRenderer(textureView: TextureView) : VoxelStage(textureView, Ula
         seatColors = colors
         invalidate()
     }
+
+    /** True while [seat] is hopping or sliding. A pad swap must not teleport it. */
+    fun moving(seat: Int) = motions[seat] != null
 
     /** Puts [seat]'s pawn at [xyz] at once. */
     fun place(seat: Int, xyz: FloatArray) {
@@ -558,6 +577,13 @@ class UlarTanggaRenderer(textureView: TextureView) : VoxelStage(textureView, Ula
     }
 
     override fun onResize() {
+        // Menu rotate reports thin in-between sizes. Fitting one snaps the board to a speck
+        // and pulls the die up to the camera. A phone is about 0.46; those frames are flatter.
+        val shortSide = if (width < height) width else height
+        val longSide = if (width < height) height else width
+        if (longSide > 0 && shortSide.toFloat() / longSide < 0.32f) return
+        val points = focus ?: watchPoints
+        val view = computeView(points)
         val eye = UlarTanggaBoard.cameraEye
         val at = UlarTanggaBoard.cameraTarget
         camera.lookAt(
@@ -568,9 +594,6 @@ class UlarTanggaRenderer(textureView: TextureView) : VoxelStage(textureView, Ula
         camera.setShift(0.0, 0.0)
         val base = UlarTanggaBoard.CAMERA_VERTICAL_FOV_DEGREES
         camera.setProjection(base.toDouble(), width.toDouble() / height, 0.5, 120.0, Camera.Fov.VERTICAL)
-        // Menu [frame] snaps; gameplay [watch] keeps easing toward its target.
-        val points = focus ?: watchPoints
-        val view = computeView(points)
         if (focus != null || camSettled) {
             fovDegrees = view[0]
             shiftX = view[1].toDouble()
@@ -618,7 +641,8 @@ class UlarTanggaRenderer(textureView: TextureView) : VoxelStage(textureView, Ula
         }
         // One convex outline per part (board, start pad), so the pad may sit below the board
         // in the gap toward the die without widening the fit AABB.
-        val hulls = UlarTanggaBoard.bounds().map { part -> convexHull(part.map { (x, y, z) -> screen(x, y, z) }) }
+        val landscape = width > height
+        val hulls = UlarTanggaBoard.bounds(landscape).map { part -> convexHull(part.map { (x, y, z) -> screen(x, y, z) }) }
         val room = this.room ?: floatArrayOf(0f, 0f, width.toFloat(), height.toFloat())
         fun scaleFor(fov: Float) = tanBase / tan(fov * PI.toFloat() / 360f)
         fun place(k: Float): FloatArray? {
@@ -629,6 +653,24 @@ class UlarTanggaRenderer(textureView: TextureView) : VoxelStage(textureView, Ula
             val board = shapes.firstOrNull() ?: return null
             val x0 = board.minOf { it[0] }; val x1 = board.maxOf { it[0] }
             val y0 = board.minOf { it[1] }; val y1 = board.maxOf { it[1] }
+            // Landscape: center the board, as large as stays on screen. The left start pad
+            // is outside that hull; keep it on screen too, or the pieces sit past the edge.
+            // Clearing the tiles and the die collapsed the board when those two met.
+            if (landscape) {
+                val inset = min(width, height) * 0.02f
+                val sx = width / 2f - (x0 + x1) / 2f
+                val sy = height / 2f - (y0 + y1) / 2f
+                fun inside(shape: List<FloatArray>): Boolean {
+                    val minX = shape.minOf { it[0] } + sx
+                    val maxX = shape.maxOf { it[0] } + sx
+                    val minY = shape.minOf { it[1] } + sy
+                    val maxY = shape.maxOf { it[1] } + sy
+                    return minX >= inset && maxX <= width - inset && minY >= inset && maxY <= height - inset
+                }
+                if (!inside(board)) return null
+                if (shapes.size > 1 && !inside(shapes[1])) return null
+                return floatArrayOf(sx, sy)
+            }
             val loX = room[0] - x0; val hiX = room[2] - x1
             val loY = room[1] - y0; val hiY = room[3] - y1
             if (loX > hiX || loY > hiY) return null

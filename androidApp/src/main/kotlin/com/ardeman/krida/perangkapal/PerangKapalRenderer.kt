@@ -62,6 +62,10 @@ class PerangKapalRenderer(textureView: TextureView) : VoxelStage(textureView, Pe
     private val ring = entity(PerangKapalGlb.RING)
 
     private var battle = false
+    /** Portrait draws your fleet under the radar; landscape keeps it on the left. */
+    private var fleetBelow = false
+    private var shown: PerangKapalState? = null
+    private var shownSeat = 0
     private var room: FloatArray? = null
     /** Ocean cell under the finger while placing; null when none. Reuses the gold ring. */
     private var hoverCell: Int? = null
@@ -85,6 +89,18 @@ class PerangKapalRenderer(textureView: TextureView) : VoxelStage(textureView, Pe
         show(radar, false)
     }
 
+    /** Portrait puts your fleet under the radar; landscape keeps it on the left. */
+    fun setFleetBelow(below: Boolean) {
+        if (fleetBelow == below) return
+        fleetBelow = below
+        if (battle) setTransform(ocean, oceanMatrix(0f, 0f, 0f))
+        shown?.let { applyState(it, shownSeat) }
+        if (width > 1) {
+            onResize()
+            invalidate()
+        }
+    }
+
     /** Fits the grids between the HUD boxes on the left and on the right of [room]. */
     fun fitBoard(room: FloatArray, obstacles: List<FloatArray>) {
         if (room.contentEquals(this.room) && obstacles.size == this.obstacles.size &&
@@ -102,6 +118,8 @@ class PerangKapalRenderer(textureView: TextureView) : VoxelStage(textureView, Pe
      * and the opponent's sunk ships on the radar. A gold ring marks the last shot.
      */
     fun applyState(state: PerangKapalState, mySeat: Int) {
+        shown = state
+        shownSeat = mySeat
         val foe = 1 - mySeat
         showBattle(!state.placing)
         val mine = state.fleets.getOrElse(mySeat) { emptyList() }
@@ -225,10 +243,10 @@ class PerangKapalRenderer(textureView: TextureView) : VoxelStage(textureView, Pe
         )
     }
 
-    /** In battle the ocean and everything on it is small and sits left of the radar. */
+    /** In battle the ocean and everything on it is small: under the radar, or left of it. */
     private fun oceanMatrix(x: Float, y: Float, z: Float): FloatArray {
         val s = if (battle) PerangKapalBoard.MINI_SCALE else 1f
-        val o = PerangKapalBoard.miniOffset
+        val o = PerangKapalBoard.miniOffset(fleetBelow)
         val ox = if (battle) o[0] else 0f
         val oy = if (battle) o[1] else 0f
         val oz = if (battle) o[2] else 0f
@@ -256,15 +274,16 @@ class PerangKapalRenderer(textureView: TextureView) : VoxelStage(textureView, Pe
         camera.setProjection(base, aspect, 0.5, 80.0, Camera.Fov.VERTICAL)
 
         // Same idea as ludo / ular tangga: largest play grid in `room` that misses the HUD
-        // boxes. In battle the radar is the play grid (must clear obstacles); the mini ocean
-        // only has to stay inside the room (it may sit under the left tiles).
+        // boxes. In battle the radar must clear obstacles. Landscape leaves the mini ocean
+        // free to sit under the side tiles; portrait puts it under the radar, so that stack
+        // clears the bottom fleet row too.
         val room = room ?: focus?.let { floatArrayOf(0f, 0f, width.toFloat(), height.toFloat()) } ?: return
         val cx = width / 2f
         val cy = height / 2f
         val play = focus ?: PerangKapalBoard.bounds(if (battle) PerangKapalBoard.RADAR_OFFSET_X else 0f)
         val playShot = play.map { project(it[0], it[1], it[2]) }
         val roomShot = if (battle && focus == null) {
-            playShot + PerangKapalBoard.miniBounds().map { project(it[0], it[1], it[2]) }
+            playShot + PerangKapalBoard.miniBounds(fleetBelow).map { project(it[0], it[1], it[2]) }
         } else {
             playShot
         }
@@ -278,7 +297,7 @@ class PerangKapalRenderer(textureView: TextureView) : VoxelStage(textureView, Pe
             val loX = room[0] - x0; val hiX = room[2] - x1
             val loY = room[1] - y0; val hiY = room[3] - y1
             if (loX > hiX || loY > hiY) return null
-            val playPts = scaled(playShot)
+            val playPts = scaled(if (fleetBelow) roomShot else playShot)
             val midX = (loX + hiX) / 2f; val midY = (loY + hiY) / 2f
             var best: FloatArray? = null
             var bestD = Float.MAX_VALUE

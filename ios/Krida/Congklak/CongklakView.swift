@@ -460,6 +460,7 @@ private struct CongklakBoardView: View {
                         }
                         CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
                     }
+                    .zIndex(1)
                 }
                 .padding(.horizontal, 24 * s)
                 .padding(.top, 14 * s)

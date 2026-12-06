@@ -498,7 +498,6 @@ struct ContentView: View {
                 VStack(spacing: 10 * s) {
                     if let saved = lastRoom.current { rejoinCard(saved) }
                     playCard
-                    AdButtons()
                 }
                 .frame(maxWidth: .infinity)
                 .id("menuContent")
@@ -979,63 +978,6 @@ private struct MenuMoreBelowModifier: ViewModifier {
         let minOffset = -geo.contentInsets.top
         let maxOffset = geo.contentSize.height - geo.containerSize.height + geo.contentInsets.bottom
         return maxOffset - minOffset > slop && geo.contentOffset.y < maxOffset - slop
-    }
-}
-
-/// Privacy policy (always); "Check for update"; "Restore purchases" while ads are on;
-/// "Ad privacy" where required. "Remove ads" sits beside the banner.
-private struct AdButtons: View {
-    @ObservedObject private var ads = Ads.shared
-    @ObservedObject private var language = Language.shared
-    @ObservedObject private var appUpdate = AppUpdate.shared
-    @Environment(\.openURL) private var openURL
-    @Environment(\.uiScale) private var s
-
-    private var updateLabel: LocalizedStringKey {
-        switch appUpdate.status {
-        case .checking: "Checking…"
-        case .upToDate: "You're up to date"
-        case .available: "Update available"
-        case .notListed: "Not on the App Store yet"
-        case .failed: "Couldn't check"
-        case .idle: "Check for update"
-        }
-    }
-
-    private var footerStyle: SecondaryButtonStyle {
-        SecondaryButtonStyle(height: 52, tint: Theme.muted, lines: 2)
-    }
-
-    var body: some View {
-        HStack(spacing: 8 * s) {
-            Button("Privacy policy") {
-                Sounds.shared.play(.tap)
-                let url = language.code == .id ? Krida.shared.PRIVACY_URL_ID : Krida.shared.PRIVACY_URL_EN
-                if let link = URL(string: url) { openURL(link) }
-            }
-            .buttonStyle(footerStyle)
-            .frame(maxWidth: .infinity)
-            Button(updateLabel) {
-                Sounds.shared.play(.tap)
-                switch appUpdate.status {
-                case .available: appUpdate.openStore()
-                case .checking: break
-                default: appUpdate.check()
-                }
-            }
-            .buttonStyle(footerStyle)
-            .frame(maxWidth: .infinity)
-            if !ads.removed {
-                Button("Restore purchases", action: ads.restorePurchases)
-                    .buttonStyle(footerStyle)
-                    .frame(maxWidth: .infinity)
-            }
-            if ads.privacyOptionsRequired {
-                Button("Ad privacy", action: ads.showPrivacyOptions)
-                    .buttonStyle(footerStyle)
-                    .frame(maxWidth: .infinity)
-            }
-        }
     }
 }
 

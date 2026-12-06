@@ -81,10 +81,20 @@ final class UlarTanggaGameModel: ObservableObject {
         sounds.stopGameAudio()
     }
 
+    /// Landscape puts the start pad on the left of the board; upright keeps it under squares 1–2.
+    private var startOnLeft = false
+
     func layout(size: CGSize, room: CGRect, obstacles: [CGRect], dieSpot: CGRect) {
         scene.onViewFrame = { [weak self] frame in self?.viewFrame = frame }
+        let onLeft = size.width > size.height
+        let moved = scene.setStartOnLeft(onLeft)
+        startOnLeft = onLeft
         viewFrame = scene.layout(size: size, room: room, obstacles: obstacles)
         scene.dieSpot = (CGPoint(x: dieSpot.midX, y: dieSpot.midY), dieSpot.width * 0.45)
+        // Pawns still on square 0 follow the pad, including during a dice-off. A hop in
+        // progress keeps its path; skipping the whole place while animating left them on
+        // the other pad, past the edge.
+        if moved { parkOnPad() }
     }
 
     func updateReady() { scene.dieReady = ready }
@@ -92,12 +102,20 @@ final class UlarTanggaGameModel: ObservableObject {
     private func spot(_ s: UlarTanggaState, _ seat: Int) -> SIMD3<Float> {
         let square = s.positions[seat]
         let sharing = s.positions.filter { $0 == square }.count > 1
-        return UlarTanggaScene.vec(board.pieceSpot(square: square.int32Value, seat: Int32(seat), shared: sharing))
+        return UlarTanggaScene.vec(board.pieceSpot(square: square.int32Value, seat: Int32(seat), shared: sharing, landscape: startOnLeft))
     }
 
     private func placeAll(_ s: UlarTanggaState) {
         scene.setSeats((0..<s.positions.count).map { Int(s.color(seat: Int32($0))) })
         for seat in 0..<s.positions.count { scene.place(seat, spot(s, seat)) }
+    }
+
+    /// Square 0 follows whichever start pad is showing. Pawns already hopping stay on their path.
+    private func parkOnPad() {
+        for seat in 0..<state.positions.count {
+            guard state.positions[seat].intValue == 0, !scene.isMoving(seat) else { continue }
+            scene.place(seat, spot(state, seat))
+        }
     }
 
     /// Throws the die for the local player whose turn it is; it stays pressed (spinning, for a
@@ -657,6 +675,7 @@ private struct UlarTanggaBoardView: View {
                         .fixedSize(horizontal: true, vertical: false)
                         .modifier(hudBox("buttons"))
                     }
+                    .zIndex(1)
                     playerSeats
                     if table.canEmote {
                         EmoteHud(
@@ -698,6 +717,7 @@ private struct UlarTanggaBoardView: View {
                         }
                         .modifier(hudBox("buttons"))
                         .frame(maxWidth: .infinity, alignment: .trailing)
+                        .zIndex(1)
                         if table.canEmote { Spacer().frame(height: 8 * s) }
                         EmoteHud(
                             canEmote: table.canEmote,

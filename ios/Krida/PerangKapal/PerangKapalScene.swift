@@ -39,6 +39,8 @@ final class PerangKapalScene {
     /// Cell 0 of the ocean: the ship, peg and ring meshes are built there and moved from it.
     private let base: SIMD3<Float>
     private var battle = false
+    /// Portrait draws your fleet under the radar; landscape keeps it on the left.
+    private var fleetBelow = false
     /// Ocean cell under the finger while placing; nil when none. Reuses the gold ocean ring.
     private var hoverCell: Int?
     private var frameWatch: Cancellable?
@@ -208,9 +210,9 @@ final class PerangKapalScene {
         guard battle != on else { return }
         battle = on
         radar.isEnabled = on
-        // In battle the ocean is only looked at: small, left of the radar.
+        // In battle the ocean is only looked at: small, under the radar when upright, else left of it.
         ocean.scale = SIMD3(repeating: on ? board.MINI_SCALE : 1)
-        ocean.position = on ? Self.vec(board.miniOffset) : .zero
+        ocean.position = on ? Self.vec(board.miniOffset(below: fleetBelow)) : .zero
         applyLayout()
     }
 
@@ -221,11 +223,14 @@ final class PerangKapalScene {
     var focus: [SIMD3<Float>]?
 
     /// Fits the play grid into `room` as large as ludo does, dodging `obstacles` (HUD boxes).
-    /// In battle the radar clears obstacles; the mini ocean only has to stay in the room.
+    /// In battle the radar clears obstacles. Landscape leaves the mini ocean free to sit under
+    /// the side tiles; portrait puts it under the radar, so it clears the bottom fleet row too.
     @discardableResult
     func layout(size: CGSize, room: CGRect, obstacles: [CGRect] = []) -> CGRect {
         guard size.width > 0, size.height > 0, room.width > 0, room.height > 0 else { return viewFrame }
         screen = size
+        fleetBelow = size.height > size.width
+        if battle { ocean.position = Self.vec(board.miniOffset(below: fleetBelow)) }
         self.room = room
         self.obstacles = obstacles
         return applyLayout()
@@ -240,7 +245,7 @@ final class PerangKapalScene {
         let c = CGPoint(x: screen.width / 2, y: screen.height / 2)
         let playShot = play.map { project($0, tanV: baseTan) }
         let roomShot: [CGPoint] = if battle, focus == nil {
-            playShot + board.miniBounds().map { project(Self.vec($0), tanV: baseTan) }
+            playShot + board.miniBounds(below: fleetBelow).map { project(Self.vec($0), tanV: baseTan) }
         } else {
             playShot
         }
@@ -254,7 +259,7 @@ final class PerangKapalScene {
             let loX = room.minX - x0, hiX = room.maxX - x1
             let loY = room.minY - y0, hiY = room.maxY - y1
             guard loX <= hiX, loY <= hiY else { return nil }
-            let playPts = scaled(playShot)
+            let playPts = scaled(fleetBelow ? roomShot : playShot)
             let mid = CGPoint(x: (loX + hiX) / 2, y: (loY + hiY) / 2)
             var best: CGPoint?
             var bestD = CGFloat.greatestFiniteMagnitude

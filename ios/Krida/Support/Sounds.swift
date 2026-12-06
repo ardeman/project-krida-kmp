@@ -136,7 +136,9 @@ final class Sounds: ObservableObject {
 /// phone still). Only the cog takes layout space; the menu floats so nearby HUD buttons stay put.
 /// `opensUp` hangs the menu above the cog (home footer, leading side). Game HUDs keep the
 /// default: opens down and toward the leading edge so a trailing cog is not clipped.
-/// `lobby` adds the home footer's privacy, update, and restore rows. In-game cogs stay short.
+/// The menu is an overlay, so the row that holds this cog needs `.zIndex(1)` above whatever
+/// is laid out under it. Later siblings otherwise paint over the menu.
+/// `lobby` adds privacy, update, and restore rows. In-game cogs stay short.
 struct SoundToggles: View {
     var opensUp = false
     var lobby = false

@@ -715,6 +715,7 @@ private struct LudoBoardView: View {
                         }
                         .modifier(hudBox("buttons"))
                     }
+                    .zIndex(1)
                     playerSeats
                     if table.canEmote {
                         EmoteHud(
@@ -754,6 +755,7 @@ private struct LudoBoardView: View {
                         }
                         .modifier(hudBox("buttons"))
                         .frame(maxWidth: .infinity, alignment: .trailing)
+                        .zIndex(1)
                         if table.canEmote { Spacer().frame(height: 8 * s) }
                         EmoteHud(
                             canEmote: table.canEmote,

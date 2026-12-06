@@ -172,7 +172,7 @@ for sign-in, ATT, or IAP):
 > reset Advertising → Allow Apps to Request to Track) to see the prompt again.
 >
 > In-App Purchase: non-consumable product id `hapus_iklan` ("Remove ads") — buy from the
-> menu footer or the pre-hint sheet. Restore purchases is on the same menu.
+> menu footer or the pre-hint sheet. Restore purchases is in the home settings menu.
 
 | Ads | Yes, the app contains ads |
 | Content rating (IARC) | Category Game. Violence, sexuality, language, controlled substances, gambling: No. Users interact or exchange content: No (nearby and online only send game moves and seat names, no free-text chat). Shares location with other users: No. Digital purchases: Yes |

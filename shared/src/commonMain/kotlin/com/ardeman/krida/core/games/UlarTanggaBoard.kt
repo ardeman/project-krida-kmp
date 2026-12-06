@@ -10,9 +10,10 @@ import kotlin.math.sqrt
 /**
  * The ular tangga board as both platforms draw it, in world units (y up, the camera on +z).
  * Ten rows of ten tiles; square 1 is bottom-left, nearest the camera, and rows run
- * boustrophedon up to 100 at the far left. Pieces wait on a start pad just below the near
- * edge under squares 1–2 (square 0). Pure geometry, so the Android (Filament) and iOS
- * (RealityKit) boards match.
+ * boustrophedon up to 100 at the far left. Pieces wait on a start pad (square 0): under
+ * squares 1–2 when the phone is upright, and on the left of the board when it is landscape,
+ * so the pad is not clipped by the bottom edge. Pure geometry, so the Android (Filament)
+ * and iOS (RealityKit) boards match.
  */
 object UlarTanggaBoard {
     const val PIECES = 4
@@ -32,8 +33,14 @@ object UlarTanggaBoard {
     /** Height of the tile tops; pieces stand on it. */
     const val TOP = 0.7f
 
-    /** Start pad under squares 1–2, just past the near rim (toward the camera / screen bottom). */
-    private val PAD_CENTER = floatArrayOf(-HALF + TILE, HALF + RIM + 1.7f)
+    /**
+     * Portrait: under squares 1–2, just past the near rim (toward the camera / screen bottom).
+     * Landscape: the same step past the left rim, level with square 1, so it stays on screen.
+     */
+    private fun padCenter(landscape: Boolean): FloatArray =
+        if (landscape) floatArrayOf(-(HALF + RIM + 1.7f), HALF - TILE / 2)
+        else floatArrayOf(-HALF + TILE, HALF + RIM + 1.7f)
+
     private const val PAD_HALF = 1.3f
 
     private const val PIECE_SCALE = 1.25f
@@ -90,21 +97,25 @@ object UlarTanggaBoard {
      * the board (like ludo) and only require that hull to clear the HUD; the pad may sit in the
      * gap below the board toward the die without widening the fit.
      */
-    fun bounds(): List<List<FloatArray>> {
+    /** [bounds] for the upright pad. Landscape passes true so the pad hull sits on the left. */
+    fun bounds(): List<List<FloatArray>> = bounds(false)
+
+    fun bounds(landscape: Boolean): List<List<FloatArray>> {
         val e = HALF + RIM
         val p = PAD_HALF + 0.2f
+        val pad = padCenter(landscape)
         fun box(x0: Float, z0: Float, x1: Float, z1: Float) = listOf(0f, TOP + 1.3f * PIECE_SCALE).flatMap { y ->
             listOf(floatArrayOf(x0, y, z0), floatArrayOf(x1, y, z0), floatArrayOf(x0, y, z1), floatArrayOf(x1, y, z1))
         }
         return listOf(
             box(-e, -e, e, e),
-            box(PAD_CENTER[0] - p, PAD_CENTER[1] - p, PAD_CENTER[0] + p, PAD_CENTER[1] + p),
+            box(pad[0] - p, pad[1] - p, pad[0] + p, pad[1] + p),
         )
     }
 
-    /** Center of [square]'s tile top (1..100), or of the start pad for 0: x, z. */
+    /** Center of [square]'s tile top (1..100). Square 0 is the upright start pad. */
     private fun center(square: Int): FloatArray =
-        if (square == 0) PAD_CENTER
+        if (square == 0) padCenter(false)
         else floatArrayOf(
             (UlarTanggaGame.column(square) - 4.5f) * TILE,
             (4.5f - UlarTanggaGame.row(square)) * TILE,
@@ -116,9 +127,13 @@ object UlarTanggaBoard {
     /**
      * Where [seat]'s piece stands on [square]: x, y, z. Pieces on a shared square (and always
      * on the start pad) step aside into a 2×2 grid so none hides another.
+     * The three-argument form uses the upright pad; [landscape] true uses the left-hand pad.
      */
-    fun pieceSpot(square: Int, seat: Int, shared: Boolean): FloatArray {
-        val c = center(square)
+    fun pieceSpot(square: Int, seat: Int, shared: Boolean): FloatArray =
+        pieceSpot(square, seat, shared, false)
+
+    fun pieceSpot(square: Int, seat: Int, shared: Boolean, landscape: Boolean): FloatArray {
+        val c = if (square == 0) padCenter(landscape) else center(square)
         if (!shared && square != 0) return floatArrayOf(c[0], TOP, c[1])
         val d = if (square == 0) 0.62f else 0.5f
         val dx = if (seat % 2 == 0) -d else d
@@ -243,16 +258,46 @@ object UlarTanggaBoard {
         listOf(-1f to -1f, 1f to -1f, -1f to 0f, 1f to 0f, -1f to 1f, 1f to 1f),
     )
 
-    /** Frame, tiles, numbers, start pad, ladders and snakes. */
+    /**
+     * The start pad and the short bridge that joins it to the frame. [landscape] puts it on
+     * the left rim; otherwise it hangs off the near rim under squares 1–2. A separate mesh so
+     * a rotation can swap it without rebuilding the board.
+     */
+    fun startPadMesh(landscape: Boolean): VoxelMesh {
+        val mesh = VoxelMesh()
+        val e = HALF + RIM
+        val p = padCenter(landscape)
+        mesh.box(
+            floatArrayOf(p[0] - PAD_HALF - 0.2f, 0f, p[1] - PAD_HALF - 0.2f),
+            floatArrayOf(p[0] + PAD_HALF + 0.2f, FRAME_TOP, p[1] + PAD_HALF + 0.2f),
+            WOOD,
+        )
+        if (landscape) {
+            mesh.box(
+                floatArrayOf(p[0] + PAD_HALF, 0f, p[1] - 0.5f),
+                floatArrayOf(-e, FRAME_TOP, p[1] + 0.5f),
+                WOOD,
+            )
+        } else {
+            mesh.box(
+                floatArrayOf(p[0] - 0.5f, 0f, e),
+                floatArrayOf(p[0] + 0.5f, FRAME_TOP, p[1] - PAD_HALF),
+                WOOD,
+            )
+        }
+        mesh.box(
+            floatArrayOf(p[0] - PAD_HALF, FRAME_TOP, p[1] - PAD_HALF),
+            floatArrayOf(p[0] + PAD_HALF, TOP, p[1] + PAD_HALF),
+            CREAM,
+        )
+        return mesh
+    }
+
+    /** Frame, tiles, numbers, ladders and snakes. The start pad is [startPadMesh]. */
     fun boardMesh(): VoxelMesh {
         val mesh = VoxelMesh()
         val e = HALF + RIM
         mesh.box(floatArrayOf(-e, 0f, -e), floatArrayOf(e, FRAME_TOP, e), WOOD)
-        // The start pad, joined to the near rim by a short bridge.
-        val p = PAD_CENTER
-        mesh.box(floatArrayOf(p[0] - PAD_HALF - 0.2f, 0f, p[1] - PAD_HALF - 0.2f), floatArrayOf(p[0] + PAD_HALF + 0.2f, FRAME_TOP, p[1] + PAD_HALF + 0.2f), WOOD)
-        mesh.box(floatArrayOf(p[0] - 0.5f, 0f, e), floatArrayOf(p[0] + 0.5f, FRAME_TOP, p[1] - PAD_HALF), WOOD)
-        mesh.box(floatArrayOf(p[0] - PAD_HALF, FRAME_TOP, p[1] - PAD_HALF), floatArrayOf(p[0] + PAD_HALF, TOP, p[1] + PAD_HALF), CREAM)
 
         for (square in 1..UlarTanggaGame.LAST) {
             val c = center(square)

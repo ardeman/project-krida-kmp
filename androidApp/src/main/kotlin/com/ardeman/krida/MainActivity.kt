@@ -4,7 +4,6 @@ import android.Manifest
 import android.os.Build
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -163,7 +162,6 @@ import com.ardeman.krida.core.games.CongklakBot
 import com.ardeman.krida.core.games.CongklakGame
 import com.ardeman.krida.core.games.UlarTanggaGame
 import com.ardeman.krida.core.games.CongklakStarter
-import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.core.session.LocalSeat
 import com.ardeman.krida.core.session.LocalSeats
 import com.ardeman.krida.core.session.RoomCode
@@ -599,7 +597,6 @@ class MainActivity : ComponentActivity() {
                         MenuScroll(Modifier.weight(1f).padding(horizontal = frameSide(true))) {
                             LastRoom.current?.let { RejoinCard(it) }
                             PlayCard(game)
-                            AdButtons()
                         }
                         Row(
                             Modifier.padding(horizontal = frameSide(true)),
@@ -661,7 +658,6 @@ class MainActivity : ComponentActivity() {
                             MenuScroll(Modifier.weight(1f)) {
                                 LastRoom.current?.let { RejoinCard(it) }
                                 PlayCard(game)
-                                AdButtons()
                             }
                             Ads.Banner(trailing = { RemoveAdsButton() })
                         }
@@ -721,69 +717,6 @@ class MainActivity : ComponentActivity() {
                         Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, tint = Theme.accent, modifier = Modifier.size(22.dp))
                     }
                 }
-            }
-        }
-    }
-
-    /**
-     * Always offer the site privacy policy; "Ad privacy" only where the consent rules require
-     * a way back into the form.
-     */
-    @Composable
-    private fun AdButtons() {
-        val updateStatus = AppUpdate.status
-        LaunchedEffect(updateStatus) {
-            if (updateStatus == AppUpdate.Status.UpToDate || updateStatus == AppUpdate.Status.Failed) {
-                kotlinx.coroutines.delay(2_500)
-                AppUpdate.clearStatus()
-            }
-        }
-        val updateLabel = when (updateStatus) {
-            AppUpdate.Status.Checking -> stringResource(R.string.update_checking)
-            AppUpdate.Status.UpToDate -> stringResource(R.string.update_up_to_date)
-            AppUpdate.Status.Available -> stringResource(R.string.update_available)
-            AppUpdate.Status.Failed -> stringResource(R.string.update_failed)
-            AppUpdate.Status.Idle -> stringResource(R.string.update_check)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SecondaryButton(
-                stringResource(R.string.privacy_policy),
-                onClick = {
-                    val url = if (Language.current(this@MainActivity) == Language.Lang.ID) {
-                        Krida.PRIVACY_URL_ID
-                    } else {
-                        Krida.PRIVACY_URL_EN
-                    }
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                },
-                modifier = Modifier.weight(1f),
-                height = 52.dp,
-                tint = Theme.muted,
-                maxLines = 2,
-            )
-            SecondaryButton(
-                updateLabel,
-                onClick = {
-                    when (AppUpdate.status) {
-                        AppUpdate.Status.Available -> AppUpdate.openStore(this@MainActivity)
-                        AppUpdate.Status.Checking -> Unit
-                        else -> AppUpdate.check(this@MainActivity)
-                    }
-                },
-                modifier = Modifier.weight(1f),
-                height = 52.dp,
-                tint = Theme.muted,
-                maxLines = 2,
-            )
-            if (Ads.privacyOptionsRequired) {
-                SecondaryButton(
-                    stringResource(R.string.ads_privacy),
-                    onClick = { Ads.showPrivacyOptions(this@MainActivity) },
-                    modifier = Modifier.weight(1f),
-                    height = 52.dp,
-                    tint = Theme.muted,
-                    maxLines = 2,
-                )
             }
         }
     }

@@ -38,9 +38,15 @@ class PerangKapalBoardTest {
                 assertTrue(parts[i] < parts[i + 1] && parts[i + 2] < parts[i + 3] && parts[i + 4] < parts[i + 5])
             }
         }
-        // The small ocean sits left of the radar without touching it.
-        val radarLeft = PerangKapalBoard.bounds(PerangKapalBoard.RADAR_OFFSET_X).minOf { it[0] }
-        assertTrue(PerangKapalBoard.miniBounds().maxOf { it[0] } < radarLeft)
+        // Landscape: the small ocean sits left of the radar without touching it.
+        val radar = PerangKapalBoard.bounds(PerangKapalBoard.RADAR_OFFSET_X)
+        val radarLeft = radar.minOf { it[0] }
+        assertTrue(PerangKapalBoard.miniBounds(false).maxOf { it[0] } < radarLeft)
+        // Portrait: your fleet sits under the radar, clear of its near edge, centred on it.
+        val below = PerangKapalBoard.miniBounds(true)
+        assertTrue(below.minOf { it[2] } > radar.maxOf { it[2] })
+        val midX = (below.minOf { it[0] } + below.maxOf { it[0] }) / 2f
+        assertTrue(kotlin.math.abs(midX - PerangKapalBoard.RADAR_OFFSET_X) < 0.01f)
         assertTrue(PerangKapalBoard.pegMesh(0, hit = true).vertexCount > 0)
         assertTrue(PerangKapalBoard.pegMesh(1, hit = false).vertexCount > 0)
         assertTrue(PerangKapalBoard.ringMesh(5).vertexCount > 0)

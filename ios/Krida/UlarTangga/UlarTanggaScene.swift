@@ -26,6 +26,10 @@ final class UlarTanggaScene {
     private var motions: [Motion?]
     private let die: ModelEntity
     private let dieShadow: ModelEntity
+    /// Start pad under squares 1–2, and the same pad on the left of the board. One is shown.
+    private let padNear: ModelEntity
+    private let padLeft: ModelEntity
+    private var startOnLeft = false
     private var updates: Cancellable?
     private var frameWatch: Cancellable?
 
@@ -52,6 +56,8 @@ final class UlarTanggaScene {
         for color in 0..<pieces { palette.add(board.pieceMesh(color: Int32(color))) }
         palette.add(board.dieShadowMesh())
         palette.add(board.dieMesh())
+        palette.add(board.startPadMesh(landscape: false))
+        palette.add(board.startPadMesh(landscape: true))
         let (descriptors, material) = palette.finish()
         let resources = descriptors.map { try! MeshResource.generate(from: [$0]) }
 
@@ -65,6 +71,11 @@ final class UlarTanggaScene {
         die = ModelEntity(mesh: resources[2 + pieces], materials: [material])
         anchor.addChild(dieShadow)
         anchor.addChild(die)
+        padNear = ModelEntity(mesh: resources[3 + pieces], materials: [material])
+        padLeft = ModelEntity(mesh: resources[4 + pieces], materials: [material])
+        padLeft.isEnabled = false
+        anchor.addChild(padNear)
+        anchor.addChild(padLeft)
         positions = Array(repeating: .zero, count: pieces)
         motions = Array(repeating: nil, count: pieces)
         seatColors = Array(0..<pieces)
@@ -81,6 +92,16 @@ final class UlarTanggaScene {
         updates = view.scene.subscribe(to: SceneEvents.Update.self) { [weak self] event in
             self?.step(Float(event.deltaTime))
         }
+    }
+
+    /// Shows the start pad under the near edge, or on the left of the board. Returns whether it moved.
+    @discardableResult
+    func setStartOnLeft(_ on: Bool) -> Bool {
+        guard on != startOnLeft else { return false }
+        startOnLeft = on
+        padNear.isEnabled = !on
+        padLeft.isEnabled = on
+        return true
     }
 
     /// Calls `done` once the scene has updated `frames` times, i.e. the board is on screen.
@@ -151,6 +172,10 @@ final class UlarTanggaScene {
         let room = self.room
         let focus = menuFocus ?? watchFocus
         guard size.width > 0, size.height > 0, room.width > 0, room.height > 0 else { return viewFrame }
+        // Menu rotate reports thin in-between sizes. Fitting one snaps the board to a speck
+        // and pulls the die up to the camera. A phone is about 0.46; those frames are flatter.
+        let short = min(size.width, size.height), long = max(size.width, size.height)
+        if short / long < 0.32 { return viewFrame }
         let base = tan(board.CAMERA_VERTICAL_FOV_DEGREES * .pi / 360)
         let c = CGPoint(x: size.width / 2, y: size.height / 2)
         /// The whole-board fit: as large as it goes in `room` without covering `obstacles`.
@@ -160,7 +185,8 @@ final class UlarTanggaScene {
             // largest scale with a place in the room clear of the HUD, nearest the room's middle.
             // One convex outline per part (board, start pad), so the pad may sit below the
             // board toward the die without widening the fit AABB.
-            let hulls = board.bounds().map { part in Self.convexHull(part.map { project(Self.vec($0), tanV: base, size: size) }) }
+            let landscape = size.width > size.height
+            let hulls = board.bounds(landscape: landscape).map { part in Self.convexHull(part.map { project(Self.vec($0), tanV: base, size: size) }) }
             func place(_ k: CGFloat) -> CGPoint? {
                 let shapes = hulls.map { hull in hull.map { CGPoint(x: c.x + ($0.x - c.x) * k, y: c.y + ($0.y - c.y) * k) } }
                 // Room size follows the main board only (like ludo). The start pad may sit
@@ -168,6 +194,24 @@ final class UlarTanggaScene {
                 guard let boardShape = shapes.first else { return nil }
                 let x0 = boardShape.map(\.x).min()!, x1 = boardShape.map(\.x).max()!
                 let y0 = boardShape.map(\.y).min()!, y1 = boardShape.map(\.y).max()!
+                // Landscape: center the board, as large as stays on screen. The left start pad
+                // is outside that hull; keep it on screen too, or the pieces sit past the edge.
+                // Clearing the tiles and the die collapsed the board when those two met.
+                if landscape {
+                    let inset: CGFloat = 8
+                    let shift = CGPoint(x: size.width / 2 - (x0 + x1) / 2, y: size.height / 2 - (y0 + y1) / 2)
+                    func inside(_ shape: [CGPoint]) -> Bool {
+                        let minX = shape.map(\.x).min()! + shift.x
+                        let maxX = shape.map(\.x).max()! + shift.x
+                        let minY = shape.map(\.y).min()! + shift.y
+                        let maxY = shape.map(\.y).max()! + shift.y
+                        return minX >= inset && maxX <= size.width - inset
+                            && minY >= inset && maxY <= size.height - inset
+                    }
+                    guard inside(boardShape) else { return nil }
+                    if shapes.count > 1, !inside(shapes[1]) { return nil }
+                    return shift
+                }
                 let loX = room.minX - x0, hiX = room.maxX - x1
                 let loY = room.minY - y0, hiY = room.maxY - y1
                 guard loX <= hiX, loY <= hiY else { return nil }
@@ -361,6 +405,11 @@ final class UlarTanggaScene {
         seatColors = colors
         for seat in motions.indices { motions[seat] = nil }
         for seat in colors.indices { apply(seat) }
+    }
+
+    /// True while `seat` is hopping or sliding. A pad swap must not teleport it.
+    func isMoving(_ seat: Int) -> Bool {
+        seat < motions.count && motions[seat] != nil
     }
 
     /// Puts `seat`'s pawn at `xyz` at once.

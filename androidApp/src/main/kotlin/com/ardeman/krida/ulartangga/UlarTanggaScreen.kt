@@ -157,6 +157,9 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
     var showRules by remember { mutableStateOf(false) }
     var renderer by remember { mutableStateOf<UlarTanggaRenderer?>(null) }
     val turned = LocalStageTurned.current
+    val tall = LocalTallWindow.current
+    // Read by coroutines started on an earlier frame, so a rotation still moves square 0.
+    val startOnLeft = remember { mutableStateOf(!tall) }
     val activity = LocalActivity.current
     val queue = remember { ArrayDeque<UlarTanggaUpdate>() }
     val lifetime = rememberGameLifetime(table) {
@@ -176,7 +179,7 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
 
     fun spot(s: UlarTanggaState, seat: Int): FloatArray {
         val square = s.positions[seat]
-        return UlarTanggaBoard.pieceSpot(square, seat, s.positions.count { it == square } > 1)
+        return UlarTanggaBoard.pieceSpot(square, seat, s.positions.count { it == square } > 1, startOnLeft.value)
     }
 
     fun placeAll(s: UlarTanggaState) {
@@ -281,9 +284,22 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
         onDispose { lifetime.stop() }
     }
     LaunchedEffect(renderer) {
-        if (renderer == null) return@LaunchedEffect
+        val r = renderer ?: return@LaunchedEffect
+        startOnLeft.value = !tall
+        r.setStartOnLeft(startOnLeft.value)
         placeAll(state)
         drain()
+    }
+    // The pad is a separate mesh. Swap it when the phone turns, and move pawns still on square 0.
+    // A hop in progress keeps its path. Skipping everyone while animating left square 0 on the
+    // other pad, past the edge.
+    LaunchedEffect(renderer, tall) {
+        val r = renderer ?: return@LaunchedEffect
+        startOnLeft.value = !tall
+        r.setStartOnLeft(startOnLeft.value)
+        for (seat in state.positions.indices) {
+            if (state.positions[seat] == 0 && !r.moving(seat)) r.place(seat, spot(state, seat))
+        }
     }
 
     fun canRoll() = lifetime.active && !animating && queue.isEmpty() && !state.finished && table.isLocal(state.turn)
@@ -447,7 +463,6 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
                 r.fitBoard(room, obstacles)
             }
         }
-        val tall = LocalTallWindow.current
         val youLabel = stringResource(R.string.bot_you)
         @Composable
         fun PlayerSeats(modifier: Modifier) {
