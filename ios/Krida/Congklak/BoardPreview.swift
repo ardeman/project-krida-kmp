@@ -11,6 +11,7 @@ struct BoardPreview: View {
     var onReady: () -> Void = {}
     @State private var image: UIImage?
     @State private var scene: BoardScene?
+    @State private var shots = PreviewShotGate()
 
     /// How wide the rendered game view is, in card heights: the board then fills about the
     /// card's height and only its left end shows.
@@ -37,37 +38,25 @@ struct BoardPreview: View {
     }
 
     private func draw(_ size: CGSize) {
-        guard size.width > 0, size.height > 0 else { return }
-        if let cached = Self.cached, cached.size == size {
+        guard size.width > 1, size.height > 1 else { return }
+        if let cached = Self.cached, cached.size == size, !PreviewShots.isBlank(cached.image) {
             image = cached.image
             onReady()
             return
         }
-        image = nil
+        // Keep the previous picture up. Clearing it here is what left the card peach after a rotate.
         let board = scene ?? BoardScene()
         let start = CongklakGame.shared.initialState(players: 2, random: KotlinRandom.companion)
         board.setSeedTargets(CongklakSeeds(pits: start.pits).targets())
         board.view.frame = CGRect(origin: .zero, size: size)
         board.layout(size: size)
         scene = board
-        snapshot(board, size: size, tries: 4)
-    }
-
-    /// RealityKit needs a few frames on screen before the snapshot has the board in it.
-    private func snapshot(_ board: BoardScene, size: CGSize, tries: Int) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            guard scene === board else { return }
-            board.view.snapshot(saveToHDR: false) { shot in
-                guard scene === board else { return }
-                if let shot {
-                    Self.cached = (size, shot)
-                    image = shot
-                    onReady()
-                    scene = nil
-                } else if tries > 1 {
-                    snapshot(board, size: size, tries: tries - 1)
-                }
-            }
+        let token = shots.bump()
+        PreviewShots.capture(board.view, tries: 6, still: { shots.matches(token) }) { shot in
+            Self.cached = (size, shot)
+            image = shot
+            onReady()
+            scene = nil
         }
     }
 }

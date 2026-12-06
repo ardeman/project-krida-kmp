@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -721,15 +722,22 @@ private fun PlayerTile(
                 } else if (avatar != null) {
                     AvatarBadge(avatar, size = 34.dp, modifier = Modifier.border(1.5.dp, Color.White, CircleShape))
                 }
+                val pill = RoundedCornerShape(50)
                 Box(
-                    Modifier.align(Alignment.BottomEnd).size(20.dp)
-                        .background(Color.White, CircleShape).padding(1.5.dp).background(color, CircleShape),
+                    Modifier.align(Alignment.BottomEnd)
+                        .heightIn(min = 20.dp)
+                        .widthIn(min = 20.dp)
+                        .background(Color.White, pill)
+                        .padding(1.5.dp)
+                        .background(color, pill)
+                        .padding(horizontal = 3.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         status,
                         style = Theme.font(if (start) 7 else 10, FontWeight.Black, digits).copy(lineHeight = 10.sp),
                         maxLines = 1,
+                        softWrap = false,
                     )
                 }
             } else {

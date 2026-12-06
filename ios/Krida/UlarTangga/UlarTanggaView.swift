@@ -423,11 +423,6 @@ private struct UlarTanggaBoardView: View {
         .ignoresSafeArea()
     }
 
-    /// Status / island band height in portrait; 0 in landscape (immersive, no status chrome).
-    private var statusBand: CGFloat {
-        tall ? PortraitEars.band(geometryTop: sideInsets.top, scale: s) : sideInsets.top
-    }
-
     private var board: some View {
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
@@ -727,14 +722,9 @@ private struct UlarTanggaBoardView: View {
         }
         .modifier(hudBox("room"))
         .padding(.horizontal, 24 * s)
-        // Safe edges beyond the base padding: island strip in landscape, status / island band
-        // on top in portrait (below time + signal, like the home brand row), home indicator at
-        // the bottom. Punch hole stays corner-only above.
-        .padding(.leading, max(sideInsets.leading - 24 * s, 0))
-        .padding(.trailing, max(sideInsets.trailing - 24 * s, 0))
         .padding(.vertical, 14 * s)
-        .padding(.top, max(statusBand - 14 * s, 0))
-        .padding(.bottom, max(max(sideInsets.bottom, tall ? PortraitEars.windowSafeBottom : 0) - 14 * s, 0))
+        // Status band in portrait, Dynamic Island's side in landscape. Punch hole stays corner-only.
+        .gameHudSafePadding(tall: tall, scale: s, horizontal: 24 * s, vertical: 14 * s, geometry: sideInsets)
         .foregroundStyle(Theme.ink)
     }
 
@@ -777,11 +767,12 @@ private struct UlarTanggaBoardView: View {
                         .font(Theme.font((start ? 7 : 10) * s, .black))
                         .foregroundStyle(light ? Theme.inkOnLight : .white)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .frame(width: 17 * s, height: 17 * s)
-                        .background(pawnColor(color), in: Circle())
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 3 * s)
+                        .frame(minWidth: 17 * s, minHeight: 17 * s)
+                        .background(pawnColor(color), in: Capsule())
                         .padding(1.5 * s)
-                        .background(.white, in: Circle())
+                        .background(.white, in: Capsule())
                 } else {
                     Text(text)
                         .font(Theme.font((start ? 9 : 14) * s, .black))

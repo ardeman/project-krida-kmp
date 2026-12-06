@@ -31,13 +31,14 @@ match across platforms: `RoomLobby`, `JoinScreen`, `ConnectingScreen` exist on b
   Android scales through the stage density, so use plain `dp`/`sp`.
 - **Insets.** Android: `.windowInsetsPadding(gameInsets)`. iOS: a foldable cover camera is
   `@Environment(\.punchHole)` — clear **only that corner** with `.clearPunchHole`, never the
-  whole side (the rest of the strip is usable). Dynamic Island still uses both-side insets.
+  whole side (the rest of the strip is usable). The Dynamic Island sits on one side in
+  landscape; game HUDs clear that side with `gameHudSafePadding` (the empty side stays usable).
   Portrait home puts the die, **Krida** letters (Congklak-title size) and account crown on one
   inline peach row **below** the status / island band (so time + signal stay free); Account /
   NearbyFrame keep the back button inline with the title on that same row. The brown game card
-  starts flush under the brand row — it does not climb into the status band.   Portrait ular
-  tangga HUD (back, title, sound/rules) likewise starts under that band; the same peach
-  gradient covers Metal there so the status band matches the rest of the screen. Portrait shows
+  starts flush under the brand row — it does not climb into the status band. Every portrait
+  game HUD (back, title, sound, rules) starts under that same band; the peach gradient covers
+  Metal there so the status band matches the rest of the screen. Portrait shows
   the system status bar; landscape boards stay immersive. Landscape menus keep the full wordmark
   row.
 - **Two columns when wide, stack when tall.** Landscape has little height: cards side by side

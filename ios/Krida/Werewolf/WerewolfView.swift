@@ -389,6 +389,7 @@ private struct WerewolfBoardView: View {
             }
             .padding(.horizontal, 24 * s)
             .padding(.vertical, 14 * s)
+            .gameHudSafePadding(tall: tall, scale: s, horizontal: 24 * s, vertical: 14 * s)
             notices
             if model.showRole { roleCard }
             if model.finished, winBeatDone { resultCard }

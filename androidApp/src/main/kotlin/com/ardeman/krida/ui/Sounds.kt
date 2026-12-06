@@ -1,7 +1,10 @@
 package com.ardeman.krida.ui
 
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
+import android.net.Uri
 import android.media.MediaPlayer
 import android.media.SoundPool
 import androidx.annotation.DrawableRes
@@ -12,7 +15,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -27,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -37,6 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.ardeman.krida.R
+import com.ardeman.krida.ads.Ads
+import com.ardeman.krida.core.protocol.Krida
+import com.ardeman.krida.update.AppUpdate
 
 /**
  * Krida's sounds: effects and voice lines in Indonesian and English (the `.m4a` files in `res/raw`, made with ElevenLabs in
@@ -226,10 +236,12 @@ object Sounds {
  * phone still). Only the cog takes layout space; the menu floats so nearby HUD buttons stay put.
  * [opensUp] hangs the menu above the cog (home footer, start side). Game HUDs keep the default:
  * opens down and toward the start so a trailing cog is not clipped by the screen edge.
+ * [lobby] adds the home footer's privacy, update, and ad-privacy rows. In-game cogs stay short.
  */
 @Composable
-fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false) {
+fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false, lobby: Boolean = false) {
     val tall = LocalTallWindow.current
+    val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
     val gap = with(LocalDensity.current) { (44.dp + 8.dp).roundToPx() }
     Box(modifier) {
@@ -248,6 +260,7 @@ fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false) {
                 val shape = RoundedCornerShape(16.dp)
                 Column(
                     Modifier
+                        .width(IntrinsicSize.Max)
                         .widthIn(min = 200.dp)
                         .clip(shape)
                         .background(Theme.surface)
@@ -278,10 +291,46 @@ fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false) {
                             },
                         )
                     }
+                    if (lobby) {
+                        Box(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(1.dp).background(Theme.line))
+                        SettingsMenuRow(R.drawable.ic_policy, stringResource(R.string.privacy_policy), onClick = {
+                            open = false
+                            val url = if (Language.current(context) == Language.Lang.ID) {
+                                Krida.PRIVACY_URL_ID
+                            } else {
+                                Krida.PRIVACY_URL_EN
+                            }
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        })
+                        SettingsMenuRow(R.drawable.ic_update, lobbyUpdateLabel(), onClick = {
+                            val activity = context as? Activity ?: return@SettingsMenuRow
+                            when (AppUpdate.status) {
+                                AppUpdate.Status.Available -> AppUpdate.openStore(activity)
+                                AppUpdate.Status.Checking -> return@SettingsMenuRow
+                                else -> AppUpdate.check(activity)
+                            }
+                            open = false
+                        })
+                        if (Ads.privacyOptionsRequired) {
+                            SettingsMenuRow(R.drawable.ic_policy, stringResource(R.string.ads_privacy), onClick = {
+                                open = false
+                                (context as? Activity)?.let { Ads.showPrivacyOptions(it) }
+                            })
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun lobbyUpdateLabel(): String = when (AppUpdate.status) {
+    AppUpdate.Status.Checking -> stringResource(R.string.update_checking)
+    AppUpdate.Status.UpToDate -> stringResource(R.string.update_up_to_date)
+    AppUpdate.Status.Available -> stringResource(R.string.update_available)
+    AppUpdate.Status.Failed -> stringResource(R.string.update_failed)
+    AppUpdate.Status.Idle -> stringResource(R.string.update_check)
 }
 
 @Composable

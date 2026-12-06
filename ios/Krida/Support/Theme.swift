@@ -110,6 +110,10 @@ private struct TallWindowKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct IslandEdgeKey: EnvironmentKey {
+    static let defaultValue: HorizontalEdge? = nil
+}
+
 extension EnvironmentValues {
     /// Set by `LandscapeStage` when the screen has a corner punch hole; nil otherwise.
     var punchHole: PunchHole? {
@@ -121,6 +125,66 @@ extension EnvironmentValues {
     var tallWindow: Bool {
         get { self[TallWindowKey.self] }
         set { self[TallWindowKey.self] = newValue }
+    }
+
+    /// Side the Dynamic Island is on in landscape. Nil in portrait and on a corner punch hole.
+    /// iOS reports the same inset on both sides; only this side actually covers the screen.
+    var islandEdge: HorizontalEdge? {
+        get { self[IslandEdgeKey.self] }
+        set { self[IslandEdgeKey.self] = newValue }
+    }
+}
+
+/// Extra padding for a full-bleed game HUD. The stage ignores the safe area (so the board
+/// can fill the screen) and a GeometryReader then reports 0, so this reads the window.
+/// Portrait keeps the header under the status / island band. Landscape clears only the
+/// Dynamic Island's side. `horizontal` and `vertical` are the HUD's own padding, already
+/// applied by the caller — only the part those don't cover is added.
+private struct GameHudSafePadding: ViewModifier {
+    var tall: Bool
+    var scale: CGFloat
+    var geometry: EdgeInsets
+    var horizontal: CGFloat
+    var vertical: CGFloat
+    @Environment(\.islandEdge) private var island
+
+    func body(content: Content) -> some View {
+        let pad = Self.extra(tall: tall, scale: scale, geometry: geometry, island: island)
+        content
+            .padding(.leading, max(pad.leading - horizontal, 0))
+            .padding(.trailing, max(pad.trailing - horizontal, 0))
+            .padding(.top, max(pad.top - vertical, 0))
+            .padding(.bottom, max(pad.bottom - vertical, 0))
+    }
+
+    /// Not a ViewBuilder: the assignments would otherwise be read as empty views.
+    private static func extra(tall: Bool, scale: CGFloat, geometry: EdgeInsets, island: HorizontalEdge?) -> EdgeInsets {
+        let leading = max(geometry.leading, WindowSafe.leading)
+        let trailing = max(geometry.trailing, WindowSafe.trailing)
+        if tall {
+            return EdgeInsets(
+                top: PortraitEars.band(geometryTop: max(geometry.top, WindowSafe.insets.top), scale: scale),
+                leading: 0,
+                bottom: max(geometry.bottom, PortraitEars.windowSafeBottom),
+                trailing: 0
+            )
+        }
+        // Status bar is hidden. Don't pull in the home-indicator inset; only the island side.
+        let inset = max(leading, trailing)
+        let lead: CGFloat
+        let trail: CGFloat
+        switch island {
+        case .leading: lead = inset; trail = 0
+        case .trailing: lead = 0; trail = inset
+        case nil: lead = 0; trail = 0
+        }
+        return EdgeInsets(top: geometry.top, leading: lead, bottom: geometry.bottom, trailing: trail)
+    }
+}
+
+extension View {
+    func gameHudSafePadding(tall: Bool, scale: CGFloat, horizontal: CGFloat, vertical: CGFloat, geometry: EdgeInsets = EdgeInsets()) -> some View {
+        modifier(GameHudSafePadding(tall: tall, scale: scale, geometry: geometry, horizontal: horizontal, vertical: vertical))
     }
 }
 
@@ -292,6 +356,7 @@ struct LandscapeStage<Content: View>: View {
                     .environment(\.uiScale, stage.scale)
                     .environment(\.tallWindow, stage.tallLayout)
                     .environment(\.punchHole, turn ? nil : hole)
+                    .environment(\.islandEdge, island ? (islandEdge == .leading ? .leading : .trailing) : nil)
                     // Portrait menus / upright games: show time + signal in the ear band.
                     // Landscape and turned boards stay immersive.
                     .statusBarHidden(!stage.tallLayout)

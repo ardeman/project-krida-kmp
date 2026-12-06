@@ -10,6 +10,7 @@ struct PerangKapalPreview: View {
     @State private var image: UIImage?
     @State private var scene: PerangKapalScene?
     @State private var frame: CGRect = .zero
+    @State private var shots = PreviewShotGate()
     @MainActor private static var cached: (size: CGSize, frame: CGRect, image: UIImage)?
 
     /// A fixed fleet (bow cell, across), one ship per kind, same as Android: the carrier,
@@ -41,14 +42,13 @@ struct PerangKapalPreview: View {
     }
 
     private func draw(_ size: CGSize) {
-        guard size.width > 0, size.height > 0 else { return }
-        if let cached = Self.cached, cached.size == size {
+        guard size.width > 1, size.height > 1 else { return }
+        if let cached = Self.cached, cached.size == size, !PreviewShots.isBlank(cached.image) {
             frame = cached.frame
             image = cached.image
             onReady()
             return
         }
-        image = nil
         let board = scene ?? PerangKapalScene()
         let game = PerangKapalGame.shared
         let ships = Self.fleet.enumerated().compactMap { kind, spot -> PerangKapalShip? in
@@ -72,24 +72,13 @@ struct PerangKapalPreview: View {
         frame = board.layout(size: size, room: CGRect(origin: .zero, size: size))
         board.view.frame = CGRect(origin: .zero, size: frame.size)
         scene = board
-        snapshot(board, size: size, tries: 4)
-    }
-
-    /// RealityKit needs a few frames on screen before the snapshot has the board in it.
-    private func snapshot(_ board: PerangKapalScene, size: CGSize, tries: Int) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            guard scene === board else { return }
-            board.view.snapshot(saveToHDR: false) { shot in
-                guard scene === board else { return }
-                if let shot {
-                    Self.cached = (size, frame, shot)
-                    image = shot
-                    onReady()
-                    scene = nil
-                } else if tries > 1 {
-                    snapshot(board, size: size, tries: tries - 1)
-                }
-            }
+        let token = shots.bump()
+        let framed = frame
+        PreviewShots.capture(board.view, tries: 6, still: { shots.matches(token) }) { shot in
+            Self.cached = (size, framed, shot)
+            image = shot
+            onReady()
+            scene = nil
         }
     }
 }

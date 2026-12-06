@@ -325,6 +325,7 @@ private struct CongklakBoardView: View {
     @ObservedObject private var ads = Ads.shared
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
+    @Environment(\.tallWindow) private var tall
     /// Board size relative to the phone design: the board fills the view's width.
     @State private var boardScale: CGFloat = 1
     let onExit: () -> Void
@@ -515,6 +516,7 @@ private struct CongklakBoardView: View {
             .padding(.trailing, 24 * s)
             .padding(.bottom, 68 * s)
         }
+        .gameHudSafePadding(tall: tall, scale: s, horizontal: 24 * s, vertical: 14 * s)
         .foregroundStyle(Theme.ink)
     }
 

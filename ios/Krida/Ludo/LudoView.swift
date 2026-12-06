@@ -778,9 +778,8 @@ private struct LudoBoardView: View {
         }
         .modifier(hudBox("room"))
         .padding(.horizontal, 24 * s)
-        .padding(.leading, max(sideInsets.leading - 24 * s, 0))
-        .padding(.trailing, max(sideInsets.trailing - 24 * s, 0))
         .padding(.vertical, 14 * s)
+        .gameHudSafePadding(tall: tall, scale: s, horizontal: 24 * s, vertical: 14 * s, geometry: sideInsets)
         .foregroundStyle(Theme.ink)
     }
 

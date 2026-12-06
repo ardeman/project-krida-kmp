@@ -77,7 +77,7 @@ struct AccountScreen: View {
                 FriendsCard()
             } else {
                 card
-                    .frame(width: 480 * s)
+                    .frame(maxWidth: 480 * s)
                     .nearbyCard(s)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -124,6 +124,7 @@ struct AccountScreen: View {
                 Text(detail).font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
                 if account.failed {
                     Text("That didn't work. Check your connection and try again.")
                         .font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.error)
@@ -154,7 +155,7 @@ struct AccountScreen: View {
                                 Text("Sign in with Apple").font(Theme.font(16 * s, .bold)).lineLimit(1).minimumScaleFactor(0.8)
                             }
                             .padding(.horizontal, 12 * s)
-                            .frame(width: 200 * s, height: 44 * s)
+                            .frame(maxWidth: .infinity, minHeight: 44 * s)
                         }
                         .buttonStyle(AppleButtonStyle(dark: scheme == .dark, corner: 14 * s))
                         Button {
@@ -166,7 +167,7 @@ struct AccountScreen: View {
                                 Text("Sign in with Google").font(Theme.font(16 * s, .bold)).lineLimit(1).minimumScaleFactor(0.8)
                             }
                             .padding(.horizontal, 12 * s)
-                            .frame(width: 200 * s, height: 44 * s)
+                            .frame(maxWidth: .infinity, minHeight: 44 * s)
                         }
                         .buttonStyle(GoogleButtonStyle(dark: scheme == .dark, corner: 14 * s))
                     }

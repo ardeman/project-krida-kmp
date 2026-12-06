@@ -1,4 +1,5 @@
 import AVFoundation
+import Shared
 import SwiftUI
 
 /// Krida's sounds: effects and voice lines in Indonesian
@@ -135,13 +136,19 @@ final class Sounds: ObservableObject {
 /// phone still). Only the cog takes layout space; the menu floats so nearby HUD buttons stay put.
 /// `opensUp` hangs the menu above the cog (home footer, leading side). Game HUDs keep the
 /// default: opens down and toward the leading edge so a trailing cog is not clipped.
+/// `lobby` adds the home footer's privacy, update, and restore rows. In-game cogs stay short.
 struct SoundToggles: View {
     var opensUp = false
+    var lobby = false
 
     @ObservedObject private var sounds = Sounds.shared
     @ObservedObject private var orientation = OrientationGate.shared
+    @ObservedObject private var ads = Ads.shared
+    @ObservedObject private var language = Language.shared
+    @ObservedObject private var appUpdate = AppUpdate.shared
     @Environment(\.uiScale) private var s
     @Environment(\.tallWindow) private var tall
+    @Environment(\.openURL) private var openURL
     @State private var open = false
 
     var body: some View {
@@ -159,6 +166,17 @@ struct SoundToggles: View {
         }
         .zIndex(1)
         .animation(.easeOut(duration: 0.15), value: open)
+    }
+
+    private var updateLabel: LocalizedStringKey {
+        switch appUpdate.status {
+        case .checking: "Checking…"
+        case .upToDate: "You're up to date"
+        case .available: "Update available"
+        case .notListed: "Not on the App Store yet"
+        case .failed: "Couldn't check"
+        case .idle: "Check for update"
+        }
     }
 
     private var settingsMenu: some View {
@@ -184,11 +202,46 @@ struct SoundToggles: View {
                     orientation.flip(tallWindow: tall)
                 }
             }
+            if lobby { lobbyRows }
         }
         .padding(8 * s)
         .frame(minWidth: 200 * s, alignment: .leading)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16 * s, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16 * s, style: .continuous).stroke(Theme.line, lineWidth: 1.5))
+    }
+
+    @ViewBuilder
+    private var lobbyRows: some View {
+        Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 4 * s)
+        SettingsMenuRow(systemImage: "hand.raised.fill", label: "Privacy policy") {
+            open = false
+            let url = language.code == .id ? Krida.shared.PRIVACY_URL_ID : Krida.shared.PRIVACY_URL_EN
+            if let link = URL(string: url) { openURL(link) }
+        }
+        SettingsMenuRow(systemImage: "arrow.down.circle", label: updateLabel) {
+            switch appUpdate.status {
+            case .available:
+                appUpdate.openStore()
+                open = false
+            case .checking:
+                break
+            default:
+                appUpdate.check()
+                open = false
+            }
+        }
+        if !ads.removed {
+            SettingsMenuRow(systemImage: "arrow.clockwise", label: "Restore purchases") {
+                open = false
+                ads.restorePurchases()
+            }
+        }
+        if ads.privacyOptionsRequired {
+            SettingsMenuRow(systemImage: "checkmark.shield", label: "Ad privacy") {
+                open = false
+                ads.showPrivacyOptions()
+            }
+        }
     }
 }
 

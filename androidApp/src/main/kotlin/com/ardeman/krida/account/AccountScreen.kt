@@ -123,7 +123,7 @@ fun AccountScreen(onBack: () -> Unit) {
         }
         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
             Column(
-                (if (withFriends) Modifier.fillMaxSize().card().verticalScroll(rememberScrollState()) else Modifier.width(480.dp).card())
+                (if (withFriends) Modifier.fillMaxSize().card().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth().widthIn(max = 480.dp).card())
                     .padding(horizontal = 20.dp, vertical = if (withFriends) 16.dp else 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(if (withFriends) 8.dp else 12.dp, Alignment.CenterVertically),

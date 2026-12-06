@@ -423,7 +423,7 @@ struct ContentView: View {
                             menuScroll
                                 .frame(maxHeight: .infinity)
                                 .padding(.horizontal, side)
-                            HStack { SoundToggles(opensUp: true); Spacer(minLength: 8 * s); LanguagePicker() }
+                            HStack { SoundToggles(opensUp: true, lobby: true); Spacer(minLength: 8 * s); LanguagePicker() }
                                 .padding(.horizontal, side)
                             if !ads.removed && ads.started {
                                 HStack(spacing: 8 * s) {
@@ -464,7 +464,7 @@ struct ContentView: View {
                             .onChange(of: game) { _, g in
                                 if g == .werewolf { nearbyLink = .wifi }
                             }
-                        HStack { SoundToggles(opensUp: true); Spacer(minLength: 8 * s); LanguagePicker() }
+                        HStack { SoundToggles(opensUp: true, lobby: true); Spacer(minLength: 8 * s); LanguagePicker() }
                     }
                     .containerRelativeFrame(.horizontal) { width, _ in min(236 * s, width * 0.3) }
                     VStack(spacing: 10 * s) {

@@ -10,6 +10,7 @@ struct GaplePreview: View {
     @State private var image: UIImage?
     @State private var renderer: GapleRenderer?
     @State private var frame: CGRect = .zero
+    @State private var shots = PreviewShotGate()
     @MainActor private static var cached: (size: CGSize, frame: CGRect, image: UIImage)?
 
     var body: some View {
@@ -35,14 +36,13 @@ struct GaplePreview: View {
     }
 
     private func draw(_ size: CGSize) {
-        guard size.width > 0, size.height > 0 else { return }
-        if let cached = Self.cached, cached.size == size {
+        guard size.width > 1, size.height > 1 else { return }
+        if let cached = Self.cached, cached.size == size, !PreviewShots.isBlank(cached.image) {
             frame = cached.frame
             image = cached.image
             onReady()
             return
         }
-        image = nil
         let board = renderer ?? GapleRenderer()
         let line = [GaplePlaced(left: 4, right: 6), GaplePlaced(left: 6, right: 6), GaplePlaced(left: 6, right: 3)]
         let state = GapleState(
@@ -58,25 +58,14 @@ struct GaplePreview: View {
         frame = board.layout(size: size, free: CGRect(origin: .zero, size: size))
         board.view.frame = CGRect(origin: .zero, size: frame.size)
         renderer = board
-        snapshot(board, size: size, tries: 4)
-    }
-
-    /// RealityKit needs a few frames on screen before the snapshot has the table in it.
-    private func snapshot(_ board: GapleRenderer, size: CGSize, tries: Int) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            guard renderer === board else { return }
-            board.view.snapshot(saveToHDR: false) { shot in
-                guard renderer === board else { return }
-                if let shot {
-                    Self.cached = (size, frame, shot)
-                    image = shot
-                    onReady()
-                    board.stop()
-                    renderer = nil
-                } else if tries > 1 {
-                    snapshot(board, size: size, tries: tries - 1)
-                }
-            }
+        let token = shots.bump()
+        let framed = frame
+        PreviewShots.capture(board.view, tries: 6, still: { shots.matches(token) }) { shot in
+            Self.cached = (size, framed, shot)
+            image = shot
+            onReady()
+            board.stop()
+            renderer = nil
         }
     }
 }

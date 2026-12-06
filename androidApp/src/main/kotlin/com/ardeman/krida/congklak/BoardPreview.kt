@@ -74,15 +74,36 @@ fun VoxelPreview(
         if (size.height <= 0 || size.width <= 0) return@BoxWithConstraints
         val widthDp = with(LocalDensity.current) { size.width.toDp() }
         val fill = Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(widthDp).fillMaxHeight()
+        val hit = cached[key]?.takeIf { it.first == size }?.second
+        // The last good picture, so a rotate doesn't flash the peach while the new size renders.
+        var hold by remember(key) { mutableStateOf(cached[key]?.second) }
 
-        // A new size (the ad banner loading moves the card) starts over with a fresh renderer.
-        key(key, size) { Snapshot(key, size, fill, onReady, create) }
+        if (hit != null) {
+            LaunchedEffect(size) { onReady() }
+            Image(hit.asImageBitmap(), contentDescription = null, modifier = fill, contentScale = ContentScale.FillBounds)
+            return@BoxWithConstraints
+        }
+        Box(Modifier.fillMaxSize()) {
+            key(key, size) {
+                Snapshot(key, size, fill, onReady, create) { shot -> hold = shot }
+            }
+            hold?.let { picture ->
+                Image(picture.asImageBitmap(), contentDescription = null, modifier = fill, contentScale = ContentScale.FillBounds)
+            }
+        }
     }
 }
 
 /** Renders the scene at [size] pixels once, then shows the snapshot in its place. */
 @Composable
-private fun Snapshot(key: String, size: IntSize, fill: Modifier, onReady: () -> Unit, create: (TextureView) -> VoxelStage) {
+private fun Snapshot(
+    key: String,
+    size: IntSize,
+    fill: Modifier,
+    onReady: () -> Unit,
+    create: (TextureView) -> VoxelStage,
+    onShot: (Bitmap) -> Unit,
+) {
     var image by remember { mutableStateOf(cached[key]?.takeIf { it.first == size }?.second) }
     val shown = image
     if (shown != null) {
@@ -130,6 +151,7 @@ private fun Snapshot(key: String, size: IntSize, fill: Modifier, onReady: () -> 
             if (shot != null && shot.getPixel(shot.width / 2, shot.height / 2) ushr 24 != 0) {
                 cached[key] = size to shot
                 image = shot
+                onShot(shot)
                 return@LaunchedEffect
             }
             board.invalidate()

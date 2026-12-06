@@ -15,8 +15,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
@@ -217,11 +220,28 @@ fun RowScope.IconTile(@DrawableRes icon: Int) {
 }
 
 /**
- * What screens keep clear of. Landscape / boards hide the system bars (swipe to peek);
- * portrait menus show the status bar for time and signal. Always include the cutout and IME.
+ * What screens keep clear of. Landscape boards hide the system bars (swipe to peek) and keep
+ * the display cutout. Portrait shows the status bar, so the HUD also starts below that band
+ * (same 59dp floor as the home ears). The HUD's own 14dp padding is already inside this.
+ * Always include the cutout and IME.
  */
 val gameInsets: WindowInsets
-    @Composable get() = WindowInsets.displayCutout.union(WindowInsets.ime)
+    @Composable get() {
+        val cutout = WindowInsets.displayCutout
+        val ime = WindowInsets.ime
+        if (!LocalTallWindow.current) return cutout.union(ime)
+        val density = LocalDensity.current
+        val topPx = maxOf(
+            cutout.getTop(density),
+            WindowInsets.statusBars.getTop(density),
+            with(density) { 59.dp.roundToPx() },
+        )
+        // Screens add 14dp themselves; only the rest of the band is an inset.
+        val extraTop = with(density) { (topPx.toDp() - 14.dp).coerceAtLeast(0.dp) }
+        return WindowInsets(top = extraTop)
+            .union(cutout.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            .union(ime)
+    }
 
 /** True inside a [LandscapeStage] that is turned a quarter turn (see there). */
 val LocalStageTurned = staticCompositionLocalOf { false }
