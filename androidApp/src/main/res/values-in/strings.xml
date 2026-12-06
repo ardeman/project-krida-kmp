@@ -33,7 +33,6 @@
     </string-array>
     <!-- The merged play card on the menu. -->
     <string name="play_level">Tingkat</string>
-    <string name="play_capture">Tembak</string>
     <string name="opponent_phone">HP ini</string>
     <string name="opponent_computer">Komputer</string>
     <string name="opponent_nearby">Teman dekat</string>
@@ -100,13 +99,8 @@
     <string name="hint_free">Petunjuk</string>
     <string name="language">Bahasa</string>
     <string name="loading">Memuat</string>
-    <string name="capture_title">Aturan tembak</string>
     <string name="capture_after_store">Lewat lumbung</string>
-    <string name="capture_anytime">Bebas</string>
-    <string name="play_store">Di lumbung</string>
-    <string name="store_play_again">Main lagi</string>
     <string name="store_next_player">Giliran lawan</string>
-    <string name="store_title">Biji terakhir di lumbung</string>
     <string name="store_hint_again">Biji terakhir di lumbungmu: kamu main lagi.</string>
     <string name="store_hint_next">Biji terakhir di lumbungmu: giliran pemain berikutnya.</string>
     <string name="congklak_rule_store_next">Biji terakhir jatuh di lumbungmu: giliran pemain berikutnya.</string>

@@ -413,7 +413,8 @@ struct ContentView: View {
                     ZStack(alignment: .top) {
                         VStack(spacing: 12 * s) {
                             GameCard(game: $game) { menuReady = true }
-                                .frame(maxHeight: 280 * s)
+                                // Short enough that the rules hint sits above the more-below band.
+                                .frame(maxHeight: 232 * s)
                                 .padding(.horizontal, side)
                                 .onChange(of: game) { _, g in
                                     if g == .werewolf { nearbyLink = .wifi }
@@ -478,7 +479,7 @@ struct ContentView: View {
                 }
                 .padding(.horizontal, 24 * s)
                 .padding(.top, 20 * s)
-                .padding(.bottom, 14 * s)
+                .padding(.bottom, max(14 * s, PortraitEars.windowSafeBottom))
                 .frame(maxWidth: LandscapeStage<EmptyView>.designSize.width * s, maxHeight: 460 * s)
             }
         }
@@ -503,8 +504,12 @@ struct ContentView: View {
                 .background { menuScrollProbe }
             }
             .scrollBounceBehavior(.basedOnSize)
+            // The fade is the safe-area edge. The card must not paint past it into the home indicator.
+            .clipped()
             .modifier(MenuMoreBelowModifier(moreBelow: $menuMoreBelow))
-            .overlay(alignment: .bottom) { moreBelowHint(proxy) }
+            // Drawn over the list, so the card fades out and the circle sits in the fade.
+            // The solid end is this column's bottom edge, just above the sound row.
+            .overlay(alignment: .bottom) { moreBelowBand(proxy) }
         }
     }
 
@@ -522,14 +527,18 @@ struct ContentView: View {
     }
 
     /// The cards can end exactly at the column's bottom edge, so nothing tells a first-time
-    /// player there is more below. While the column can still scroll: a backdrop fade over the
-    /// bottom edge and a chevron that scrolls to the end.
-    @ViewBuilder
-    private func moreBelowHint(_ proxy: ScrollViewProxy) -> some View {
-        ZStack(alignment: .bottom) {
-            LinearGradient(colors: [Theme.backdrop.opacity(0), Theme.backdrop], startPoint: .top, endPoint: .bottom)
-                .frame(height: 44 * s)
-                .allowsHitTesting(false)
+    /// player there is more below. The fade is the bottom edge of this scroll column.
+    private func moreBelowBand(_ proxy: ScrollViewProxy) -> some View {
+        ZStack {
+            LinearGradient(
+                stops: [
+                    .init(color: Theme.backdrop.opacity(0), location: 0),
+                    .init(color: Theme.backdrop, location: 0.55),
+                    .init(color: Theme.backdrop, location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            .allowsHitTesting(false)
             Button {
                 withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo("menuContent", anchor: .bottom) }
             } label: {
@@ -543,9 +552,11 @@ struct ContentView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Text("More options below"))
         }
+        .frame(height: 64 * s)
+        .frame(maxWidth: .infinity)
+        // Gone once the list is at the end, so the last buttons are not left under an orange band.
         .opacity(menuMoreBelow ? 1 : 0)
         .allowsHitTesting(menuMoreBelow)
-        .accessibilityHidden(!menuMoreBelow)
         .animation(.easeOut(duration: 0.2), value: menuMoreBelow)
     }
 
@@ -1185,19 +1196,16 @@ private struct SeatTiles: View {
 /// Which game's rule controls the play card and the online create screen show.
 enum RoomRules { case congklak, ularTangga, ludo, perangKapal, gaple, werewolf }
 
-/// The game's rule options (ular tangga or ludo chips; congklak tembak, store and starter), saved as they
+/// The game's rule options (ular tangga, ludo and congklak chips; congklak starter), saved as they
 /// change: on the play card for this phone and nearby, on Create room online.
 struct GameRoomOptions: View {
     let rules: RoomRules
     /// On this phone (not a room); gaple's partners then need four seats on the card.
     var onPhone = false
-    @AppStorage(CongklakSettings.tembakAfterStoreKey) private var tembakAfterStore = true
-    @AppStorage(CongklakSettings.storeEndsTurnKey) private var storeEndsTurn = false
     @AppStorage(CongklakSettings.starterKey) private var starter = "random"
     @AppStorage(GapleSettings.seatsKey) private var gapleSeatsText = ""
     @AppStorage(GapleSettings.partnersKey) private var gaplePartners = false
     @AppStorage(GapleSettings.drawKey) private var gapleDraw = false
-    @Environment(\.uiScale) private var s
 
     var body: some View {
         switch rules {
@@ -1233,22 +1241,7 @@ struct GameRoomOptions: View {
             }
         case .congklak:
             Group {
-                SettingRow(label: "Shooting") {
-                    VStack(alignment: .leading, spacing: 6 * s) {
-                        Segmented(options: [(true, "Past store", nil), (false, "Anytime", nil)], selection: $tembakAfterStore, label: "Shooting rule")
-                        RuleHint(text: tembakAfterStore
-                            ? "A capture (tembak) only counts once your seeds have passed your own store this turn."
-                            : "Capture anytime: your last seed in an empty hole on your side takes the seeds in the hole opposite.")
-                    }
-                }
-                SettingRow(label: "In store") {
-                    VStack(alignment: .leading, spacing: 6 * s) {
-                        Segmented(options: [(false, "Play again", nil), (true, "Next player", nil)], selection: $storeEndsTurn, label: "Last seed in store")
-                        RuleHint(text: storeEndsTurn
-                            ? "Last seed in your store: the next player goes."
-                            : "Last seed in your store: you play again.")
-                    }
-                }
+                SettingRow(label: "Rules") { CongklakOptionChips() }
                 SettingRow(label: "Goes first") {
                     Segmented(options: [("me", "Me", nil), ("opponent", "Opponent", nil), ("random", "Random", nil)], selection: $starter, label: "Who goes first")
                 }
@@ -1509,6 +1502,50 @@ private struct GameCardFace: View {
             RoundedRectangle(cornerRadius: 22 * s).fill(game.edge)
                 .overlay(RoundedRectangle(cornerRadius: 22 * s).fill(game.face).padding(.bottom, 6 * s))
         )
+    }
+}
+
+/// Congklak's rule options as toggle chips, saved as they change. Same shape as ular tangga.
+private struct CongklakOptionChips: View {
+    @AppStorage(CongklakSettings.tembakAfterStoreKey) private var tembakAfterStore = true
+    @AppStorage(CongklakSettings.storeEndsTurnKey) private var storeEndsTurn = false
+    /// The chip tapped last; its meaning shows under the chips. Same as Android.
+    @State private var last: Int?
+    @Environment(\.uiScale) private var s
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6 * s) {
+            FlowRow(spacing: 6 * s) {
+                chip(0, "Past store", $tembakAfterStore)
+                chip(1, "Next player", $storeEndsTurn)
+            }
+            RuleHint(text: hint)
+        }
+    }
+
+    private var hint: LocalizedStringKey {
+        switch last {
+        case 0: tembakAfterStore
+            ? "A capture (tembak) only counts once your seeds have passed your own store this turn."
+            : "Capture anytime: your last seed in an empty hole on your side takes the seeds in the hole opposite."
+        case 1: storeEndsTurn
+            ? "Last seed in your store: the next player goes."
+            : "Last seed in your store: you play again."
+        default: "Tap a rule to turn it on or off; it is explained here."
+        }
+    }
+
+    private func chip(_ index: Int, _ label: LocalizedStringKey, _ on: Binding<Bool>) -> some View {
+        Button { last = index; on.wrappedValue.toggle() } label: {
+            Text(label).font(Theme.font(13 * s)).foregroundStyle(on.wrappedValue ? Theme.accent : Theme.muted)
+                .lineLimit(1)
+                .padding(.horizontal, 12 * s)
+                .frame(height: 34 * s)
+                .background(on.wrappedValue ? Theme.chip : Theme.surface, in: RoundedRectangle(cornerRadius: 10 * s))
+                .overlay(RoundedRectangle(cornerRadius: 10 * s).stroke(on.wrappedValue ? Theme.accent : Theme.line, lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on.wrappedValue ? .isSelected : [])
     }
 }
 

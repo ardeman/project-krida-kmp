@@ -1,0 +1,28 @@
+# Shared game-rules tests. Does not deploy. Runs on every push and pull request that
+# changes shared/, including the congklak medium-vs-hard strength lock.
+name: Shared tests
+
+on:
+  push:
+    paths:
+      - "shared/**"
+      - ".github/workflows/shared.yml"
+  pull_request:
+    paths:
+      - "shared/**"
+      - ".github/workflows/shared.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  jvm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Shared JVM tests
+        run: ./gradlew :shared:jvmTest -PsharedOnly=true --no-daemon

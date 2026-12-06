@@ -37,7 +37,6 @@
     </string-array>
     <!-- The merged play card on the menu. -->
     <string name="play_level">Level</string>
-    <string name="play_capture">Shooting</string>
     <string name="opponent_phone">This phone</string>
     <string name="opponent_computer">Computer</string>
     <string name="opponent_nearby">Nearby</string>
@@ -110,13 +109,8 @@
     <string name="language_id_name" translatable="false">Bahasa Indonesia</string>
     <string name="language_en_name" translatable="false">English</string>
     <string name="loading">Loading</string>
-    <string name="capture_title">Shooting rule</string>
     <string name="capture_after_store">Past store</string>
-    <string name="capture_anytime">Anytime</string>
-    <string name="play_store">In store</string>
-    <string name="store_play_again">Play again</string>
     <string name="store_next_player">Next player</string>
-    <string name="store_title">Last seed in store</string>
     <string name="store_hint_again">Last seed in your store: you play again.</string>
     <string name="store_hint_next">Last seed in your store: the next player goes.</string>
     <string name="congklak_rule_store_next">Last seed lands in your store: the next player goes.</string>

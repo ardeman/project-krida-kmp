@@ -81,6 +81,15 @@ in the same commit as the code.
 - **Last seed in your store** (owner, 2026-12-06): pre-game option, default "Play again"
   (the traditional extra turn). The other option is "Next player": the turn passes. Quick
   match stays on Play again.
+- **Play card** (owner, 2026-12-06): "Past store" and "Next player" are toggle chips under
+  Rules, same as ular tangga and ludo, with one hint for the last tapped chip. Who starts
+  stays Me / Opponent / Random.
+- **Computer strength** (owner, 2026-12-06): medium looks one move ahead and slips into a
+  random legal hole about half the time, so it is much weaker than hard, which searches five
+  plies and does not slip. Easy stays a random legal hole. Do not close that gap.
+  `BotTest.congklakMediumStaysMuchWeakerThanHard` locks the depths, the slip rate, and hard
+  winning at least 9 of 10 games. The shared-tests workflow runs it on every push that
+  changes `shared/`.
 - Game screen: gold rings only on playable pits, never on the stores; store labels instead;
   "seeds in hand" count while sowing.
 - Seeds come in two colors, one per side: cream seeds start in seat 0's holes, tan in seat

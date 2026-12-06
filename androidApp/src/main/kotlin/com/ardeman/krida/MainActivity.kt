@@ -24,7 +24,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.util.lerp
 import kotlin.math.absoluteValue
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Brush
@@ -44,6 +43,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.selection.toggleable
@@ -590,20 +590,13 @@ class MainActivity : ComponentActivity() {
                         GameCard(
                             game,
                             onGame = { game = it },
-                            Modifier.fillMaxWidth().heightIn(max = 280.dp).padding(horizontal = frameSide(true)),
+                            Modifier.fillMaxWidth().heightIn(max = 232.dp).padding(horizontal = frameSide(true)),
                             onReady = { menuReady = true },
                         )
-                        val scroll = rememberScrollState()
-                        Box(Modifier.weight(1f).padding(horizontal = frameSide(true))) {
-                            Column(
-                                Modifier.fillMaxSize().verticalScroll(scroll),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                LastRoom.current?.let { RejoinCard(it) }
-                                PlayCard(game)
-                                AdButtons()
-                            }
-                            MoreBelowHint(scroll, Modifier.align(Alignment.BottomCenter))
+                        MenuScroll(Modifier.weight(1f).padding(horizontal = frameSide(true))) {
+                            LastRoom.current?.let { RejoinCard(it) }
+                            PlayCard(game)
+                            AdButtons()
                         }
                         Row(
                             Modifier.padding(horizontal = frameSide(true)),
@@ -662,17 +655,10 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            val scroll = rememberScrollState()
-                            Box(Modifier.weight(1f)) {
-                                Column(
-                                    Modifier.fillMaxSize().verticalScroll(scroll),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    LastRoom.current?.let { RejoinCard(it) }
-                                    PlayCard(game)
-                                    AdButtons()
-                                }
-                                MoreBelowHint(scroll, Modifier.align(Alignment.BottomCenter))
+                            MenuScroll(Modifier.weight(1f)) {
+                                LastRoom.current?.let { RejoinCard(it) }
+                                PlayCard(game)
+                                AdButtons()
                             }
                             Ads.Banner(trailing = { RemoveAdsButton() })
                         }
@@ -684,11 +670,12 @@ class MainActivity : ComponentActivity() {
 
     /**
      * The cards can end exactly at the column's bottom edge, so nothing tells a first-time
-     * player there is more below. While the column can still scroll: a backdrop fade over the
-     * bottom edge and a chevron that scrolls to the end.
+     * player there is more below. While the column can still scroll, the list stops short of
+     * a chevron band so the circle does not cover the rules, and a tap scrolls to the end.
      */
     @Composable
-    private fun MoreBelowHint(scroll: ScrollState, modifier: Modifier) {
+    private fun MenuScroll(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+        val scroll = rememberScrollState()
         val scope = rememberCoroutineScope()
         val more = stringResource(R.string.menu_more)
         // canScrollForward stays true for a leftover pixel once the column is already
@@ -697,19 +684,39 @@ class MainActivity : ComponentActivity() {
         val moreBelow by remember(slop) {
             derivedStateOf { scroll.maxValue - scroll.value > slop }
         }
-        AnimatedVisibility(moreBelow, modifier, enter = fadeIn(), exit = fadeOut()) {
-            Box(
-                Modifier.fillMaxWidth().height(44.dp)
-                    .background(Brush.verticalGradient(listOf(Theme.backdrop.copy(alpha = 0f), Theme.backdrop))),
-                contentAlignment = Alignment.BottomCenter,
+        // Drawn over the list so the card fades out and the circle sits in the fade.
+        // Hidden at the end, so the last buttons are not left under an orange band.
+        Box(modifier) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(scroll),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                content = content,
+            )
+            androidx.compose.animation.AnimatedVisibility(
+                moreBelow,
+                Modifier.align(Alignment.BottomCenter),
+                enter = fadeIn(),
+                exit = fadeOut(),
             ) {
                 Box(
-                    Modifier.size(32.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(Theme.surface)
-                        .clickable(role = Role.Button) { scope.launch { scroll.animateScrollTo(scroll.maxValue) } }
-                        .semantics { contentDescription = more },
+                    Modifier.fillMaxWidth().height(64.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Theme.backdrop.copy(alpha = 0f),
+                                0.55f to Theme.backdrop,
+                                1f to Theme.backdrop,
+                            )
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, tint = Theme.accent, modifier = Modifier.size(22.dp))
+                    Box(
+                        Modifier.size(32.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(Theme.surface)
+                            .clickable(role = Role.Button) { scope.launch { scroll.animateScrollTo(scroll.maxValue) } }
+                            .semantics { contentDescription = more },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, tint = Theme.accent, modifier = Modifier.size(22.dp))
+                    }
                 }
             }
         }
@@ -1385,30 +1392,7 @@ private fun GameRoomOptions(game: Any, onPhone: Boolean = false) {
         ludo -> SettingRow(stringResource(R.string.play_rules)) { LudoOptionChips() }
         kapal -> Hint(stringResource(R.string.perang_kapal_hint))
         else -> {
-            SettingRow(stringResource(R.string.play_capture)) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Segmented(
-                        options = listOf(true to stringResource(R.string.capture_after_store), false to stringResource(R.string.capture_anytime)),
-                        current = CongklakSettings.tembakAfterStore,
-                        label = stringResource(R.string.capture_title),
-                        onChange = CongklakSettings::chooseTembakAfterStore,
-                        fill = true,
-                    )
-                    Hint(stringResource(if (CongklakSettings.tembakAfterStore) R.string.capture_hint_after_store else R.string.capture_hint_anytime))
-                }
-            }
-            SettingRow(stringResource(R.string.play_store)) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Segmented(
-                        options = listOf(false to stringResource(R.string.store_play_again), true to stringResource(R.string.store_next_player)),
-                        current = CongklakSettings.storeEndsTurn,
-                        label = stringResource(R.string.store_title),
-                        onChange = CongklakSettings::chooseStoreEndsTurn,
-                        fill = true,
-                    )
-                    Hint(stringResource(if (CongklakSettings.storeEndsTurn) R.string.store_hint_next else R.string.store_hint_again))
-                }
-            }
+            SettingRow(stringResource(R.string.play_rules)) { CongklakOptionChips() }
             SettingRow(stringResource(R.string.play_starter)) {
                 Segmented(
                     options = listOf(
@@ -1466,6 +1450,44 @@ private fun LudoOptionChips() {
             }
         }
         Hint(stringResource(hints.getOrNull(last)?.let { if (chips[last].second) it.first else it.second } ?: R.string.ludo_hint_tap))
+    }
+}
+
+/** Congklak's rule options as toggle chips, saved as they change. Same shape as ular tangga. */
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+private fun CongklakOptionChips() {
+    val pastStore = CongklakSettings.tembakAfterStore
+    val nextPlayer = CongklakSettings.storeEndsTurn
+    val chips = listOf(
+        Triple(R.string.capture_after_store, pastStore, CongklakSettings::chooseTembakAfterStore),
+        Triple(R.string.store_next_player, nextPlayer, CongklakSettings::chooseStoreEndsTurn),
+    )
+    val hints = listOf(
+        R.string.capture_hint_after_store to R.string.capture_hint_anytime,
+        R.string.store_hint_next to R.string.store_hint_again,
+    )
+    var last by rememberSaveable { mutableStateOf(-1) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            chips.forEach { (label, on, change) ->
+                val shape = RoundedCornerShape(10.dp)
+                Box(
+                    Modifier.height(34.dp).clip(shape)
+                        .background(if (on) Theme.chip else Theme.surface)
+                        .border(1.5.dp, if (on) Theme.accent else Theme.line, shape)
+                        .toggleable(value = on, role = Role.Checkbox) {
+                            last = chips.indexOfFirst { c -> c.first == label }
+                            change(it)
+                        }
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(label), style = Theme.font(13, color = if (on) Theme.accent else Theme.muted), maxLines = 1)
+                }
+            }
+        }
+        Hint(stringResource(hints.getOrNull(last)?.let { if (chips[last].second) it.first else it.second } ?: R.string.ular_hint_tap))
     }
 }
 

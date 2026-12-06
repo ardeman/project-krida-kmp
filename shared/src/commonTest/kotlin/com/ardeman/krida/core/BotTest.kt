@@ -86,16 +86,19 @@ class BotTest {
 
     @Test
     fun congklakBotTakesTheExtraTurnThenTheCapture() {
-        val bot = CongklakBot(CongklakBot.Level.NORMAL)
+        val bot = CongklakBot(CongklakBot.Level.HARD)
         // Seat 0: hole 6 has 1 seed (lands in own store, extra turn); hole 0 has 1 seed (lands
-        // in empty hole 1, capturing the 9 seeds opposite). Best is both: store first, then capture.
+        // in empty hole 1, capturing the 9 seeds opposite).
         val pits = MutableList(CongklakGame.PITS) { 0 }
         pits[CongklakGame.pit(0, 0)] = 1
         pits[CongklakGame.pit(0, 6)] = 1
         pits[CongklakGame.opposite(CongklakGame.pit(0, 1))] = 9
         pits[CongklakGame.pit(1, 0)] = 1
         val state = CongklakState(pits, turn = 0)
-        repeat(5) { assertEquals(CongklakMove(6), bot.chooseMove(state, 0, Random(it))) }
+        // A deep search ties the two lines, so either hole is played. Storing first only
+        // looks strictly best when the search stops before the opponent replies.
+        val chosen = (0 until 24).map { bot.chooseMove(state, 0, Random(it)).hole }.toSet()
+        assertEquals(setOf(0, 6), chosen)
         val again = CongklakGame.play(state, 0, CongklakMove(6)).state
         assertEquals(0, again.turn)
         repeat(5) { assertEquals(CongklakMove(0), bot.chooseMove(again, 0, Random(it))) }
@@ -104,7 +107,7 @@ class BotTest {
     @Test
     fun strongerCongklakBotBeatsEasyMostOfTheTime() {
         var wins = 0
-        val games = 20
+        val games = 40
         repeat(games) { g ->
             val random = Random(g)
             val strong = CongklakBot(CongklakBot.Level.NORMAL)
@@ -118,5 +121,32 @@ class BotTest {
             if (CongklakGame.winner(state) == strongSeat) wins++
         }
         assertTrue(wins >= games * 3 / 4, "won $wins of $games")
+    }
+
+    @Test
+    fun congklakMediumStaysMuchWeakerThanHard() {
+        // Medium used to search almost as deep as hard and felt the same. Keep the gap:
+        // one ply and a slip about half the time, against a five-ply search that does not slip.
+        val medium = CongklakBot.Level.NORMAL
+        val hard = CongklakBot.Level.HARD
+        assertTrue(medium.depth <= 1, "medium searches ${medium.depth} plies; keep it at one")
+        assertTrue(medium.slips >= 0.4, "medium slips ${medium.slips}; keep it near half")
+        assertTrue(hard.depth >= 5 && hard.slips == 0.0, "hard must stay a deep search with no slips")
+
+        var wins = 0
+        val games = 40
+        repeat(games) { g ->
+            val random = Random(g)
+            val hard = CongklakBot(CongklakBot.Level.HARD)
+            val medium = CongklakBot(CongklakBot.Level.NORMAL)
+            val hardSeat = g % 2
+            var state = CongklakGame.initialState(2, random)
+            while (!state.finished) {
+                val bot = if (state.turn == hardSeat) hard else medium
+                state = CongklakGame.play(state, state.turn, bot.chooseMove(state, state.turn, random)).state
+            }
+            if (CongklakGame.winner(state) == hardSeat) wins++
+        }
+        assertTrue(wins >= games * 9 / 10, "won $wins of $games")
     }
 }

@@ -4,19 +4,33 @@ import com.ardeman.krida.core.session.Bot
 import kotlin.random.Random
 
 /**
- * Congklak computer player. [Level.EASY] picks any legal hole; the others search ahead with
- * alpha-beta minimax over [CongklakGame.play] (extra turns are just plies where the same
- * seat moves again) and score positions by store difference. Ties break randomly, so the
- * bot does not play the same game twice.
+ * Congklak computer player. [Level.EASY] picks any legal hole. [Level.NORMAL] looks only one
+ * move ahead and often plays a random legal hole instead, so it misses setups. [Level.HARD]
+ * searches ahead with alpha-beta minimax over [CongklakGame.play] (extra turns are just plies
+ * where the same seat moves again) and scores positions by store difference. Ties break
+ * randomly, so the bot does not play the same game twice.
+ *
+ * Medium must stay much weaker than hard (owner, 2026-12-06). Do not raise [Level.NORMAL]'s
+ * depth or cut its slips; [BotTest.congklakMediumStaysMuchWeakerThanHard] rejects that.
  */
 class CongklakBot(val level: Level) : Bot<CongklakState, CongklakMove> {
 
-    enum class Level(internal val depth: Int) { EASY(0), NORMAL(2), HARD(5) }
+    /**
+     * [depth] 0 is a random legal hole. [slips] is how often a searching level ignores the
+     * search and plays a random legal hole. Medium slips often; hard does not.
+     */
+    enum class Level(internal val depth: Int, internal val slips: Double) {
+        EASY(0, 0.0),
+        NORMAL(1, 0.45),
+        HARD(5, 0.0),
+    }
 
     override fun chooseMove(state: CongklakState, seat: Int, random: Random): CongklakMove {
         val moves = legalHoles(state, seat)
         require(moves.isNotEmpty()) { "No legal move for seat $seat" }
-        if (level.depth == 0) return CongklakMove(moves.random(random))
+        if (level.depth == 0 || (level.slips > 0.0 && random.nextDouble() < level.slips)) {
+            return CongklakMove(moves.random(random))
+        }
 
         var best = Int.MIN_VALUE
         val bestMoves = ArrayList<Int>()
