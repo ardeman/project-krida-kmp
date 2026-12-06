@@ -1,6 +1,6 @@
 # Balok UI mockup
 
-Draft for review. Open [the light and dark mockup](padan.svg). Landscape panels are 874 × 402.
+Draft for review. Open [the light and dark mockup](balok.svg). Landscape panels are 874 × 402.
 Portrait panels are 402 × 874. English is shown for review; implementation must include the
 Indonesian copy below.
 
