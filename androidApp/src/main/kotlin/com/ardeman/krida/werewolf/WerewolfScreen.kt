@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,6 +53,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -286,6 +290,12 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
     }
 
     val tall = LocalTallWindow.current
+    // Extra air on the cutout side so the seat rail clears the camera the way Ludo's board margin does.
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val cutoutLeft = WindowInsets.displayCutout.getLeft(density, layoutDirection)
+    val cutoutRight = WindowInsets.displayCutout.getRight(density, layoutDirection)
+    val islandRailGap = if (tall || (cutoutLeft == 0 && cutoutRight == 0)) 0.dp else 72.dp
     val youLabel = stringResource(R.string.bot_you)
     @Composable
     fun SeatGrid(modifier: Modifier) {
@@ -397,7 +407,13 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
             }
         } else {
             Row(hudPad) {
-                Column(Modifier.width(136.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    Modifier
+                        .padding(start = if (cutoutLeft >= cutoutRight) islandRailGap else 0.dp)
+                        .width(136.dp)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     CircleIconButton(R.drawable.ic_chevron_left, stringResource(R.string.congklak_back_to_menu), ::requestExit)
                     Text(stringResource(R.string.werewolf_title), style = Theme.font(16, FontWeight.Black, Theme.ink), maxLines = 1)
                     SeatGrid(Modifier.weight(1f).verticalScroll(rememberScrollState()))
@@ -420,7 +436,13 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                SideRail(Modifier.width(148.dp).fillMaxHeight(), endAligned = true)
+                SideRail(
+                    Modifier
+                        .padding(end = if (cutoutRight > cutoutLeft) islandRailGap else 0.dp)
+                        .width(148.dp)
+                        .fillMaxHeight(),
+                    endAligned = true,
+                )
             }
         }
 

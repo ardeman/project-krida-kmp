@@ -326,8 +326,12 @@ private struct WerewolfBoardView: View {
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
     @Environment(\.tallWindow) private var tall
-    /// Safe area of the stage, before this board ignores it. Same source Ludo uses.
+    @Environment(\.islandEdge) private var islandEdge
+    /// Safe area of the stage. Same source Ludo uses for the island side.
     @State private var sideInsets = EdgeInsets()
+    /// Extra air on the island side so the tall seat rail clears the pill the way Ludo's
+    /// board margin does. The safe-area inset alone still leaves the tiles in that band.
+    private var islandRailGap: CGFloat { islandEdge == nil ? 0 : 72 * s }
     let onExit: () -> Void
 
     init(table: WerewolfTable, onExit: @escaping () -> Void) {
@@ -354,7 +358,6 @@ private struct WerewolfBoardView: View {
         }
     }
 
-    /// Edge to edge, then one island inset (same as Ludo). The stage already pads that side.
     private var board: some View {
         ZStack {
             atmosphere
@@ -392,10 +395,12 @@ private struct WerewolfBoardView: View {
                 } else {
                     HStack(alignment: .top, spacing: 0) {
                         leftColumn
+                            .padding(.leading, islandEdge == .leading ? islandRailGap : 0)
                         Spacer(minLength: 12 * s)
                         centerPanel.frame(maxWidth: .infinity, maxHeight: .infinity)
                         Spacer(minLength: 12 * s)
                         rightColumn
+                            .padding(.trailing, islandEdge == .trailing ? islandRailGap : 0)
                     }
                 }
             }
@@ -412,7 +417,6 @@ private struct WerewolfBoardView: View {
                 )
             }
         }
-        .ignoresSafeArea()
         .foregroundStyle(boardInk)
         .onAppear { syncVillage() }
         .onChange(of: villageSyncKey) { _, _ in syncVillage() }
