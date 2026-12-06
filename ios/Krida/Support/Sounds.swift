@@ -133,7 +133,8 @@ final class Sounds: ObservableObject {
 
 /// One cog that opens sound, music, and rotate in a dropdown (when the system lock holds the
 /// phone still). Only the cog takes layout space; the menu floats so nearby HUD buttons stay put.
-/// `opensUp` hangs the menu above the cog (home footer); game HUDs keep the default (opens down).
+/// `opensUp` hangs the menu above the cog (home footer, leading side). Game HUDs keep the
+/// default: opens down and toward the leading edge so a trailing cog is not clipped.
 struct SoundToggles: View {
     var opensUp = false
 
@@ -148,7 +149,7 @@ struct SoundToggles: View {
             systemImage: open ? "xmark" : "gearshape.fill",
             label: open ? "Close settings" : "Settings",
         ) { open.toggle() }
-        .overlay(alignment: opensUp ? .bottomLeading : .topLeading) {
+        .overlay(alignment: opensUp ? .bottomLeading : .topTrailing) {
             if open {
                 settingsMenu
                     .fixedSize()

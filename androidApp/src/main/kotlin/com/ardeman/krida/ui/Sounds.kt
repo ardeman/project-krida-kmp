@@ -224,7 +224,8 @@ object Sounds {
 /**
  * One cog that opens sound, music, and rotate in a dropdown (when the system lock holds the
  * phone still). Only the cog takes layout space; the menu floats so nearby HUD buttons stay put.
- * [opensUp] hangs the menu above the cog (home footer); game HUDs keep the default (opens down).
+ * [opensUp] hangs the menu above the cog (home footer, start side). Game HUDs keep the default:
+ * opens down and toward the start so a trailing cog is not clipped by the screen edge.
  */
 @Composable
 fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false) {
@@ -239,7 +240,7 @@ fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false) {
         )
         if (open) {
             Popup(
-                alignment = if (opensUp) Alignment.BottomStart else Alignment.TopStart,
+                alignment = if (opensUp) Alignment.BottomStart else Alignment.TopEnd,
                 offset = IntOffset(0, if (opensUp) -gap else gap),
                 onDismissRequest = { open = false },
                 properties = PopupProperties(focusable = true),

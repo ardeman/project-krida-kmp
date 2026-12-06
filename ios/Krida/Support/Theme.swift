@@ -139,27 +139,9 @@ enum PortraitEars {
 
     /// Window safe-area top (Dynamic Island / notch). GeometryReader insets are often 0 once
     /// `LandscapeStage` has laid content out ignoring the safe area.
-    static var windowSafeTop: CGFloat {
-        for scene in UIApplication.shared.connectedScenes {
-            guard let windowScene = scene as? UIWindowScene else { continue }
-            let inset = windowScene.keyWindow?.safeAreaInsets.top
-                ?? windowScene.windows.first?.safeAreaInsets.top
-                ?? 0
-            if inset > 0 { return inset }
-        }
-        return 0
-    }
+    static var windowSafeTop: CGFloat { WindowSafe.insets.top }
 
-    static var windowSafeBottom: CGFloat {
-        for scene in UIApplication.shared.connectedScenes {
-            guard let windowScene = scene as? UIWindowScene else { continue }
-            let inset = windowScene.keyWindow?.safeAreaInsets.bottom
-                ?? windowScene.windows.first?.safeAreaInsets.bottom
-                ?? 0
-            if inset > 0 { return inset }
-        }
-        return 0
-    }
+    static var windowSafeBottom: CGFloat { WindowSafe.insets.bottom }
 
     /// Status / island band height: GeometryReader inset, window inset, or the 59pt floor.
     static func band(geometryTop: CGFloat, scale: CGFloat) -> CGFloat {
@@ -180,6 +162,24 @@ enum PortraitEars {
     static func brandBlockBottom(band: CGFloat, scale: CGFloat) -> CGFloat {
         topPadding(band: band, scale: scale) + rowHeight(scale: scale)
     }
+}
+
+/// Key-window safe-area insets. Prefer these when a GeometryReader sits under
+/// `ignoresSafeArea()` and reports 0 for sides that still have a notch / island / home indicator.
+enum WindowSafe {
+    static var insets: UIEdgeInsets {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            let inset = windowScene.keyWindow?.safeAreaInsets
+                ?? windowScene.windows.first?.safeAreaInsets
+                ?? .zero
+            if inset != .zero { return inset }
+        }
+        return .zero
+    }
+
+    static var leading: CGFloat { insets.left }
+    static var trailing: CGFloat { insets.right }
 }
 
 /// Congklak / gaple lock landscape; menus and upright games follow the device, or a
@@ -257,13 +257,16 @@ struct LandscapeStage<Content: View>: View {
 
     var body: some View {
         GeometryReader { outer in
-            let insets = outer.safeAreaInsets
-            let hole: PunchHole? = switch (insets.leading > 0, insets.trailing > 0) {
-            case (true, false): PunchHole(edge: .leading, inset: insets.leading)
-            case (false, true): PunchHole(edge: .trailing, inset: insets.trailing)
+            // Stage is edge-to-edge for portrait under the island; GeometryReader side insets
+            // are often 0 then — fall back to the key window so landscape still clears the island.
+            let leading = max(outer.safeAreaInsets.leading, WindowSafe.leading)
+            let trailing = max(outer.safeAreaInsets.trailing, WindowSafe.trailing)
+            let hole: PunchHole? = switch (leading > 0, trailing > 0) {
+            case (true, false): PunchHole(edge: .leading, inset: leading)
+            case (false, true): PunchHole(edge: .trailing, inset: trailing)
             default: nil
             }
-            let island = insets.leading > 0 && insets.trailing > 0
+            let island = leading > 0 && trailing > 0
             GeometryReader { geo in
                 let tall = geo.size.height > geo.size.width
                 let turn = tall && forceLandscape
@@ -298,7 +301,7 @@ struct LandscapeStage<Content: View>: View {
             // Island: keep that side clear. Punch-hole covers clear only the corner via
             // `clearPunchHole`. Portrait home draws under the top inset; other tall screens
             // add `.safeAreaPadding` themselves (see NearbyFrame).
-            .safeAreaPadding(island ? islandEdge : [], island ? max(insets.leading, insets.trailing) : 0)
+            .safeAreaPadding(island ? islandEdge : [], island ? max(leading, trailing) : 0)
         }
         // Edge-to-edge so portrait home can fill under the Dynamic Island; without this the
         // outer GeometryReader stays in the safe area and child ignoresSafeArea cannot grow.
