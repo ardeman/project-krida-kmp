@@ -1,0 +1,129 @@
+package com.ardeman.krida.core
+
+import com.ardeman.krida.core.games.BalokBot
+import com.ardeman.krida.core.games.BalokGame
+import com.ardeman.krida.core.games.BalokMove
+import com.ardeman.krida.core.games.BalokState
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class BalokTest {
+    private val game = BalokGame
+
+    private fun state(
+        board: List<Int> = List(BalokGame.CELLS) { -1 },
+        tray: List<Int> = listOf(0, 0, 0),
+        turn: Int = 0,
+        scores: List<Int> = listOf(0, 0),
+        out: List<Boolean> = List(scores.size) { false },
+    ) = BalokState(board, tray, turn, scores, out)
+
+    @Test
+    fun startsEmptyWithThreePieces() {
+        val s = game.initialState(4, Random(1))
+        assertEquals(64, s.board.size)
+        assertTrue(s.board.all { it < 0 })
+        assertEquals(3, s.tray.size)
+        assertTrue(s.tray.all { it in game.pieces.indices })
+        assertEquals(listOf(0, 0, 0, 0), s.scores)
+        assertEquals(0, s.turn)
+        assertFalse(s.finished)
+        assertEquals(listOf(0), game.pieces[0])
+    }
+
+    @Test
+    fun placesABlockAndPassesTheTurn() {
+        val s = state()
+        assertNull(game.validate(s, 0, BalokMove(0, 4, 4)))
+        val next = game.apply(s, 0, BalokMove(0, 4, 4), Random(2))
+        assertEquals(0, next.board[4 * 8 + 4])
+        assertEquals(1, next.scores[0])
+        assertEquals(1, next.turn)
+        assertEquals(-1, next.tray[0])
+        assertTrue(next.lastRows.isEmpty())
+        assertEquals("not_turn", game.validate(next, 0, BalokMove(1, 0, 0)))
+    }
+
+    @Test
+    fun rejectsABlockedCell() {
+        val board = List(BalokGame.CELLS) { -1 }.toMutableList()
+        board[0] = 1
+        val s = state(board = board)
+        assertEquals("blocked", game.validate(s, 0, BalokMove(0, 0, 0)))
+    }
+
+    @Test
+    fun clearsAFullRow() {
+        val board = List(BalokGame.CELLS) { -1 }.toMutableList()
+        for (col in 1 until 8) board[col] = 1
+        val next = game.apply(state(board = board), 0, BalokMove(0, 0, 0), Random(3))
+        assertTrue((0 until 8).all { next.board[it] < 0 })
+        assertEquals(listOf(0), next.lastRows)
+        assertTrue(next.lastCols.isEmpty())
+        assertEquals(1 + BalokGame.LINE, next.scores[0])
+        assertEquals(1 + BalokGame.LINE, next.lastGain)
+    }
+
+    @Test
+    fun clearsARowAndAColumnTogether() {
+        val board = List(BalokGame.CELLS) { -1 }.toMutableList()
+        for (col in 0 until 8) if (col != 3) board[3 * 8 + col] = 0
+        for (row in 0 until 8) if (row != 3) board[row * 8 + 3] = 1
+        val next = game.apply(state(board = board), 0, BalokMove(0, 3, 3), Random(4))
+        assertEquals(listOf(3), next.lastRows)
+        assertEquals(listOf(3), next.lastCols)
+        assertEquals(1 + BalokGame.LINE * 2, next.scores[0])
+        assertTrue((0 until 8).all { next.board[3 * 8 + it] < 0 })
+        assertTrue((0 until 8).all { next.board[it * 8 + 3] < 0 })
+        assertEquals(-1, next.board[1])
+    }
+
+    @Test
+    fun dealsANewTrayAfterTheThirdPiece() {
+        var s = state()
+        s = game.apply(s, 0, BalokMove(0, 0, 0), Random(5))
+        s = game.apply(s, 1, BalokMove(1, 0, 1), Random(5))
+        s = game.apply(s, 0, BalokMove(2, 0, 2), Random(7))
+        assertTrue(s.tray.all { it in game.pieces.indices })
+        assertEquals(1, s.turn)
+    }
+
+    /** Filled so no row or column is already complete, and no straight five fits. */
+    private fun checkerboard(): List<Int> = List(BalokGame.CELLS) { cell ->
+        val row = cell / BalokGame.SIZE
+        val col = cell % BalokGame.SIZE
+        if ((row + col) % 2 == 0) -1 else 0
+    }
+
+    @Test
+    fun higherScoreWinsAfterTheOtherIsOut() {
+        val bar = game.pieces.indexOfFirst { it.size == 5 }
+        val s = state(board = checkerboard(), tray = listOf(0, bar, bar), scores = listOf(0, 30))
+        val next = game.apply(s, 0, BalokMove(0, 0, 0), Random(8))
+        assertTrue(next.out[1])
+        assertFalse(next.out[0])
+        assertTrue(next.finished)
+        assertEquals(1, next.winner)
+    }
+
+    @Test
+    fun tieGoesToTheLastPlayerStillIn() {
+        val bar = game.pieces.indexOfFirst { it.size == 5 }
+        val s = state(board = checkerboard(), tray = listOf(0, bar, bar), scores = listOf(7, 8))
+        val next = game.apply(s, 0, BalokMove(0, 0, 0), Random(9))
+        assertEquals(listOf(8, 8), next.scores)
+        assertEquals(0, next.winner)
+    }
+
+    @Test
+    fun botPlaysALegalMove() {
+        val s = game.initialState(2, Random(10))
+        val move = BalokBot(BalokBot.Level.NORMAL).chooseMove(s, 0, Random(11))
+        assertNull(game.validate(s, 0, move))
+        assertTrue(move in game.bestMoves(s, 0, open = false))
+    }
+}

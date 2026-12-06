@@ -17,4 +17,6 @@ object StandardRules {
     val gaple: GapleRules get() = GapleRules(GapleOptions())
     /** Werewolf has no host options in v1. */
     val werewolf: WerewolfGame get() = WerewolfGame
+    /** Balok has no host options in v1. */
+    val balok: BalokGame get() = BalokGame
 }

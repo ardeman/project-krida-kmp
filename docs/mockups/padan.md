@@ -68,3 +68,7 @@ Same result card as the other games: rank by score, **To menu** / **Ke menu** an
 | A full row or column clears. | Baris atau kolom penuh hilang. |
 | Line! | Baris! |
 | No piece fits, you are out. | Tidak ada yang muat, kamu gugur. |
+
+## Implementation
+
+- Shared rules and bot (2026-12-06): `BalokGame`, `BalokBot`. Screens are not started.
