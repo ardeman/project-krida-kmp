@@ -98,6 +98,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -690,7 +691,13 @@ class MainActivity : ComponentActivity() {
     private fun MoreBelowHint(scroll: ScrollState, modifier: Modifier) {
         val scope = rememberCoroutineScope()
         val more = stringResource(R.string.menu_more)
-        AnimatedVisibility(scroll.canScrollForward, modifier, enter = fadeIn(), exit = fadeOut()) {
+        // canScrollForward stays true for a leftover pixel once the column is already
+        // at the end, which left the chevron up. A few dp still count as the bottom.
+        val slop = with(LocalDensity.current) { 8.dp.roundToPx() }
+        val moreBelow by remember(slop) {
+            derivedStateOf { scroll.maxValue - scroll.value > slop }
+        }
+        AnimatedVisibility(moreBelow, modifier, enter = fadeIn(), exit = fadeOut()) {
             Box(
                 Modifier.fillMaxWidth().height(44.dp)
                     .background(Brush.verticalGradient(listOf(Theme.backdrop.copy(alpha = 0f), Theme.backdrop))),

@@ -49,9 +49,8 @@ struct ContentView: View {
     /// The loading screen at app start, over the menu while its board snapshot renders.
     @State private var starting = true
     @State private var menuReady = false
-    /// Menu column height and where its content ends, for the "more below" hint.
-    @State private var menuViewport: CGFloat = 0
-    @State private var menuEnd: CGFloat = 0
+    /// The menu column can still scroll, so the "more below" chevron stays up.
+    @State private var menuMoreBelow = false
     @State private var startMinDone = false
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
@@ -419,24 +418,9 @@ struct ContentView: View {
                                 .onChange(of: game) { _, g in
                                     if g == .werewolf { nearbyLink = .wifi }
                                 }
-                            ScrollViewReader { proxy in
-                                ScrollView {
-                                    VStack(spacing: 10 * s) {
-                                        if let saved = lastRoom.current { rejoinCard(saved) }
-                                        playCard
-                                        AdButtons()
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("menu")).maxY } action: { menuEnd = $0 }
-                                    .id("menuContent")
-                                }
-                                .scrollBounceBehavior(.basedOnSize)
-                                .coordinateSpace(name: "menu")
-                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { menuViewport = $0 }
-                                .overlay(alignment: .bottom) { moreBelowHint(proxy) }
-                            }
-                            .frame(maxHeight: .infinity)
-                            .padding(.horizontal, side)
+                            menuScroll
+                                .frame(maxHeight: .infinity)
+                                .padding(.horizontal, side)
                             HStack { SoundToggles(opensUp: true); Spacer(minLength: 8 * s); LanguagePicker() }
                                 .padding(.horizontal, side)
                             if !ads.removed && ads.started {
@@ -482,22 +466,7 @@ struct ContentView: View {
                     }
                     .containerRelativeFrame(.horizontal) { width, _ in min(236 * s, width * 0.3) }
                     VStack(spacing: 10 * s) {
-                        ScrollViewReader { proxy in
-                            ScrollView {
-                                VStack(spacing: 10 * s) {
-                                    if let saved = lastRoom.current { rejoinCard(saved) }
-                                    playCard
-                                    AdButtons()
-                                }
-                                .frame(maxWidth: .infinity)
-                                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("menu")).maxY } action: { menuEnd = $0 }
-                                .id("menuContent")
-                            }
-                            .scrollBounceBehavior(.basedOnSize)
-                            .coordinateSpace(name: "menu")
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { menuViewport = $0 }
-                            .overlay(alignment: .bottom) { moreBelowHint(proxy) }
-                        }
+                        menuScroll
                         if !ads.removed && ads.started {
                             HStack(spacing: 8 * s) {
                                 AdBanner()
@@ -520,12 +489,43 @@ struct ContentView: View {
         .foregroundStyle(Theme.ink)
     }
 
+    /// Play column under the game card (portrait) or beside it (landscape).
+    private var menuScroll: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 10 * s) {
+                    if let saved = lastRoom.current { rejoinCard(saved) }
+                    playCard
+                    AdButtons()
+                }
+                .frame(maxWidth: .infinity)
+                .id("menuContent")
+                .background { menuScrollProbe }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .modifier(MenuMoreBelowModifier(moreBelow: $menuMoreBelow))
+            .overlay(alignment: .bottom) { moreBelowHint(proxy) }
+        }
+    }
+
+    /// iOS 17 has no scroll-geometry callback. The probe's max Y moves with the scroll offset.
+    @ViewBuilder
+    private var menuScrollProbe: some View {
+        if #unavailable(iOS 18) {
+            GeometryReader { geo in
+                Color.clear.preference(
+                    key: MenuContentMaxYKey.self,
+                    value: geo.frame(in: .named("menuMore")).maxY
+                )
+            }
+        }
+    }
+
     /// The cards can end exactly at the column's bottom edge, so nothing tells a first-time
     /// player there is more below. While the column can still scroll: a backdrop fade over the
     /// bottom edge and a chevron that scrolls to the end.
     @ViewBuilder
     private func moreBelowHint(_ proxy: ScrollViewProxy) -> some View {
-        let moreBelow = menuViewport > 0 && menuEnd > menuViewport + 1
         ZStack(alignment: .bottom) {
             LinearGradient(colors: [Theme.backdrop.opacity(0), Theme.backdrop], startPoint: .top, endPoint: .bottom)
                 .frame(height: 44 * s)
@@ -543,9 +543,10 @@ struct ContentView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Text("More options below"))
         }
-        .opacity(moreBelow ? 1 : 0)
-        .allowsHitTesting(moreBelow)
-        .animation(.easeOut(duration: 0.2), value: moreBelow)
+        .opacity(menuMoreBelow ? 1 : 0)
+        .allowsHitTesting(menuMoreBelow)
+        .accessibilityHidden(!menuMoreBelow)
+        .animation(.easeOut(duration: 0.2), value: menuMoreBelow)
     }
 
     /// One card for every way to play: on this phone (seat tiles for people and computers) or
@@ -887,6 +888,75 @@ struct ContentView: View {
 
     private func startPassAndPlay() {
         passAndPlay = HostTable.passAndPlay(names: [String(localized: "Player 1", bundle: .app), String(localized: "Player 2", bundle: .app)])
+    }
+}
+
+/// Bottom of the menu column in the scroll view's coordinates. iOS 17 only; it moves as you scroll.
+private struct MenuContentMaxYKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+/// Height of that same scroll view. iOS 17 only.
+private struct MenuViewportKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+/// Shows the menu chevron only while more than a few points of the column are still below the fold.
+/// The old frame check did not follow the scroll offset, so the chevron stayed up at the bottom.
+private struct MenuMoreBelowModifier: ViewModifier {
+    @Binding var moreBelow: Bool
+    @State private var viewport: CGFloat = 0
+    @State private var contentMaxY: CGFloat = 0
+
+    /// Leftover points that still count as the end. A hair of remainder used to keep the chevron up.
+    static let slop: CGFloat = 8
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.onScrollGeometryChange(for: Bool.self, of: Self.hasMore(_:)) { _, more in
+                moreBelow = more
+            }
+        } else {
+            content
+                .coordinateSpace(name: "menuMore")
+                .background {
+                    GeometryReader { geo in
+                        Color.clear.preference(key: MenuViewportKey.self, value: geo.size.height)
+                    }
+                }
+                .onPreferenceChange(MenuViewportKey.self) { height in
+                    viewport = height
+                    publish()
+                }
+                .onPreferenceChange(MenuContentMaxYKey.self) { maxY in
+                    contentMaxY = maxY
+                    publish()
+                }
+        }
+    }
+
+    private func publish() {
+        moreBelow = viewport > 0 && contentMaxY > viewport + Self.slop
+    }
+
+    @available(iOS 18, *)
+    private static func hasMore(_ geo: ScrollGeometry) -> Bool {
+        guard geo.containerSize.height > 0, geo.contentSize.height > 0 else { return false }
+        // Still past the visible rect. At the end this is zero or negative.
+        let uncovered = geo.contentSize.height - geo.visibleRect.maxY
+        if uncovered <= slop { return false }
+        // The offset agrees: once the column can't scroll further, hide the chevron
+        // even if the rect stops a few points short of the content.
+        let minOffset = -geo.contentInsets.top
+        let maxOffset = geo.contentSize.height - geo.containerSize.height + geo.contentInsets.bottom
+        return maxOffset - minOffset > slop && geo.contentOffset.y < maxOffset - slop
     }
 }
 
