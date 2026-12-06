@@ -139,15 +139,17 @@ const year = new Date().getFullYear();
 
 <Base title={copy.title} description={copy.description} lang={lang} alternates={alternates}>
   <main>
-    <header class="nav">
-      <a class="logo" href={`${root}/${alternates[lang]}`}><Wordmark height={30} /></a>
-      <nav class="nav-links" aria-label="Krida">
-        <a class="pill" href="#games">{copy.gamesNav}</a>
-        <a class="pill" href="#modes">{copy.modesTitle}</a>
-        <a class="pill" href="#why">{copy.whyNav}</a>
-        <LangSwitch lang={lang} alternates={alternates} />
-      </nav>
-    </header>
+    <div class="nav-wrap">
+      <header class="nav">
+        <a class="logo" href={`${root}/${alternates[lang]}`}><Wordmark height={30} /></a>
+        <nav class="nav-links" aria-label="Krida">
+          <a class="pill" href="#games">{copy.gamesNav}</a>
+          <a class="pill" href="#modes">{copy.modesTitle}</a>
+          <a class="pill" href="#why">{copy.whyNav}</a>
+          <LangSwitch lang={lang} alternates={alternates} />
+        </nav>
+      </header>
+    </div>
 
     <section class="hero">
       <div class="hero-text">
