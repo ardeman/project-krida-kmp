@@ -1,3 +1,4 @@
+import QuartzCore
 import SwiftUI
 import simd
 
@@ -28,6 +29,48 @@ struct LoadingScreen: View {
         .ignoresSafeArea()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Loading", bundle: .app))
+    }
+
+    /// The system launch screen stays up until a frame is on screen. Waiting here keeps the
+    /// splash's minimum time from being spent hidden behind that screen.
+    @MainActor
+    static func waitUntilShown() async {
+        let wait = DisplayFrameWait()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+                wait.start(cont)
+            }
+        } onCancel: {
+            Task { @MainActor in wait.cancel() }
+        }
+    }
+}
+
+/// Resolves after two displayed frames, so the caller runs once the launch screen is gone.
+private final class DisplayFrameWait: NSObject {
+    private var cont: CheckedContinuation<Void, Never>?
+    private var link: CADisplayLink?
+    private var frames = 0
+
+    func start(_ cont: CheckedContinuation<Void, Never>) {
+        self.cont = cont
+        let link = CADisplayLink(target: self, selector: #selector(fire))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    func cancel() { finish() }
+
+    @objc private func fire() {
+        frames += 1
+        if frames >= 2 { finish() }
+    }
+
+    private func finish() {
+        link?.invalidate()
+        link = nil
+        cont?.resume()
+        cont = nil
     }
 }
 

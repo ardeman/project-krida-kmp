@@ -253,7 +253,9 @@
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
-		<string>Backdrop</string>
+		<string>LaunchBackdrop</string>
+		<key>UIImageName</key>
+		<string>LaunchMark</string>
 	</dict>
 	<key>UIRequiresFullScreen</key>
 	<false/>

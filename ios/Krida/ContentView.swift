@@ -309,9 +309,11 @@ struct ContentView: View {
         // The app's question before the system one about notifications (after sign-in).
         .overlay { PushAskLayer() }
         .overlay { if starting { LoadingScreen().transition(.opacity) } }
-        // Up for at least 0.7 s so it doesn't flash, at most 3 s in case the snapshot never
-        // comes (a join link straight into a room, a slow GPU). Same as Android.
+        // Up for at least 0.7 s once it is actually on screen, so a slow first frame does not
+        // spend that time behind the system launch screen. At most 3 s after that, in case the
+        // snapshot never comes (a join link straight into a room, a slow GPU). Same as Android.
         .task {
+            await LoadingScreen.waitUntilShown()
             try? await Task.sleep(for: .milliseconds(700))
             startMinDone = true
             if menuReady { endStartup() }

@@ -6,7 +6,10 @@ import SwiftUI
 enum Theme {
     /// The backdrop's glow, top-left: a light terracotta, or a warm brown in dark appearance.
     static let backdropGlow = Color(light: 0xF7D7B5, dark: 0x3A2A1E)
-    /// The backdrop's edges and its solid stand-in (fades, launch screen): the `Backdrop` color set.
+    /// The backdrop's edges and its solid stand-in (fades): the `Backdrop` color set.
+    /// The launch screen uses `LaunchBackdrop`. That screen takes the catalog color's sRGB
+    /// bytes and shows them as Display P3, so the set stores the P3 encoding of this
+    /// terracotta (and of the dark backdrop) tagged as sRGB. It is not used in the app.
     static let backdrop = Color("Backdrop")
     /// Screen backdrop behind menus and boards: a radial glow from the top-left, so the cream die
     /// and the logo stand out. Same gradient as Android and the website.

@@ -66,7 +66,8 @@ targets:
         # Only exempt encryption (HTTPS): App Store Connect skips the per-build compliance question.
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
-          UIColorName: Backdrop
+          UIColorName: LaunchBackdrop
+          UIImageName: LaunchMark
         # Phone may rotate freely; congklak/gaple lock landscape via OrientationGate.
         # iPad / Duo also declare portrait; LandscapeStage stacks or turns as needed.
         UISupportedInterfaceOrientations:
