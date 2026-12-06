@@ -27,7 +27,8 @@ is voxel wood on the usual backdrop. This SVG is the layout only.
   Status during the burst: **Line!** / **Baris!** A short wood crack plays with it. No
   extra animation when a placement clears nothing.
 - **Out:** if none of the pieces left in the tray fit, that player is out and the turn passes.
-  Last player still in wins.
+  The game ends when one player is left.
+- **Win:** the biggest score. A tie goes to the last player still in.
 - **Modes:** this phone (pass-and-play or bots), nearby, online. Rooms reuse the existing
   screens. No new lobby.
 - **Bots:** place the fitting piece that clears the most lines, else the largest piece that
@@ -54,7 +55,7 @@ is voxel wood on the usual backdrop. This SVG is the layout only.
 
 ## Result
 
-Same result card as the other games: winner, scores, **To menu** / **Ke menu** and
+Same result card as the other games: rank by score, **To menu** / **Ke menu** and
 **Play again** / **Main lagi** (host only in a room).
 
 ## Copy
