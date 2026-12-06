@@ -433,7 +433,7 @@ private fun LobbyRules(room: NearbyRoom) {
     if (congklak == null && ular == null) return // older host: the game's Rules button has them
     SecondaryButton(stringResource(R.string.congklak_rules_title), onClick = { show = true })
     if (show) {
-        congklak?.let { CongklakRulesDialog(it.tembakAfterStore) { show = false } }
+        congklak?.let { CongklakRulesDialog(it.tembakAfterStore, it.storeEndsTurn) { show = false } }
         ular?.let { UlarTanggaRulesDialog(it) { show = false } }
     }
 }

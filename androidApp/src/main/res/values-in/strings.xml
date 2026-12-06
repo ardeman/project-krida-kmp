@@ -103,6 +103,13 @@
     <string name="capture_title">Aturan tembak</string>
     <string name="capture_after_store">Lewat lumbung</string>
     <string name="capture_anytime">Bebas</string>
+    <string name="play_store">Di lumbung</string>
+    <string name="store_play_again">Main lagi</string>
+    <string name="store_next_player">Giliran lawan</string>
+    <string name="store_title">Biji terakhir di lumbung</string>
+    <string name="store_hint_again">Biji terakhir di lumbungmu: kamu main lagi.</string>
+    <string name="store_hint_next">Biji terakhir di lumbungmu: giliran pemain berikutnya.</string>
+    <string name="congklak_rule_store_next">Biji terakhir jatuh di lumbungmu: giliran pemain berikutnya.</string>
     <string name="play_starter">Jalan duluan</string>
     <string name="starter_me">Saya</string>
     <string name="starter_opponent">Lawan</string>

@@ -316,7 +316,7 @@ struct RoomLobby: View {
         }
         .sheet(isPresented: $showRules) {
             if let options = room.congklakOptions {
-                CongklakRulesSheet(tembakAfterStore: options.tembakAfterStore)
+                CongklakRulesSheet(tembakAfterStore: options.tembakAfterStore, storeEndsTurn: options.storeEndsTurn)
             } else if let options = room.ularOptions {
                 UlarTanggaRulesSheet(options: options)
             } else if let options = room.ludoOptions {

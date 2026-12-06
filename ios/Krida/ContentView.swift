@@ -1115,13 +1115,14 @@ private struct SeatTiles: View {
 /// Which game's rule controls the play card and the online create screen show.
 enum RoomRules { case congklak, ularTangga, ludo, perangKapal, gaple, werewolf }
 
-/// The game's rule options (ular tangga or ludo chips; congklak tembak and starter), saved as they
+/// The game's rule options (ular tangga or ludo chips; congklak tembak, store and starter), saved as they
 /// change: on the play card for this phone and nearby, on Create room online.
 struct GameRoomOptions: View {
     let rules: RoomRules
     /// On this phone (not a room); gaple's partners then need four seats on the card.
     var onPhone = false
     @AppStorage(CongklakSettings.tembakAfterStoreKey) private var tembakAfterStore = true
+    @AppStorage(CongklakSettings.storeEndsTurnKey) private var storeEndsTurn = false
     @AppStorage(CongklakSettings.starterKey) private var starter = "random"
     @AppStorage(GapleSettings.seatsKey) private var gapleSeatsText = ""
     @AppStorage(GapleSettings.partnersKey) private var gaplePartners = false
@@ -1168,6 +1169,14 @@ struct GameRoomOptions: View {
                         RuleHint(text: tembakAfterStore
                             ? "A capture (tembak) only counts once your seeds have passed your own store this turn."
                             : "Capture anytime: your last seed in an empty hole on your side takes the seeds in the hole opposite.")
+                    }
+                }
+                SettingRow(label: "In store") {
+                    VStack(alignment: .leading, spacing: 6 * s) {
+                        Segmented(options: [(false, "Play again", nil), (true, "Next player", nil)], selection: $storeEndsTurn, label: "Last seed in store")
+                        RuleHint(text: storeEndsTurn
+                            ? "Last seed in your store: the next player goes."
+                            : "Last seed in your store: you play again.")
                     }
                 }
                 SettingRow(label: "Goes first") {

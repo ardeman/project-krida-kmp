@@ -6,6 +6,7 @@ import com.ardeman.krida.core.games.UlarTanggaOptions
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class StandardRulesTest {
@@ -13,8 +14,11 @@ class StandardRulesTest {
     fun quickMatchCongklakUsesIndonesianTembakAndRandomStarter() {
         val rules = StandardRules.congklak
         assertTrue(rules.tembakAfterStore)
+        assertFalse(rules.storeEndsTurn)
         assertEquals(CongklakStarter.RANDOM, rules.starter)
-        assertTrue(rules.initialState(2, Random(1)).tembakAfterStore)
+        val start = rules.initialState(2, Random(1))
+        assertTrue(start.tembakAfterStore)
+        assertFalse(start.storeEndsTurn)
     }
 
     @Test

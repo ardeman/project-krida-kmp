@@ -497,7 +497,7 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
             onConfirm = { confirmingLeave = false; exit() },
         )
     }
-    if (showRules) CongklakRulesDialog(state.tembakAfterStore) { showRules = false }
+    if (showRules) CongklakRulesDialog(state.tembakAfterStore, state.storeEndsTurn) { showRules = false }
 }
 
 /** Who sits where, and how each seat is named on this device. */
@@ -621,13 +621,16 @@ private fun announce(before: CongklakState, after: CongklakState, me: Int?) {
     }
 }
 
-/** "Cara main": the rule variant from shared/ CongklakGame, in short, with this game's tembak rule. */
+/** "Cara main": the rule variant from shared/ CongklakGame, in short, with this game's options. */
 @Composable
-internal fun CongklakRulesDialog(tembakAfterStore: Boolean, onDismiss: () -> Unit) {
+internal fun CongklakRulesDialog(tembakAfterStore: Boolean, storeEndsTurn: Boolean, onDismiss: () -> Unit) {
     val all = stringArrayResource(R.array.congklak_rules)
     val anytime = stringResource(R.string.congklak_rule_capture_anytime)
-    // Items 4 and 5 are the "Lewat lumbung" tembak; "Bebas" has one simpler line instead.
-    val rules = if (tembakAfterStore) all.toList() else all.take(4) + anytime + all.drop(6)
+    val storeNext = stringResource(R.string.congklak_rule_store_next)
+    // Item 2 is the extra turn; the option replaces it. Items 4 and 5 are the "Lewat lumbung"
+    // tembak; "Bebas" has one simpler line instead.
+    val withStore = if (storeEndsTurn) all.take(2) + storeNext + all.drop(3) else all.toList()
+    val rules = if (tembakAfterStore) withStore else withStore.take(4) + anytime + withStore.drop(6)
     // An overlay inside the stage, not a Dialog: a Dialog is its own window and would stay
     // upright when the stage is turned (see LandscapeStage).
     BackHandler(onBack = onDismiss)

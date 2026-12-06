@@ -1390,6 +1390,18 @@ private fun GameRoomOptions(game: Any, onPhone: Boolean = false) {
                     Hint(stringResource(if (CongklakSettings.tembakAfterStore) R.string.capture_hint_after_store else R.string.capture_hint_anytime))
                 }
             }
+            SettingRow(stringResource(R.string.play_store)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Segmented(
+                        options = listOf(false to stringResource(R.string.store_play_again), true to stringResource(R.string.store_next_player)),
+                        current = CongklakSettings.storeEndsTurn,
+                        label = stringResource(R.string.store_title),
+                        onChange = CongklakSettings::chooseStoreEndsTurn,
+                        fill = true,
+                    )
+                    Hint(stringResource(if (CongklakSettings.storeEndsTurn) R.string.store_hint_next else R.string.store_hint_again))
+                }
+            }
             SettingRow(stringResource(R.string.play_starter)) {
                 Segmented(
                     options = listOf(

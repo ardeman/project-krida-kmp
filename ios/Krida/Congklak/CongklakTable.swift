@@ -242,6 +242,13 @@ enum CongklakSettings {
         UserDefaults.standard.object(forKey: tembakAfterStoreKey) as? Bool ?? true
     }
 
+    static let storeEndsTurnKey = "congklak.storeEndsTurn"
+
+    /// Last seed in your own store passes the turn. Off by default: you play again.
+    static var storeEndsTurn: Bool {
+        UserDefaults.standard.object(forKey: storeEndsTurnKey) as? Bool ?? false
+    }
+
     static let starterKey = "congklak.starter"
 
     /// Who moves first: "me" (seat 0), "opponent" or "random" (default). Same values as Android.
@@ -253,6 +260,8 @@ enum CongklakSettings {
         }
     }
 
-    /// Rules for a new host session, with the chosen tembak rule and starter.
-    static var rules: CongklakRules { CongklakRules(tembakAfterStore: tembakAfterStore, starter: starter) }
+    /// Rules for a new host session, with the chosen tembak rule, store rule and starter.
+    static var rules: CongklakRules {
+        CongklakRules(tembakAfterStore: tembakAfterStore, starter: starter, storeEndsTurn: storeEndsTurn)
+    }
 }

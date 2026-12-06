@@ -56,7 +56,8 @@ ignore the field. The host may add bots to the lobby before the game starts and 
 them again; the seats after a removed one move up, as when a guest leaves.
 
 `options` (optional) in `lobby` is the rule options the host chose, as game-specific JSON,
-so guests can show the rules before the game starts: congklak `{ "tembakAfterStore": true }`,
+so guests can show the rules before the game starts: congklak `{ "tembakAfterStore": true }`
+plus optional `storeEndsTurn` (default false: the last seed in your store still grants another turn),
 ular tangga the `UlarTanggaOptions` fields (`bounceBack`, `sixToEnter`, `firstFinishEnds`,
 `sixRollsAgain`), ludo the `LudoOptions` fields (`sixToEnter`, `sixRollsAgain`,
 `captureRollsAgain`, `firstFinishEnds`, `blocksStopPassing`; the last added 2026-11-12, and
@@ -110,9 +111,10 @@ draw intent. Older peers ignore both fields; the `protocol` version is unchanged
 
 Congklak's `state` carries `tembakAfterStore` (optional, default `false`): the host's choice
 of the Indonesian tembak rule, under which a tembak only counts once the turn's sowing has
-passed the mover's own store. Guests play and animate by the flag in the state. A guest from
-before the field ignores it and may animate such a move the old way; the next full snapshot
-puts its board right.
+passed the mover's own store. It also carries `storeEndsTurn` (optional, default `false`):
+when true, the last seed in the mover's own store ends the turn instead of granting another.
+Guests play and animate by the flags in the state. A guest from before a field ignores it
+and may animate such a move the old way; the next full snapshot puts its board right.
 
 Ular tangga opens with a dice-off that sets the play order, thrown by the players one at a
 time as ordinary moves. While `opening` (optional, default `false`) is true, `turn` is the

@@ -369,7 +369,9 @@ private struct CongklakBoardView: View {
         .background(Theme.backdropGradient)
         .onDisappear { model.stop() }
         .onChange(of: table.notice) { _, notice in if notice != nil { model.noticeChanged() } }
-        .sheet(isPresented: $showRules) { CongklakRulesSheet(tembakAfterStore: model.state.tembakAfterStore) }
+        .sheet(isPresented: $showRules) {
+            CongklakRulesSheet(tembakAfterStore: model.state.tembakAfterStore, storeEndsTurn: model.state.storeEndsTurn)
+        }
     }
 
     private func layout(_ size: CGSize) {
@@ -645,6 +647,8 @@ private struct CongklakBoardView: View {
 struct CongklakRulesSheet: View {
     /// The tembak rule this game is played with.
     let tembakAfterStore: Bool
+    /// Last seed in your store passes the turn.
+    var storeEndsTurn = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -653,7 +657,9 @@ struct CongklakRulesSheet: View {
                 VStack(alignment: .leading, spacing: 12) {
                     rule("Take all the seeds from one hole on your side and sow them one by one, clockwise.")
                     rule("Your store on the left gets a seed too; your opponent's store is skipped.")
-                    rule("Last seed lands in your store: play again.")
+                    rule(storeEndsTurn
+                        ? "Last seed lands in your store: the next player goes."
+                        : "Last seed lands in your store: play again.")
                     rule("Lands in a hole with seeds: pick them all up and keep sowing.")
                     if tembakAfterStore {
                         rule("Lands in an empty hole on your side after passing your store: shoot! That seed and the seeds in the opposite hole go to your store.")

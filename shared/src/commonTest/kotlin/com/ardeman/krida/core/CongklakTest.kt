@@ -6,8 +6,10 @@ import com.ardeman.krida.core.games.CongklakGame
 import com.ardeman.krida.core.games.CongklakSeeds
 import com.ardeman.krida.core.games.CongklakGame.PITS
 import com.ardeman.krida.core.games.CongklakMove
+import com.ardeman.krida.core.games.CongklakOptions
 import com.ardeman.krida.core.games.CongklakRules
 import com.ardeman.krida.core.games.CongklakStarter
+import com.ardeman.krida.core.games.LobbyOptions
 import com.ardeman.krida.core.protocol.Codec
 import com.ardeman.krida.core.games.CongklakState
 import kotlin.random.Random
@@ -23,8 +25,17 @@ class CongklakTest {
     private val g = CongklakGame
 
     /** Board with the given non-zero pits; everything else empty. */
-    private fun board(turn: Int, vararg seeds: Pair<Int, Int>, afterStore: Boolean = true) =
-        CongklakState(List(PITS) { i -> seeds.firstOrNull { it.first == i }?.second ?: 0 }, turn, tembakAfterStore = afterStore)
+    private fun board(
+        turn: Int,
+        vararg seeds: Pair<Int, Int>,
+        afterStore: Boolean = true,
+        storeEndsTurn: Boolean = false,
+    ) = CongklakState(
+        List(PITS) { i -> seeds.firstOrNull { it.first == i }?.second ?: 0 },
+        turn,
+        tembakAfterStore = afterStore,
+        storeEndsTurn = storeEndsTurn,
+    )
 
     @Test
     fun initialBoard() {
@@ -42,6 +53,18 @@ class CongklakTest {
         assertTrue(p.extraTurn)
         assertEquals(0, p.state.turn)
         assertEquals(1, g.score(p.state, 0))
+        assertFalse(p.state.storeEndsTurn)
+    }
+
+    @Test
+    fun lastSeedInOwnStoreCanPassTheTurn() {
+        val s = g.initialState(2, Random(1)).copy(storeEndsTurn = true)
+        val p = g.play(s, 0, CongklakMove(0))
+        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7), p.path)
+        assertFalse(p.extraTurn)
+        assertEquals(1, p.state.turn)
+        assertEquals(1, g.score(p.state, 0))
+        assertTrue(p.state.storeEndsTurn)
     }
 
     @Test
@@ -100,6 +123,17 @@ class CongklakTest {
         // Older hosts send no field: that decodes as the free rule.
         val old = Codec.json.decodeFromString(CongklakState.serializer(), """{"pits":[${List(PITS) { 0 }.joinToString(",")}],"turn":0}""")
         assertFalse(old.tembakAfterStore)
+        assertFalse(old.storeEndsTurn)
+    }
+
+    @Test
+    fun rulesStartGamesWithTheChosenStoreRule() {
+        assertFalse(CongklakRules(true, CongklakStarter.ME).initialState(2, Random(1)).storeEndsTurn)
+        val on = CongklakRules(true, CongklakStarter.ME, storeEndsTurn = true)
+        assertTrue(on.initialState(2, Random(1)).storeEndsTurn)
+        assertEquals(CongklakOptions(tembakAfterStore = true, storeEndsTurn = true), LobbyOptions.congklak(on.lobbyOptions))
+        // The extra-turn default is left out of the lobby JSON.
+        assertEquals(CongklakOptions(true), LobbyOptions.congklak(CongklakRules(true).lobbyOptions))
     }
 
     @Test
@@ -146,6 +180,19 @@ class CongklakTest {
         assertEquals(41, g.score(end, 0))
         assertEquals(57, g.score(end, 1))
         assertEquals(1, g.winner(end))
+    }
+
+    @Test
+    fun storeEndsTurnLeavesTheOpponentToMove() {
+        // Same board as the extra-turn finish: with the option, seat 1 still has seeds and plays.
+        val s = board(0, 6 to 1, 7 to 40, 10 to 3, 12 to 4, 15 to 50, storeEndsTurn = true)
+        val p = g.play(s, 0, CongklakMove(6))
+        assertFalse(p.extraTurn)
+        assertFalse(g.isFinished(p.state))
+        assertEquals(1, p.state.turn)
+        assertEquals(41, g.score(p.state, 0))
+        assertEquals(3, p.state.pits[10])
+        assertTrue(p.state.storeEndsTurn)
     }
 
     @Test

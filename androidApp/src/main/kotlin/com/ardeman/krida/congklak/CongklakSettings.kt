@@ -11,6 +11,7 @@ import com.ardeman.krida.core.games.CongklakStarter
 object CongklakSettings {
     private const val PREFS = "congklak"
     private const val KEY_TEMBAK_AFTER_STORE = "congklak.tembakAfterStore"
+    private const val KEY_STORE_ENDS_TURN = "congklak.storeEndsTurn"
     private const val KEY_STARTER = "congklak.starter"
 
     private lateinit var app: Context
@@ -23,6 +24,13 @@ object CongklakSettings {
     var tembakAfterStore by mutableStateOf(true)
         private set
 
+    /**
+     * What the last seed in your own store does: false keeps the extra turn (default);
+     * true passes the turn to the next player.
+     */
+    var storeEndsTurn by mutableStateOf(false)
+        private set
+
     /** Who moves first in every mode started here: me, the opponent, or random (default). */
     var starter by mutableStateOf(CongklakStarter.RANDOM)
         private set
@@ -31,6 +39,7 @@ object CongklakSettings {
         app = context.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         tembakAfterStore = prefs.getBoolean(KEY_TEMBAK_AFTER_STORE, true)
+        storeEndsTurn = prefs.getBoolean(KEY_STORE_ENDS_TURN, false)
         // Stored as "me" / "opponent" / "random", the same values as iOS.
         starter = CongklakStarter.entries.firstOrNull { it.name.lowercase() == prefs.getString(KEY_STARTER, null) }
             ?: CongklakStarter.RANDOM
@@ -41,11 +50,16 @@ object CongklakSettings {
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_TEMBAK_AFTER_STORE, value).apply()
     }
 
+    fun chooseStoreEndsTurn(value: Boolean) {
+        storeEndsTurn = value
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_STORE_ENDS_TURN, value).apply()
+    }
+
     fun chooseStarter(value: CongklakStarter) {
         starter = value
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_STARTER, value.name.lowercase()).apply()
     }
 
-    /** Rules for a new host session, with the chosen tembak rule and starter. */
-    val rules: CongklakRules get() = CongklakRules(tembakAfterStore, starter)
+    /** Rules for a new host session, with the chosen tembak rule, store rule and starter. */
+    val rules: CongklakRules get() = CongklakRules(tembakAfterStore, starter, storeEndsTurn)
 }

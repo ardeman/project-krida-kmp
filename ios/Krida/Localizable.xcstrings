@@ -1409,6 +1409,102 @@
         }
       }
     },
+    "In store": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In store"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di lumbung"
+          }
+        }
+      }
+    },
+    "Last seed in store": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last seed in store"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biji terakhir di lumbung"
+          }
+        }
+      }
+    },
+    "Last seed in your store: the next player goes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last seed in your store: the next player goes."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biji terakhir di lumbungmu: giliran pemain berikutnya."
+          }
+        }
+      }
+    },
+    "Last seed in your store: you play again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last seed in your store: you play again."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biji terakhir di lumbungmu: kamu main lagi."
+          }
+        }
+      }
+    },
+    "Last seed lands in your store: the next player goes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last seed lands in your store: the next player goes."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biji terakhir jatuh di lumbungmu: giliran pemain berikutnya."
+          }
+        }
+      }
+    },
+    "Next player": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next player"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giliran lawan"
+          }
+        }
+      }
+    },
     "Green": {
       "localizations": {
         "en": {

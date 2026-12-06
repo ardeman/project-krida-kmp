@@ -78,6 +78,9 @@ in the same commit as the code.
   counts once this turn's sowing has passed your own store ("Past store"); the other option is
   "Anytime". A "once per game" reading was rejected.
 - **Who starts:** Me / Opponent / Random, default Random. Rock-paper-scissors start was rejected.
+- **Last seed in your store** (owner, 2026-12-06): pre-game option, default "Play again"
+  (the traditional extra turn). The other option is "Next player": the turn passes. Quick
+  match stays on Play again.
 - Game screen: gold rings only on playable pits, never on the stores; store labels instead;
   "seeds in hand" count while sowing.
 - Seeds come in two colors, one per side: cream seeds start in seat 0's holes, tan in seat

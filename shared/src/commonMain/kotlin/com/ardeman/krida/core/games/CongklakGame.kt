@@ -28,6 +28,11 @@ data class CongklakState(
      * on any move, which is also what hosts from before this field played.
      */
     val tembakAfterStore: Boolean = false,
+    /**
+     * Last seed in your own store ends the turn, so the next player goes. Absent (false) is
+     * the traditional extra turn. Older hosts leave it out.
+     */
+    val storeEndsTurn: Boolean = false,
 )
 
 /** [hole] is 0..6, counted from the mover's own side (index 0 = first hole after the opponent's store). */
@@ -47,7 +52,8 @@ data class CongklakPlay(
  * - 7 holes and 1 store per player, 7 seeds per hole.
  * - Sow one seed per pit, including your own store, skipping the opponent's store.
  * - Last seed in a non-empty hole (either side): pick all of them up and keep sowing.
- * - Last seed in your own store: you move again.
+ * - Last seed in your own store: you move again, unless [CongklakState.storeEndsTurn], in
+ *   which case the next player moves.
  * - Last seed in an empty hole on your side (tembak): move it plus everything in the facing
  *   hole into your store. If the facing hole is empty, the lone seed still goes to your
  *   store. Turn ends. With [CongklakState.tembakAfterStore] (the Indonesian rule) this only
@@ -79,10 +85,11 @@ object CongklakGame : GameRules<CongklakState, CongklakMove> {
 
     override fun initialState(players: Int, random: Random) = initialState(tembakAfterStore = false)
 
-    fun initialState(tembakAfterStore: Boolean) = CongklakState(
+    fun initialState(tembakAfterStore: Boolean, storeEndsTurn: Boolean = false) = CongklakState(
         pits = List(PITS) { if (isStore(it)) 0 else SEEDS },
         turn = 0,
         tembakAfterStore = tembakAfterStore,
+        storeEndsTurn = storeEndsTurn,
     )
 
     override fun currentTurn(state: CongklakState) = state.turn
@@ -145,7 +152,7 @@ object CongklakGame : GameRules<CongklakState, CongklakMove> {
                 if (pos == own) passedOwn = true
             }
             when {
-                pos == own -> { extraTurn = true; break }
+                pos == own -> { extraTurn = !state.storeEndsTurn; break }
                 pits[pos] > 1 && path.size < MAX_SOWN -> { hand = pits[pos]; pits[pos] = 0 }
                 ownerOf(pos) == seat && pits[pos] == 1 && (passedOwn || !state.tembakAfterStore) -> {
                     val facing = opposite(pos)
@@ -160,7 +167,12 @@ object CongklakGame : GameRules<CongklakState, CongklakMove> {
         }
 
         val next = if (extraTurn) seat else 1 - seat
-        return CongklakPlay(settle(pits, next).copy(tembakAfterStore = state.tembakAfterStore), path, capturedFrom, extraTurn)
+        return CongklakPlay(
+            settle(pits, next).copy(tembakAfterStore = state.tembakAfterStore, storeEndsTurn = state.storeEndsTurn),
+            path,
+            capturedFrom,
+            extraTurn,
+        )
     }
 
     /** Ends the game when [next] cannot move; the opponent sweeps their own side. */
@@ -178,9 +190,13 @@ object CongklakGame : GameRules<CongklakState, CongklakMove> {
 
 /** The congklak rule options guests see in the lobby (see `LobbyOptions`). */
 @Serializable
-data class CongklakOptions(val tembakAfterStore: Boolean = false) {
+data class CongklakOptions(
+    val tembakAfterStore: Boolean = false,
+    /** Last seed in your own store passes the turn. Absent (false) is the extra turn. */
+    val storeEndsTurn: Boolean = false,
+) {
     /** For Swift, which does not see Kotlin default arguments. */
-    constructor() : this(false)
+    constructor() : this(false, false)
 }
 
 /** Who moves first in a new game: [ME] is seat 0 (this device's player, or the host). */
@@ -188,18 +204,26 @@ enum class CongklakStarter { ME, OPPONENT, RANDOM }
 
 /**
  * Congklak with options chosen before the game: [CongklakGame] in every respect, except
- * that new games (and restarts) start with [tembakAfterStore] and the [starter]'s turn
- * ([CongklakStarter.RANDOM] draws from the host's `Random` for each game). Give this to the
- * host's `HostSession`; guests read the rule and the turn from the state (and the rule from the lobby).
+ * that new games (and restarts) start with [tembakAfterStore], [storeEndsTurn] and the
+ * [starter]'s turn ([CongklakStarter.RANDOM] draws from the host's `Random` for each game).
+ * Give this to the host's `HostSession`; guests read the rules and the turn from the state
+ * (and the rules from the lobby).
  */
 class CongklakRules(
     val tembakAfterStore: Boolean,
     val starter: CongklakStarter,
+    val storeEndsTurn: Boolean,
 ) : GameRules<CongklakState, CongklakMove> by CongklakGame, LobbyOptionRules {
-    /** Seat 0 moves first, as before the starter option. */
-    constructor(tembakAfterStore: Boolean) : this(tembakAfterStore, CongklakStarter.ME)
+    /** Extra turn on the store, as before that option. */
+    constructor(tembakAfterStore: Boolean, starter: CongklakStarter) : this(tembakAfterStore, starter, false)
 
-    override val lobbyOptions = Codec.json.encodeToJsonElement(CongklakOptions.serializer(), CongklakOptions(tembakAfterStore))
+    /** Seat 0 moves first, as before the starter option. */
+    constructor(tembakAfterStore: Boolean) : this(tembakAfterStore, CongklakStarter.ME, false)
+
+    override val lobbyOptions = Codec.json.encodeToJsonElement(
+        CongklakOptions.serializer(),
+        CongklakOptions(tembakAfterStore, storeEndsTurn),
+    )
 
     override fun initialState(players: Int, random: Random): CongklakState {
         val turn = when (starter) {
@@ -207,6 +231,6 @@ class CongklakRules(
             CongklakStarter.OPPONENT -> 1
             CongklakStarter.RANDOM -> random.nextInt(2)
         }
-        return CongklakGame.initialState(tembakAfterStore).copy(turn = turn)
+        return CongklakGame.initialState(tembakAfterStore, storeEndsTurn).copy(turn = turn)
     }
 }
