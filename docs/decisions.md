@@ -302,8 +302,11 @@ in the same commit as the code.
   When both ends show the same number (always the second move, after the double opener) the
   tile plays on the right end straight away (`GapleGame.autoEnd`): the choice changes nothing,
   and a tester read the ring prompt as the game ignoring taps (agent, 2026-11-19).
+- **One hand (owner, 2026-12-06):** a game is one deal, like the other games. Whoever empties
+  their hand wins; if nobody can play, the lowest pips win. Their score is the pips left in
+  the other hands. There is no match to 100. Play again starts a new game.
 - **Ad between rounds (owner, 2026-11-12; every finish 2026-11-14):** against computers only,
-  the next round opens with the shared interstitial (`Ads.afterGame`) when one is ready; none
+  Play again opens with the shared interstitial (`Ads.afterGame`) when one is ready; none
   in rooms, none after "Remove ads".
 - **Turn timer in every game (owner, 2026-11-12):** no game may wait forever on a player.
   Each turn has a countdown and at 0 the phone moves for the player. Gaple: 15 s
@@ -372,6 +375,11 @@ in the same commit as the code.
 
 - Dam-daman and macanan are dropped from the web page and the plan (owner, 2026-11-12).
   Add either one only if users ask for it. The web page lists only games that exist.
+- **Balok** (owner, 2026-12-06): 8×8 block puzzle, game id `balok`, 2–4 players. One shared
+  board, three pieces, no rotation. A full row or column clears (1 per block, 8 per line)
+  with a gold burst. A player who cannot place is out. The game ends when one player is
+  left; the biggest score wins, and a tie goes to the last player still in. Mockup:
+  [mockups/padan.md](mockups/padan.md). Shared rules are in; the screens are not.
 
 ## Release
 

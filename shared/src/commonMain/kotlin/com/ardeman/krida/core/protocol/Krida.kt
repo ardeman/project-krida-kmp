@@ -69,8 +69,8 @@ object Krida {
      * after a roll (ludo) before the phone plays [com.ardeman.krida.core.games.GapleGame.timeoutMove],
      * [com.ardeman.krida.core.games.CongklakGame.timeoutMove] or
      * [com.ardeman.krida.core.games.LudoGame.timeoutMove] for them (perang kapal: fire,
-     * [com.ardeman.krida.core.games.PerangKapalGame.timeoutMove]), and how long the gaple round-end
-     * card waits before the host deals the next round.
+     * [com.ardeman.krida.core.games.PerangKapalGame.timeoutMove]). A gaple hand ends the game,
+     * so this is not a wait before another deal.
      */
     const val PLAY_TURN_MS: Long = 15_000L
     /**

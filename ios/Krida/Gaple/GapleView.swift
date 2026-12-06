@@ -3,7 +3,7 @@ import Shared
 import SwiftUI
 
 /// Gaple on the voxel table, driven by a `GapleTable`: your hand along the bottom, tap a tile
-/// that fits (and an end when it fits both), 15 s a turn, a round card between rounds. Same
+/// that fits (and an end when it fits both), 15 s a turn, then the result. Same
 /// flow as Android's `GapleScreen`.
 @MainActor
 final class GapleGameModel: ObservableObject {
@@ -478,10 +478,6 @@ private struct GapleBoardView: View {
                 CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
                     .clearPunchHole(hole, .topLeading, already: 24 * s)
                 Text("Gaple").font(Theme.font(18 * s, .black))
-                Text("Round \(Int(state.round)) · to \(Int(GapleGame.shared.TARGET))")
-                    .font(Theme.font(12 * s, .bold))
-                    .foregroundStyle(Theme.muted)
-                    .lineLimit(1)
                 if drawing {
                     Text("\(Int(GapleGame.shared.asideCount(state: state))) face down")
                         .font(Theme.font(12 * s, .bold))
@@ -779,9 +775,21 @@ private struct GapleBoardView: View {
         } else {
             String(localized: "Gaple", bundle: .app)
         }
+        let reason: String? = if state.roundEnd == "gaple" {
+            String(localized: "Gaple! Nobody can play", bundle: .app)
+        } else if let winner, winner == me {
+            String(localized: "Domino! You went out", bundle: .app)
+        } else if let winner {
+            String(localized: "Domino! \(table.name(winner)) went out", bundle: .app)
+        } else {
+            nil
+        }
         return cardFrame {
             Text(title).font(Theme.font(22 * s, .black))
-            Text("First to 100 points").font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted)
+            if let reason {
+                Text(verbatim: reason).font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center)
+            }
             scoreTable(scoreRows(state).sorted { $0.total > $1.total })
             HStack(spacing: 10 * s) {
                 Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
@@ -813,13 +821,13 @@ struct GapleRulesSheet: View {
     private var lines: [LocalizedStringKey] {
         var list: [LocalizedStringKey] = [
             "A double-six set of 28 tiles. Everyone gets 7; with 2 or 3 players the rest stay face down.",
-            "The first round opens with balak enam [6|6], or the highest double if nobody holds it. Later rounds: the last winner leads with any tile.",
+            "The game opens with balak enam [6|6], or the highest double if nobody holds it.",
             "A tile must match an open end. Tap one that fits only one end to play it; if it fits both, the matching ends light up — tap the one you want.",
             drawing
                 ? "No tile fits? You draw from the face-down tiles until one fits, and pass only when none are left."
                 : "No tile fits? You pass. There is no drawing.",
-            "The round ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins.",
-            "The round winner scores the pips left in the other hands. First to 100 wins.",
+            "The game ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins.",
+            "The winner scores the pips left in the other hands.",
         ]
         if partners { list.append("Partners: seats across play as a team and share one score.") }
         list.append("15 seconds a turn: when time runs out the phone plays your heaviest fitting tile.")

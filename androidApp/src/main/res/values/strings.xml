@@ -447,7 +447,7 @@
     <string name="gaple_title">Gaple</string>
     <string name="gaple_card_players">2–4 players</string>
     <string name="gaple_card_tagline">Match the ends, empty your hand.</string>
-    <string name="gaple_hint">No tile fits? Pass. First to 100 points wins.</string>
+    <string name="gaple_hint">No tile fits? Pass. One hand decides the winner.</string>
     <string name="gaple_detail_computer">You against the computer. Hands stay hidden.</string>
     <string name="gaple_detail_phone">Pass the phone round; a cover hides each hand.</string>
     <string name="gaple_detail_mixed">Pass the phone round; computers play on their own.</string>
@@ -462,7 +462,6 @@
     <string name="gaple_draw_on">Until it fits</string>
     <string name="gaple_drew">%1$s drew %2$d</string>
     <string name="gaple_pile">%1$d face down</string>
-    <string name="gaple_round">Round %1$d · to %2$d</string>
     <string name="gaple_tiles_left">%1$d tiles</string>
     <string name="gaple_team">Team %1$s</string>
     <string name="gaple_your_turn">Your turn</string>
@@ -483,16 +482,15 @@
     <string name="gaple_next_round">Next round</string>
     <string name="gaple_starting_round">Starting next round…</string>
     <string name="gaple_waiting_host">Waiting for the host</string>
-    <string name="gaple_target">First to 100 points</string>
     <string name="gaple_team_wins">Team %1$s wins</string>
     <string name="gaple_your_team_wins">Your team wins!</string>
     <string name="gaple_rule_tiles">A double-six set of 28 tiles. Everyone gets 7; with 2 or 3 players the rest stay face down.</string>
-    <string name="gaple_rule_open">The first round opens with balak enam [6|6], or the highest double if nobody holds it. Later rounds: the last winner leads with any tile.</string>
+    <string name="gaple_rule_open">The game opens with balak enam [6|6], or the highest double if nobody holds it.</string>
     <string name="gaple_rule_play">A tile must match an open end. Tap one that fits only one end to play it; if it fits both, the matching ends light up — tap the one you want.</string>
     <string name="gaple_rule_pass">No tile fits? You pass. There is no drawing.</string>
     <string name="gaple_rule_draw">No tile fits? You draw from the face-down tiles until one fits, and pass only when none are left.</string>
-    <string name="gaple_rule_end">The round ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins.</string>
-    <string name="gaple_rule_score">The round winner scores the pips left in the other hands. First to 100 wins.</string>
+    <string name="gaple_rule_end">The game ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins.</string>
+    <string name="gaple_rule_score">The winner scores the pips left in the other hands.</string>
     <string name="gaple_rule_partners">Partners: seats across play as a team and share one score.</string>
     <string name="gaple_rule_timer">15 seconds a turn: when time runs out the phone plays your heaviest fitting tile.</string>
     <string name="gaple_you_play">You play %1$d|%2$d</string>

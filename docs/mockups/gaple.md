@@ -15,10 +15,8 @@ Picked by the owner, 2026-11-12.
   across from each other (0 + 2, 1 + 3) play as a team and share one score.
 - **Tiles:** 28 (double-six). Each seat gets 7. With 2 or 3 players the rest are set aside
   face down and stay out of play.
-- **Opening:** in the first round the holder of **balak enam [6|6]** plays it. If nobody holds
-  it (2–3 players), the holder of the highest double plays that double. Later rounds: the
-  last round's winner leads with any tile (on a team win, the seat that went out or had the
-  lowest pips).
+- **Opening:** the holder of **balak enam [6|6]** plays it. If nobody holds it (2–3 players),
+  the holder of the highest double plays that double.
 - **Play:** turns go clockwise. A tile must match one open end of the line; if it fits both
   ends the player picks the end. A player with no fitting tile **passes** (no drawing).
   **Drawing** (room option, 2–3 seats, off by default): the player first draws from the
@@ -28,9 +26,9 @@ Picked by the owner, 2026-11-12.
 - **Round end:** a player empties their hand ("domino"), or nobody can play ("gaple"). In a
   gaple the lowest pip total in hand wins the round; ties go to the earlier seat after the
   last player to place a tile.
-- **Scoring:** the round winner (or team) scores the pips left in every other hand (with
-  partners, the partner's pips are not counted). First to **100** wins the match; if both
-  pass 100 in one round, the higher total wins.
+- **Scoring:** one hand is the game (owner, 2026-12-06), like the other games. The winner
+  (or team) scores the pips left in every other hand (with partners, the partner's pips are
+  not counted). There is no match to 100.
 - **Bots:** easy plays a random fitting tile; normal plays the heaviest fitting tile; hard
   also keeps ends it can follow and blocks ends the next seat just passed on. Covered in
   shared tests.
@@ -51,7 +49,7 @@ Picked by the owner, 2026-11-12.
   / "Sambung ujungnya, habiskan kartumu."
 - Play card: **Play on** (This phone | Nearby | Online), seat tiles for 2–4, then a
   **Partners** chip pair (Off | Across 2 v 2) shown only with 4 seats. Hint line:
-  "No tile fits? Pass. First to 100 points wins."
+  "No tile fits? Pass. One hand decides the winner."
 
 ## Table screen
 
@@ -60,7 +58,7 @@ tiles, two a row — not the congklak / perang kapal pills.
 
 ### Table HUD (all seat counts)
 
-- **Left:** back, title with the round number and the target, then seat tiles **two a row**
+- **Left:** back, title, then seat tiles **two a row**
   like ludo / ular tangga: score inside the colour circle, name and tiles left below (team
   letter A / B with partners; partners show the shared team score). The seat whose turn it
   is is outlined in its colour.
@@ -86,18 +84,12 @@ tiles, two a row — not the congklak / perang kapal pills.
   whose turn it is when it isn't yours (including "Open with …"). A pass also gets a short
   "Pas!" voice line.
 
-## Round end
-
-A card over the table: the headline ("Domino! You went out" / "Gaple! Nobody can play"), then
-one row per seat (or per team with partners) with pips left, points this round and total.
-The round winner's row is gold. **Next round** (host only in a room; guests see "Waiting for
-the host") with the same 15 s countdown; at 0 the host deals the next round by itself.
-**Menu** leaves the game (the card covers the HUD back button).
-
 ## Result
 
-The same result card as the other games: winner headline, final totals ranked, **To menu**
-and **Play again** (host only in a room).
+The same result card as the other games, as soon as the hand ends: winner headline, how it
+ended ("Domino! You went out" / "Gaple! Nobody can play"), then one row per seat (or per
+team with partners) with pips left and points. The winner's row is gold. **To menu** and
+**Play again** (host only in a room).
 
 ## Out of scope for v1
 
@@ -105,7 +97,7 @@ and **Play again** (host only in a room).
   closing both ends, and other house scoring.
 - Two people on one phone.
 - Partners in quick match / public rooms.
-- A target other than 100.
+- A match of several hands.
 
 ## Implementation order
 

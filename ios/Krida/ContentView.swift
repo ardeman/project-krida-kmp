@@ -1176,7 +1176,7 @@ struct GameRoomOptions: View {
                         Segmented(options: [(false, "Off", nil), (true, "Until it fits", nil)], selection: $gapleDraw, label: "Drawing")
                     }
                 }
-                RuleHint(text: "No tile fits? Pass. First to 100 points wins.")
+                RuleHint(text: "No tile fits? Pass. One hand decides the winner.")
             }
         case .ularTangga:
             SettingRow(label: "Rules") { UlarTanggaOptionChips() }

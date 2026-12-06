@@ -206,7 +206,8 @@ class GapleTest {
         assertEquals(0, end.roundWinner)
         assertEquals(listOf(16, 0, 0), end.roundPoints)
         assertEquals(listOf(16, 0, 0), end.scores)
-        assertEquals(0, game.currentTurn(end))
+        assertTrue(end.finished)
+        assertEquals(0, end.winner)
     }
 
     @Test
@@ -219,6 +220,8 @@ class GapleTest {
         val end = game.apply(s, 0, GapleMove(t(6, 0), GapleGame.RIGHT), Random(0))
         assertEquals("gaple", end.roundEnd)
         assertEquals(1, end.roundWinner)
+        assertTrue(end.finished)
+        assertEquals(1, end.winner)
         assertEquals(listOf(10, 3, 7), end.roundPips)
         assertEquals(listOf(0, 17, 0), end.roundPoints)
     }
@@ -256,30 +259,35 @@ class GapleTest {
     }
 
     @Test
-    fun reachingTargetEndsTheMatch() {
+    fun oneHandEndsTheGame() {
+        // A stored total from an older match does not keep the game going, and does not
+        // steal the win from the player who went out.
         val s = state(
             hands = listOf(listOf(t(6, 2)), listOf(t(5, 4))),
             line = listOf(GaplePlaced(6, 6)),
-            scores = listOf(95, 99),
+            scores = listOf(0, 99),
         )
         val end = game.apply(s, 0, GapleMove(t(6, 2), GapleGame.RIGHT), Random(0))
         assertTrue(end.finished)
         assertEquals(0, end.winner)
-        assertEquals(listOf(104, 99), end.scores)
+        assertEquals("finished", game.validate(end, 0, GapleMove(next = true)))
     }
 
     @Test
-    fun nextRoundIsHostOnlyAndTheWinnerLeads() {
+    fun nextRoundIsHostOnlyWhenTheHandHasNotFinishedTheGame() {
         val s = state(
             hands = listOf(listOf(t(5, 5)), listOf(t(6, 2)), listOf(t(3, 1))),
             line = listOf(GaplePlaced(6, 6)),
             turn = 1,
         )
         val end = game.apply(s, 1, GapleMove(t(6, 2), GapleGame.RIGHT), Random(0))
-        assertEquals("round_over", game.validate(end, 1, GapleMove(t(5, 5))))
-        assertEquals("not_host", game.validate(end, 1, GapleMove(next = true)))
-        assertNull(game.validate(end, 0, GapleMove(next = true)))
-        val next = game.apply(end, 0, GapleMove(next = true), Random(3))
+        assertTrue(end.finished)
+        // Older games could sit between hands. That state still deals, host only.
+        val between = end.copy(finished = false, winner = null)
+        assertEquals("round_over", game.validate(between, 1, GapleMove(t(5, 5))))
+        assertEquals("not_host", game.validate(between, 1, GapleMove(next = true)))
+        assertNull(game.validate(between, 0, GapleMove(next = true)))
+        val next = game.apply(between, 0, GapleMove(next = true), Random(3))
         assertEquals(2, next.round)
         assertEquals(1, next.turn)
         assertNull(next.mustPlay)
@@ -338,7 +346,8 @@ class GapleTest {
                 if (!s.roundOver) assertEquals(28, (s.hands.flatten() + s.aside).size + s.line.size)
             }
             assertTrue(s.finished, "n=$n $level")
-            assertTrue(s.scores.max() >= GapleGame.TARGET)
+            assertEquals(1, s.round)
+            assertNotNull(s.winner)
         }
     }
 

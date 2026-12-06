@@ -41,7 +41,7 @@ App Store metadata must not name other platforms (Guideline 2.3.10 — Bedug rej
 >
 > Perang kapal: susun armada, tembak giliran, tenggelamkan kapal lawan.
 >
-> Gaple: sambungkan kartu domino di ujung yang cocok, habiskan tanganmu; pertama ke 100 poin menang.
+> Gaple: sambungkan kartu domino di ujung yang cocok, habiskan tanganmu; satu ronde menentukan pemenang.
 >
 > Werewolf: 5–8 pemain (Wi‑Fi / online), temukan serigala sebelum mereka menguasai desa.
 >
@@ -95,7 +95,7 @@ https://krida.ardeman.com/en/privacy/.
 >
 > Perang kapal: place your fleet, take turns firing, sink the other side.
 >
-> Gaple: match domino ends, empty your hand; first to 100 points wins.
+> Gaple: match domino ends, empty your hand; one hand decides the winner.
 >
 > Werewolf: 5–8 players (Wi‑Fi / online), find the wolves before they outnumber the village.
 >

@@ -456,10 +456,6 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
             ) {
                 CircleIconButton(R.drawable.ic_chevron_left, stringResource(R.string.congklak_back_to_menu), ::requestExit)
                 Text(stringResource(R.string.gaple_title), style = Theme.font(18, FontWeight.Black, Theme.ink))
-                Text(
-                    stringResource(R.string.gaple_round, state.round, GapleGame.TARGET),
-                    style = Theme.font(12, FontWeight.Bold, Theme.muted),
-                )
                 if (drawing(state)) Text(
                     stringResource(R.string.gaple_pile, GapleGame.asideCount(state)),
                     style = Theme.font(12, FontWeight.Bold, Theme.muted),
@@ -815,9 +811,15 @@ private fun ResultCard(table: GapleTable, state: GapleState, onExit: () -> Unit,
         winner == me -> stringResource(R.string.ludo_you_win)
         else -> stringResource(R.string.ludo_wins, table.name(winner))
     }
+    val reason = when {
+        state.roundEnd == "gaple" -> stringResource(R.string.gaple_gaple)
+        winner == me -> stringResource(R.string.gaple_domino_you)
+        winner != null -> stringResource(R.string.gaple_domino, table.name(winner))
+        else -> null
+    }
     CardFrame {
         Text(title, style = Theme.font(22, FontWeight.Black, Theme.ink))
-        Text(stringResource(R.string.gaple_target), style = Theme.font(13, FontWeight.Bold, Theme.muted))
+        reason?.let { Text(it, style = Theme.font(13, FontWeight.Bold, Theme.muted)) }
         ScoreTable(table, state, scoreRows(state).sortedByDescending { it.total })
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             SecondaryButton(stringResource(R.string.congklak_to_menu), onExit, Modifier.weight(1f), tint = Theme.muted)

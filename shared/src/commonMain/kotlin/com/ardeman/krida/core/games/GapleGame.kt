@@ -110,7 +110,6 @@ data class GapleMove(
 
 object GapleGame : GameRules<GapleState, GapleMove>, PrivateStateRules<GapleState, GapleMove> {
     const val HAND = 7
-    const val TARGET = 100
     const val LEFT = 0
     const val RIGHT = 1
 
@@ -229,8 +228,9 @@ object GapleGame : GameRules<GapleState, GapleMove>, PrivateStateRules<GapleStat
     /**
      * What the phone plays for [seat] when its turn timer ([com.ardeman.krida.core.protocol.Krida.PLAY_TURN_MS])
      * runs out: what the easy computer ([GapleBot.Level.EASY]) would play, any fitting tile on
-     * any end it fits, drawn from [random]; at a round end, the next deal. The phone of the
-     * player who timed out picks it and sends it like a tap. Null when [seat] has nothing to do now.
+     * any end it fits, drawn from [random]. A hand that has not finished the game can still
+     * be dealt on by seat 0. The phone of the player who timed out picks it and sends it
+     * like a tap. Null when [seat] has nothing to do now.
      */
     fun timeoutMove(state: GapleState, seat: Int, random: Random): GapleMove? {
         if (state.finished) return null
@@ -366,11 +366,6 @@ object GapleGame : GameRules<GapleState, GapleMove>, PrivateStateRules<GapleStat
         val gained = (0 until n).filter { state.team(it) != state.team(winner) }.sumOf { pipsLeft[it] }
         val points = List(n) { if (state.team(it) == state.team(winner)) gained else 0 }
         val scores = state.scores.mapIndexed { i, s -> s + points[i] }
-        val done = scores.any { it >= TARGET }
-        val matchWinner = if (done) {
-            val best = scores.max()
-            if (scores[winner] == best) winner else scores.indexOf(best)
-        } else null
         return state.copy(
             scores = scores,
             roundOver = true,
@@ -378,8 +373,8 @@ object GapleGame : GameRules<GapleState, GapleMove>, PrivateStateRules<GapleStat
             roundWinner = winner,
             roundPips = pipsLeft,
             roundPoints = points,
-            finished = done,
-            winner = matchWinner,
+            finished = true,
+            winner = winner,
             lastPasses = emptyList(),
         )
     }

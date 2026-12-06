@@ -103,7 +103,9 @@ Gaple uses the same per-seat views: each guest's `state` carries only its own ha
 `hands` (the others are empty lists until `roundOver`, when every hand is shown), `handCounts`
 for everyone, and never the set-aside tiles (`aside`). Every played tile is public, so `last`
 is sent unchanged. Seats with no fitting tile are skipped by the host and listed in
-`lastPasses`; there is no pass intent. `{"next":true}` from seat 0 deals the next round.
+`lastPasses`; there is no pass intent. A hand ends the game: `finished` and `winner` are set
+together. `{"next":true}` from seat 0 still deals another hand only when a state is between
+hands and not finished; current games do not produce that state.
 `options.draw` (optional, default `false`) turns on drawing with 2–3 seats: the host moves
 set-aside tiles into a stuck seat's hand until one fits, and lists how many each seat drew
 in `lastDraws` (optional, one count per seat, empty when nobody drew). There is still no
