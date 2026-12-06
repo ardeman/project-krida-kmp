@@ -574,7 +574,13 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
             Column(hudPad) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircleIconButton(R.drawable.ic_chevron_left, stringResource(R.string.congklak_back_to_menu), ::requestExit, Modifier.hud("back"))
-                    Text(stringResource(R.string.ular_title), style = Theme.font(20, FontWeight.Black, Theme.ink), modifier = Modifier.padding(start = 12.dp).weight(1f))
+                    Text(
+                        stringResource(R.string.ular_title),
+                        style = Theme.font(20, FontWeight.Black, Theme.ink),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 12.dp).weight(1f),
+                    )
                     Row(Modifier.hud("buttons"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SoundToggles()
                         CircleIconButton(R.drawable.ic_help, stringResource(R.string.congklak_rules_title), { showRules = true })

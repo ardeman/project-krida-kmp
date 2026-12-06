@@ -570,25 +570,6 @@ private struct UlarTanggaBoardView: View {
 
     // MARK: HUD
 
-    /// Extra side inset for the portrait title row so back / settings / help line up with the
-    /// outer edges of the content-sized seat tiles (centered in each half-column under the
-    /// shared 24pt HUD padding). Landscape keeps the tighter chrome.
-    private var portraitHeaderInset: CGFloat {
-        guard tall else { return 0 }
-        let base = 24 * s
-        let contentLeading = base + max(sideInsets.leading - base, 0)
-        let seats = (0..<model.players).compactMap { boxes["seat-\($0)"] }.filter { $0.width > 1 }
-        if let leftmost = seats.min(by: { $0.minX < $1.minX }) {
-            return max(leftmost.minX - contentLeading, 0)
-        }
-        // Before the first seat layout: same geometry as a ~58pt content tile in a half-row.
-        guard size.width > 0 else { return 56 * s }
-        let inner = size.width - 2 * base
-            - max(sideInsets.leading - base, 0) - max(sideInsets.trailing - base, 0)
-        let half = max((inner - 8 * s) / 2, 0)
-        return max((half - 58 * s) / 2, 0)
-    }
-
     @ViewBuilder
     private var playerSeats: some View {
         let throwing = throwing
@@ -665,24 +646,22 @@ private struct UlarTanggaBoardView: View {
         Group {
             if tall {
                 VStack(alignment: .leading, spacing: 10 * s) {
-                    HStack {
+                    HStack(alignment: .center, spacing: 12 * s) {
                         CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
-                            .clearPunchHole(hole, .topLeading, already: 24 * s + portraitHeaderInset)
+                            .clearPunchHole(hole, .topLeading, already: 24 * s)
                             .modifier(hudBox("back"))
                         Text(String(localized: "Snakes & ladders", bundle: .app))
                             .font(Theme.font(20 * s, .black))
-                            .padding(.leading, 12 * s)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                        Spacer(minLength: 0)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         HStack(spacing: 8 * s) {
                             SoundToggles()
                             CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
                         }
+                        .fixedSize(horizontal: true, vertical: false)
                         .modifier(hudBox("buttons"))
                     }
-                    // Match seat-tile outer edges (content-sized tiles sit inward of the 24pt HUD pad).
-                    .padding(.horizontal, portraitHeaderInset)
                     playerSeats
                     if table.canEmote {
                         EmoteHud(
@@ -818,6 +797,7 @@ private struct UlarTanggaBoardView: View {
                 .font(Theme.font(11 * s, .bold))
                 .foregroundStyle(on ? .white : Theme.ink)
                 .lineLimit(1)
+                .minimumScaleFactor(0.6)
             if table.canEmote {
                 LinkDots(bars: table.linkBySeat[seat] ?? 0, on: on, s: s)
             }
