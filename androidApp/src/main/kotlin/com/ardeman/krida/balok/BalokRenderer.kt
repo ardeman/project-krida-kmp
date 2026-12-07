@@ -6,56 +6,73 @@ import com.ardeman.krida.core.games.BalokBoard
 import com.ardeman.krida.core.games.BalokGame
 import com.ardeman.krida.ui.VoxelStage
 import com.google.android.filament.Camera
+import com.google.android.filament.MaterialInstance
 
 object BalokGlb {
     const val BOARD = "board"
-    fun block(seat: Int, cell: Int) = "b${seat}_$cell"
+    fun block(cell: Int) = "b$cell"
 
     fun build(): java.nio.ByteBuffer {
         val glb = GlbWriter()
         glb.node(BOARD, glb.mesh(BalokBoard.boardMesh()))
-        val blocks = (0 until BalokBoard.SEAT_RGB.size).map { glb.mesh(BalokBoard.blockMesh(it)) }
-        for (seat in blocks.indices) for (cell in 0 until BalokGame.CELLS) {
-            glb.node(block(seat, cell), blocks[seat])
-        }
+        val block = glb.mesh(BalokBoard.blockMesh())
+        for (cell in 0 until BalokGame.CELLS) glb.node(block(cell), block)
         return glb.build()
     }
 }
 
 /**
- * The wood board and one block node per cell per seat colour. Looked at straight down so an
- * 8×8 overlay on the view lines up with the cells. Main thread only.
+ * The wood board and one white block per cell, tinted with the seat colour. Looked at straight
+ * down so an 8×8 overlay on the view lines up with the cells. Main thread only.
  */
 class BalokRenderer(textureView: TextureView) : VoxelStage(textureView, BalokGlb.build()) {
-    private val blocks = Array(BalokBoard.SEAT_RGB.size) { seat ->
-        IntArray(BalokGame.CELLS) { cell -> entity(BalokGlb.block(seat, cell)) }
-    }
+    private val blocks = IntArray(BalokGame.CELLS) { cell -> entity(BalokGlb.block(cell)) }
+    private val paints: List<MaterialInstance>
     private var shown: List<Int>? = null
 
     init {
-        blocks.forEach { row -> row.forEach { show(it, false) } }
+        val rm = engine.renderableManager
+        val source = rm.getMaterialInstanceAt(rm.getInstance(blocks[0]), 0)
+        paints = BalokBoard.SEAT_RGB.map { c ->
+            source.material.createInstance().also {
+                it.setParameter(
+                    "baseColorFactor",
+                    GlbWriter.srgbToLinear(c[0]),
+                    GlbWriter.srgbToLinear(c[1]),
+                    GlbWriter.srgbToLinear(c[2]),
+                    1f,
+                )
+            }
+        }
+        blocks.forEach { show(it, false) }
     }
 
     /** [board] is 64 cells, `-1` empty, otherwise the seat colour. */
     fun showBoard(board: List<Int>) {
         if (board == shown) return
         shown = board
+        val rm = engine.renderableManager
         for (cell in 0 until BalokGame.CELLS) {
             val seat = board.getOrElse(cell) { -1 }
-            for (color in blocks.indices) show(blocks[color][cell], color == seat)
-            if (seat in blocks.indices) {
-                val row = cell / BalokGame.SIZE
-                val col = cell % BalokGame.SIZE
-                val c = BalokBoard.cellCenter(row, col)
-                setTransform(blocks[seat][cell], floatArrayOf(
-                    1f, 0f, 0f, 0f,
-                    0f, 1f, 0f, 0f,
-                    0f, 0f, 1f, 0f,
-                    c[0], BalokBoard.TOP, c[2], 1f,
-                ))
-            }
+            val visible = seat in paints.indices
+            show(blocks[cell], visible)
+            if (!visible) continue
+            rm.setMaterialInstanceAt(rm.getInstance(blocks[cell]), 0, paints[seat])
+            val row = cell / BalokGame.SIZE
+            val col = cell % BalokGame.SIZE
+            val c = BalokBoard.cellCenter(row, col)
+            setTransform(blocks[cell], floatArrayOf(
+                1f, 0f, 0f, 0f,
+                0f, 1f, 0f, 0f,
+                0f, 0f, 1f, 0f,
+                c[0], BalokBoard.TOP, c[2], 1f,
+            ))
         }
         invalidate()
+    }
+
+    override fun onDestroy() {
+        paints.forEach(engine::destroyMaterialInstance)
     }
 
     override fun onResize() {

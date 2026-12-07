@@ -58,8 +58,7 @@ abstract class VoxelStage(textureView: TextureView, glb: ByteBuffer) : Choreogra
     private var running = false
 
     init {
-        ensureInit()
-        engine = Engine.create()
+        engine = sharedEngine()
         renderer = engine.createRenderer()
         scene = engine.createScene()
         view = engine.createView()
@@ -154,8 +153,12 @@ abstract class VoxelStage(textureView: TextureView, glb: ByteBuffer) : Choreogra
         choreographer.removeFrameCallback(this)
     }
 
+    /** Releases this stage's materials before the asset goes away. The shared engine stays. */
+    protected open fun onDestroy() {}
+
     fun destroy() {
         pause()
+        onDestroy()
         uiHelper.detach()
         scene.removeEntities(asset.entities)
         assetLoader.destroyAsset(asset)
@@ -168,7 +171,8 @@ abstract class VoxelStage(textureView: TextureView, glb: ByteBuffer) : Choreogra
         engine.destroyScene(scene)
         engine.destroyCameraComponent(cameraEntity)
         EntityManager.get().destroy(cameraEntity)
-        engine.destroy()
+        // The engine stays for the process. Destroying it drops the driver and the compiled
+        // unlit shader, so the next board pays that cost again.
     }
 
     override fun doFrame(frameTimeNanos: Long) {
@@ -209,13 +213,14 @@ abstract class VoxelStage(textureView: TextureView, glb: ByteBuffer) : Choreogra
     }
 
     companion object {
-        private var initialized = false
+        private var engineRef: Engine? = null
 
-        private fun ensureInit() {
-            if (initialized) return
+        /** One engine per process, so the first board compiles the shader and the rest reuse it. */
+        private fun sharedEngine(): Engine {
+            engineRef?.let { return it }
             Filament.init()
             Gltfio.init()
-            initialized = true
+            return Engine.create().also { engineRef = it }
         }
     }
 }

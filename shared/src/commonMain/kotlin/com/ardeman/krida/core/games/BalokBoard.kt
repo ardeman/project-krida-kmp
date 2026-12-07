@@ -47,11 +47,14 @@ object BalokBoard {
         return mesh
     }
 
-    /** One block, its base on the origin, in seat colour [seat]. */
-    fun blockMesh(seat: Int): VoxelMesh {
+    /**
+     * One white block, its base on the origin. The renderer tints it with the seat colour, so
+     * one mesh covers every seat instead of a copy per colour.
+     */
+    fun blockMesh(): VoxelMesh {
         val h = CELL / 2f - GAP
         val mesh = VoxelMesh()
-        mesh.box(floatArrayOf(-h, 0f, -h), floatArrayOf(h, BLOCK, h), SEAT_RGB[seat % SEAT_RGB.size])
+        mesh.box(floatArrayOf(-h, 0f, -h), floatArrayOf(h, BLOCK, h), rgb(0xFFFFFF))
         return mesh
     }
 

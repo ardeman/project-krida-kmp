@@ -58,16 +58,26 @@ struct BalokView: View {
     @Environment(\.uiScale) private var s
     @Environment(\.tallWindow) private var tall
     @Environment(\.punchHole) private var hole
+    /// Safe area of the stage. Same source the other boards use for the island side.
+    @State private var sideInsets = EdgeInsets()
     @State private var state: BalokState
     @State private var display: [Int]
     @State private var burst: BalokState?
     @State private var outSeat: Int?
     @State private var selected: Int?
     @State private var ghost: Set<Int> = []
+    /// Piece being dragged, and the finger in the "balok" space. Nil when the finger is still.
+    @State private var dragSlot: Int?
+    @State private var dragPoint: CGPoint?
+    /// Last legal placement under the finger. Release uses this, because the end point can jump.
+    @State private var pendingRow: Int?
+    @State private var pendingCol: Int?
     @State private var showRules = false
     @State private var auto = false
     @State private var seconds = 0
-    @State private var scene = BalokScene()
+    /// Built after the loading screen has painted. Nil until then.
+    @State private var scene: BalokScene?
+    @State private var loading = true
     @State private var knownOut: [Bool]
 
     init(table: BalokTable, onExit: @escaping () -> Void) {
@@ -84,6 +94,35 @@ struct BalokView: View {
     }
 
     var body: some View {
+        ZStack {
+            if scene != nil {
+                GeometryReader { outer in
+                    screen
+                        .onAppear {
+                            sideInsets = outer.safeAreaInsets
+                            scene?.whenDrawn { finishLoading() }
+                        }
+                        .onChange(of: outer.safeAreaInsets) { _, new in sideInsets = new }
+                }
+            }
+            if loading { LoadingScreen().transition(.opacity) }
+        }
+        .task {
+            // Let the loading screen reach the screen, then build the board under it.
+            try? await Task.sleep(for: .milliseconds(50))
+            guard !Task.isCancelled else { return }
+            scene = BalokScene()
+            try? await Task.sleep(for: .seconds(4))
+            finishLoading()
+        }
+    }
+
+    private func finishLoading() {
+        guard loading else { return }
+        withAnimation(.easeOut(duration: 0.25)) { loading = false }
+    }
+
+    private var screen: some View {
         ZStack {
             Theme.backdropGradient.ignoresSafeArea()
             Group {
@@ -113,19 +152,23 @@ struct BalokView: View {
                     }
                 }
             }
-            .gameHudSafePadding(tall: tall, scale: s, horizontal: 16 * s, vertical: 12 * s)
+            .padding(.horizontal, 24 * s)
+            .padding(.vertical, 14 * s)
+            .gameHudSafePadding(tall: tall, scale: s, horizontal: 24 * s, vertical: 14 * s, geometry: sideInsets)
+            if let dragPoint, let dragSlot {
+                BalokDragLift(point: dragPoint, piece: balokInts(state.tray).indices.contains(dragSlot) ? balokInts(state.tray)[dragSlot] : -1, scale: s)
+                    .allowsHitTesting(false)
+            }
             if state.finished && burst == nil { result }
             if showRules { rules }
         }
-        .coordinateSpace(name: "balok")
-        .onPreferenceChange(BalokBoardFrameKey.self) { boardFrame = $0 }
         .onAppear { bind() }
         .onDisappear {
             table.leave()
-            scene.destroy()
+            scene?.destroy()
             Sounds.shared.stopGameAudio()
         }
-        .onChange(of: display) { _, next in scene.show(next) }
+        .onChange(of: display) { _, next in scene?.show(next) }
         .task(id: burstToken) { await playBurst() }
         .task(id: outSeat) { await clearOut() }
         .task(id: botToken) { await stepBot() }
@@ -137,11 +180,11 @@ struct BalokView: View {
         return "\(burst.lastRows.map(\.intValue))-\(burst.lastCols.map(\.intValue))-\(Int(burst.turn))"
     }
 
-    private var botToken: String { "\(Int(state.turn))-\(state.finished)-\(burst != nil)-\(balokInts(state.tray))" }
-    private var turnToken: String { "\(myTurn)-\(Int(state.turn))-\(auto)" }
+    private var botToken: String { "\(loading)-\(Int(state.turn))-\(state.finished)-\(burst != nil)-\(balokInts(state.tray))" }
+    private var turnToken: String { "\(loading)-\(myTurn)-\(Int(state.turn))-\(auto)" }
 
     private func bind() {
-        scene.show(display)
+        scene?.show(display)
         table.onUpdate = { update in
             let next = update.state
             let previous = knownOut
@@ -184,14 +227,14 @@ struct BalokView: View {
     }
 
     private func stepBot() async {
-        guard !state.finished, burst == nil, table.botSeats.contains(Int(state.turn)) else { return }
+        guard !loading, !state.finished, burst == nil, table.botSeats.contains(Int(state.turn)) else { return }
         try? await Task.sleep(for: .milliseconds(420))
         guard !Task.isCancelled, burst == nil else { return }
         table.stepBot()
     }
 
     private func turnTimer() async {
-        guard myTurn else { seconds = 0; return }
+        guard !loading, myTurn else { seconds = 0; return }
         let total = Int(Krida.shared.PLAY_TURN_MS / 1000)
         if auto {
             seconds = 0
@@ -222,19 +265,22 @@ struct BalokView: View {
 
     private func exit() {
         table.leave()
-        scene.destroy()
+        scene?.destroy()
         Sounds.shared.stopGameAudio()
         Ads.shared.afterGame(then: onExit)
     }
 
     private var header: some View {
-        HStack(spacing: 8 * s) {
+        HStack {
             CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: exit)
-                .clearPunchHole(hole, .topLeading, already: 16 * s)
+                .clearPunchHole(hole, .topLeading, already: 24 * s)
             Text("Balok").font(Theme.font(20 * s, .black)).foregroundStyle(Theme.ink).lineLimit(1)
+                .padding(.leading, 12 * s)
             Spacer(minLength: 0)
-            SoundToggles()
-            CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
+            HStack(spacing: 8 * s) {
+                SoundToggles()
+                CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
+            }
         }
     }
 
@@ -295,7 +341,7 @@ struct BalokView: View {
         GeometryReader { geo in
             let step = geo.size.width / CGFloat(BalokGame.shared.SIZE)
             ZStack(alignment: .topLeading) {
-                BalokStage(view: scene.view)
+                if let scene { BalokStage(view: scene.view) }
                 ForEach(Array(ghost), id: \.self) { cell in
                     let row = cell / Int(game.SIZE)
                     let col = cell % Int(game.SIZE)
@@ -307,7 +353,9 @@ struct BalokView: View {
             }
             .contentShape(Rectangle())
             .gesture(boardTap(step: step))
-            .preference(key: BalokBoardFrameKey.self, value: geo.frame(in: .named("balok")))
+        }
+        .background {
+            BalokWindowFrame { boardFrame = $0 }
         }
     }
 
@@ -355,71 +403,77 @@ struct BalokView: View {
         }
     }
 
-    private func pieceSlot(_ piece: Int, slot: Int) -> some View {
+    @ViewBuilder private func pieceSlot(_ piece: Int, slot: Int) -> some View {
         let on = selected == slot
-        return ZStack {
-            if piece >= 0 { woodPiece(piece) }
+        let slotView = ZStack {
+            if piece >= 0 { BalokWoodPiece(piece: piece, scale: s) }
         }
         .frame(width: 108 * s, height: 72 * s)
         .background(Color(hex: 0x6B3F24), in: RoundedRectangle(cornerRadius: 12 * s))
         .overlay(RoundedRectangle(cornerRadius: 12 * s).stroke(on ? Theme.accent : Color(hex: 0x8F552A), lineWidth: on ? 2 : 1.5))
-        .gesture(pieceDrag(slot: slot, enabled: myTurn && piece >= 0))
-        .onTapGesture { if myTurn && piece >= 0 { selected = slot } }
+        .opacity(dragSlot == slot ? 0.35 : 1)
+        .contentShape(Rectangle())
         .accessibilityLabel(Text("Place a block"))
+        .overlay {
+            if myTurn && piece >= 0 {
+                BalokPanCapture(
+                    onTap: { selected = slot },
+                    onMove: { point in movePiece(slot: slot, to: point) },
+                    onDrop: { dropPiece(slot: slot) }
+                )
+                .frame(width: 108 * s, height: 72 * s)
+            }
+        }
+        slotView
     }
 
-    private func pieceDrag(slot: Int, enabled: Bool) -> some Gesture {
-        DragGesture(minimumDistance: 8, coordinateSpace: .named("balok"))
-            .onChanged { value in
-                guard enabled else { return }
-                selected = slot
-                ghost = ghostCells(slot: slot, at: value.location)
-            }
-            .onEnded { value in
-                guard enabled else { return }
-                let cells = ghostCells(slot: slot, at: value.location)
-                ghost = []
-                if let cell = cells.min() {
-                    let size = Int(game.SIZE)
-                    tryPlace(slot: slot, row: cell / size, col: cell % size)
-                }
-            }
+    /// Finger and board are both in window coordinates, so a drop lands on the highlighted cells.
+    private func movePiece(slot: Int, to point: CGPoint) {
+        selected = slot
+        dragSlot = slot
+        dragPoint = point
+        let cells = ghostCells(slot: slot, at: point)
+        ghost = cells
+        if let cell = cells.min() {
+            let size = Int(game.SIZE)
+            pendingRow = cell / size
+            pendingCol = cell % size
+        } else {
+            pendingRow = nil
+            pendingCol = nil
+        }
     }
 
-    /// Board frame is the drag space only when the finger is over the board. The tray sits
-    /// outside it, so a drop uses the board's geometry reader via a global frame stored on drag.
+    private func dropPiece(slot: Int) {
+        let row = pendingRow
+        let col = pendingCol
+        dragSlot = nil
+        dragPoint = nil
+        ghost = []
+        pendingRow = nil
+        pendingCol = nil
+        if let row, let col { tryPlace(slot: slot, row: row, col: col) }
+    }
+
+    /// Board rectangle in window coordinates, the same space as the finger.
     @State private var boardFrame: CGRect = .zero
 
+    /// Cells covered if the piece is centered on the finger. The drawn piece is centered there too.
     private func ghostCells(slot: Int, at: CGPoint) -> Set<Int> {
         let frame = boardFrame
         guard frame.width > 1 else { return [] }
         let step = frame.width / CGFloat(game.SIZE)
-        let col = Int((at.x - frame.minX) / step)
-        let row = Int((at.y - frame.minY) / step)
+        let fingerCol = Int((at.x - frame.minX) / step)
+        let fingerRow = Int((at.y - frame.minY) / step)
         guard let piece = balokInts(state.tray).indices.contains(slot) ? balokInts(state.tray)[slot] : nil else { return [] }
+        let shape = balokPiece(piece)
+        guard !shape.isEmpty else { return [] }
+        let row = fingerRow - ((shape.map(\.0).max() ?? 0) + 1) / 2
+        let col = fingerCol - ((shape.map(\.1).max() ?? 0) + 1) / 2
         guard let cells = game.placed(piece: Int32(piece), row: Int32(row), col: Int32(col))?.map(\.intValue) else { return [] }
         let board = balokInts(state.board)
         guard cells.allSatisfy({ board.indices.contains($0) && board[$0] < 0 }) else { return [] }
         return Set(cells)
-    }
-
-    private func woodPiece(_ piece: Int) -> some View {
-        let cells = balokPiece(piece)
-        let rows = (cells.map(\.0).max() ?? 0) + 1
-        let cols = (cells.map(\.1).max() ?? 0) + 1
-        let unit = 14 * s
-        return VStack(spacing: 0) {
-            ForEach(0..<rows, id: \.self) { row in
-                HStack(spacing: 0) {
-                    ForEach(0..<cols, id: \.self) { col in
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(cells.contains(where: { $0.0 == row && $0.1 == col }) ? Color(hex: 0xC4925A) : .clear)
-                            .frame(width: unit - 2, height: unit - 2)
-                            .padding(1)
-                    }
-                }
-            }
-        }
     }
 
     private var result: some View {
@@ -490,9 +544,171 @@ struct BalokView: View {
     }
 }
 
-private struct BalokBoardFrameKey: PreferenceKey {
-    static var defaultValue: CGRect = .zero
-    static func reduce(value: inout CGRect, nextValue: () -> CGRect) { value = nextValue() }
+/// The piece under the finger. `point` is in window coordinates, same as the board frame.
+private struct BalokDragLift: View {
+    let point: CGPoint
+    let piece: Int
+    let scale: CGFloat
+
+    var body: some View {
+        GeometryReader { geo in
+            if piece >= 0 {
+                let origin = geo.frame(in: .global).origin
+                BalokWoodPiece(piece: piece, scale: scale)
+                    .position(x: point.x - origin.x, y: point.y - origin.y)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+private struct BalokWoodPiece: View {
+    let piece: Int
+    let scale: CGFloat
+
+    var body: some View {
+        let cells = balokPiece(piece)
+        let rows = (cells.map(\.0).max() ?? 0) + 1
+        let cols = (cells.map(\.1).max() ?? 0) + 1
+        let unit = 14 * scale
+        VStack(spacing: 0) {
+            ForEach(0..<rows, id: \.self) { row in
+                HStack(spacing: 0) {
+                    ForEach(0..<cols, id: \.self) { col in
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(cells.contains(where: { $0.0 == row && $0.1 == col }) ? Color(hex: 0xC4925A) : .clear)
+                            .frame(width: unit - 2, height: unit - 2)
+                            .padding(1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Reports the board's rectangle in window coordinates.
+private struct BalokWindowFrame: UIViewRepresentable {
+    var onFrame: (CGRect) -> Void
+
+    func makeUIView(context: Context) -> BalokFrameView {
+        let view = BalokFrameView()
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        return view
+    }
+
+    func updateUIView(_ uiView: BalokFrameView, context: Context) {
+        uiView.onFrame = onFrame
+        uiView.report()
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: BalokFrameView, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions()
+    }
+}
+
+private final class BalokFrameView: UIView {
+    var onFrame: ((CGRect) -> Void)?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        report()
+    }
+
+    func report() {
+        let frame = convert(bounds, to: nil)
+        guard frame.width > 1 else { return }
+        onFrame?(frame)
+    }
+}
+
+/// The tray slot's drag. A pan owns the touch, so the portrait scroll view cannot take it,
+/// and finger-up always drops.
+private struct BalokPanCapture: UIViewRepresentable {
+    var onTap: () -> Void
+    var onMove: (CGPoint) -> Void
+    var onDrop: () -> Void
+
+    func makeUIView(context: Context) -> BalokPanView {
+        let view = BalokPanView()
+        view.backgroundColor = .clear
+        return view
+    }
+
+    func updateUIView(_ uiView: BalokPanView, context: Context) {
+        uiView.onTap = onTap
+        uiView.onMove = onMove
+        uiView.onDrop = onDrop
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: BalokPanView, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions()
+    }
+}
+
+private final class BalokPanView: UIView, UIGestureRecognizerDelegate {
+    var onTap: (() -> Void)?
+    var onMove: ((CGPoint) -> Void)?
+    var onDrop: (() -> Void)?
+    private let pan = UIPanGestureRecognizer()
+    private var hookedScroll = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        pan.addTarget(self, action: #selector(panned))
+        pan.delegate = self
+        pan.cancelsTouchesInView = true
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+        tap.require(toFail: pan)
+        addGestureRecognizer(pan)
+        addGestureRecognizer(tap)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        hookScroll()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        hookScroll()
+    }
+
+    /// The portrait scroll view waits for this pan, so a drag that starts on a piece is not a scroll.
+    private func hookScroll() {
+        guard !hookedScroll, window != nil else { return }
+        var view = superview
+        while let current = view {
+            if let scroll = current as? UIScrollView {
+                scroll.panGestureRecognizer.require(toFail: pan)
+                hookedScroll = true
+                return
+            }
+            view = current.superview
+        }
+    }
+
+    @objc private func tapped() { onTap?() }
+
+    @objc private func panned() {
+        let translation = pan.translation(in: nil)
+        let moved = hypot(translation.x, translation.y) > 8
+        switch pan.state {
+        case .began, .changed:
+            guard moved else { return }
+            onMove?(pan.location(in: nil))
+        case .ended, .cancelled, .failed:
+            onDrop?()
+        default:
+            break
+        }
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        false
+    }
 }
 
 private struct BalokStage: UIViewRepresentable {

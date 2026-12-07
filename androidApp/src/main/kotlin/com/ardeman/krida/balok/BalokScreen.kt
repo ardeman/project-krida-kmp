@@ -3,6 +3,10 @@ package com.ardeman.krida.balok
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -37,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -64,6 +69,7 @@ import com.ardeman.krida.core.games.BalokMove
 import com.ardeman.krida.core.games.BalokState
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.ui.CircleIconButton
+import com.ardeman.krida.ui.LoadingScreen
 import com.ardeman.krida.ui.LocalStageTurned
 import com.ardeman.krida.ui.LocalTallWindow
 import com.ardeman.krida.ui.PrimaryButton
@@ -102,6 +108,9 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
         table.leave()
         Sounds.stopGameAudio()
     }
+    var mounted by remember { mutableStateOf(false) }
+    var rendered by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(true) }
     var state by remember { mutableStateOf(table.latest) }
     var display by remember { mutableStateOf(table.latest.board) }
     var burst by remember { mutableStateOf<BalokState?>(null) }
@@ -141,6 +150,19 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
         onDispose { table.onUpdate = null }
     }
 
+    // The loading screen paints first. The board is built under it, and the cover stays until
+    // the first frame is up (or four seconds, so a failed frame cannot trap the player).
+    LaunchedEffect(Unit) {
+        withFrameNanos {}
+        withFrameNanos {}
+        mounted = true
+    }
+    LaunchedEffect(mounted, rendered) {
+        if (!mounted) return@LaunchedEffect
+        delay(if (rendered) 120L else 4000L)
+        loading = false
+    }
+
     LaunchedEffect(burst) {
         val clearing = burst ?: return@LaunchedEffect
         Sounds.play(Sounds.Effect.Hit)
@@ -159,8 +181,8 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
 
     LaunchedEffect(renderer, display) { renderer?.showBoard(display) }
 
-    LaunchedEffect(state.turn, state.finished, state.tray, burst, table.players) {
-        if (!lifetime.active || state.finished || burst != null) return@LaunchedEffect
+    LaunchedEffect(loading, state.turn, state.finished, state.tray, burst, table.players) {
+        if (loading || !lifetime.active || state.finished || burst != null) return@LaunchedEffect
         if (state.turn !in table.botSeats) return@LaunchedEffect
         delay(420)
         if (lifetime.active && burst == null) table.stepBot()
@@ -170,8 +192,8 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
     val turnTotal = (Krida.PLAY_TURN_MS / 1000L).toInt()
     var turnSeconds by remember { mutableIntStateOf(0) }
     val myTurnNow by rememberUpdatedState(myTurn)
-    LaunchedEffect(myTurn, state.turn, state.tray, auto) {
-        if (!myTurn) {
+    LaunchedEffect(loading, myTurn, state.turn, state.tray, auto) {
+        if (loading || !myTurn) {
             turnSeconds = 0
             return@LaunchedEffect
         }
@@ -243,7 +265,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
     val tall = LocalTallWindow.current
     val turned = LocalStageTurned.current
     val pad = Modifier.fillMaxSize().background(Theme.backdropBrush).windowInsetsPadding(gameInsets)
-        .padding(horizontal = 16.dp, vertical = 12.dp)
+        .padding(horizontal = 24.dp, vertical = 14.dp)
 
     @Composable
     fun Header() {
@@ -270,12 +292,13 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
                 cellPx = it.size.width / BalokGame.SIZE.toFloat()
             },
         ) {
-            key(turned) {
+            if (mounted) key(turned) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
                         TextureView(ctx).also { view ->
                             renderer = BalokRenderer(view).apply {
+                                onFirstFrame = { rendered = true }
                                 showBoard(display)
                                 resume()
                             }
@@ -366,6 +389,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
         })
     }
     if (showRules) RulesSheet { showRules = false }
+    AnimatedVisibility(loading, enter = EnterTransition.None, exit = fadeOut(tween(250))) { LoadingScreen() }
 }
 
 @Composable
