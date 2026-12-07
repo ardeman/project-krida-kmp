@@ -3,7 +3,10 @@ package com.ardeman.krida.core
 import com.ardeman.krida.core.games.BalokBot
 import com.ardeman.krida.core.games.BalokGame
 import com.ardeman.krida.core.games.BalokMove
+import com.ardeman.krida.core.games.BalokOptions
+import com.ardeman.krida.core.games.BalokRules
 import com.ardeman.krida.core.games.BalokState
+import com.ardeman.krida.core.games.LobbyOptions
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -93,6 +96,43 @@ class BalokTest {
         assertTrue((0 until 8).all { next.board[3 * 8 + it] < 0 })
         assertTrue((0 until 8).all { next.board[it * 8 + 3] < 0 })
         assertEquals(-1, next.board[1])
+    }
+
+    @Test
+    fun clearingALinePassesTheTurnByDefault() {
+        val board = List(BalokGame.CELLS) { -1 }.toMutableList()
+        for (col in 1 until 8) board[col] = 1
+        val next = game.apply(state(board = board), 0, BalokMove(0, 0, 0), Random(3))
+        assertFalse(next.clearPlaysAgain)
+        assertEquals(1, next.turn)
+    }
+
+    @Test
+    fun clearingALinePlaysAgainWithTheRule() {
+        val board = List(BalokGame.CELLS) { -1 }.toMutableList()
+        for (col in 1 until 8) board[col] = 1
+        val s = state(board = board).copy(clearPlaysAgain = true)
+        val next = game.apply(s, 0, BalokMove(0, 0, 0), Random(3))
+        assertEquals(listOf(0), next.lastRows)
+        assertEquals(0, next.turn)
+        assertTrue(next.clearPlaysAgain)
+        assertNull(game.validate(next, 0, BalokMove(1, 4, 4)))
+        // A placement that clears nothing still passes the turn.
+        val after = game.apply(next, 0, BalokMove(1, 4, 4), Random(4))
+        assertEquals(1, after.turn)
+        assertTrue(after.clearPlaysAgain)
+    }
+
+    @Test
+    fun rulesCarryTheOptionToTheStateAndLobby() {
+        val on = BalokRules(BalokOptions(clearPlaysAgain = true))
+        assertTrue(on.initialState(3, Random(1)).clearPlaysAgain)
+        assertFalse(BalokRules(BalokOptions()).initialState(3, Random(1)).clearPlaysAgain)
+        assertEquals(BalokOptions(clearPlaysAgain = true), LobbyOptions.balok(on.lobbyOptions))
+        var s = on.initialState(2, Random(4))
+        var n = 0
+        while (s.opening && n++ < 16) s = on.apply(s, s.turn, BalokMove(0, 0, 0), Random(n))
+        assertTrue(s.clearPlaysAgain)
     }
 
     @Test

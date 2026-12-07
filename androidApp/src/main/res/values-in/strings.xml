@@ -579,5 +579,9 @@
     <string name="balok_result">Skor terbesar menang.</string>
     <string name="balok_rule_place">Letakkan satu balok dari nampan ke kotak kosong. Balok tidak diputar.</string>
     <string name="balok_rule_clear">Baris atau kolom penuh hilang. Skor 1 tiap kotak dan 8 tiap baris.</string>
+    <string name="balok_rule_again">Garis, main lagi: menghapus baris atau kolom memberimu giliran lagi.</string>
+    <string name="balok_option_again">Garis, main lagi</string>
+    <string name="balok_hint_again_on">Hapus satu garis: kamu main lagi.</string>
+    <string name="balok_hint_again_off">Hapus satu garis: giliran pemain berikutnya.</string>
     <string name="balok_rule_out">Tidak ada yang muat, kamu gugur. Skor terbesar menang. Seri jatuh ke pemain terakhir yang masih main.</string>
 </resources>

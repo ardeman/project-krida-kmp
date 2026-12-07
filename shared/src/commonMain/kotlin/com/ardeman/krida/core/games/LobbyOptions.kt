@@ -18,6 +18,8 @@ object LobbyOptions {
 
     fun gaple(options: JsonElement?): GapleOptions? = decode(GapleOptions.serializer(), options)
 
+    fun balok(options: JsonElement?): BalokOptions? = decode(BalokOptions.serializer(), options)
+
     private fun <T> decode(serializer: KSerializer<T>, options: JsonElement?): T? =
         options?.let { runCatching { Codec.json.decodeFromJsonElement(serializer, it) }.getOrNull() }
 }

@@ -16,6 +16,7 @@ import com.ardeman.krida.congklak.GuestTable
 import com.ardeman.krida.congklak.HostTable
 import com.ardeman.krida.balok.BalokGuestTable
 import com.ardeman.krida.balok.BalokHostTable
+import com.ardeman.krida.balok.BalokSettings
 import com.ardeman.krida.balok.BalokTable
 import com.ardeman.krida.core.games.BalokBot
 import com.ardeman.krida.core.games.BalokGame
@@ -415,7 +416,7 @@ class NearbyRoom private constructor(
                     }
                 }
                 Game.BALOK -> {
-                    val session = room.hostSession(StandardRules.balok, name, transport, avatar)
+                    val session = room.hostSession(if (standardRules) StandardRules.balok else BalokSettings.rules, name, transport, avatar)
                     room.canAddBots = true
                     room.addBot = { botName -> session.addBot(botName, Platform.ANDROID, BalokBot(BalokBot.Level.NORMAL)) }
                     room.removeBot = { seat -> session.removeBot(seat) }

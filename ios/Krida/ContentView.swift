@@ -1268,7 +1268,7 @@ struct GameRoomOptions: View {
                 RuleHint(text: "No free-text chat — use claim chips and emotes, then vote.")
             }
         case .balok:
-            RuleHint(text: "Place a block. A full row or column clears. No piece fits, you are out.")
+            SettingRow(label: "Rules") { BalokOptionChips() }
         case .congklak:
             SettingRow(label: "Rules") { CongklakOptionChips() }
         }
@@ -1561,6 +1561,37 @@ private struct GameCardFace: View {
             RoundedRectangle(cornerRadius: 22 * s).fill(game.edge)
                 .overlay(RoundedRectangle(cornerRadius: 22 * s).fill(game.face).padding(.bottom, 6 * s))
         )
+    }
+}
+
+/// Balok's rule option as a toggle chip, saved as it changes. Same as Android.
+private struct BalokOptionChips: View {
+    @AppStorage(BalokSettings.clearPlaysAgainKey) private var clearPlaysAgain = false
+    /// Until the chip is tapped, the hint says how balok is played.
+    @State private var touched = false
+    @Environment(\.uiScale) private var s
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6 * s) {
+            FlowRow(spacing: 6 * s) {
+                Button { touched = true; clearPlaysAgain.toggle() } label: {
+                    Text("Line, go again").font(Theme.font(13 * s)).foregroundStyle(clearPlaysAgain ? Theme.accent : Theme.muted)
+                        .lineLimit(1)
+                        .padding(.horizontal, 12 * s)
+                        .frame(height: 34 * s)
+                        .background(clearPlaysAgain ? Theme.chip : Theme.surface, in: RoundedRectangle(cornerRadius: 10 * s))
+                        .overlay(RoundedRectangle(cornerRadius: 10 * s).stroke(clearPlaysAgain ? Theme.accent : Theme.line, lineWidth: 1.5))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(clearPlaysAgain ? .isSelected : [])
+            }
+            RuleHint(text: hint)
+        }
+    }
+
+    private var hint: LocalizedStringKey {
+        if !touched { return "Place a block. A full row or column clears. No piece fits, you are out." }
+        return clearPlaysAgain ? "Clear a line: you play again." : "Clear a line: the next player goes."
     }
 }
 

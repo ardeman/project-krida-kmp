@@ -1396,7 +1396,7 @@ private fun GameRoomOptions(game: Any, onPhone: Boolean = false) {
         ular -> SettingRow(stringResource(R.string.play_rules)) { UlarTanggaOptionChips() }
         ludo -> SettingRow(stringResource(R.string.play_rules)) { LudoOptionChips() }
         kapal -> Hint(stringResource(R.string.perang_kapal_hint))
-        balok -> Hint(stringResource(R.string.balok_hint))
+        balok -> SettingRow(stringResource(R.string.play_rules)) { BalokOptionChips() }
         else -> SettingRow(stringResource(R.string.play_rules)) { CongklakOptionChips() }
     }
 }
@@ -1441,6 +1441,33 @@ private fun LudoOptionChips() {
             }
         }
         Hint(stringResource(hints.getOrNull(last)?.let { if (chips[last].second) it.first else it.second } ?: R.string.ludo_hint_tap))
+    }
+}
+
+/** Balok's rule option as a toggle chip, saved as it changes. Same shape as congklak. */
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+private fun BalokOptionChips() {
+    val on = BalokSettings.options.clearPlaysAgain
+    var touched by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val shape = RoundedCornerShape(10.dp)
+            Box(
+                Modifier.height(34.dp).clip(shape)
+                    .background(if (on) Theme.chip else Theme.surface)
+                    .border(1.5.dp, if (on) Theme.accent else Theme.line, shape)
+                    .toggleable(value = on, role = Role.Checkbox) {
+                        touched = true
+                        BalokSettings.chooseClearPlaysAgain(it)
+                    }
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(R.string.balok_option_again), style = Theme.font(13, color = if (on) Theme.accent else Theme.muted), maxLines = 1)
+            }
+        }
+        Hint(stringResource(if (!touched) R.string.balok_hint else if (on) R.string.balok_hint_again_on else R.string.balok_hint_again_off))
     }
 }
 

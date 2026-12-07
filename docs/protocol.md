@@ -61,7 +61,8 @@ plus optional `storeEndsTurn` (default false: the last seed in your store still 
 ular tangga the `UlarTanggaOptions` fields (`bounceBack`, `sixToEnter`, `firstFinishEnds`,
 `sixRollsAgain`), ludo the `LudoOptions` fields (`sixToEnter`, `sixRollsAgain`,
 `captureRollsAgain`, `firstFinishEnds`, `blocksStopPassing`; the last added 2026-11-12, and
-older guests ignore it, so they may ring a token the host then refuses). Fields at their default may be left out. The game's `state` still carries
+older guests ignore it, so they may ring a token the host then refuses), balok the `BalokOptions`
+field `clearPlaysAgain`. Fields at their default may be left out. The game's `state` still carries
 the options the game is played with. Older hosts leave it out (guests then show no rules in
 the lobby); older guests ignore it.
 
@@ -117,6 +118,10 @@ passed the mover's own store. It also carries `storeEndsTurn` (optional, default
 when true, the last seed in the mover's own store ends the turn instead of granting another.
 Guests play and animate by the flags in the state. A guest from before a field ignores it
 and may animate such a move the old way; the next full snapshot puts its board right.
+
+Balok's `state` carries `clearPlaysAgain` (optional, default `false`): when true, a placement
+that clears a row or column leaves `turn` on the same seat. Guests take the turn from the
+state, so an older guest plays along; it only lacks the rule line in its help.
 
 Ular tangga opens with a dice-off that sets the play order, thrown by the players one at a
 time as ordinary moves. While `opening` (optional, default `false`) is true, `turn` is the

@@ -99,7 +99,7 @@ struct BalokView: View {
 
     private var game: BalokGame { BalokGame.shared }
     private var myTurn: Bool {
-        burst == nil && !state.finished && !state.opening && table.isLocal(Int(state.turn))
+        burst == nil && !state.finished && !state.opening && !diceCoverUp && table.isLocal(Int(state.turn))
     }
 
     var body: some View {
@@ -216,7 +216,8 @@ struct BalokView: View {
     private var botToken: String {
         "\(loading)-\(Int(state.turn))-\(state.finished)-\(burst != nil)-\(diceCoverUp)-\(state.opening)-\(balokInts(state.tray))"
     }
-    private var turnToken: String { "\(loading)-\(myTurn)-\(Int(state.turn))-\(auto)" }
+    // The tray changes on every placement, so a player who goes again gets a fresh timer.
+    private var turnToken: String { "\(loading)-\(myTurn)-\(Int(state.turn))-\(auto)-\(balokInts(state.tray))" }
 
     private func bind() {
         scene?.show(display)
@@ -404,14 +405,8 @@ struct BalokView: View {
             if state.finished { return "" }
             let seat = Int(state.turn)
             let who = seat == table.mySeat ? String(localized: "You", bundle: .app) : table.name(seat)
-            if state.opening {
-                if state.openingRolls.count > 1 {
-                    if table.isLocal(seat) { return String(localized: "A tie · throw again", bundle: .app) }
-                    return String(localized: "A tie · \(who) throws again", bundle: .app)
-                }
-                if table.isLocal(seat) { return String(localized: "Throw the die to set the playing order", bundle: .app) }
-                return String(localized: "\(who), throw the die to set the playing order", bundle: .app)
-            }
+            // The dice card covers the opening and says whose throw it is once the die has landed.
+            if state.opening || diceCoverUp { return "" }
             return String(format: String(localized: "%@'s turn", bundle: .app), who)
         }()
         return HStack(spacing: 8 * s) {
@@ -671,6 +666,9 @@ struct BalokView: View {
                 }
                 Text("Place one piece from the tray onto empty cells. Pieces do not rotate.")
                 Text("A full row or column clears. You score 1 for each block and 8 for each line.")
+                if state.clearPlaysAgain {
+                    Text("Line, go again: clearing a row or column gives you another turn.")
+                }
                 Text("If none of your pieces fit, you are out. The biggest score wins. A tie goes to the last player still in.")
             }
             .font(Theme.font(16 * s, .semibold))
@@ -680,6 +678,41 @@ struct BalokView: View {
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
             .overlay(RoundedRectangle(cornerRadius: 20 * s).stroke(Theme.line, lineWidth: 1.5))
             .padding(24 * s)
+        }
+    }
+}
+
+/// "How to play" for a guest in the lobby, with the host's options. Same lines as the game's own sheet.
+struct BalokRulesSheet: View {
+    let options: BalokOptions
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    rule("Place one piece from the tray onto empty cells. Pieces do not rotate.")
+                    rule("A full row or column clears. You score 1 for each block and 8 for each line.")
+                    if options.clearPlaysAgain {
+                        rule("Line, go again: clearing a row or column gives you another turn.")
+                    }
+                    rule("If none of your pieces fit, you are out. The biggest score wins. A tie goes to the last player still in.")
+                }
+                .padding(24)
+            }
+            .background(Theme.surface)
+            .navigationTitle(Text("How to play"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Close") { dismiss() } }
+            }
+        }
+    }
+
+    private func rule(_ text: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Circle().fill(Theme.accent).frame(width: 7, height: 7)
+            Text(text).font(Theme.font(16, .semibold)).foregroundStyle(Theme.ink)
         }
     }
 }

@@ -1,7 +1,9 @@
 package com.ardeman.krida.core.games
 
+import com.ardeman.krida.core.protocol.Codec
 import com.ardeman.krida.core.session.Bot
 import com.ardeman.krida.core.session.GameRules
+import com.ardeman.krida.core.session.LobbyOptionRules
 import kotlin.random.Random
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -46,6 +48,11 @@ data class BalokState(
     val openingRolls: List<List<Int>> = emptyList(),
     /** Seats in play order after the dice-off. Empty means seat order. */
     val order: List<Int> = emptyList(),
+    /**
+     * The host's rule choice: a placement that clears a line lets the same player go again.
+     * Absent (false) passes the turn on, which is also what older hosts play.
+     */
+    val clearPlaysAgain: Boolean = false,
 )
 
 object BalokGame : GameRules<BalokState, BalokMove> {
@@ -112,7 +119,8 @@ object BalokGame : GameRules<BalokState, BalokMove> {
             for (i in tray.indices) tray[i] = dealt[i]
         }
         val out = state.out.toMutableList()
-        var turn = nextIn(seat, out, state.order)
+        val again = state.clearPlaysAgain && rows.size + cols.size > 0
+        var turn = if (again) seat else nextIn(seat, out, state.order)
         while (out.count { !it } > 1 && !canPlay(board, tray, turn)) {
             out[turn] = true
             turn = nextIn(turn, out, state.order)
@@ -132,6 +140,7 @@ object BalokGame : GameRules<BalokState, BalokMove> {
             lastGain = gain,
             lastCells = cells,
             order = state.order,
+            clearPlaysAgain = state.clearPlaysAgain,
         )
     }
 
@@ -263,6 +272,29 @@ object BalokGame : GameRules<BalokState, BalokMove> {
     }
 
     private fun deal(random: Random): List<Int> = List(TRAY) { random.nextInt(pieces.size) }
+}
+
+/** The balok rule options guests see in the lobby (see `LobbyOptions`). */
+@Serializable
+data class BalokOptions(
+    /** A placement that clears a line lets the same player go again. */
+    val clearPlaysAgain: Boolean = false,
+) {
+    /** For Swift, which does not see Kotlin default arguments. */
+    constructor() : this(false)
+}
+
+/**
+ * Balok with options chosen before the game: [BalokGame] in every respect, except that new
+ * games (and restarts) start with [options]. Give this to the host's `HostSession` and the
+ * this-phone game; guests read the rules from the state (and from the lobby).
+ */
+class BalokRules(val options: BalokOptions) :
+    GameRules<BalokState, BalokMove> by BalokGame, LobbyOptionRules {
+    override val lobbyOptions = Codec.json.encodeToJsonElement(BalokOptions.serializer(), options)
+
+    override fun initialState(players: Int, random: Random): BalokState =
+        BalokGame.initialState(players, random).copy(clearPlaysAgain = options.clearPlaysAgain)
 }
 
 /**

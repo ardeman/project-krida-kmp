@@ -34,6 +34,7 @@ final class NearbyRoom: ObservableObject {
     @Published private(set) var congklakOptions: CongklakOptions?
     @Published private(set) var ularOptions: UlarTanggaOptions?
     @Published private(set) var ludoOptions: LudoOptions?
+    @Published private(set) var balokOptions: BalokOptions?
     /// Pawn colours to pick from in the lobby (ular tangga); 0 when the game has none.
     @Published private(set) var colorCount = 0
     /// The host can fill empty seats with computers (ular tangga and ludo).
@@ -190,6 +191,7 @@ final class NearbyRoom: ObservableObject {
                 self.congklakOptions = self.game == CongklakGame.shared.id ? LobbyOptions.shared.congklak(options: session.lobbyOptions) : nil
                 self.ularOptions = self.game == UlarTanggaGame.shared.id ? LobbyOptions.shared.ularTangga(options: session.lobbyOptions) : nil
                 self.ludoOptions = self.game == LudoGame.shared.id ? LobbyOptions.shared.ludo(options: session.lobbyOptions) : nil
+                self.balokOptions = self.game == BalokGame.shared.id ? LobbyOptions.shared.balok(options: session.lobbyOptions) : nil
             }
             self.players = list
             self.mySeat = session?.seat.map { $0.intValue }
@@ -321,7 +323,7 @@ final class NearbyRoom: ObservableObject {
             room.addBotAction = { [weak session] name in _ = session?.addBot(name: name, platform: .ios, bot: WerewolfBot(level: .normal)) }
             room.removeBotAction = { [weak session] seat in _ = session?.removeBot(seat: Int32(seat)) }
         case .balok:
-            let session: HostSession<BalokState, BalokMove> = room.hostSession(StandardRules.shared.balok, transport: transport)
+            let session: HostSession<BalokState, BalokMove> = room.hostSession(standardRules ? StandardRules.shared.balok : BalokSettings.rules, transport: transport)
             room.begin = { [weak room] in
                 guard let room, session.canStart() else { return }
                 session.start()

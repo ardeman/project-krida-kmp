@@ -8644,6 +8644,70 @@
           }
         }
       }
+    },
+    "Line, go again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line, go again"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garis, main lagi"
+          }
+        }
+      }
+    },
+    "Clear a line: you play again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear a line: you play again."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hapus satu garis: kamu main lagi."
+          }
+        }
+      }
+    },
+    "Clear a line: the next player goes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear a line: the next player goes."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hapus satu garis: giliran pemain berikutnya."
+          }
+        }
+      }
+    },
+    "Line, go again: clearing a row or column gives you another turn.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line, go again: clearing a row or column gives you another turn."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garis, main lagi: menghapus baris atau kolom memberimu giliran lagi."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -398,6 +398,11 @@ in the same commit as the code.
   left; the biggest score wins, and a tie goes to the last player still in. Mockup:
   [mockups/balok.md](mockups/balok.md). Shared rules, the this-phone screen, and nearby /
   online rooms are in on Android and iOS. A room uses seat-index colours.
+- **Balok "Line, go again" (2026-12-07):** a rule chip on the setup screen, off by default and
+  saved on the device. When on, a placement that clears a row or column gives the same player
+  another turn; otherwise the turn passes as usual. If that player then has no piece that fits,
+  they are out and the turn moves on. The host's choice applies to this phone, nearby and online
+  rooms and is shown to guests in the lobby. Quick match always plays it off.
 
 ## Release
 

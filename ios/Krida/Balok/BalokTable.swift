@@ -138,7 +138,7 @@ final class BalokHostTable: BalokTable {
         colors: [Int] = []
     ) -> BalokTable {
         let transport = LocalTransport()
-        let session = HostSession<BalokState, BalokMove>(rules: StandardRules.shared.balok, transport: transport, roomCode: "LOCAL")
+        let session = HostSession<BalokState, BalokMove>(rules: BalokSettings.rules, transport: transport, roomCode: "LOCAL")
         var person = 0
         var computer = 0
         var seat = 0
@@ -169,9 +169,19 @@ final class BalokHostTable: BalokTable {
     }
 }
 
-/// Balok on this phone: the first seat is a person, the other three cycle. No rule chips.
+/// Balok on this phone: the first seat is a person, the other three cycle. One rule chip:
+/// a cleared line plays again. Same keys and default as Android.
 enum BalokSettings {
     static let seatsKey = "balok.seats"
+    static let clearPlaysAgainKey = "balok.clearPlaysAgain"
+
+    /// A placement that clears a line lets the same player go again. Off by default.
+    static var clearPlaysAgain: Bool {
+        UserDefaults.standard.object(forKey: clearPlaysAgainKey) as? Bool ?? false
+    }
+
+    /// Rules for a new host session (this phone and rooms this device hosts).
+    static var rules: BalokRules { BalokRules(options: BalokOptions(clearPlaysAgain: clearPlaysAgain)) }
     static let size = 4
 
     private static let fallback: [LocalSeat] = [.person, .computer, .empty, .empty]

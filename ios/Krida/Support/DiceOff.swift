@@ -24,6 +24,12 @@ struct DiceOffCover: View {
     @State private var thrownAt: Date?
     @State private var from = DieSketch.shared.idle(seconds: 0)
     @State private var sent = false
+    /// Seconds left to throw; at 0 the phone throws for this seat. Same as ludo and ular tangga.
+    @State private var seconds = 0
+    private var total: Int { Int(Krida.shared.ROLL_TURN_MS / 1000) }
+    private var canThrow: Bool { enabled && waiting && yours && !sent && settled }
+    /// The next line (a tie, whose throw) and the timer wait until the last throw has landed.
+    private var settled: Bool { face == 0 || landed }
 
     var body: some View {
         ZStack {
@@ -38,7 +44,7 @@ struct DiceOffCover: View {
                         .foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.center)
                 }
-                if waiting {
+                if waiting && settled {
                     Text(line)
                         .font(Theme.font(16 * s, .bold))
                         .foregroundStyle(Theme.ink)
@@ -49,12 +55,8 @@ struct DiceOffCover: View {
                 }
                     .frame(width: 104 * s, height: 116 * s)
                     .contentShape(Rectangle())
-                    .onTapGesture {
-                        guard enabled && waiting && yours && !sent else { return }
-                        sent = true
-                        Sounds.shared.play(.tap)
-                        onThrow()
-                    }
+                    .onTapGesture { throwDie() }
+                TurnTimer(seconds: seconds, total: total, auto: false, size: 36, onResume: {})
             }
             .padding(24 * s)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
@@ -62,6 +64,25 @@ struct DiceOffCover: View {
         }
         .task(id: spin) { await tumble() }
         .onChange(of: spin) { _, _ in sent = false }
+        .task(id: "\(spin)-\(canThrow)") { await countdown() }
+    }
+
+    private func throwDie() {
+        guard canThrow else { return }
+        sent = true
+        Sounds.shared.play(.tap)
+        onThrow()
+    }
+
+    private func countdown() async {
+        guard canThrow else { seconds = 0; return }
+        seconds = total
+        while seconds > 0 {
+            try? await Task.sleep(for: .seconds(1))
+            if Task.isCancelled { return }
+            seconds -= 1
+        }
+        throwDie()
     }
 
     private var line: String {

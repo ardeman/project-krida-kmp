@@ -7,7 +7,6 @@ import com.ardeman.krida.R
 import com.ardeman.krida.core.games.BalokBot
 import com.ardeman.krida.core.games.BalokMove
 import com.ardeman.krida.core.games.BalokState
-import com.ardeman.krida.core.games.StandardRules
 import com.ardeman.krida.core.protocol.Platform
 import com.ardeman.krida.core.protocol.PlayerInfo
 import com.ardeman.krida.core.session.GuestSession
@@ -150,7 +149,7 @@ class BalokHostTable(
             colors: List<Int> = emptyList(),
         ): BalokTable {
             val transport = LocalTransport()
-            val session = HostSession(StandardRules.balok, transport, roomCode = "LOCAL")
+            val session = HostSession(BalokSettings.rules, transport, roomCode = "LOCAL")
             var person = 0
             var computer = 0
             var seat = 0

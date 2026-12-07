@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.ardeman.krida.R
 import androidx.compose.ui.res.stringResource
 import com.ardeman.krida.core.games.DieSketch
+import com.ardeman.krida.core.protocol.Krida
 import kotlinx.coroutines.delay
 
 /** The last face filled in [rounds], or 0 before anyone has thrown. */
@@ -129,6 +131,29 @@ fun DiceOffCover(
         landed = true
         Sounds.sayDie(face)
     }
+    // The next line (a tie, whose throw) and the timer wait until the last throw has landed.
+    val settled = face == 0 || landed
+    // Same throw timer as ludo and ular tangga: at 0 the phone throws for this seat.
+    val canThrow = enabled && waiting && yours && !sent && settled
+    val total = (Krida.ROLL_TURN_MS / 1000L).toInt()
+    var seconds by remember { mutableIntStateOf(0) }
+    fun throwDie() {
+        sent = true
+        Sounds.play(Sounds.Effect.Tap)
+        onThrow()
+    }
+    LaunchedEffect(rounds, canThrow) {
+        if (!canThrow) {
+            seconds = 0
+            return@LaunchedEffect
+        }
+        seconds = total
+        while (seconds > 0) {
+            delay(1000L)
+            seconds -= 1
+        }
+        throwDie()
+    }
     val sink = remember { MutableInteractionSource() }
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f))
@@ -149,7 +174,7 @@ fun DiceOffCover(
                     textAlign = TextAlign.Center,
                 )
             }
-            if (waiting) {
+            if (waiting && settled) {
                 Text(
                     when {
                         tie && yours -> stringResource(R.string.ular_dice_off_tie_you)
@@ -164,12 +189,9 @@ fun DiceOffCover(
             CardDie(
                 pose(),
                 progress()?.let(DieSketch::hop) ?: 0f,
-                Modifier.size(104.dp, 116.dp).clickable(enabled = enabled && waiting && yours && !sent, onClick = {
-                    sent = true
-                    Sounds.play(Sounds.Effect.Tap)
-                    onThrow()
-                }),
+                Modifier.size(104.dp, 116.dp).clickable(enabled = canThrow, onClick = ::throwDie),
             )
+            TurnTimer(seconds, total, auto = false, onResume = {}, size = 36.dp)
         }
     }
 }

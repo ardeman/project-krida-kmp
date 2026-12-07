@@ -593,5 +593,9 @@
     <string name="balok_result">Biggest score wins.</string>
     <string name="balok_rule_place">Place one piece from the tray onto empty cells. Pieces do not rotate.</string>
     <string name="balok_rule_clear">A full row or column clears. You score 1 for each block and 8 for each line.</string>
+    <string name="balok_rule_again">Line, go again: clearing a row or column gives you another turn.</string>
+    <string name="balok_option_again">Line, go again</string>
+    <string name="balok_hint_again_on">Clear a line: you play again.</string>
+    <string name="balok_hint_again_off">Clear a line: the next player goes.</string>
     <string name="balok_rule_out">If none of your pieces fit, you are out. The biggest score wins. A tie goes to the last player still in.</string>
 </resources>

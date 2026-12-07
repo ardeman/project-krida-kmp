@@ -208,7 +208,8 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
         if (lifetime.active && burst == null && !(diceVisible && !state.opening)) table.stepBot()
     }
 
-    val myTurn = lifetime.active && burst == null && !state.finished && !state.opening && table.isLocal(state.turn)
+    // Not while the dice card is still up: the last throw is still landing.
+    val myTurn = lifetime.active && burst == null && !state.finished && !state.opening && !diceVisible && table.isLocal(state.turn)
     val turnTotal = (Krida.PLAY_TURN_MS / 1000L).toInt()
     var turnSeconds by remember { mutableIntStateOf(0) }
     val myTurnNow by rememberUpdatedState(myTurn)
@@ -363,7 +364,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
         Column(pad.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Header()
             PortraitSeats(table, state, myTurn, turnSeconds, turnTotal, auto) { auto = false }
-            StatusLine(table, state, burst != null, outSeat, myTurn, turnSeconds, turnTotal, auto, showTimer = false) { auto = false }
+            StatusLine(table, state, burst != null, outSeat, myTurn, turnSeconds, turnTotal, auto, showTimer = false, covered = diceVisible) { auto = false }
             Board()
             Tray(state, selected, myTurn, onSelect = { selected = it }, onDrag = { slot, at ->
                 selected = slot
@@ -381,7 +382,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
                 Column(Modifier.width(168.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ScoreColumn(table, state)
                     Spacer(Modifier.weight(1f))
-                    StatusLine(table, state, burst != null, outSeat, myTurn, turnSeconds, turnTotal, auto) { auto = false }
+                    StatusLine(table, state, burst != null, outSeat, myTurn, turnSeconds, turnTotal, auto, covered = diceVisible) { auto = false }
                 }
                 Box(Modifier.fillMaxHeight().aspectRatio(1f), contentAlignment = Alignment.Center) { Board() }
                 Tray(
@@ -424,7 +425,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
             onThrow = { table.place(seat, 0, 0, 0) },
         )
     }
-    if (showRules) RulesSheet { showRules = false }
+    if (showRules) BalokRulesSheet(state.clearPlaysAgain) { showRules = false }
     AnimatedVisibility(loading, enter = EnterTransition.None, exit = fadeOut(tween(250))) { LoadingScreen() }
 }
 
@@ -497,6 +498,8 @@ private fun StatusLine(
     total: Int,
     auto: Boolean,
     showTimer: Boolean = true,
+    /** The dice card is up: it says whose throw it is, and must not be spoiled from here. */
+    covered: Boolean = false,
     onResume: () -> Unit,
 ) {
     val who = if (table.mySeat == state.turn) stringResource(R.string.bot_you) else table.name(state.turn)
@@ -508,10 +511,8 @@ private fun StatusLine(
         outSeat != null -> stringResource(R.string.balok_out_named, table.name(outSeat))
         myTurn -> stringResource(R.string.balok_your_turn)
         state.finished -> ""
-        state.opening && state.openingRolls.size > 1 && table.isLocal(state.turn) -> stringResource(R.string.ular_dice_off_tie_you)
-        state.opening && state.openingRolls.size > 1 -> stringResource(R.string.ular_dice_off_tie, who)
-        state.opening && table.isLocal(state.turn) -> stringResource(R.string.ular_dice_off_you)
-        state.opening -> stringResource(R.string.ular_dice_off_of, who)
+        // The dice card covers the opening and says whose throw it is once the die has landed.
+        covered || state.opening -> ""
         else -> stringResource(R.string.balok_their_turn, who)
     }
     // Fixed height, the timer's size, so the board does not jump when the line changes.
@@ -770,7 +771,7 @@ private fun ResultCard(table: BalokTable, state: BalokState, onExit: () -> Unit,
 }
 
 @Composable
-private fun RulesSheet(onDismiss: () -> Unit) {
+internal fun BalokRulesSheet(clearPlaysAgain: Boolean, onDismiss: () -> Unit) {
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).padding(24.dp),
         contentAlignment = Alignment.Center,
@@ -791,7 +792,8 @@ private fun RulesSheet(onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(R.string.balok_rule_place, R.string.balok_rule_clear, R.string.balok_rule_out).forEach {
+                val again = if (clearPlaysAgain) listOf(R.string.balok_rule_again) else emptyList()
+                (listOf(R.string.balok_rule_place, R.string.balok_rule_clear) + again + R.string.balok_rule_out).forEach {
                     androidx.compose.material3.Text(stringResource(it), style = Theme.font(16, FontWeight.SemiBold, Theme.ink))
                 }
             }

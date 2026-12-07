@@ -107,6 +107,7 @@ import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.frameSide
 import com.ardeman.krida.ui.gameInsets
+import com.ardeman.krida.balok.BalokRulesSheet
 import com.ardeman.krida.ulartangga.UlarTanggaRulesDialog
 import com.ardeman.krida.ulartangga.pawnColor
 
@@ -432,11 +433,13 @@ private fun LobbyRules(room: NearbyRoom) {
     val options = room.lobbyOptions
     val congklak = if (room.game == CongklakGame.id) LobbyOptions.congklak(options) else null
     val ular = if (room.game == UlarTanggaGame.id) LobbyOptions.ularTangga(options) else null
-    if (congklak == null && ular == null) return // older host: the game's Rules button has them
+    val balok = if (room.game == BalokGame.id) LobbyOptions.balok(options) else null
+    if (congklak == null && ular == null && balok == null) return // older host: the game's Rules button has them
     SecondaryButton(stringResource(R.string.congklak_rules_title), onClick = { show = true })
     if (show) {
         congklak?.let { CongklakRulesDialog(it.tembakAfterStore, it.storeEndsTurn) { show = false } }
         ular?.let { UlarTanggaRulesDialog(it) { show = false } }
+        balok?.let { BalokRulesSheet(it.clearPlaysAgain) { show = false } }
     }
 }
 
