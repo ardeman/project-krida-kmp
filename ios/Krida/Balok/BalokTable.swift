@@ -1,0 +1,143 @@
+import Foundation
+import Shared
+
+struct BalokUpdate {
+    let state: BalokState
+    let fresh: Bool
+}
+
+/// Balok on this phone. Session callbacks arrive on the main thread.
+/// Several people share the board; computers play on it. Same as Android's `BalokTable`.
+@MainActor
+class BalokTable: ObservableObject {
+    @Published fileprivate(set) var players: [PlayerInfo] = []
+    private(set) var latest: BalokState
+    var onUpdate: ((BalokUpdate) -> Void)?
+
+    /// This device's seat, or nil when more than one person shares the phone.
+    var mySeat: Int? { nil }
+    var canRestart: Bool { false }
+
+    fileprivate(set) var active = true
+    private var seq: Int32
+
+    fileprivate init(first: BalokState, seq: Int32) {
+        latest = first
+        self.seq = seq
+    }
+
+    fileprivate func deliver(_ state: BalokState, seq: Int32) {
+        guard active else { return }
+        let fresh = seq == self.seq + 1
+        self.seq = seq
+        latest = state
+        onUpdate?(BalokUpdate(state: state, fresh: fresh))
+    }
+
+    var botSeats: Set<Int> { Set(players.filter(\.bot).map { Int($0.seat) }) }
+
+    func name(_ seat: Int) -> String {
+        players.first { Int($0.seat) == seat }?.name ?? "\(seat + 1)"
+    }
+
+    func isLocal(_ seat: Int) -> Bool {
+        !botSeats.contains(seat) && (mySeat == nil || mySeat == seat)
+    }
+
+    func place(seat: Int, slot: Int, row: Int, col: Int) -> Bool { false }
+    func stepBot() {}
+    func restart() {}
+    func leave() {
+        active = false
+        onUpdate = nil
+    }
+}
+
+final class BalokHostTable: BalokTable {
+    private let session: HostSession<BalokState, BalokMove>
+    private let transport: Transport
+    private let mine: Int?
+
+    init(session: HostSession<BalokState, BalokMove>, mySeat: Int?, transport: Transport) {
+        self.session = session
+        self.transport = transport
+        mine = mySeat
+        super.init(first: session.state!, seq: session.seq)
+        players = session.players
+        session.onPlayersChanged = { [weak self] list in self?.players = list }
+        session.onStateChanged = { [weak self, weak session] state in
+            guard let self, let session, let state else { return }
+            self.players = session.players
+            self.deliver(state, seq: session.seq)
+        }
+    }
+
+    override var mySeat: Int? { mine }
+    override var canRestart: Bool { true }
+
+    override func place(seat: Int, slot: Int, row: Int, col: Int) -> Bool {
+        active && isLocal(seat) && session.submitLocal(
+            seat: Int32(seat),
+            move: BalokMove(slot: Int32(slot), row: Int32(row), col: Int32(col))
+        ) == nil
+    }
+
+    override func stepBot() { if active { _ = session.stepBot() } }
+
+    override func restart() {
+        if active && latest.finished { session.restart() }
+    }
+
+    override func leave() {
+        guard active else { return }
+        super.leave()
+        transport.close()
+    }
+
+    /// This phone with `seats` from the play card. People are named by `personName` (1...),
+    /// computers by `computerName` (1...), at `level`.
+    static func onPhone(
+        seats: [LocalSeat],
+        personName: (Int) -> String,
+        computerName: (Int) -> String,
+        level: BalokBot.Level
+    ) -> BalokTable {
+        let transport = LocalTransport()
+        let session = HostSession<BalokState, BalokMove>(rules: StandardRules.shared.balok, transport: transport, roomCode: "LOCAL")
+        var person = 0
+        var computer = 0
+        var seat = 0
+        var onlyPerson: Int?
+        for kind in seats {
+            switch kind {
+            case .person:
+                person += 1
+                _ = session.addLocalPlayer(name: personName(person), platform: .ios)
+                if person == 1 { onlyPerson = seat }
+                seat += 1
+            case .computer:
+                computer += 1
+                _ = session.addBot(name: computerName(computer), platform: .ios, bot: BalokBot(level: level))
+                seat += 1
+            default:
+                break
+            }
+        }
+        session.start()
+        return BalokHostTable(session: session, mySeat: person == 1 ? onlyPerson : nil, transport: transport)
+    }
+}
+
+/// Balok on this phone: the first seat is a person, the other three cycle. No rule chips.
+enum BalokSettings {
+    static let seatsKey = "balok.seats"
+    static let size = 4
+
+    private static let fallback: [LocalSeat] = [.person, .computer, .empty, .empty]
+
+    static func seats(_ text: String?) -> [LocalSeat] {
+        let list = LocalSeats.shared.decode(text: text?.isEmpty == false ? text : nil, size: Int32(size), fallback: fallback)
+        let fixed = list.enumerated().map { i, s in i == 0 ? LocalSeat.person : s }
+        return LocalSeats.shared.isValid(seats: fixed) ? fixed : fallback
+    }
+}

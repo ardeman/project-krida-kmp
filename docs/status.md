@@ -1,10 +1,14 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-12-03.
+file in the same commit when an item is done or a new one comes up. Last updated 2026-12-07.
 
 ## Next
 
+- **Balok** (8×8 block puzzle): shared rules and the this-phone screen are in on Android
+  and iOS (2026-12-07, [mockups/balok.md](mockups/balok.md)). Open: nearby and online
+  once both apps can host it. Not on the relay allowlist yet. The owner still needs to
+  play both builds on a phone.
 - **Portrait optional** (decision 2026-11-30, mockup approved): Android + iOS 2026-11-30 —
   free rotation, congklak/gaple lock landscape (+ stage turn fallback), tall menu/rooms and
   Ludo HUD ([mockups/portrait.md](mockups/portrait.md)). Ular tangga / perang kapal /

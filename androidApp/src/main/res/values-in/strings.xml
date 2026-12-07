@@ -561,4 +561,18 @@
     <string name="werewolf_role_hunter">Pemburu</string>
     <string name="werewolf_role_witch">Penyihir</string>
     <string name="werewolf_role_unknown">Tidak diketahui</string>
+    <string name="balok_card_players">2–4 pemain</string>
+    <string name="balok_card_tagline">Habiskan satu baris.</string>
+    <string name="balok_hint">Letakkan balok. Baris atau kolom penuh hilang. Tidak ada yang muat, kamu gugur.</string>
+    <string name="balok_your_turn">Giliranmu · letakkan balok</string>
+    <string name="balok_their_turn">Giliran %1$s</string>
+    <string name="balok_line">Baris!</string>
+    <string name="balok_out">Tidak ada yang muat, kamu gugur.</string>
+    <string name="balok_out_named">Tidak ada yang muat, %1$s gugur.</string>
+    <string name="balok_detail_phone">Orang bergiliran di ponsel ini.</string>
+    <string name="balok_detail_mixed">Orang dan komputer di ponsel ini.</string>
+    <string name="balok_result">Skor terbesar menang.</string>
+    <string name="balok_rule_place">Letakkan satu balok dari nampan ke kotak kosong. Balok tidak diputar.</string>
+    <string name="balok_rule_clear">Baris atau kolom penuh hilang. Skor 1 tiap kotak dan 8 tiap baris.</string>
+    <string name="balok_rule_out">Tidak ada yang muat, kamu gugur. Skor terbesar menang. Seri jatuh ke pemain terakhir yang masih main.</string>
 </resources>

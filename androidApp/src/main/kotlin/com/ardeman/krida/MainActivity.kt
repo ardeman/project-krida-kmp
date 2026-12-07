@@ -146,6 +146,12 @@ import com.ardeman.krida.werewolf.WerewolfSettings
 import com.ardeman.krida.werewolf.WerewolfTable
 import com.ardeman.krida.core.games.WerewolfBot
 import com.ardeman.krida.core.games.WerewolfGame
+import com.ardeman.krida.balok.BalokHostTable
+import com.ardeman.krida.balok.BalokPreview
+import com.ardeman.krida.balok.BalokScreen
+import com.ardeman.krida.balok.BalokSettings
+import com.ardeman.krida.balok.BalokTable
+import com.ardeman.krida.core.games.BalokBot
 import com.ardeman.krida.ludo.LudoHostTable
 import com.ardeman.krida.ludo.LudoPreview
 import com.ardeman.krida.ludo.LudoScreen
@@ -225,6 +231,7 @@ class MainActivity : ComponentActivity() {
     private var perangKapalTable by mutableStateOf<PerangKapalTable?>(null)
     private var gapleTable by mutableStateOf<GapleTable?>(null)
     private var werewolfTable by mutableStateOf<WerewolfTable?>(null)
+    private var balokTable by mutableStateOf<BalokTable?>(null)
     private var permissionDenied by mutableStateOf(false)
     /** A string resource under the join screen's code: the scanner failed or read another QR. */
     private var joinError by mutableStateOf<Int?>(null)
@@ -296,6 +303,7 @@ class MainActivity : ComponentActivity() {
         PerangKapalSettings.init(this)
         GapleSettings.init(this)
         WerewolfSettings.init(this)
+        BalokSettings.init(this)
         LastRoom.init(this)
         Account.init(this)
         AppUpdate.bind(appUpdateLauncher)
@@ -324,6 +332,7 @@ class MainActivity : ComponentActivity() {
             val perang = perangKapalTable ?: r?.perangKapal
             val gaple = gapleTable ?: r?.gaple
             val werewolf = werewolfTable ?: r?.werewolf
+            val balok = balokTable
             // Wide boards: lock landscape (and turn the stage if the OS still opens upright).
             // Else the rotate button can force portrait / landscape when system lock is on.
             val forceLandscape = table != null || gaple != null
@@ -341,7 +350,7 @@ class MainActivity : ComponentActivity() {
                 }
                 // Games and rooms can sit idle between turns / while waiting for a friend;
                 // keep the screen awake so the phone doesn't sleep mid-session.
-                val keepAwake = werewolf != null || gaple != null || perang != null || ludo != null || ular != null || table != null || r != null
+                val keepAwake = balok != null || werewolf != null || gaple != null || perang != null || ludo != null || ular != null || table != null || r != null
                 DisposableEffect(keepAwake) {
                     val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                     if (keepAwake) window.addFlags(flag) else window.clearFlags(flag)
@@ -356,6 +365,7 @@ class MainActivity : ComponentActivity() {
                     onDispose { Invites.stop() }
                 }
                 when {
+                    balok != null -> BalokScreen(balok, onExit = { balokTable = null; room = null; joining = false })
                     werewolf != null -> WerewolfScreen(werewolf, onExit = { werewolfTable = null; room = null; joining = false })
                     gaple != null -> GapleScreen(gaple, onExit = { gapleTable = null; room = null; joining = false })
                     perang != null -> PerangKapalScreen(perang, onExit = { perangKapalTable = null; room = null; joining = false })
@@ -465,7 +475,7 @@ class MainActivity : ComponentActivity() {
         // on the account screen once the menus are back.
         if (Account.handleLink(intent.data)) { showingAccount = true; return }
         // A running game or lobby stays; the link only applies from the menus.
-        if (room == null && passAndPlay == null && ularTable == null && ludoTable == null && perangKapalTable == null && gapleTable == null && werewolfTable == null) {
+        if (room == null && passAndPlay == null && ularTable == null && ludoTable == null && perangKapalTable == null && gapleTable == null && werewolfTable == null && balokTable == null) {
             if (Account.handleFriendLink(intent.data)) { joining = false; showingAccount = true; return }
             intent.data?.toString()?.let(::openRoomLink)
         }
@@ -793,9 +803,11 @@ class MainActivity : ComponentActivity() {
         val kapal = game == Game.PERANG_KAPAL
         val gaple = game == Game.GAPLE
         val werewolf = game == Game.WEREWOLF
+        val balok = game == Game.BALOK
         val multi = ular || ludo
         // A room with other phones, over Bluetooth, Wi‑Fi, or the internet.
-        val nearby = place != Place.PHONE
+        // Balok is this phone only until the other app can host it.
+        val nearby = place != Place.PHONE && !balok
         val online = nearby && place == Place.ONLINE
         val lan = nearby && !online && nearbyLink == NearbyLink.WIFI
         LaunchedEffect(werewolf, nearby, online) {
@@ -812,6 +824,7 @@ class MainActivity : ComponentActivity() {
             ludo -> LudoSettings.seats
             kapal -> kapalSeatList
             gaple -> GapleSettings.seats
+            balok -> BalokSettings.seats
             else -> congklak
         }
         val computers = seats.count { it == LocalSeat.COMPUTER }
@@ -841,7 +854,7 @@ class MainActivity : ComponentActivity() {
                 .padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            SettingRow(stringResource(R.string.play_where)) {
+            if (!balok) SettingRow(stringResource(R.string.play_where)) {
                 Segmented(
                     options = Place.entries.map { it to stringResource(it.label) },
                     current = place,
@@ -883,7 +896,16 @@ class MainActivity : ComponentActivity() {
                 )
             }
             // Werewolf on this phone only picks a seat count (5–8); the rest are computers.
-            if (!nearby && !kapal && !gaple && !werewolf) SettingRow(stringResource(R.string.play_players)) {
+            if (!nearby && balok) SettingRow(stringResource(R.string.play_players)) {
+                var filled = 0
+                SeatTiles(
+                    seats = seats,
+                    colors = seats.map { if (it == LocalSeat.EMPTY) Theme.border else pawnColor(filled++) },
+                    tappable = setOf(1, 2, 3),
+                    onTap = BalokSettings::tapSeat,
+                )
+            }
+            if (!nearby && !kapal && !gaple && !werewolf && !balok) SettingRow(stringResource(R.string.play_players)) {
                 SeatTiles(
                     seats = seats,
                     colors = if (multi) {
@@ -953,6 +975,8 @@ class MainActivity : ComponentActivity() {
                                 computers == 0 -> R.string.gaple_detail_phone
                                 else -> R.string.gaple_detail_mixed
                             }))
+                            balok && computers > 0 -> LevelPicker(BalokSettings.botLevel, BalokSettings::chooseLevel)
+                            balok -> Detail(stringResource(if (computers == 0) R.string.balok_detail_phone else R.string.balok_detail_mixed))
                             kapal && computers > 0 -> LevelPicker(kapalLevel) { kapalLevel = it }
                             kapal -> Detail(stringResource(R.string.mode_pass_detail))
                             !multi && computers > 0 -> LevelPicker(level) { level = it }
@@ -1019,6 +1043,12 @@ class MainActivity : ComponentActivity() {
                                         }
                                         if (werewolf || lan) startHost() else withBlePermissions { startHost() }
                                     }
+                                    balok -> balokTable = BalokHostTable.onPhone(
+                                        BalokSettings.seats,
+                                        personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
+                                        computerName = { n -> if (computers == 1) computer else computerN[n - 1] },
+                                        level = BalokSettings.botLevel,
+                                    )
                                     werewolf -> werewolfTable = WerewolfHostTable.vsComputer(you, WerewolfSettings.targetSeats) { n ->
                                         if (n == 1) computer else getString(R.string.ular_computer_n, n)
                                     }
@@ -1139,6 +1169,12 @@ class MainActivity : ComponentActivity() {
 private fun levelLabel(level: CongklakBot.Level) = when (level) {
     CongklakBot.Level.EASY -> R.string.bot_easy
     CongklakBot.Level.HARD -> R.string.bot_hard
+    else -> R.string.bot_normal
+}
+
+private fun levelLabel(level: BalokBot.Level) = when (level) {
+    BalokBot.Level.EASY -> R.string.bot_easy
+    BalokBot.Level.HARD -> R.string.bot_hard
     else -> R.string.bot_normal
 }
 
@@ -1276,6 +1312,7 @@ private enum class Game(val title: Int, val players: Int, val tagline: Int, val 
     PERANG_KAPAL(R.string.perang_kapal_title, R.string.perang_kapal_card_players, R.string.perang_kapal_card_tagline, Color(0xFF1B4F72), Color(0xFF123A54)),
     GAPLE(R.string.gaple_title, R.string.gaple_card_players, R.string.gaple_card_tagline, Color(0xFF7B2D3B), Color(0xFF5A1F2B)),
     WEREWOLF(R.string.werewolf_title, R.string.werewolf_card_players, R.string.werewolf_card_tagline, Color(0xFF1A2332), Color(0xFF0F1520)),
+    BALOK(R.string.balok_title, R.string.balok_card_players, R.string.balok_card_tagline, Theme.wood, Theme.woodShadow),
 }
 
 private fun nearbyGame(id: String) = when (id) {
@@ -1294,6 +1331,7 @@ private fun GameRoomOptions(game: Any, onPhone: Boolean = false) {
     val kapal = game == Game.PERANG_KAPAL || game == PerangKapalGame.id
     val gaple = game == Game.GAPLE || game == GapleGame.id
     val werewolf = game == Game.WEREWOLF || game == WerewolfGame.id
+    val balok = game == Game.BALOK
     when {
         werewolf -> {
             SettingRow(stringResource(R.string.play_level)) {
@@ -1341,6 +1379,7 @@ private fun GameRoomOptions(game: Any, onPhone: Boolean = false) {
         ular -> SettingRow(stringResource(R.string.play_rules)) { UlarTanggaOptionChips() }
         ludo -> SettingRow(stringResource(R.string.play_rules)) { LudoOptionChips() }
         kapal -> Hint(stringResource(R.string.perang_kapal_hint))
+        balok -> Hint(stringResource(R.string.balok_hint))
         else -> {
             SettingRow(stringResource(R.string.play_rules)) { CongklakOptionChips() }
             SettingRow(stringResource(R.string.play_starter)) {
@@ -1510,6 +1549,15 @@ private fun LevelPicker(level: CongklakBot.Level, onChange: (CongklakBot.Level) 
 )
 
 @Composable
+private fun LevelPicker(level: BalokBot.Level, onChange: (BalokBot.Level) -> Unit) = Segmented(
+    fill = true,
+    options = listOf(BalokBot.Level.EASY, BalokBot.Level.NORMAL, BalokBot.Level.HARD).map { it to stringResource(levelLabel(it)) },
+    current = level,
+    label = stringResource(R.string.bot_level),
+    onChange = onChange,
+)
+
+@Composable
 private fun LevelPicker(level: PerangKapalBot.Level, onChange: (PerangKapalBot.Level) -> Unit) = Segmented(
     fill = true,
     options = listOf(PerangKapalBot.Level.EASY, PerangKapalBot.Level.NORMAL, PerangKapalBot.Level.HARD).map { it to stringResource(levelLabel(it)) },
@@ -1600,6 +1648,7 @@ private fun GameCardFace(game: Game, onReady: () -> Unit, modifier: Modifier = M
                 Game.PERANG_KAPAL -> PerangKapalPreview(preview, onReady = onReady)
                 Game.GAPLE -> GaplePreview(preview, onReady = onReady)
                 Game.WEREWOLF -> WerewolfPreview(preview, onReady = onReady)
+                Game.BALOK -> BalokPreview(preview, onReady = onReady)
             }
             Text(stringResource(game.tagline), style = Theme.font(13, FontWeight.SemiBold, cream), modifier = Modifier.padding(end = 6.dp))
         }

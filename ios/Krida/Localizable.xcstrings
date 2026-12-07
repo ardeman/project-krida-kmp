@@ -8372,6 +8372,230 @@
           }
         }
       }
+    },
+    "Balok": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balok"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balok"
+          }
+        }
+      }
+    },
+    "Clear a full line.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear a full line."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Habiskan satu baris."
+          }
+        }
+      }
+    },
+    "Place a block. A full row or column clears. No piece fits, you are out.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place a block. A full row or column clears. No piece fits, you are out."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letakkan balok. Baris atau kolom penuh hilang. Tidak ada yang muat, kamu gugur."
+          }
+        }
+      }
+    },
+    "Your turn · place a block": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your turn · place a block"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giliranmu · letakkan balok"
+          }
+        }
+      }
+    },
+    "Line!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line!"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baris!"
+          }
+        }
+      }
+    },
+    "No piece fits, you are out.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No piece fits, you are out."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidak ada yang muat, kamu gugur."
+          }
+        }
+      }
+    },
+    "No piece fits, %@ is out.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No piece fits, %@ is out."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidak ada yang muat, %@ gugur."
+          }
+        }
+      }
+    },
+    "People take turns on this phone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "People take turns on this phone."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orang bergiliran di ponsel ini."
+          }
+        }
+      }
+    },
+    "People and computers on this phone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "People and computers on this phone."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orang dan komputer di ponsel ini."
+          }
+        }
+      }
+    },
+    "Biggest score wins.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biggest score wins."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skor terbesar menang."
+          }
+        }
+      }
+    },
+    "Place a block": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place a block"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letakkan balok"
+          }
+        }
+      }
+    },
+    "Place one piece from the tray onto empty cells. Pieces do not rotate.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place one piece from the tray onto empty cells. Pieces do not rotate."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letakkan satu balok dari nampan ke kotak kosong. Balok tidak diputar."
+          }
+        }
+      }
+    },
+    "A full row or column clears. You score 1 for each block and 8 for each line.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A full row or column clears. You score 1 for each block and 8 for each line."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baris atau kolom penuh hilang. Skor 1 tiap kotak dan 8 tiap baris."
+          }
+        }
+      }
+    },
+    "If none of your pieces fit, you are out. The biggest score wins. A tie goes to the last player still in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If none of your pieces fit, you are out. The biggest score wins. A tie goes to the last player still in."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidak ada yang muat, kamu gugur. Skor terbesar menang. Seri jatuh ke pemain terakhir yang masih main."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

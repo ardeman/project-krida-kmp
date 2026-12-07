@@ -38,6 +38,8 @@ data class BalokState(
     val lastCols: List<Int> = emptyList(),
     /** Points the latest placement added: one per block, plus [BalokGame.LINE] per line. */
     val lastGain: Int = 0,
+    /** Cells the latest piece covered, including any that a line clear then emptied. */
+    val lastCells: List<Int> = emptyList(),
 )
 
 object BalokGame : GameRules<BalokState, BalokMove> {
@@ -118,7 +120,18 @@ object BalokGame : GameRules<BalokState, BalokMove> {
             lastRows = rows,
             lastCols = cols,
             lastGain = gain,
+            lastCells = cells,
         )
+    }
+
+    /**
+     * What the phone plays for [seat] when its turn timer runs out: the easy computer's
+     * placement. Null when it is not [seat]'s turn or no piece fits.
+     */
+    fun timeoutMove(state: BalokState, seat: Int, random: Random): BalokMove? {
+        if (state.finished || seat != state.turn || state.out.getOrElse(seat) { true }) return null
+        if (legalMoves(state, seat).isEmpty()) return null
+        return BalokBot(BalokBot.Level.EASY).chooseMove(state, seat, random)
     }
 
     /** Cells a piece covers when its top-left lands on [row], [col], or null if it leaves the board. */

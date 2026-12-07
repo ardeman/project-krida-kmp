@@ -379,7 +379,8 @@ in the same commit as the code.
   board, three pieces, no rotation. A full row or column clears (1 per block, 8 per line)
   with a gold burst. A player who cannot place is out. The game ends when one player is
   left; the biggest score wins, and a tie goes to the last player still in. Mockup:
-  [mockups/balok.md](mockups/balok.md). Shared rules are in; the screens are not.
+  [mockups/balok.md](mockups/balok.md). Shared rules and the this-phone screen are in on
+  Android and iOS. Rooms are not.
 
 ## Release
 

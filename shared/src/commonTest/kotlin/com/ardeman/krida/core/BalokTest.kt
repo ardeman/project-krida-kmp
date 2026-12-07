@@ -8,6 +8,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -66,6 +67,7 @@ class BalokTest {
         assertTrue(next.lastCols.isEmpty())
         assertEquals(1 + BalokGame.LINE, next.scores[0])
         assertEquals(1 + BalokGame.LINE, next.lastGain)
+        assertEquals(listOf(0), next.lastCells)
     }
 
     @Test
@@ -125,5 +127,8 @@ class BalokTest {
         val move = BalokBot(BalokBot.Level.NORMAL).chooseMove(s, 0, Random(11))
         assertNull(game.validate(s, 0, move))
         assertTrue(move in game.bestMoves(s, 0, open = false))
+        val timed = game.timeoutMove(s, 0, Random(12))
+        assertNotNull(timed)
+        assertNull(game.validate(s, 0, timed))
     }
 }

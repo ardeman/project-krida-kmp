@@ -48,6 +48,9 @@ A change to one side usually needs the same change in the file on the same row.
 | Werewolf table + settings | `werewolf/WerewolfTable.kt`, `WerewolfSettings.kt` | `Werewolf/WerewolfTable.swift` |
 | Werewolf village ring | `werewolf/WerewolfRenderer.kt` (+ shared `WerewolfVillage`) | `Werewolf/WerewolfScene.swift` |
 | Werewolf menu preview | (in screen / MainActivity) | `Werewolf/WerewolfPreview.swift` |
+| Balok screen | `balok/BalokScreen.kt` | `Balok/BalokView.swift` |
+| Balok board | `balok/BalokRenderer.kt` (+ shared `BalokBoard`) | `Balok/BalokScene.swift` |
+| Balok table + settings | `balok/BalokTable.kt`, `BalokSettings.kt` | `Balok/BalokTable.swift` |
 | Room state (nearby and online) | `nearby/NearbyRoom.kt` | `Nearby/NearbyRoom.swift` |
 | Lobby, join, QR, connecting screens | `nearby/NearbyScreens.kt` | `Nearby/NearbyScreens.swift` |
 | Saved room for rejoin | `nearby/LastRoom.kt` | `Nearby/LastRoom.swift` |

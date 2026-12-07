@@ -71,4 +71,6 @@ Same result card as the other games: rank by score, **To menu** / **Ke menu** an
 
 ## Implementation
 
-- Shared rules and bot (2026-12-06): `BalokGame`, `BalokBot`. Screens are not started.
+- Shared rules and bot (2026-12-06): `BalokGame`, `BalokBot`.
+- Android this-phone screen (2026-12-07): menu card, 2–4 seats, voxel board, tray, line burst.
+- iOS this-phone screen (2026-12-07): the same screen. Nearby and online are not started.
