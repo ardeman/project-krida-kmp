@@ -188,7 +188,7 @@ struct SoundToggles: View {
         case .available: "arrow.down.circle"
         case .notListed: "questionmark.circle"
         case .failed: "exclamationmark.circle"
-        case .idle: "magnifyingglass"
+        case .idle: "arrow.triangle.2.circlepath"
         }
     }
 
