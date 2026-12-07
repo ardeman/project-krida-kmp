@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ardeman.krida.R
+import com.ardeman.krida.core.games.BalokGame
 import com.ardeman.krida.core.games.GapleGame
 import com.ardeman.krida.core.games.LudoGame
 import com.ardeman.krida.core.games.UlarTanggaGame
@@ -111,7 +112,7 @@ internal fun defaultSeats(game: String) = when {
 }
 
 /** Games a room can seat 2–4 players in; the rest are two-player unless [werewolfGame]. */
-internal fun fourSeatGame(game: String) = game == UlarTanggaGame.id || game == LudoGame.id || game == GapleGame.id
+internal fun fourSeatGame(game: String) = game == UlarTanggaGame.id || game == LudoGame.id || game == GapleGame.id || game == BalokGame.id
 
 internal fun werewolfGame(game: String) = game == WerewolfGame.id
 

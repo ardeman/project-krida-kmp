@@ -73,4 +73,6 @@ Same result card as the other games: rank by score, **To menu** / **Ke menu** an
 
 - Shared rules and bot (2026-12-06): `BalokGame`, `BalokBot`.
 - Android this-phone screen (2026-12-07): menu card, 2–4 seats, voxel board, tray, line burst.
-- iOS this-phone screen (2026-12-07): the same screen. Nearby and online are not started.
+- iOS this-phone screen (2026-12-07): the same screen.
+- Nearby and online (2026-12-07): both apps host and join the existing room screens.
+  The relay allows `balok` for 2–4 seats. A room uses seat-index colours.

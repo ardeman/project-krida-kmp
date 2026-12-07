@@ -133,7 +133,7 @@ All of them plug into the same `Transport` interface; game code never changes.
 Online public-room discovery and the combined Create/Join flow are live on Android, iOS
 and the relay; cross-phone checks remain open. **Werewolf** (5–8, Wi‑Fi/online, no BLE)
 is coded on shared / Android / iOS with relay capacity for 8; device checks open.
-**Balok** (8×8, 2–4) has shared rules and a this-phone screen on Android and iOS; nearby and online rooms are not in yet.
+**Balok** (8×8, 2–4) has shared rules, a this-phone screen, and nearby / online rooms on Android and iOS.
 
 Skeleton + protocol v1 + congklak rules (`shared/.../games/CongklakGame.kt`, rule variant
 documented in the file). Pass-and-play congklak on a voxel board on **Android** (Filament,

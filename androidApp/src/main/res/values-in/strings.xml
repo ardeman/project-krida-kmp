@@ -570,6 +570,8 @@
     <string name="balok_out">Tidak ada yang muat, kamu gugur.</string>
     <string name="balok_out_named">Tidak ada yang muat, %1$s gugur.</string>
     <string name="balok_detail_phone">Orang bergiliran di ponsel ini.</string>
+    <string name="balok_detail_nearby">Hingga 4 HP lewat Bluetooth, satu papan bersama</string>
+    <string name="balok_detail_online">Hingga 4 HP lewat internet, satu papan bersama</string>
     <string name="balok_detail_mixed">Orang dan komputer di ponsel ini.</string>
     <string name="balok_result">Skor terbesar menang.</string>
     <string name="balok_rule_place">Letakkan satu balok dari nampan ke kotak kosong. Balok tidak diputar.</string>

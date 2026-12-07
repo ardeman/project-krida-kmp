@@ -584,6 +584,8 @@
     <string name="balok_out">No piece fits, you are out.</string>
     <string name="balok_out_named">No piece fits, %1$s is out.</string>
     <string name="balok_detail_phone">People take turns on this phone.</string>
+    <string name="balok_detail_nearby">Up to 4 phones over Bluetooth, one shared board</string>
+    <string name="balok_detail_online">Up to 4 phones over the internet, one shared board</string>
     <string name="balok_detail_mixed">People and computers on this phone.</string>
     <string name="balok_result">Biggest score wins.</string>
     <string name="balok_rule_place">Place one piece from the tray onto empty cells. Pieces do not rotate.</string>

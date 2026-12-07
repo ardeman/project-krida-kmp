@@ -7,7 +7,7 @@ import UIKit
 /// A guest joins by code and learns the game from the host's Welcome. Same as Android.
 @MainActor
 final class NearbyRoom: ObservableObject {
-    enum Game { case congklak, ularTangga, ludo, perangKapal, gaple, werewolf }
+    enum Game { case congklak, ularTangga, ludo, perangKapal, gaple, werewolf, balok }
     /// Where the room stands; a guest goes searching → connecting → lobby, or stops at a
     /// failure. offline: the relay couldn't be reached (online only, host or guest).
     enum Stage { case searching, connecting, lobby, full, started, version, notFound, lost, unknownGame, refused, offline }
@@ -44,9 +44,10 @@ final class NearbyRoom: ObservableObject {
     @Published private(set) var perangKapal: PerangKapalTable?
     @Published private(set) var gaple: GapleTable?
     @Published private(set) var werewolf: WerewolfTable?
+    @Published private(set) var balok: BalokTable?
 
     /// A game table has taken over the session.
-    private var playing: Bool { congklak != nil || ular != nil || ludo != nil || perangKapal != nil || gaple != nil || werewolf != nil }
+    private var playing: Bool { congklak != nil || ular != nil || ludo != nil || perangKapal != nil || gaple != nil || werewolf != nil || balok != nil }
 
     /// Ids of the friend invites whose guests hold a seat now (host only).
     @Published private(set) var joinedInvites: [String] = []
@@ -141,6 +142,7 @@ final class NearbyRoom: ObservableObject {
         else if let perangKapal { perangKapal.leave() }
         else if let gaple { gaple.leave() }
         else if let werewolf { werewolf.leave() }
+        else if let balok { balok.leave() }
         else if let guestLeave { guestLeave() }
         else if let join { join.leave() }
         else { transport.close() }
@@ -242,6 +244,7 @@ final class NearbyRoom: ObservableObject {
         case .perangKapal: PerangKapalGame.shared.id
         case .gaple: GapleGame.shared.id
         case .werewolf: WerewolfGame.shared.id
+        case .balok: BalokGame.shared.id
         case .congklak: CongklakGame.shared.id
         }
         let total: Int = switch game {
@@ -316,6 +319,16 @@ final class NearbyRoom: ObservableObject {
             }
             room.canAddBots = true
             room.addBotAction = { [weak session] name in _ = session?.addBot(name: name, platform: .ios, bot: WerewolfBot(level: .normal)) }
+            room.removeBotAction = { [weak session] seat in _ = session?.removeBot(seat: Int32(seat)) }
+        case .balok:
+            let session: HostSession<BalokState, BalokMove> = room.hostSession(StandardRules.shared.balok, transport: transport)
+            room.begin = { [weak room] in
+                guard let room, session.canStart() else { return }
+                session.start()
+                room.balok = BalokHostTable(session: session, mySeat: 0, transport: transport)
+            }
+            room.canAddBots = true
+            room.addBotAction = { [weak session] name in _ = session?.addBot(name: name, platform: .ios, bot: BalokBot(level: .normal)) }
             room.removeBotAction = { [weak session] seat in _ = session?.removeBot(seat: Int32(seat)) }
         }
         if let relay {
@@ -396,6 +409,13 @@ final class NearbyRoom: ObservableObject {
                 s.onState = { [weak room, weak s] _ in
                     guard let room, let s, room.werewolf == nil else { return }
                     room.werewolf = WerewolfGuestTable(session: s)
+                }
+                s.replay()
+            case BalokGame.shared.id:
+                let s: GuestSession<BalokState, BalokMove> = room.guestSession(BalokGame.shared, join: join)
+                s.onState = { [weak room, weak s] _ in
+                    guard let room, let s, room.balok == nil else { return }
+                    room.balok = BalokGuestTable(session: s)
                 }
                 s.replay()
             default:

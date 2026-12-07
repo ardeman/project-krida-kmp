@@ -5,9 +5,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -100,6 +103,7 @@ fun BalokPreview(modifier: Modifier = Modifier, onReady: () -> Unit = {}) =
             listOf(19, 20, 27, 28).forEach { board[it] = 1 }
             listOf(34, 42, 43).forEach { board[it] = 2 }
             showBoard(board)
+            focus(listOf(9, 10, 11, 12, 19, 20, 27, 28, 34, 42, 43))
             resume()
         }
     }
@@ -139,6 +143,15 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
                 val pre = display.toMutableList()
                 val seat = next.lastSeat
                 if (seat != null) for (cell in next.lastCells) if (cell in pre.indices) pre[cell] = seat
+                // The shards stand in for these blocks, so the board shows the holes underneath.
+                for (row in next.lastRows) for (col in 0 until BalokGame.SIZE) {
+                    val cell = row * BalokGame.SIZE + col
+                    if (cell in pre.indices) pre[cell] = -1
+                }
+                for (col in next.lastCols) for (row in 0 until BalokGame.SIZE) {
+                    val cell = row * BalokGame.SIZE + col
+                    if (cell in pre.indices) pre[cell] = -1
+                }
                 display = pre
                 burst = next
             } else {
@@ -317,7 +330,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
             if (ghost.isNotEmpty()) {
                 Ghost(ghost, pawnColor(table.colorOf(state.turn)))
             }
-            burst?.let { Burst(it) }
+            burst?.let { Burst(it, pawnColor(table.colorOf(it.lastSeat ?: it.turn))) }
             if (myTurn) {
                 Box(
                     Modifier.fillMaxSize().pointerInput(state.turn, selected) {
@@ -434,6 +447,7 @@ private fun SeatTile(table: BalokTable, state: BalokState, seat: Int, modifier: 
         bot = seat in table.botSeats,
         live = seat == state.turn && !state.finished,
         mark = state.scores[seat].toString(),
+        linkBars = if (table.linked) table.linkBySeat[seat] ?: 0 else null,
         dimmed = state.out[seat],
         modifier = modifier,
     )
@@ -465,6 +479,8 @@ private fun StatusLine(
     onResume: () -> Unit,
 ) {
     val text = when {
+        table.waiting != null -> stringResource(R.string.online_waiting_for, table.waiting!!.name)
+        table.notice != null -> stringResource(table.notice!!)
         clearing -> stringResource(R.string.balok_line)
         outSeat != null && outSeat == table.mySeat -> stringResource(R.string.balok_out)
         outSeat != null -> stringResource(R.string.balok_out_named, table.name(outSeat))
@@ -587,39 +603,96 @@ private fun Ghost(cells: Set<Int>, color: Color) {
 }
 
 @Composable
-private fun Burst(state: BalokState) {
+private fun Burst(state: BalokState, color: Color) {
+    val clock = remember { Animatable(0f) }
+    LaunchedEffect(state) {
+        clock.snapTo(0f)
+        clock.animateTo(1f, tween(520, easing = LinearEasing))
+    }
+    val t = clock.value
+    // Hold together for a flash, then the four corners fly apart.
+    val fly = ((t - 0.12f) / 0.88f).coerceIn(0f, 1f)
+    val travel = fly * fly
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val step = maxWidth / BalokGame.SIZE
-        for (row in state.lastRows) {
-            Box(Modifier.offset(0.dp, step * row).size(maxWidth, step).background(GOLD.copy(alpha = 0.72f)))
-            androidx.compose.material3.Text(
-                "+${BalokGame.LINE}",
-                style = Theme.font(16, FontWeight.Black, Color.White),
-                modifier = Modifier.offset(step * (BalokGame.SIZE / 2), step * row),
-            )
-        }
-        for (col in state.lastCols) {
-            Box(Modifier.offset(step * col, 0.dp).size(step, maxHeight).background(GOLD.copy(alpha = 0.72f)))
-            androidx.compose.material3.Text(
-                "+${BalokGame.LINE}",
-                style = Theme.font(16, FontWeight.Black, Color.White),
-                modifier = Modifier.offset(step * col, step * (BalokGame.SIZE / 2)),
-            )
-        }
+        val shard = step * 0.40f
         val cracked = buildSet {
             for (row in state.lastRows) for (col in 0 until BalokGame.SIZE) add(row * BalokGame.SIZE + col)
             for (col in state.lastCols) for (row in 0 until BalokGame.SIZE) add(row * BalokGame.SIZE + col)
         }
+        for (row in state.lastRows) {
+            Box(
+                Modifier.offset(0.dp, step * row).size(maxWidth, step)
+                    .graphicsLayer {
+                        scaleY = 1f + (1f - t) * 0.14f
+                        alpha = (1f - t) * (1f - t) * 0.8f
+                    }
+                    .background(GOLD),
+            )
+        }
+        for (col in state.lastCols) {
+            Box(
+                Modifier.offset(step * col, 0.dp).size(step, maxHeight)
+                    .graphicsLayer {
+                        scaleX = 1f + (1f - t) * 0.14f
+                        alpha = (1f - t) * (1f - t) * 0.8f
+                    }
+                    .background(GOLD),
+            )
+        }
         for (cell in cracked) {
             val row = cell / BalokGame.SIZE
             val col = cell % BalokGame.SIZE
-            for (dx in listOf(-1, 1)) for (dy in listOf(-1, 1)) {
+            for (corner in 0 until 4) {
+                val qx = corner % 2
+                val qy = corner / 2
+                val dirX = if (qx == 0) -1f else 1f
+                val dirY = if (qy == 0) -1f else 1f
+                val kick = ((cell * 13 + corner * 5) % 5 - 2) * 0.14f
                 Box(
-                    Modifier.offset(step * col + 6.dp * dx, step * row + 6.dp * dy)
-                        .size(8.dp)
-                        .background(Color(0xFFF6EADC), RoundedCornerShape(1.dp)),
+                    Modifier
+                        .offset(step * col + step * (0.06f + qx * 0.48f), step * row + step * (0.06f + qy * 0.48f))
+                        .size(shard)
+                        .graphicsLayer {
+                            val px = step.toPx()
+                            translationX = (dirX * 0.95f + kick) * travel * px
+                            translationY = (dirY * 0.95f - kick) * travel * px
+                            rotationZ = travel * dirX * dirY * 48f
+                            val pop = 1f + kotlin.math.sin(fly * Math.PI.toFloat()) * 0.16f
+                            val scale = pop * (1f - fly * 0.4f)
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = 1f - fly
+                        }
+                        .background(color, RoundedCornerShape(2.dp)),
                 )
             }
+        }
+        val label = "+${BalokGame.LINE}"
+        val fade = if (t < 0.62f) 1f else ((1f - t) / 0.38f).coerceIn(0f, 1f)
+        for (row in state.lastRows) {
+            androidx.compose.material3.Text(
+                label,
+                style = Theme.font(16, FontWeight.Black, color),
+                modifier = Modifier
+                    .offset(step * (BalokGame.SIZE / 2), step * row)
+                    .graphicsLayer {
+                        translationY = -travel * step.toPx() * 0.7f
+                        alpha = fade
+                    },
+            )
+        }
+        for (col in state.lastCols) {
+            androidx.compose.material3.Text(
+                label,
+                style = Theme.font(16, FontWeight.Black, color),
+                modifier = Modifier
+                    .offset(step * col, step * (BalokGame.SIZE / 2))
+                    .graphicsLayer {
+                        translationY = -travel * step.toPx() * 0.7f
+                        alpha = fade
+                    },
+            )
         }
     }
 }

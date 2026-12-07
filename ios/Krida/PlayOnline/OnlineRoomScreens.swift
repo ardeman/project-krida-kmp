@@ -181,5 +181,5 @@ private struct RoomDetail: View {
 
 /// Games a room can seat 2–4 players in; the rest are two-player. Same as Android.
 func fourSeatGame(_ game: String) -> Bool {
-    game == UlarTanggaGame.shared.id || game == LudoGame.shared.id || game == GapleGame.shared.id
+    game == UlarTanggaGame.shared.id || game == LudoGame.shared.id || game == GapleGame.shared.id || game == BalokGame.shared.id
 }

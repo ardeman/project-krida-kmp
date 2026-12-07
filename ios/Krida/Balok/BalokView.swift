@@ -47,6 +47,7 @@ struct BalokPreview: View {
         for cell in [34, 42, 43] { cells[cell] = 2 }
         board.show(cells)
         board.view.frame = CGRect(origin: .zero, size: size)
+        board.focus(cells: [9, 10, 11, 12, 19, 20, 27, 28, 34, 42, 43], size: size)
         scene = board
         let token = shots.bump()
         PreviewShots.capture(board.view, tries: 8, still: { shots.matches(token) }) { shot in
@@ -59,7 +60,7 @@ struct BalokPreview: View {
 }
 
 struct BalokView: View {
-    let table: BalokTable
+    @ObservedObject var table: BalokTable
     let onExit: () -> Void
     @Environment(\.uiScale) private var s
     @Environment(\.tallWindow) private var tall
@@ -69,6 +70,8 @@ struct BalokView: View {
     @State private var state: BalokState
     @State private var display: [Int]
     @State private var burst: BalokState?
+    /// When the current shatter started, so the shards share one clock.
+    @State private var burstStart = Date()
     @State private var outSeat: Int?
     @State private var selected: Int?
     @State private var ghost: Set<Int> = []
@@ -166,11 +169,7 @@ struct BalokView: View {
             if let dragPoint, let dragSlot {
                 let piece = balokInts(state.tray).indices.contains(dragSlot) ? balokInts(state.tray)[dragSlot] : -1
                 let step = boardFrame.width / CGFloat(game.SIZE)
-                let snapped: CGPoint? = {
-                    guard let row = pendingRow, let col = pendingCol, step > 1 else { return nil }
-                    return CGPoint(x: boardFrame.minX + CGFloat(col) * step, y: boardFrame.minY + CGFloat(row) * step)
-                }()
-                BalokDragLift(point: dragPoint, piece: piece, cell: step > 1 ? step : 14 * s, origin: snapped)
+                BalokDragLift(point: dragPoint, piece: piece, cell: step > 1 ? step : 14 * s)
                     .allowsHitTesting(false)
             }
             if state.finished && burst == nil { result }
@@ -213,7 +212,22 @@ struct BalokView: View {
                         pre[cell] = seat
                     }
                 }
+                // The shards stand in for these blocks, so the board shows the holes underneath.
+                let size = Int(game.SIZE)
+                for row in balokInts(next.lastRows) {
+                    for col in 0..<size {
+                        let cell = row * size + col
+                        if pre.indices.contains(cell) { pre[cell] = -1 }
+                    }
+                }
+                for col in balokInts(next.lastCols) {
+                    for row in 0..<size {
+                        let cell = row * size + col
+                        if pre.indices.contains(cell) { pre[cell] = -1 }
+                    }
+                }
                 display = pre
+                burstStart = Date()
                 burst = next
             } else {
                 display = balokInts(next.board)
@@ -341,6 +355,7 @@ struct BalokView: View {
             bot: table.botSeats.contains(seat),
             live: seat == Int(state.turn) && !state.finished,
             mark: "\(scores.indices.contains(seat) ? scores[seat] : 0)",
+            linkBars: table.linked ? (table.linkBySeat[seat] ?? 0) : nil,
             dimmed: gone
         )
     }
@@ -355,6 +370,8 @@ struct BalokView: View {
 
     private func statusLine(timer: Bool) -> some View {
         let text: String = {
+            if let away = table.waiting { return away.text }
+            if let notice = table.notice { return notice }
             if burst != nil { return String(localized: "Line!", bundle: .app) }
             if let outSeat {
                 if outSeat == table.mySeat { return String(localized: "No piece fits, you are out.", bundle: .app) }
@@ -409,20 +426,67 @@ struct BalokView: View {
     private func burstOverlay(_ burst: BalokState, step: CGFloat, width: CGFloat, height: CGFloat) -> some View {
         let rows = balokInts(burst.lastRows)
         let cols = balokInts(burst.lastCols)
-        return ZStack(alignment: .topLeading) {
-            ForEach(rows, id: \.self) { row in
-                Rectangle().fill(Color(hex: 0xF0B429).opacity(0.72))
-                    .frame(width: width, height: step)
-                    .offset(y: step * CGFloat(row))
-                Text("+\(Int(game.LINE))").font(Theme.font(16 * s, .black)).foregroundStyle(.white)
-                    .offset(x: step * CGFloat(Int(game.SIZE) / 2), y: step * CGFloat(row))
-            }
-            ForEach(cols, id: \.self) { col in
-                Rectangle().fill(Color(hex: 0xF0B429).opacity(0.72))
-                    .frame(width: step, height: height)
-                    .offset(x: step * CGFloat(col))
-                Text("+\(Int(game.LINE))").font(Theme.font(16 * s, .black)).foregroundStyle(.white)
-                    .offset(x: step * CGFloat(col), y: step * CGFloat(Int(game.SIZE) / 2))
+        let size = Int(game.SIZE)
+        var cells = Set<Int>()
+        for row in rows { for col in 0..<size { cells.insert(row * size + col) } }
+        for col in cols { for row in 0..<size { cells.insert(row * size + col) } }
+        let seat = burst.lastSeat?.intValue ?? Int(burst.turn)
+        let color = pawnColor(table.colorOf(seat))
+        let started = burstStart
+        return TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
+            let t = min(1, context.date.timeIntervalSince(started) / 0.52)
+            let fly = max(0, min(1, (t - 0.12) / 0.88))
+            let travel = fly * fly
+            let fade = t < 0.62 ? 1 : (1 - t) / 0.38
+            ZStack(alignment: .topLeading) {
+                ForEach(rows, id: \.self) { row in
+                    Rectangle().fill(Color(hex: 0xF0B429))
+                        .frame(width: width, height: step)
+                        .scaleEffect(x: 1, y: 1 + (1 - t) * 0.14, anchor: .center)
+                        .opacity(pow(1 - t, 2) * 0.8)
+                        .offset(y: step * CGFloat(row))
+                    Text("+\(Int(game.LINE))")
+                        .font(Theme.font(16 * s, .black))
+                        .foregroundStyle(color)
+                        .shadow(color: .black.opacity(0.35), radius: 0, x: 1, y: 1)
+                        .opacity(fade)
+                        .offset(x: step * CGFloat(size / 2), y: step * CGFloat(row) - step * travel * 0.7)
+                }
+                ForEach(cols, id: \.self) { col in
+                    Rectangle().fill(Color(hex: 0xF0B429))
+                        .frame(width: step, height: height)
+                        .scaleEffect(x: 1 + (1 - t) * 0.14, y: 1, anchor: .center)
+                        .opacity(pow(1 - t, 2) * 0.8)
+                        .offset(x: step * CGFloat(col))
+                    Text("+\(Int(game.LINE))")
+                        .font(Theme.font(16 * s, .black))
+                        .foregroundStyle(color)
+                        .shadow(color: .black.opacity(0.35), radius: 0, y: 1)
+                        .opacity(fade)
+                        .offset(x: step * CGFloat(col), y: step * CGFloat(size / 2) - step * travel * 0.7)
+                }
+                ForEach(Array(cells), id: \.self) { cell in
+                    let row = cell / size
+                    let col = cell % size
+                    ForEach(0..<4, id: \.self) { corner in
+                        let qx = corner % 2
+                        let qy = corner / 2
+                        let dirX: CGFloat = qx == 0 ? -1 : 1
+                        let dirY: CGFloat = qy == 0 ? -1 : 1
+                        let kick = CGFloat((cell * 13 + corner * 5) % 5 - 2) * 0.14
+                        let pop = 1 + sin(fly * .pi) * 0.16
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(color)
+                            .frame(width: step * 0.40, height: step * 0.40)
+                            .rotationEffect(.degrees(travel * Double(dirX * dirY) * 48))
+                            .scaleEffect(pop * (1 - fly * 0.4))
+                            .opacity(1 - fly)
+                            .offset(
+                                x: step * CGFloat(col) + step * (0.06 + CGFloat(qx) * 0.48) + (dirX * 0.95 + kick) * travel * step,
+                                y: step * CGFloat(row) + step * (0.06 + CGFloat(qy) * 0.48) + (dirY * 0.95 - kick) * travel * step
+                            )
+                    }
+                }
             }
         }
         .allowsHitTesting(false)
@@ -587,24 +651,19 @@ struct BalokView: View {
     }
 }
 
-/// The piece under the finger, drawn at board-cell size. `origin` is the window top-left when
-/// it sits on the grid; otherwise it stays centered on `point`.
+/// The piece under the finger, at board-cell size. It follows the finger; the ghost shows
+/// where a drop will land.
 private struct BalokDragLift: View {
     let point: CGPoint
     let piece: Int
     let cell: CGFloat
-    let origin: CGPoint?
 
     var body: some View {
         GeometryReader { geo in
             if piece >= 0, cell > 1 {
                 let box = geo.frame(in: .global).origin
-                let shape = balokPiece(piece)
-                let rows = CGFloat((shape.map(\.0).max() ?? 0) + 1)
-                let cols = CGFloat((shape.map(\.1).max() ?? 0) + 1)
-                let center = origin.map { CGPoint(x: $0.x + cols * cell / 2, y: $0.y + rows * cell / 2) } ?? point
                 BalokWoodPiece(piece: piece, unit: cell, gap: max(1, cell * 0.08))
-                    .position(x: center.x - box.x, y: center.y - box.y)
+                    .position(x: point.x - box.x, y: point.y - box.y)
             }
         }
         .allowsHitTesting(false)

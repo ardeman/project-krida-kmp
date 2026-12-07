@@ -29,6 +29,8 @@ class BalokRenderer(textureView: TextureView) : VoxelStage(textureView, BalokGlb
     private val blocks = IntArray(BalokGame.CELLS) { cell -> entity(BalokGlb.block(cell)) }
     private val paints: List<MaterialInstance>
     private var shown: List<Int>? = null
+    /** Menu-card window in world units: centre x, centre z, half width, half height. Null fits the whole board. */
+    private var focus: FloatArray? = null
 
     init {
         val rm = engine.renderableManager
@@ -77,15 +79,52 @@ class BalokRenderer(textureView: TextureView) : VoxelStage(textureView, BalokGlb
         invalidate()
     }
 
+    /** Menu card: frame [cells] so they fill the view, the way the other boards zoom a corner. */
+    fun focus(cells: List<Int>) {
+        if (cells.isEmpty()) return
+        var minX = Float.POSITIVE_INFINITY
+        var maxX = Float.NEGATIVE_INFINITY
+        var minZ = Float.POSITIVE_INFINITY
+        var maxZ = Float.NEGATIVE_INFINITY
+        for (cell in cells) {
+            val c = BalokBoard.cellCenter(cell / BalokGame.SIZE, cell % BalokGame.SIZE)
+            minX = minOf(minX, c[0]); maxX = maxOf(maxX, c[0])
+            minZ = minOf(minZ, c[2]); maxZ = maxOf(maxZ, c[2])
+        }
+        val pad = 0.9f
+        focus = floatArrayOf((minX + maxX) / 2f, (minZ + maxZ) / 2f, (maxX - minX) / 2f + pad, (maxZ - minZ) / 2f + pad)
+        if (width > 1) onResize()
+    }
+
     override fun onDestroy() {
         paints.forEach(engine::destroyMaterialInstance)
     }
 
     override fun onResize() {
-        camera.lookAt(0.0, 24.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0)
-        val half = BalokBoard.fitHalf().toDouble()
+        val fit = BalokBoard.fitHalf().toDouble()
         val aspect = width.toDouble() / height.coerceAtLeast(1)
-        val (w, h) = if (aspect >= 1.0) half * aspect to half else half to half / aspect
-        camera.setProjection(Camera.Projection.ORTHO, -w, w, -h, h, 0.05, 40.0)
+        val framed = focus
+        val cx: Double
+        val cz: Double
+        val hx: Double
+        val hz: Double
+        if (framed == null) {
+            cx = 0.0; cz = 0.0
+            if (aspect >= 1.0) { hx = fit * aspect; hz = fit } else { hx = fit; hz = fit / aspect }
+        } else {
+            var x = framed[2].toDouble()
+            var z = framed[3].toDouble()
+            if (x / z < aspect) x = z * aspect else z = x / aspect
+            if (x > fit || z > fit) {
+                val scale = minOf(fit / x, fit / z)
+                x *= scale
+                z *= scale
+            }
+            hx = x; hz = z
+            cx = framed[0].toDouble().coerceIn(-fit + hx, fit - hx)
+            cz = framed[1].toDouble().coerceIn(-fit + hz, fit - hz)
+        }
+        camera.lookAt(cx, 24.0, cz, cx, 0.0, cz, 0.0, 0.0, -1.0)
+        camera.setProjection(Camera.Projection.ORTHO, -hx, hx, -hz, hz, 0.05, 40.0)
     }
 }

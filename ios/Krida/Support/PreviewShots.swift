@@ -85,11 +85,19 @@ enum PreviewShots {
     }
 }
 
-/// The card pictures, written once while the first loading screen is up and read after that.
+/// The card pictures. The build ships one per game (`card-preview-<name>`); a missing
+/// picture is still drawn once on first launch and kept in the cache.
 enum PreviewStore {
+    static let cardNames = ["congklak", "ular", "ludo", "perang", "gaple", "balok"]
     private static let revision = 1
 
+    /// True when every board card was generated into this build.
+    static var cardsReady: Bool {
+        cardNames.allSatisfy { Bundle.main.url(forResource: "card-preview-\($0)", withExtension: "png") != nil }
+    }
+
     static func picture(_ name: String, _ size: CGSize) -> (UIImage, CGRect)? {
+        if let built = bundled(name, size) { return built }
         guard let base = file(name, size),
               let data = try? Data(contentsOf: base.appendingPathExtension("png")),
               let image = UIImage(data: data),
@@ -99,6 +107,24 @@ enum PreviewStore {
         let n = text.split(separator: " ").compactMap { Double($0) }
         guard n.count == 4 else { return nil }
         return (image, CGRect(x: n[0], y: n[1], width: n[2], height: n[3]))
+    }
+
+    /// `card-preview-<name>.txt` is the crop as fractions of the card (x y w h).
+    private static func bundled(_ name: String, _ size: CGSize) -> (UIImage, CGRect)? {
+        guard size.width > 1, size.height > 1,
+              let url = Bundle.main.url(forResource: "card-preview-\(name)", withExtension: "png"),
+              let data = try? Data(contentsOf: url),
+              let image = UIImage(data: data),
+              !PreviewShots.isBlank(image)
+        else { return nil }
+        let text = Bundle.main.url(forResource: "card-preview-\(name)", withExtension: "txt")
+            .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "0 0 1 1"
+        let n = text.split(separator: " ").compactMap { Double($0) }
+        guard n.count == 4 else { return nil }
+        return (image, CGRect(
+            x: n[0] * size.width, y: n[1] * size.height,
+            width: n[2] * size.width, height: n[3] * size.height
+        ))
     }
 
     static func keep(_ name: String, _ size: CGSize, _ image: UIImage, frame: CGRect) {

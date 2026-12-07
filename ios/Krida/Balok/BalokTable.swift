@@ -36,6 +36,14 @@ class BalokTable: ObservableObject {
 
     var botSeats: Set<Int> { Set(players.filter(\.bot).map { Int($0.seat) }) }
 
+    /// Filled link dots (0–4) per seat in Nearby / Online; empty on this phone.
+    @Published fileprivate(set) var linkBySeat: [Int: Int] = [:]
+    /// A dropped phone, or a refused move. Empty on this phone.
+    @Published fileprivate(set) var notice: String?
+    @Published fileprivate(set) var waiting: Waiting?
+    /// True in a room with other phones, so the seats show their link.
+    var linked: Bool { false }
+
     /// Pawn colour index per session seat. Empty means the seat index.
     var colors: [Int] = []
 
@@ -65,6 +73,7 @@ final class BalokHostTable: BalokTable {
     private let session: HostSession<BalokState, BalokMove>
     private let transport: Transport
     private let mine: Int?
+    private var ticker: SecondTicker?
 
     init(session: HostSession<BalokState, BalokMove>, mySeat: Int?, transport: Transport) {
         self.session = session
@@ -78,10 +87,25 @@ final class BalokHostTable: BalokTable {
             self.players = session.players
             self.deliver(state, seq: session.seq)
         }
+        if linked {
+            ticker = SecondTicker { [weak self, weak session] in
+                guard let self, let session else { return }
+                for seat in session.expiredSeats() {
+                    _ = session.replaceWithBot(seat: seat.int32Value, bot: BalokBot(level: .normal))
+                }
+                self.waiting = hostWaiting(players: session.players) { session.handOffInMs(seat: $0) }
+                session.pingLinks()
+                var bars: [Int: Int] = [:]
+                for p in session.players { bars[Int(p.seat)] = Int(session.linkBars(seat: p.seat)) }
+                self.linkBySeat = bars
+            }
+            ticker?.start()
+        }
     }
 
     override var mySeat: Int? { mine }
     override var canRestart: Bool { true }
+    override var linked: Bool { !(transport is LocalTransport) }
 
     override func place(seat: Int, slot: Int, row: Int, col: Int) -> Bool {
         active && isLocal(seat) && session.submitLocal(
@@ -99,6 +123,7 @@ final class BalokHostTable: BalokTable {
     override func leave() {
         guard active else { return }
         super.leave()
+        ticker?.stop()
         transport.close()
     }
 
@@ -155,5 +180,61 @@ enum BalokSettings {
         let list = LocalSeats.shared.decode(text: text?.isEmpty == false ? text : nil, size: Int32(size), fallback: fallback)
         let fixed = list.enumerated().map { i, s in i == 0 ? LocalSeat.person : s }
         return LocalSeats.shared.isValid(seats: fixed) ? fixed : fallback
+    }
+}
+
+/// A seat at someone else's Balok table. Moves go to the host; the host places them.
+final class BalokGuestTable: BalokTable {
+    private let session: GuestSession<BalokState, BalokMove>
+    private var away = GuestWaiting()
+    private var ticker: SecondTicker?
+
+    init(session: GuestSession<BalokState, BalokMove>) {
+        self.session = session
+        super.init(first: session.state!, seq: session.stateSeq)
+        players = session.players
+        away.players(players)
+        session.onState = { [weak self, weak session] state in
+            guard let self, let session, let state else { return }
+            self.players = session.players
+            self.away.players(session.players)
+            self.deliver(state, seq: session.stateSeq)
+        }
+        session.onPlayers = { [weak self] list in
+            self?.players = list
+            self?.away.players(list)
+        }
+        session.onInvalid = { [weak self] _ in self?.notice = String(localized: "Move refused", bundle: .app) }
+        session.onDisconnected = { [weak self] in self?.away.hostLost() }
+        ticker = SecondTicker { [weak self, weak session] in
+            guard let self, let session else { return }
+            let w = self.away.current(self.players)
+            self.waiting = w.flatMap { $0.seconds > 0 ? $0 : nil }
+            session.pingLinks()
+            var bars: [Int: Int] = [:]
+            for p in session.players { bars[Int(p.seat)] = Int(session.linkBars(seat: p.seat)) }
+            self.linkBySeat = bars
+            if let w, w.host, w.seconds == 0 {
+                self.notice = String(localized: "Disconnected from the host", bundle: .app)
+            }
+        }
+        ticker?.start()
+    }
+
+    override var mySeat: Int? { session.seat.map { Int($0.int32Value) } }
+    override var linked: Bool { true }
+
+    override func place(seat: Int, slot: Int, row: Int, col: Int) -> Bool {
+        active && mySeat == seat && session.sendMove(
+            move: BalokMove(slot: Int32(slot), row: Int32(row), col: Int32(col))
+        ) != nil
+    }
+
+    override func leave() {
+        guard active else { return }
+        super.leave()
+        ticker?.stop()
+        if session.finished, let code = session.roomCode { LastRoom.shared.clear(code) }
+        session.leave()
     }
 }

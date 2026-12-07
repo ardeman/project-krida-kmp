@@ -78,6 +78,42 @@ final class BalokScene {
         }
     }
 
+    /// Menu card: frame [cells] so they fill the view, the way the other boards zoom a corner.
+    /// The game itself keeps the whole board, so the overlay stays lined up.
+    func focus(cells: [Int], size: CGSize) {
+        guard size.width > 1, size.height > 1, !cells.isEmpty else { return }
+        let board = BalokBoard.shared
+        let sizeN = Int(BalokGame.shared.SIZE)
+        var minX = Float.greatestFiniteMagnitude
+        var maxX = -Float.greatestFiniteMagnitude
+        var minZ = Float.greatestFiniteMagnitude
+        var maxZ = -Float.greatestFiniteMagnitude
+        for cell in cells {
+            let c = BoardScene.floats(board.cellCenter(row: Int32(cell / sizeN), col: Int32(cell % sizeN)))
+            minX = min(minX, c[0]); maxX = max(maxX, c[0])
+            minZ = min(minZ, c[2]); maxZ = max(maxZ, c[2])
+        }
+        let pad: Float = 0.9
+        minX -= pad; maxX += pad; minZ -= pad; maxZ += pad
+        let fit = board.fitHalf()
+        let aspect = Float(size.width / size.height)
+        var hx = (maxX - minX) / 2
+        var hz = (maxZ - minZ) / 2
+        if hx / hz < aspect { hx = hz * aspect } else { hz = hx / aspect }
+        if hx > fit || hz > fit {
+            let scale = min(fit / hx, fit / hz)
+            hx *= scale
+            hz *= scale
+        }
+        var cx = (minX + maxX) / 2
+        var cz = (minZ + maxZ) / 2
+        cx = min(max(cx, -fit + hx), fit - hx)
+        cz = min(max(cz, -fit + hz), fit - hz)
+        let distance: Float = 24
+        camera.camera.fieldOfViewInDegrees = 2 * atan(hz / distance) * 180 / .pi
+        camera.look(at: SIMD3(cx, 0, cz), from: SIMD3(cx, distance, cz), upVector: SIMD3(0, 0, -1), relativeTo: nil)
+    }
+
     /// `board` is 64 cells, `-1` empty, otherwise the seat colour.
     func show(_ board: [Int]) {
         if shown.count != blocks.count { shown = Array(repeating: -2, count: blocks.count) }

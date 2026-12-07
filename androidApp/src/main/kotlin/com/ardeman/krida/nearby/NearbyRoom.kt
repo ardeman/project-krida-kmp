@@ -14,6 +14,11 @@ import com.ardeman.krida.congklak.CongklakSettings
 import com.ardeman.krida.congklak.CongklakTable
 import com.ardeman.krida.congklak.GuestTable
 import com.ardeman.krida.congklak.HostTable
+import com.ardeman.krida.balok.BalokGuestTable
+import com.ardeman.krida.balok.BalokHostTable
+import com.ardeman.krida.balok.BalokTable
+import com.ardeman.krida.core.games.BalokBot
+import com.ardeman.krida.core.games.BalokGame
 import com.ardeman.krida.core.games.CongklakGame
 import com.ardeman.krida.core.games.GapleBot
 import com.ardeman.krida.core.games.GapleGame
@@ -123,9 +128,11 @@ class NearbyRoom private constructor(
         private set
     var werewolf by mutableStateOf<WerewolfTable?>(null)
         private set
+    var balok by mutableStateOf<BalokTable?>(null)
+        private set
 
     /** A game table has taken over the session. */
-    private val playing: Boolean get() = congklak != null || ular != null || ludo != null || perangKapal != null || gaple != null || werewolf != null
+    private val playing: Boolean get() = congklak != null || ular != null || ludo != null || perangKapal != null || gaple != null || werewolf != null || balok != null
 
     /** Ids of the friend invites whose guests hold a seat now (host only). */
     var joinedInvites by mutableStateOf<List<String>>(emptyList())
@@ -220,6 +227,7 @@ class NearbyRoom private constructor(
             perangKapal != null -> perangKapal?.leave()
             gaple != null -> gaple?.leave()
             werewolf != null -> werewolf?.leave()
+            balok != null -> balok?.leave()
             guest != null -> guest?.leave()
             join != null -> join?.leave()
             else -> transport.close()
@@ -306,7 +314,7 @@ class NearbyRoom private constructor(
         if (!failed) stage = Stage.LOST
     }
 
-    enum class Game { CONGKLAK, ULAR_TANGGA, LUDO, PERANG_KAPAL, GAPLE, WEREWOLF }
+    enum class Game { CONGKLAK, ULAR_TANGGA, LUDO, PERANG_KAPAL, GAPLE, WEREWOLF, BALOK }
 
     companion object {
         /** A guest that hasn't reached the host by then gives up; online may be unreachable. */
@@ -320,6 +328,7 @@ class NearbyRoom private constructor(
                 Game.PERANG_KAPAL -> PerangKapalGame.id
                 Game.GAPLE -> GapleGame.id
                 Game.WEREWOLF -> WerewolfGame.id
+                Game.BALOK -> BalokGame.id
                 Game.CONGKLAK -> CongklakGame.id
             }
             val total = when (game) {
@@ -405,6 +414,18 @@ class NearbyRoom private constructor(
                         }
                     }
                 }
+                Game.BALOK -> {
+                    val session = room.hostSession(StandardRules.balok, name, transport, avatar)
+                    room.canAddBots = true
+                    room.addBot = { botName -> session.addBot(botName, Platform.ANDROID, BalokBot(BalokBot.Level.NORMAL)) }
+                    room.removeBot = { seat -> session.removeBot(seat) }
+                    room.begin = {
+                        if (session.canStart()) {
+                            session.start()
+                            room.balok = BalokHostTable(session, mySeat = 0, transport = transport, seatColors = emptyList())
+                        }
+                    }
+                }
             }
             when (transport) {
                 is BleHostTransport -> transport.start()
@@ -476,6 +497,10 @@ class NearbyRoom private constructor(
                     }
                     WerewolfGame.id -> room.guestSession(WerewolfGame, join).also { s ->
                         s.onState = { _ -> room.werewolf = WerewolfGuestTable(s) }
+                        s.replay()
+                    }
+                    BalokGame.id -> room.guestSession(BalokGame, join).also { s ->
+                        s.onState = { _ -> room.balok = BalokGuestTable(s) }
                         s.replay()
                     }
                     else -> room.stage = Stage.UNKNOWN_GAME

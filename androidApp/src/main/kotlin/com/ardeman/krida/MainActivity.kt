@@ -72,6 +72,7 @@ import com.ardeman.krida.ui.gameInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -123,6 +124,7 @@ import com.ardeman.krida.account.Invites
 import com.ardeman.krida.account.AccountScreen
 import com.ardeman.krida.congklak.CongklakSettings
 import com.ardeman.krida.congklak.BoardPreview
+import com.ardeman.krida.congklak.PreviewFiles
 import com.ardeman.krida.congklak.CongklakTable
 import com.ardeman.krida.congklak.HostTable
 import com.ardeman.krida.congklak.VoxelPreview
@@ -130,6 +132,7 @@ import com.ardeman.krida.core.games.UlarTanggaBoard
 import com.ardeman.krida.ulartangga.UlarTanggaRenderer
 import com.ardeman.krida.ulartangga.UlarTanggaScreen
 import com.ardeman.krida.ulartangga.UlarTanggaSettings
+import com.ardeman.krida.core.games.BalokGame
 import com.ardeman.krida.core.games.GapleGame
 import com.ardeman.krida.core.games.LudoGame
 import com.ardeman.krida.core.games.PerangKapalBot
@@ -332,7 +335,7 @@ class MainActivity : ComponentActivity() {
             val perang = perangKapalTable ?: r?.perangKapal
             val gaple = gapleTable ?: r?.gaple
             val werewolf = werewolfTable ?: r?.werewolf
-            val balok = balokTable
+            val balok = balokTable ?: r?.balok
             // Wide boards: lock landscape (and turn the stage if the OS still opens upright).
             // Else the rotate button can force portrait / landscape when system lock is on.
             val forceLandscape = table != null || gaple != null
@@ -806,8 +809,7 @@ class MainActivity : ComponentActivity() {
         val balok = game == Game.BALOK
         val multi = ular || ludo
         // A room with other phones, over Bluetooth, Wi‑Fi, or the internet.
-        // Balok is this phone only until the other app can host it.
-        val nearby = place != Place.PHONE && !balok
+        val nearby = place != Place.PHONE
         val online = nearby && place == Place.ONLINE
         val lan = nearby && !online && nearbyLink == NearbyLink.WIFI
         LaunchedEffect(werewolf, nearby, online) {
@@ -861,7 +863,7 @@ class MainActivity : ComponentActivity() {
                 .padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (!balok) SettingRow(stringResource(R.string.play_where)) {
+            SettingRow(stringResource(R.string.play_where)) {
                 Segmented(
                     options = Place.entries.map { it to stringResource(it.label) },
                     current = place,
@@ -969,6 +971,7 @@ class MainActivity : ComponentActivity() {
                                 kapal -> R.string.perang_kapal_detail_online
                                 gaple -> R.string.gaple_detail_online
                                 werewolf -> R.string.werewolf_detail_online
+                                balok -> R.string.balok_detail_online
                                 else -> R.string.online_detail
                             }))
                             lan -> Detail(stringResource(if (werewolf) R.string.werewolf_detail_nearby else R.string.nearby_detail_wifi))
@@ -978,6 +981,7 @@ class MainActivity : ComponentActivity() {
                                 kapal -> R.string.perang_kapal_detail_nearby
                                 gaple -> R.string.gaple_detail_nearby
                                 werewolf -> R.string.werewolf_detail_nearby
+                                balok -> R.string.balok_detail_nearby
                                 else -> R.string.nearby_detail
                             }))
                             werewolf -> Detail(stringResource(R.string.werewolf_detail_computer))
@@ -1011,6 +1015,7 @@ class MainActivity : ComponentActivity() {
                                         kapal -> PerangKapalGame.id
                                         gaple -> GapleGame.id
                                         werewolf -> WerewolfGame.id
+                                        balok -> BalokGame.id
                                         else -> CongklakGame.id
                                     }
                                     joining = true
@@ -1031,6 +1036,7 @@ class MainActivity : ComponentActivity() {
                                             kapal -> PerangKapalGame.id
                                             gaple -> GapleGame.id
                                             werewolf -> WerewolfGame.id
+                                            balok -> BalokGame.id
                                             else -> CongklakGame.id
                                         }
                                         creatingOnlineRoom = true
@@ -1045,6 +1051,7 @@ class MainActivity : ComponentActivity() {
                                                     kapal -> NearbyRoom.Game.PERANG_KAPAL
                                                     gaple -> NearbyRoom.Game.GAPLE
                                                     werewolf -> NearbyRoom.Game.WEREWOLF
+                                                    balok -> NearbyRoom.Game.BALOK
                                                     else -> NearbyRoom.Game.CONGKLAK
                                                 },
                                                 lan = werewolf || lan,
@@ -1334,6 +1341,7 @@ private fun nearbyGame(id: String) = when (id) {
     PerangKapalGame.id -> NearbyRoom.Game.PERANG_KAPAL
     GapleGame.id -> NearbyRoom.Game.GAPLE
     WerewolfGame.id -> NearbyRoom.Game.WEREWOLF
+    BalokGame.id -> NearbyRoom.Game.BALOK
     else -> NearbyRoom.Game.CONGKLAK
 }
 
@@ -1604,8 +1612,10 @@ private fun GameCard(game: Game, onGame: (Game) -> Unit, modifier: Modifier, onR
     fun step(d: Int) {
         scope.launch { pager.animateScrollToPage(pager.targetPage + d, animationSpec = slide) }
     }
+    val context = LocalContext.current
     var baking by remember { mutableStateOf(Game.entries.first()) }
-    var installed by remember { mutableStateOf(false) }
+    var installed by remember { mutableStateOf(PreviewFiles.cardsReady(context)) }
+    LaunchedEffect(Unit) { if (installed) onReady() }
     val bakingNow by rememberUpdatedState(baking)
     fun advanceBake() {
         if (installed) return

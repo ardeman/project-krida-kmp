@@ -3,16 +3,23 @@ package com.ardeman.krida.balok
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.ardeman.krida.R
 import com.ardeman.krida.core.games.BalokBot
 import com.ardeman.krida.core.games.BalokMove
 import com.ardeman.krida.core.games.BalokState
 import com.ardeman.krida.core.games.StandardRules
 import com.ardeman.krida.core.protocol.Platform
 import com.ardeman.krida.core.protocol.PlayerInfo
+import com.ardeman.krida.core.session.GuestSession
 import com.ardeman.krida.core.session.HostSession
 import com.ardeman.krida.core.session.LocalSeat
 import com.ardeman.krida.core.transport.LocalTransport
 import com.ardeman.krida.core.transport.Transport
+import com.ardeman.krida.nearby.LastRoom
+import com.ardeman.krida.online.GuestWaiting
+import com.ardeman.krida.online.SecondTicker
+import com.ardeman.krida.online.Waiting
+import com.ardeman.krida.online.waiting
 
 class BalokUpdate(val state: BalokState, val fresh: Boolean)
 
@@ -28,6 +35,10 @@ abstract class BalokTable {
     var players by mutableStateOf<List<PlayerInfo>>(emptyList())
         protected set
 
+    /** A dropped phone, or a refused move. Empty on this phone. */
+    var notice by mutableStateOf<Int?>(null)
+    var waiting by mutableStateOf<Waiting?>(null)
+
     lateinit var latest: BalokState
         private set
 
@@ -36,6 +47,13 @@ abstract class BalokTable {
     private var seq = 0
 
     val botSeats: Set<Int> get() = players.filter { it.bot }.map { it.seat }.toSet()
+
+    /** Filled link dots (0–4) per seat in Nearby / Online; empty on this phone. */
+    var linkBySeat by mutableStateOf<Map<Int, Int>>(emptyMap())
+        protected set
+
+    /** True in a room with other phones, so the seats show their link. */
+    open val linked: Boolean get() = false
 
     /** Pawn colour index per session seat. Empty means the seat index. */
     var colors: List<Int> = emptyList()
@@ -79,6 +97,14 @@ class BalokHostTable(
     seatColors: List<Int>,
 ) : BalokTable() {
     override val canRestart = true
+    override val linked: Boolean get() = transport !is LocalTransport
+
+    private val ticker = SecondTicker {
+        session.expiredSeats().forEach { session.replaceWithBot(it, BalokBot(BalokBot.Level.NORMAL)) }
+        waiting = session.waiting()
+        session.pingLinks()
+        linkBySeat = session.players.associate { it.seat to session.linkBars(it.seat) }
+    }
 
     init {
         colors = seatColors
@@ -89,6 +115,7 @@ class BalokHostTable(
             players = session.players
             deliver(state, session.seq)
         }
+        if (linked) ticker.start()
     }
 
     override fun place(seat: Int, slot: Int, row: Int, col: Int) =
@@ -105,6 +132,7 @@ class BalokHostTable(
     override fun leave() {
         if (!active) return
         super.leave()
+        ticker.stop()
         transport.close()
     }
 
@@ -146,5 +174,54 @@ class BalokHostTable(
             val mine = if (person == 1) onlyPerson else null
             return BalokHostTable(session, mySeat = mine, transport = transport, seatColors = chosen)
         }
+    }
+}
+
+/** A seat at someone else's Balok table. Moves go to the host; the host places them. */
+class BalokGuestTable(
+    private val session: GuestSession<BalokState, BalokMove>,
+) : BalokTable() {
+    override val mySeat: Int? get() = session.seat
+    override val canRestart = false
+    override val linked = true
+
+    private val away = GuestWaiting()
+    private val ticker = SecondTicker {
+        val w = away.current(players)
+        waiting = w?.takeIf { it.seconds > 0 }
+        session.pingLinks()
+        linkBySeat = session.players.associate { it.seat to session.linkBars(it.seat) }
+        if (w?.host == true && w.seconds == 0) notice = R.string.nearby_host_lost
+    }
+
+    init {
+        players = session.players
+        away.players(players)
+        first(checkNotNull(session.state), session.stateSeq)
+        session.onState = { state ->
+            players = session.players
+            away.players(players)
+            deliver(state, session.stateSeq)
+        }
+        session.onPlayers = { list ->
+            players = list
+            away.players(list)
+        }
+        session.onInvalid = { notice = R.string.nearby_move_refused }
+        session.onDisconnected = { away.hostLost() }
+        ticker.start()
+    }
+
+    override fun place(seat: Int, slot: Int, row: Int, col: Int) =
+        active && seat == session.seat && session.sendMove(BalokMove(slot, row, col)) != null
+
+    override fun restart() = Unit
+
+    override fun leave() {
+        if (!active) return
+        super.leave()
+        ticker.stop()
+        if (session.finished) session.roomCode?.let(LastRoom::clear)
+        session.leave()
     }
 }

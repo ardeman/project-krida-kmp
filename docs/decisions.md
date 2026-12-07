@@ -36,7 +36,9 @@ in the same commit as the code.
   them. Rejected: plain cream/sand, sage green, an outline on the die.
 - **Voxel 3D**, generated in code; no textures.
 - **Loading screen** (wordmark + spinning die) at start until the menu's board preview is ready
-  (0.7–3 s) and before each game until the board's first frame. Every other loading indicator
+  (0.7–3 s) and before each game until the board's first frame. The menu pictures are made
+  on a simulator with `scripts/bake-card-previews.sh` and shipped in the build, so a fresh
+  install shows them without drawing each board. Every other loading indicator
   reuses that same animated cube/K logo at a compact size, on both platforms.
 - **Menu:** left card switches games (arrows and swipe); right is one **play card** with a
   "Play on: This phone | Nearby friends" picker, seat tiles, rule options and one Start button.
@@ -379,8 +381,8 @@ in the same commit as the code.
   board, three pieces, no rotation. A full row or column clears (1 per block, 8 per line)
   with a gold burst. A player who cannot place is out. The game ends when one player is
   left; the biggest score wins, and a tie goes to the last player still in. Mockup:
-  [mockups/balok.md](mockups/balok.md). Shared rules and the this-phone screen are in on
-  Android and iOS. Rooms are not.
+  [mockups/balok.md](mockups/balok.md). Shared rules, the this-phone screen, and nearby /
+  online rooms are in on Android and iOS. A room uses seat-index colours.
 
 ## Release
 

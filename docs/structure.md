@@ -30,6 +30,7 @@ A change to one side usually needs the same change in the file on the same row.
 | Congklak screen | `congklak/CongklakScreen.kt` | `Congklak/CongklakView.swift` |
 | Congklak 3D | `congklak/BoardRenderer.kt`, `Glb.kt` | `Congklak/BoardScene.swift` |
 | Congklak menu preview | `congklak/BoardPreview.kt` | `Congklak/BoardPreview.swift` |
+| Menu card pictures (built in) | `src/main/assets/card-previews/` | `Krida/Resources/card-previews/` |
 | Congklak table (host/guest glue) | `congklak/CongklakTable.kt` | `Congklak/CongklakTable.swift` |
 | Congklak settings | `congklak/CongklakSettings.kt` | (inside `CongklakTable.swift` / `ContentView.swift`) |
 | Ular tangga screen | `ulartangga/UlarTanggaScreen.kt` | `UlarTangga/UlarTanggaView.swift` |

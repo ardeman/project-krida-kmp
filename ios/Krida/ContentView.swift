@@ -624,8 +624,8 @@ struct ContentView: View {
         let werewolf = game == .werewolf
         let balok = game == .balok
         let multi = ular || ludo
-        // A room with other phones. Balok is this phone only until both apps can host it.
-        let nearby = place != .phone && !balok
+        // A room with other phones, over Bluetooth, Wi‑Fi, or the internet.
+        let nearby = place != .phone
         let online = nearby && place == .online
         let lan = nearby && !online && nearbyLink == .wifi
         let seats = balok ? balokSeats : gaple ? gapleSeats : kapal ? kapalSeats : ludo ? ludoSeats : ular ? ularSeats : congklakSeats
@@ -648,10 +648,8 @@ struct ContentView: View {
             (.bluetooth, "Bluetooth", nil), (.wifi, "Wi‑Fi", nil),
         ]
         return VStack(alignment: .leading, spacing: 10 * s) {
-            if !balok {
-                SettingRow(label: "Play on") {
-                    Segmented(options: places, selection: $place, label: "Play on")
-                }
+            SettingRow(label: "Play on") {
+                Segmented(options: places, selection: $place, label: "Play on")
             }
             if nearby && !online && !werewolf {
                 SettingRow(label: "Link") {
@@ -714,12 +712,14 @@ struct ContentView: View {
                     if online {
                         detail(werewolf ? "Up to 8 phones over the internet, each role hidden on its phone"
                             : gaple ? "Up to 4 phones over the internet, each hand on its own phone"
+                            : balok ? "Up to 4 phones over the internet, one shared board"
                             : multi ? "Up to 4 phones over the internet, friends anywhere"
                             : kapal ? "2 phones over the internet, friends anywhere" : "Over the internet, friends anywhere")
                     } else if lan || (nearby && werewolf) {
                         detail("Wi‑Fi or hotspot, no internet")
                     } else if nearby {
                         detail(gaple ? "Up to 4 phones over Bluetooth, each hand on its own phone"
+                            : balok ? "Up to 4 phones over Bluetooth, one shared board"
                             : multi ? "Up to 4 phones over Bluetooth, no internet"
                             : kapal ? "2 phones over Bluetooth, no internet" : "Bluetooth, no internet")
                     } else if werewolf {
@@ -817,6 +817,7 @@ struct ContentView: View {
         if id == PerangKapalGame.shared.id { return .perangKapal }
         if id == GapleGame.shared.id { return .gaple }
         if id == WerewolfGame.shared.id { return .werewolf }
+        if id == BalokGame.shared.id { return .balok }
         if id == UlarTanggaGame.shared.id { return .ularTangga }
         return .congklak
     }
@@ -826,6 +827,7 @@ struct ContentView: View {
         if id == PerangKapalGame.shared.id { return .perangKapal }
         if id == GapleGame.shared.id { return .gaple }
         if id == WerewolfGame.shared.id { return .werewolf }
+        if id == BalokGame.shared.id { return .balok }
         if id == UlarTanggaGame.shared.id { return .ularTangga }
         return .congklak
     }
@@ -843,7 +845,6 @@ struct ContentView: View {
     }
 
     private func start() {
-        if game == .balok { return startBalok() }
         if place == .online {
             quickMatchGame = gameId(game)
             creatingOnlineRoom = true
@@ -862,6 +863,7 @@ struct ContentView: View {
             room = NearbyRoom.host(game: roomGame(gameId(game)), lan: useLan)
             return
         }
+        if game == .balok { return startBalok() }
         if game == .gaple { return startGaple() }
         if game == .ludo { return startLudo() }
         if game == .perangKapal { return startPerangKapal(computer: kapalSeats.contains(.computer), level: kapalLevel) }
@@ -1400,7 +1402,7 @@ private struct GameCard: View {
     @Environment(\.uiScale) private var s
     /// While set, that game's card is drawn under the loading screen and its picture is saved.
     /// Nil once every game has a picture, which is immediate after the first launch.
-    @State private var baking: MenuGame? = MenuGame.allCases.first
+    @State private var baking: MenuGame? = PreviewStore.cardsReady ? nil : MenuGame.allCases.first
     /// The card on screen, counted without wrapping: it only grows or shrinks by one per
     /// slide, so the carousel loops past the last game smoothly, same as Android's pager.
     @State private var pos = 0
@@ -1466,7 +1468,10 @@ private struct GameCard: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 22 * s))
         .frame(maxHeight: .infinity)
-        .onAppear { pos = Self.all.firstIndex(of: game)! }
+        .onAppear {
+            pos = Self.all.firstIndex(of: game)!
+            if baking == nil { onReady() }
+        }
         // A change from outside: slide the short way to it.
         .onChange(of: game) { _, g in
             let here = Self.game(at: pos)
@@ -1833,6 +1838,9 @@ private struct RoomView: View {
                 .id(ObjectIdentifier(table))
         } else if let table = room.werewolf {
             WerewolfView(table: table, onExit: onExit)
+                .id(ObjectIdentifier(table))
+        } else if let table = room.balok {
+            BalokView(table: table, onExit: onExit)
                 .id(ObjectIdentifier(table))
         } else if (room.isHost && !room.failed) || room.stage == .lobby {
             RoomLobby(room: room, onLeave: onLeave)

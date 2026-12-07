@@ -124,6 +124,7 @@ func gameTitle(_ game: String?) -> Text {
     case PerangKapalGame.shared.id: Text("Perang kapal")
     case GapleGame.shared.id: Text("Gaple")
     case WerewolfGame.shared.id: Text("Werewolf")
+    case BalokGame.shared.id: Text("Balok")
     case CongklakGame.shared.id: Text("Congklak")
     default: Text("Join a room")
     }

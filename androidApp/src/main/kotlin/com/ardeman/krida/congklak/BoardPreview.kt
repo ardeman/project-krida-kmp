@@ -44,15 +44,31 @@ import kotlin.math.roundToInt
  *  card's height and only its left end shows. Same as iOS. */
 private const val WIDTH_PER_HEIGHT = 4.4f
 
-/** Card pictures written once, while the first loading screen is up. */
+/** Card pictures. The build ships one per game; a missing picture is still drawn on first launch. */
 internal object PreviewFiles {
     private const val REVISION = 1
+    private val cards = listOf("congklak", "ular", "ludo", "perang", "gaple", "balok")
+
+    /** True when every board card was generated into this build. */
+    fun cardsReady(context: Context): Boolean = cards.all { asset(context, it) != null }
 
     fun load(context: Context, key: String, size: IntSize): Bitmap? {
+        asset(context, key)?.let { return it }
         val file = file(context, key, size)
         if (!file.exists()) return null
         val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return null
         return bitmap.takeIf { hasBoard(it) }
+    }
+
+    private fun asset(context: Context, key: String): Bitmap? {
+        val name = when (key) {
+            "ular_tangga" -> "ular"
+            "perang_kapal" -> "perang"
+            else -> key
+        }
+        return runCatching {
+            context.assets.open("card-previews/card-preview-$name.png").use { BitmapFactory.decodeStream(it) }
+        }.getOrNull()?.takeIf { hasBoard(it) }
     }
 
     fun save(context: Context, key: String, size: IntSize, bitmap: Bitmap) {
