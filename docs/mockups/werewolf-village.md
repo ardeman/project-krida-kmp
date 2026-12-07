@@ -47,6 +47,13 @@ This replaces the “cutscene strip” idea: one cast, one camera, continuous bo
 
 Optional later: private “you died” flash on your figure only.
 
+**v2 (2026-12-07)** replaces the table above: night = villagers lie down along the ring with
+Zzz (no huddle); dawn victims stay down, sink and leave a gravestone; lynch victim walks
+toward the fire, falls, gravestone; claims turn heads to the speaker (hop + bubble); open
+votes turn voters to their target with a lean; town win jumps + spin, wolves win cower and
+the fire dims. Scenery: campfire, huts, pines, stars, moon, glowing eyes in the trees.
+Code: `WerewolfVillage` (meshes, camera) and `WerewolfVillageAnimator` (all motion).
+
 **Out of scope v1:** night-action FX (peek / protect / poison), lip-sync, unique role meshes
 (beyond tint + Kepala desa badge), free camera, replacing seat tiles with 3D-only UI.
 
@@ -60,7 +67,8 @@ Optional later: private “you died” flash on your figure only.
 ## Audio / platforms
 
 Reuse phase VO / SFX. Same board on Android and iOS (shared timing; native meshes). Menu
-card can keep the wolf silhouette still until a later preview pass.
+card: since 2026-12-07 the real village (`WerewolfVillage.previewState()`), baked with
+`scripts/bake-card-previews.sh` like the other games; the wolf-silhouette art is gone.
 
 ## Decisions (locked 2026-12-03)
 

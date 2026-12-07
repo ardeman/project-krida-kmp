@@ -34,6 +34,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Skip once → auto-skip). iOS Simulator smoke saw Dawn ring + Skip (2026-12-03); tall
   layout keeps a min ring band above scrolling claims. Open: device checks (Pixel +
   iPhone).
+  **Village v2** (2026-12-07): campfire clearing, detailed chibis, sleep / claim / vote /
+  grave / win motions in shared `WerewolfVillageAnimator`. iOS Simulator saw day, Dawn grave
+  and night (sleepers, Zzz, moon, stars, eyes). Open: Android look on a device (Filament
+  path only built), claim-turn and lynch-walk seen on a phone.
+  Menu card is the baked village (`card-preview-werewolf`), like the other games.
 - **What’s New after update:** once-per-marketing-version home card done 2026-11-16
   (Android + iOS; dismiss stores seen marketing version).
 - **Seat link dots (all linked games):** 4-dot quality cue under each seat tile (decisions,

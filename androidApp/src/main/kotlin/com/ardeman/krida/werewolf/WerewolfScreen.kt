@@ -1,5 +1,7 @@
 package com.ardeman.krida.werewolf
 
+import com.ardeman.krida.core.games.WerewolfVillage
+import com.ardeman.krida.congklak.VoxelPreview
 import com.ardeman.krida.account.AvatarBadge
 import com.ardeman.krida.account.BotFace
 import com.ardeman.krida.account.SeatAvatar
@@ -49,6 +51,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -93,17 +96,15 @@ fun WerewolfScreen(table: WerewolfTable, onExit: () -> Unit) {
     Board(table, onExit)
 }
 
-/** Home card preview: baked night / moon / howling-wolf shadow (mockup `#1A2332`). */
+/** The real village, for the menu card (same baked-picture path as the other games). */
 @Composable
-fun WerewolfPreview(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
-    LaunchedEffect(Unit) { onReady() }
-    Image(
-        painter = painterResource(R.drawable.werewolf_preview),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier.clip(RoundedCornerShape(14.dp)).fillMaxSize(),
-    )
-}
+fun WerewolfPreview(modifier: Modifier = Modifier, onReady: () -> Unit = {}) =
+    VoxelPreview("werewolf", null, modifier, onReady) { view ->
+        WerewolfRenderer(view).apply {
+            applyBoard(WerewolfVillage.previewState(), -1, WerewolfVillage.PREVIEW_FOCUS)
+            resume()
+        }
+    }
 
 @Composable
 private fun Board(table: WerewolfTable, onExit: () -> Unit) {
@@ -152,14 +153,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
     LaunchedEffect(village, state, lifetime.active, autoSkipBeats, beating, focusSeat) {
         val r = village ?: return@LaunchedEffect
         if (!lifetime.active) return@LaunchedEffect
-        r.applyBoard(
-            players = state.players,
-            alive = state.alive,
-            sheriffSeat = state.sheriff,
-            me = me,
-            isNight = state.phase == WerewolfPhase.NIGHT,
-            focusSeat = focusSeat,
-        )
+        r.applyBoard(state, me, focusSeat)
         if (r.beating || beating) return@LaunchedEffect
         val next = nextVillageBeat(state, playedBeats) ?: return@LaunchedEffect
         playedBeats = playedBeats + next.key
@@ -177,6 +171,17 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
             }
         }
         r.playBeat(next.kind, next.sinks)
+    }
+
+    // Claim chips: the speaker hops with a bubble on the village and the others turn to look.
+    val lastClaim = table.claims.lastOrNull()
+    var shownClaim by remember { mutableIntStateOf(lastClaim?.n ?: -1) }
+    LaunchedEffect(village, lastClaim?.n) {
+        val r = village ?: return@LaunchedEffect
+        val claim = lastClaim ?: return@LaunchedEffect
+        if (claim.n == shownClaim) return@LaunchedEffect
+        shownClaim = claim.n
+        r.claim(claim.seat, claim.target)
     }
 
     DisposableEffect(table) {
@@ -633,7 +638,7 @@ private fun PhasePanel(
         phaseTitle(state)
     }
     // Tall: keep a dedicated ring band; claims scroll under it (sim check buried the ring).
-    val actionMax = if (tall) 112.dp else 160.dp
+    val actionMax = if (tall) 168.dp else 160.dp
     val ringMin = if (tall) 140.dp else 120.dp
     Box(
         modifier
@@ -654,18 +659,19 @@ private fun PhasePanel(
             Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                title,
-                style = Theme.font(18, FontWeight.Black, ink),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text(
-                stringResource(R.string.werewolf_day_n, state.day),
-                style = Theme.font(13, FontWeight.Bold, muted),
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-            )
+            // One header line so the village gets the height.
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(title, style = Theme.font(18, FontWeight.Black, ink), maxLines = 1)
+                Text(
+                    "  ·  " + stringResource(R.string.werewolf_day_n, state.day),
+                    style = Theme.font(13, FontWeight.Bold, muted),
+                    maxLines = 1,
+                )
+            }
             Box(
                 Modifier
                     .weight(1f)
@@ -688,9 +694,11 @@ private fun PhasePanel(
                     },
                 )
             }
-            if (!beating) {
+            // Kept in layout during beats (hidden) so the village never changes size mid-beat.
+            Box {
                 Column(
                     Modifier
+                        .alpha(if (beating) 0f else 1f)
                         .fillMaxWidth()
                         .heightIn(max = actionMax)
                         .verticalScroll(rememberScrollState()),
@@ -731,6 +739,10 @@ private fun PhasePanel(
                         table, state, me, picking, onPick, onAction,
                         ink = ink, muted = muted, chip = chip, line = line,
                     )
+                }
+                // Hidden chips must not take taps mid-beat; a tap there skips like the rest.
+                if (beating) {
+                    Box(Modifier.matchParentSize().clickable(role = Role.Button, onClick = onSkipBeat))
                 }
             }
         }

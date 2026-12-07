@@ -380,6 +380,14 @@ in the same commit as the code.
   for that player; phase timer does not wait. Mockup:
   [mockups/werewolf-village.md](mockups/werewolf-village.md). Android + iOS built
   2026-12-03; device checks open.
+- **Village v2 (owner 2026-12-07, "build it now", no storyboard):** clearing with campfire,
+  huts and pines; chibis with eyes, arms and four headwear styles. Villagers sleep at night
+  (Zzz, stars, moon, glowing eyes in the trees, never tied to a seat), turn to whoever
+  makes a claim (speaker hops with a bubble), face their open vote target, fall and leave a
+  gravestone when eliminated (lynch: walk toward the fire first). Win: town jumps and
+  spins; wolves: villagers cower, fire dims. All motion in shared
+  `WerewolfVillageAnimator`; renderers only copy matrices. Panel header is one line and the
+  action area sizes to its content so the village gets the height.
 
 ## Link quality on seats
 

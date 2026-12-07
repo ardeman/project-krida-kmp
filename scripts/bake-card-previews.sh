@@ -18,10 +18,10 @@ cache="$data/Library/Caches/card-previews-1"
 
 for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
   n=0
-  for name in congklak ular ludo perang gaple balok; do
+  for name in congklak ular ludo perang gaple balok werewolf; do
     if ls "$cache/$name-"*.png >/dev/null 2>&1; then n=$((n + 1)); fi
   done
-  if [ "$n" -ge 6 ]; then break; fi
+  if [ "$n" -ge 7 ]; then break; fi
   sleep 1
 done
 if [ -z "$cache" ]; then
@@ -32,7 +32,7 @@ fi
 ios=ios/Krida/Resources/card-previews
 android=androidApp/src/main/assets/card-previews
 mkdir -p "$ios" "$android"
-for name in congklak ular ludo perang gaple balok; do
+for name in congklak ular ludo perang gaple balok werewolf; do
   png=$(find "$cache" -name "$name-*.png" | head -n 1)
   frame=$(echo "$png" | sed 's/\.png$/.frame/')
   if [ -z "$png" ] || [ ! -f "$frame" ]; then

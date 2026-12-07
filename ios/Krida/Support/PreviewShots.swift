@@ -88,7 +88,7 @@ enum PreviewShots {
 /// The card pictures. The build ships one per game (`card-preview-<name>`); a missing
 /// picture is still drawn once on first launch and kept in the cache.
 enum PreviewStore {
-    static let cardNames = ["congklak", "ular", "ludo", "perang", "gaple", "balok"]
+    static let cardNames = ["congklak", "ular", "ludo", "perang", "gaple", "balok", "werewolf"]
     private static let revision = 1
 
     /// True when every board card was generated into this build.

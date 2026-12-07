@@ -2,268 +2,135 @@ package com.ardeman.krida.werewolf
 
 import android.view.TextureView
 import com.ardeman.krida.congklak.GlbWriter
+import com.ardeman.krida.core.games.WerewolfState
 import com.ardeman.krida.core.games.WerewolfVillage
+import com.ardeman.krida.core.games.WerewolfVillageAnimator
+import com.ardeman.krida.core.games.WerewolfVillageAnimator.Companion.NODE_BADGE
+import com.ardeman.krida.core.games.WerewolfVillageAnimator.Companion.NODE_BUBBLE
+import com.ardeman.krida.core.games.WerewolfVillageAnimator.Companion.NODE_EYES
+import com.ardeman.krida.core.games.WerewolfVillageAnimator.Companion.NODE_FLAME
+import com.ardeman.krida.core.games.WerewolfVillageAnimator.Companion.NODE_GRAVE
+import com.ardeman.krida.core.games.WerewolfVillageAnimator.Companion.NODE_HIGHLIGHT
+import com.ardeman.krida.core.games.WerewolfVillageAnimator.Companion.NODE_MOON
+import com.ardeman.krida.core.games.WerewolfVillageAnimator.Companion.NODE_STARS
+import com.ardeman.krida.core.games.WerewolfVillageAnimator.Companion.NODE_VILLAGER
+import com.ardeman.krida.core.games.WerewolfVillageAnimator.Companion.NODE_ZZZ
 import com.ardeman.krida.ui.VoxelStage
 import com.google.android.filament.Camera
 import java.nio.ByteBuffer
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 object WerewolfGlb {
-    fun villager(seat: Int) = WerewolfVillage.villagerName(seat)
-    fun dead(seat: Int) = "dead$seat"
-    fun badge(seat: Int) = WerewolfVillage.badgeName(seat)
-
     fun build(): ByteBuffer {
         val glb = GlbWriter()
         glb.node(WerewolfVillage.GROUND_NAME, glb.mesh(WerewolfVillage.groundMesh()))
+        glb.node(WerewolfVillage.FLAME_NAME, glb.mesh(WerewolfVillage.flameMesh()))
         glb.node(WerewolfVillage.MOON_NAME, glb.mesh(WerewolfVillage.moonMesh()))
+        glb.node(WerewolfVillage.STARS_NAME, glb.mesh(WerewolfVillage.starsMesh()))
+        glb.node(WerewolfVillage.EYES_NAME, glb.mesh(WerewolfVillage.eyesMesh()))
         glb.node(WerewolfVillage.HIGHLIGHT_NAME, glb.mesh(WerewolfVillage.highlightRingMesh()))
-        val deadMesh = glb.mesh(WerewolfVillage.villagerMesh(0, dead = true))
-        val badgeMesh = glb.mesh(WerewolfVillage.badgeMesh())
+        val badge = glb.mesh(WerewolfVillage.badgeMesh())
+        val grave = glb.mesh(WerewolfVillage.graveMesh())
+        val zzz = glb.mesh(WerewolfVillage.zzzMesh())
+        val bubble = glb.mesh(WerewolfVillage.bubbleMesh())
         for (seat in 0 until WerewolfVillage.MAX_SEATS) {
-            glb.node(villager(seat), glb.mesh(WerewolfVillage.villagerMesh(seat)))
-            glb.node(dead(seat), deadMesh)
-            glb.node(badge(seat), badgeMesh)
+            glb.node(WerewolfVillage.villagerName(seat), glb.mesh(WerewolfVillage.villagerMesh(seat)))
+            glb.node(WerewolfVillage.badgeName(seat), badge)
+            glb.node(WerewolfVillage.graveName(seat), grave)
+            glb.node(WerewolfVillage.zzzName(seat), zzz)
+            glb.node(WerewolfVillage.bubbleName(seat), bubble)
         }
         return glb.build()
     }
 }
 
-enum class WerewolfBeat {
-    Night, Dawn, Lynch, WinTown, WinWolves
+enum class WerewolfBeat(val id: Int) {
+    Night(WerewolfVillageAnimator.BEAT_NIGHT),
+    Dawn(WerewolfVillageAnimator.BEAT_DAWN),
+    Lynch(WerewolfVillageAnimator.BEAT_LYNCH),
+    WinTown(WerewolfVillageAnimator.BEAT_WIN_TOWN),
+    WinWolves(WerewolfVillageAnimator.BEAT_WIN_WOLVES),
 }
 
 /**
- * Filament village ring for werewolf. Fixed wide camera; short phase beats on the same cast.
- * Main thread only.
+ * Filament village for werewolf. Fixed camera; every pose comes from the shared
+ * [WerewolfVillageAnimator], this class only copies matrices onto nodes. Main thread only.
  */
 class WerewolfRenderer(textureView: TextureView) : VoxelStage(textureView, WerewolfGlb.build()) {
 
-    private val ground = entity(WerewolfVillage.GROUND_NAME)
-    private val moon = entity(WerewolfVillage.MOON_NAME)
-    private val highlight = entity(WerewolfVillage.HIGHLIGHT_NAME)
-    private val alive = IntArray(WerewolfVillage.MAX_SEATS) { entity(WerewolfGlb.villager(it)) }
-    private val dead = IntArray(WerewolfVillage.MAX_SEATS) { entity(WerewolfGlb.dead(it)) }
-    private val badges = IntArray(WerewolfVillage.MAX_SEATS) { entity(WerewolfGlb.badge(it)) }
-
-    private var seatCount = 5
-    private var aliveFlags = BooleanArray(WerewolfVillage.MAX_SEATS) { true }
-    private var sheriff: Int? = null
-    private var mySeat = 0
-    private var highlightSeat: Int? = null
-    private var night = false
-
-    private var beat: WerewolfBeat? = null
-    private var beatElapsed = 0f
-    private var beatSinks = emptySet<Int>()
-    private var time = 0f
-    private var huddle = 1f
-    private var targetHuddle = 1f
-    private var moonY = 14f
-    private var targetMoonY = -4f
+    private val animator = WerewolfVillageAnimator()
+    private val seats = WerewolfVillage.MAX_SEATS
+    private val perSeat = Array(NODE_BUBBLE + 1) { IntArray(seats) }
+    private val single = IntArray(WerewolfVillageAnimator.NODE_KINDS)
 
     /** True while a Night / Dawn / Lynch / win motion is playing. */
-    val beating: Boolean get() = beat != null
+    val beating: Boolean get() = animator.beating
 
     var onBeatEnded: (() -> Unit)? = null
 
     init {
-        setTransform(ground, identity())
-        show(moon, false)
-        show(highlight, false)
-        for (i in alive.indices) {
-            show(alive[i], false)
-            show(dead[i], false)
-            show(badges[i], false)
+        for (seat in 0 until seats) {
+            perSeat[NODE_VILLAGER][seat] = entity(WerewolfVillage.villagerName(seat))
+            perSeat[NODE_BADGE][seat] = entity(WerewolfVillage.badgeName(seat))
+            perSeat[NODE_GRAVE][seat] = entity(WerewolfVillage.graveName(seat))
+            perSeat[NODE_ZZZ][seat] = entity(WerewolfVillage.zzzName(seat))
+            perSeat[NODE_BUBBLE][seat] = entity(WerewolfVillage.bubbleName(seat))
         }
-        placeMoon()
+        single[NODE_FLAME] = entity(WerewolfVillage.FLAME_NAME)
+        single[NODE_MOON] = entity(WerewolfVillage.MOON_NAME)
+        single[NODE_STARS] = entity(WerewolfVillage.STARS_NAME)
+        single[NODE_EYES] = entity(WerewolfVillage.EYES_NAME)
+        single[NODE_HIGHLIGHT] = entity(WerewolfVillage.HIGHLIGHT_NAME)
+        setTransform(entity(WerewolfVillage.GROUND_NAME), IDENTITY)
+        place()
     }
 
-    /**
-     * Syncs the ring to the public board: who is alive, Kepala desa, night lighting, and an
-     * optional ground ring under [focusSeat] (vote target / self).
-     */
-    fun applyBoard(
-        players: Int,
-        alive: List<Boolean>,
-        sheriffSeat: Int?,
-        me: Int,
-        isNight: Boolean,
-        focusSeat: Int?,
-    ) {
-        seatCount = players.coerceIn(2, WerewolfVillage.MAX_SEATS)
-        for (i in 0 until WerewolfVillage.MAX_SEATS) {
-            // Seats mid-sink stay upright until the beat finishes.
-            aliveFlags[i] = if (beat != null && i in beatSinks) {
-                true
-            } else {
-                alive.getOrElse(i) { false }
-            }
-        }
-        sheriff = sheriffSeat
-        mySeat = me
-        highlightSeat = focusSeat
-        night = isNight
-        if (beat == null) {
-            targetHuddle = if (isNight) WerewolfVillage.HUDDLE else 1f
-            targetMoonY = if (isNight) 7.2f else -4f
-            huddle = targetHuddle
-            moonY = targetMoonY
-        }
-        layout()
+    /** Syncs the village to the public board; [focusSeat] gets a ground ring. */
+    fun applyBoard(state: WerewolfState, me: Int, focusSeat: Int?) {
+        animator.applyState(state, me, focusSeat ?: -1)
+        place()
         invalidate()
     }
 
-    /** Starts a ~2 s beat, or no-ops if one is already running. */
+    /** A claim chip: the speaker hops with a bubble, everyone turns to look. */
+    fun claim(seat: Int, target: Int?) {
+        animator.claim(seat, target ?: -1)
+        invalidate()
+    }
+
+    /** Starts a beat, or no-ops if one is already running. */
     fun playBeat(kind: WerewolfBeat, sinkSeats: Collection<Int> = emptyList()) {
-        if (beat != null) return
-        beat = kind
-        beatElapsed = 0f
-        beatSinks = sinkSeats.toSet()
-        for (seat in beatSinks) {
-            if (seat in aliveFlags.indices) aliveFlags[seat] = true
-        }
-        when (kind) {
-            WerewolfBeat.Night -> {
-                night = true
-                targetHuddle = WerewolfVillage.HUDDLE
-                targetMoonY = 7.2f
-            }
-            WerewolfBeat.Dawn -> {
-                night = false
-                targetHuddle = 1f
-                targetMoonY = -4f
-            }
-            WerewolfBeat.Lynch -> Unit
-            WerewolfBeat.WinTown, WerewolfBeat.WinWolves -> {
-                night = false
-                targetHuddle = 1f
-                targetMoonY = -4f
-            }
-        }
-        layout(beatProgress = 0f)
+        animator.playBeat(kind.id, sinkSeats.toList())
+        place()
         invalidate()
     }
 
     fun skipBeat() {
-        if (beat == null) return
-        finishBeat()
-    }
-
-    private fun finishBeat() {
-        beat = null
-        beatElapsed = 0f
-        huddle = targetHuddle
-        moonY = targetMoonY
-        for (seat in beatSinks) {
-            if (seat in aliveFlags.indices) aliveFlags[seat] = false
+        if (animator.skipBeat()) {
+            place()
+            invalidate()
+            onBeatEnded?.invoke()
         }
-        beatSinks = emptySet()
-        layout()
-        invalidate()
-        onBeatEnded?.invoke()
     }
 
     override fun step(dt: Float): Boolean {
-        time += dt
-        var moving = false
-
-        val dh = targetHuddle - huddle
-        if (kotlin.math.abs(dh) > 0.001f) {
-            huddle += dh * (1f - kotlin.math.exp(-dt * 4f))
-            moving = true
-        } else {
-            huddle = targetHuddle
-        }
-        val dm = targetMoonY - moonY
-        if (kotlin.math.abs(dm) > 0.01f) {
-            moonY += dm * (1f - kotlin.math.exp(-dt * 3f))
-            moving = true
-        } else {
-            moonY = targetMoonY
-        }
-        placeMoon()
-
-        val b = beat
-        if (b != null) {
-            beatElapsed += dt
-            moving = true
-            if (beatElapsed >= WerewolfVillage.BEAT_SECONDS) {
-                finishBeat()
-            } else {
-                layout(beatProgress = (beatElapsed / WerewolfVillage.BEAT_SECONDS).coerceIn(0f, 1f))
-            }
-        } else {
-            layout()
-            // Idle sway keeps a light redraw while anyone is alive.
-            if (aliveFlags.any { it }) moving = true
-        }
-        return moving
+        val ended = animator.step(dt)
+        place()
+        if (ended) onBeatEnded?.invoke()
+        // Fire flicker, idle bob and Zzz keep the village alive every frame.
+        return true
     }
 
-    private fun layout(beatProgress: Float = 1f) {
-        val t = beatProgress
-        for (seat in 0 until WerewolfVillage.MAX_SEATS) {
-            val inGame = seat < seatCount
-            if (!inGame) {
-                show(alive[seat], false)
-                show(dead[seat], false)
-                show(badges[seat], false)
-                continue
-            }
-            val pos = WerewolfVillage.seatPos(seat, seatCount, huddle)
-            val living = aliveFlags[seat]
-            val sinking = seat in beatSinks
-            val sink = when {
-                sinking -> easeIn(t)
-                !living -> 1f
-                else -> 0f
-            }
-            val sway = if (living && sink < 0.5f && beat == null) {
-                sin(time * 2.2f + seat * 1.7f) * 0.04f
-            } else 0f
-            val winLift = when (beat) {
-                WerewolfBeat.WinTown, WerewolfBeat.WinWolves ->
-                    if (living) sin(t * PI.toFloat()) * 0.55f else 0f
-                else -> 0f
-            }
-            val y = -1.05f * sink + sway + winLift
-            val scaleY = 1f - 0.55f * sink
-            val scaleXZ = 1f + when (beat) {
-                WerewolfBeat.Lynch -> if (sinking) 0.15f * (1f - t) else -0.05f * sin(t * PI.toFloat())
-                WerewolfBeat.WinTown, WerewolfBeat.WinWolves -> if (living) 0.12f * sin(t * PI.toFloat()) else 0f
-                else -> 0f
-            }
-            val selfBump = if (seat == mySeat && living) 1.06f else 1f
-            val sx = (1f + scaleXZ) * selfBump
-            val sy = scaleY * selfBump
-            val sz = (1f + scaleXZ) * selfBump
-            val matrix = scaledAt(pos[0], y, pos[2], sx, sy, sz)
-            val showDead = sink > 0.55f
-            show(alive[seat], !showDead)
-            show(dead[seat], showDead)
-            setTransform(if (showDead) dead[seat] else alive[seat], matrix)
-            val showBadge = sheriff == seat && living && sink < 0.55f
-            show(badges[seat], showBadge)
-            if (showBadge) setTransform(badges[seat], matrix)
+    private fun place() {
+        for (node in NODE_VILLAGER..NODE_BUBBLE) {
+            for (seat in 0 until seats) put(perSeat[node][seat], node, seat)
         }
-
-        val focus = highlightSeat
-        if (focus != null && focus < seatCount && aliveFlags.getOrElse(focus) { false }) {
-            val p = WerewolfVillage.seatPos(focus, seatCount, huddle)
-            setTransform(highlight, translation(p[0], 0.03f, p[2]))
-            show(highlight, true)
-        } else {
-            show(highlight, false)
-        }
+        for (node in NODE_FLAME..NODE_HIGHLIGHT) put(single[node], node, 0)
     }
 
-    private fun placeMoon() {
-        val visible = moonY > 0f
-        show(moon, visible)
-        if (visible) setTransform(moon, translation(3.8f, moonY, -2.2f))
+    private fun put(entity: Int, node: Int, seat: Int) {
+        val on = animator.visible(node, seat)
+        show(entity, on)
+        if (on) setTransform(entity, animator.matrix(node, seat))
     }
 
     override fun onResize() {
@@ -276,35 +143,17 @@ class WerewolfRenderer(textureView: TextureView) : VoxelStage(textureView, Werew
         )
         val aspect = width.toDouble() / height.coerceAtLeast(1)
         camera.setShift(0.0, 0.0)
-        camera.setProjection(
-            WerewolfVillage.CAMERA_VERTICAL_FOV_DEGREES.toDouble(),
-            aspect,
-            0.5,
-            80.0,
-            Camera.Fov.VERTICAL,
-        )
+        // Narrow panels keep the whole ring: widen the vertical FOV so the ring's width fits.
+        val fov = WerewolfVillage.CAMERA_VERTICAL_FOV_DEGREES.toDouble() * if (aspect < 1.25) 1.25 / aspect else 1.0
+        camera.setProjection(fov.coerceAtMost(70.0), aspect, 0.5, 80.0, Camera.Fov.VERTICAL)
     }
 
-    private fun easeIn(t: Float): Float = t * t
-
-    private fun identity() = floatArrayOf(
-        1f, 0f, 0f, 0f,
-        0f, 1f, 0f, 0f,
-        0f, 0f, 1f, 0f,
-        0f, 0f, 0f, 1f,
-    )
-
-    private fun translation(x: Float, y: Float, z: Float) = floatArrayOf(
-        1f, 0f, 0f, 0f,
-        0f, 1f, 0f, 0f,
-        0f, 0f, 1f, 0f,
-        x, y, z, 1f,
-    )
-
-    private fun scaledAt(x: Float, y: Float, z: Float, sx: Float, sy: Float, sz: Float) = floatArrayOf(
-        sx, 0f, 0f, 0f,
-        0f, sy, 0f, 0f,
-        0f, 0f, sz, 0f,
-        x, y, z, 1f,
-    )
+    private companion object {
+        val IDENTITY = floatArrayOf(
+            1f, 0f, 0f, 0f,
+            0f, 1f, 0f, 0f,
+            0f, 0f, 1f, 0f,
+            0f, 0f, 0f, 1f,
+        )
+    }
 }

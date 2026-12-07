@@ -6,41 +6,36 @@ import UIKit
 
 enum WerewolfBeat {
     case night, dawn, lynch, winTown, winWolves
+
+    var id: Int32 {
+        let c = WerewolfVillageAnimator.companion
+        switch self {
+        case .night: return c.BEAT_NIGHT
+        case .dawn: return c.BEAT_DAWN
+        case .lynch: return c.BEAT_LYNCH
+        case .winTown: return c.BEAT_WIN_TOWN
+        case .winWolves: return c.BEAT_WIN_WOLVES
+        }
+    }
 }
 
-/// RealityKit village ring for werewolf. Fixed wide camera; short phase beats on the same
-/// cast. Port of Android's `WerewolfRenderer`.
+/// RealityKit village for werewolf. Fixed camera; every pose comes from the shared
+/// `WerewolfVillageAnimator`, this class only copies matrices onto entities. Port of
+/// Android's `WerewolfRenderer`.
 @MainActor
 final class WerewolfScene {
     let view: ARView
 
     private let village = WerewolfVillage.shared
+    private let animator = WerewolfVillageAnimator()
     private let anchor = AnchorEntity(world: .zero)
     private let camera = PerspectiveCamera()
     private var updates: Cancellable?
 
-    private let moon: ModelEntity
-    private let highlight: ModelEntity
-    private var alive: [ModelEntity] = []
-    private var dead: [ModelEntity] = []
-    private var badges: [ModelEntity] = []
+    /// [node kind][seat] for per-seat nodes; single nodes use seat 0.
+    private var nodes: [[ModelEntity]] = []
 
-    private var seatCount = 5
-    private var aliveFlags = Array(repeating: true, count: Int(WerewolfVillage.shared.MAX_SEATS))
-    private var sheriff: Int?
-    private var mySeat = 0
-    private var highlightSeat: Int?
-
-    private var beat: WerewolfBeat?
-    private var beatElapsed: Float = 0
-    private var beatSinks: Set<Int> = []
-    private var time: Float = 0
-    private var huddle: Float = 1
-    private var targetHuddle: Float = 1
-    private var moonY: Float = -4
-    private var targetMoonY: Float = -4
-
-    var beating: Bool { beat != nil }
+    var beating: Bool { animator.beating }
     var onBeatEnded: (() -> Void)?
 
     init() {
@@ -51,44 +46,47 @@ final class WerewolfScene {
         view.isOpaque = false
         view.isUserInteractionEnabled = false
 
-        let max = Int(village.MAX_SEATS)
+        let c = WerewolfVillageAnimator.companion
+        let seats = Int(village.MAX_SEATS)
         let palette = Palette()
+        // Order: ground, then one mesh per single node kind, then shared per-seat meshes, then villagers.
         palette.add(village.groundMesh())
+        palette.add(village.flameMesh())
         palette.add(village.moonMesh())
+        palette.add(village.starsMesh())
+        palette.add(village.eyesMesh())
         palette.add(village.highlightRingMesh())
-        palette.add(village.villagerMesh(seat: 0, dead: true))
         palette.add(village.badgeMesh())
-        for seat in 0..<max {
+        palette.add(village.graveMesh())
+        palette.add(village.zzzMesh())
+        palette.add(village.bubbleMesh())
+        for seat in 0..<seats {
             palette.add(village.villagerMesh(seat: Int32(seat), dead: false))
         }
         let (descriptors, material) = palette.finish()
-        let resources = descriptors.map { try! MeshResource.generate(from: [$0]) }
+        let res = descriptors.map { try! MeshResource.generate(from: [$0]) }
 
-        let ground = ModelEntity(mesh: resources[0], materials: [material])
-        moon = ModelEntity(mesh: resources[1], materials: [material])
-        highlight = ModelEntity(mesh: resources[2], materials: [material])
-        let deadMesh = resources[3]
-        let badgeMesh = resources[4]
-        moon.isEnabled = false
-        highlight.isEnabled = false
-        anchor.addChild(ground)
-        anchor.addChild(moon)
-        anchor.addChild(highlight)
-
-        for seat in 0..<max {
-            let living = ModelEntity(mesh: resources[5 + seat], materials: [material])
-            let sunk = ModelEntity(mesh: deadMesh, materials: [material])
-            let badge = ModelEntity(mesh: badgeMesh, materials: [material])
-            living.isEnabled = false
-            sunk.isEnabled = false
-            badge.isEnabled = false
-            alive.append(living)
-            dead.append(sunk)
-            badges.append(badge)
-            anchor.addChild(living)
-            anchor.addChild(sunk)
-            anchor.addChild(badge)
+        func model(_ mesh: MeshResource) -> ModelEntity {
+            let e = ModelEntity(mesh: mesh, materials: [material])
+            e.isEnabled = false
+            anchor.addChild(e)
+            return e
         }
+
+        let ground = model(res[0])
+        ground.isEnabled = true
+
+        nodes = Array(repeating: [], count: Int(c.NODE_KINDS))
+        nodes[Int(c.NODE_FLAME)] = [model(res[1])]
+        nodes[Int(c.NODE_MOON)] = [model(res[2])]
+        nodes[Int(c.NODE_STARS)] = [model(res[3])]
+        nodes[Int(c.NODE_EYES)] = [model(res[4])]
+        nodes[Int(c.NODE_HIGHLIGHT)] = [model(res[5])]
+        nodes[Int(c.NODE_VILLAGER)] = (0..<seats).map { model(res[10 + $0]) }
+        nodes[Int(c.NODE_BADGE)] = (0..<seats).map { _ in model(res[6]) }
+        nodes[Int(c.NODE_GRAVE)] = (0..<seats).map { _ in model(res[7]) }
+        nodes[Int(c.NODE_ZZZ)] = (0..<seats).map { _ in model(res[8]) }
+        nodes[Int(c.NODE_BUBBLE)] = (0..<seats).map { _ in model(res[9]) }
 
         camera.camera.fieldOfViewInDegrees = village.CAMERA_VERTICAL_FOV_DEGREES
         applyCamera()
@@ -105,183 +103,70 @@ final class WerewolfScene {
         onBeatEnded = nil
     }
 
-    /// Syncs the ring to the public board.
-    func applyBoard(
-        players: Int,
-        aliveList: [Bool],
-        sheriffSeat: Int?,
-        me: Int,
-        isNight: Bool,
-        focusSeat: Int?
-    ) {
-        seatCount = min(max(players, 2), Int(village.MAX_SEATS))
-        for i in 0..<Int(village.MAX_SEATS) {
-            if beat != nil, beatSinks.contains(i) {
-                aliveFlags[i] = true
-            } else {
-                aliveFlags[i] = i < aliveList.count ? aliveList[i] : false
-            }
-        }
-        sheriff = sheriffSeat
-        mySeat = me
-        highlightSeat = focusSeat
-        if beat == nil {
-            targetHuddle = isNight ? village.HUDDLE : 1
-            targetMoonY = isNight ? 7.2 : -4
-            huddle = targetHuddle
-            moonY = targetMoonY
-        }
-        layout(beatProgress: 1)
+    /// Syncs the village to the public board; `focusSeat` gets a ground ring.
+    func applyBoard(state: WerewolfState, me: Int, focusSeat: Int?) {
+        animator.applyState(state: state, mySeat: Int32(me), focusSeat: Int32(focusSeat ?? -1))
+        place()
+    }
+
+    /// A claim chip: the speaker hops with a bubble, everyone turns to look.
+    func claim(seat: Int, target: Int?) {
+        animator.claim(seat: Int32(seat), target: Int32(target ?? -1))
     }
 
     func playBeat(_ kind: WerewolfBeat, sinkSeats: [Int] = []) {
-        guard beat == nil else { return }
-        beat = kind
-        beatElapsed = 0
-        beatSinks = Set(sinkSeats)
-        for seat in beatSinks where seat >= 0 && seat < aliveFlags.count {
-            aliveFlags[seat] = true
-        }
-        switch kind {
-        case .night:
-            targetHuddle = village.HUDDLE
-            targetMoonY = 7.2
-        case .dawn:
-            targetHuddle = 1
-            targetMoonY = -4
-        case .lynch:
-            break
-        case .winTown, .winWolves:
-            targetHuddle = 1
-            targetMoonY = -4
-        }
-        layout(beatProgress: 0)
+        animator.playBeat(kind: kind.id, sinkSeats: sinkSeats.map { KotlinInt(int: Int32($0)) })
+        place()
     }
 
     func skipBeat() {
-        guard beat != nil else { return }
-        finishBeat()
-    }
-
-    private func finishBeat() {
-        beat = nil
-        beatElapsed = 0
-        huddle = targetHuddle
-        moonY = targetMoonY
-        for seat in beatSinks where seat >= 0 && seat < aliveFlags.count {
-            aliveFlags[seat] = false
+        if animator.skipBeat() {
+            place()
+            onBeatEnded?()
         }
-        beatSinks = []
-        layout(beatProgress: 1)
-        onBeatEnded?()
     }
 
     private func step(_ dt: Float) {
-        time += dt
-        let clamped = min(dt, 0.05)
+        let ended = animator.step(dt: dt)
+        place()
+        if ended { onBeatEnded?() }
+        updateFov()
+    }
 
-        let dh = targetHuddle - huddle
-        if abs(dh) > 0.001 {
-            huddle += dh * (1 - exp(-clamped * 4))
-        } else {
-            huddle = targetHuddle
-        }
-        let dm = targetMoonY - moonY
-        if abs(dm) > 0.01 {
-            moonY += dm * (1 - exp(-clamped * 3))
-        } else {
-            moonY = targetMoonY
-        }
-        placeMoon()
-
-        if beat != nil {
-            beatElapsed += clamped
-            if beatElapsed >= village.BEAT_SECONDS {
-                finishBeat()
-            } else {
-                layout(beatProgress: min(max(beatElapsed / village.BEAT_SECONDS, 0), 1))
+    private func place() {
+        for (kind, list) in nodes.enumerated() {
+            for (seat, entity) in list.enumerated() {
+                let on = animator.visible(node: Int32(kind), seat: Int32(seat))
+                entity.isEnabled = on
+                guard on else { continue }
+                let m = animator.matrix(node: Int32(kind), seat: Int32(seat))
+                func col(_ c: Int32) -> SIMD4<Float> {
+                    SIMD4(m.get(index: c * 4), m.get(index: c * 4 + 1), m.get(index: c * 4 + 2), m.get(index: c * 4 + 3))
+                }
+                entity.transform = Transform(matrix: float4x4(col(0), col(1), col(2), col(3)))
             }
-        } else {
-            layout(beatProgress: 1)
         }
     }
 
-    private func layout(beatProgress t: Float) {
-        let maxSeats = Int(village.MAX_SEATS)
-        for seat in 0..<maxSeats {
-            guard seat < seatCount else {
-                alive[seat].isEnabled = false
-                dead[seat].isEnabled = false
-                badges[seat].isEnabled = false
-                continue
-            }
-            let pos = Self.vec(village.seatPos(seat: Int32(seat), count: Int32(seatCount), radiusScale: huddle))
-            let living = aliveFlags[seat]
-            let sinking = beatSinks.contains(seat)
-            let sink: Float
-            if sinking {
-                sink = t * t
-            } else if !living {
-                sink = 1
-            } else {
-                sink = 0
-            }
-            let sway: Float = (living && sink < 0.5 && beat == nil)
-                ? sin(time * 2.2 + Float(seat) * 1.7) * 0.04
-                : 0
-            let winLift: Float
-            switch beat {
-            case .winTown, .winWolves:
-                winLift = living ? sin(t * .pi) * 0.55 : 0
-            default:
-                winLift = 0
-            }
-            let y = -1.05 * sink + sway + winLift
-            let scaleY = 1 - 0.55 * sink
-            let scaleXZExtra: Float
-            switch beat {
-            case .lynch:
-                scaleXZExtra = sinking ? 0.15 * (1 - t) : -0.05 * sin(t * .pi)
-            case .winTown, .winWolves:
-                scaleXZExtra = living ? 0.12 * sin(t * .pi) : 0
-            default:
-                scaleXZExtra = 0
-            }
-            let selfBump: Float = (seat == mySeat && living) ? 1.06 : 1
-            let sx = (1 + scaleXZExtra) * selfBump
-            let sy = scaleY * selfBump
-            let sz = (1 + scaleXZExtra) * selfBump
-            let transform = Transform(
-                scale: SIMD3(sx, sy, sz),
-                rotation: simd_quatf(ix: 0, iy: 0, iz: 0, r: 1),
-                translation: SIMD3(pos.x, y, pos.z)
-            )
-            let showDead = sink > 0.55
-            alive[seat].isEnabled = !showDead
-            dead[seat].isEnabled = showDead
-            (showDead ? dead[seat] : alive[seat]).transform = transform
-            let showBadge = sheriff == seat && living && sink < 0.55
-            badges[seat].isEnabled = showBadge
-            if showBadge { badges[seat].transform = transform }
-        }
-
-        if let focus = highlightSeat,
-           focus < seatCount,
-           focus < aliveFlags.count,
-           aliveFlags[focus] {
-            let p = Self.vec(village.seatPos(seat: Int32(focus), count: Int32(seatCount), radiusScale: huddle))
-            highlight.transform = Transform(translation: SIMD3(p.x, 0.03, p.z))
-            highlight.isEnabled = true
+    /// Narrow panels keep the whole ring: widen the vertical FOV so the ring's width fits.
+    private func updateFov() {
+        let size = view.bounds.size
+        guard size.width > 0, size.height > 0 else { return }
+        let aspect = Float(size.width / size.height)
+        let base = village.CAMERA_VERTICAL_FOV_DEGREES
+        // Width the ring needs: the base vertical FOV at a 1.25 aspect, as half-width tangent.
+        let halfWidth = tan(base * .pi / 360) * 1.25
+        let fov: Float
+        if aspect < 1 {
+            // RealityKit applies the FOV to the width in portrait views.
+            fov = 2 * atan(halfWidth) * 180 / .pi
+        } else if aspect < 1.25 {
+            fov = 2 * atan(halfWidth / aspect) * 180 / .pi
         } else {
-            highlight.isEnabled = false
+            fov = base
         }
-    }
-
-    private func placeMoon() {
-        let visible = moonY > 0
-        moon.isEnabled = visible
-        if visible {
-            moon.transform = Transform(translation: SIMD3(3.8, moonY, -2.2))
+        if abs(camera.camera.fieldOfViewInDegrees - fov) > 0.1 {
+            camera.camera.fieldOfViewInDegrees = fov
         }
     }
 
@@ -297,4 +182,3 @@ final class WerewolfScene {
         SIMD3(a.get(index: 0), a.get(index: 1), a.get(index: 2))
     }
 }
-

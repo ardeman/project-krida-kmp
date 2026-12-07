@@ -323,15 +323,16 @@ private struct WerewolfBoardView: View {
     @State private var autoSkipBeats = false
     @State private var playedBeats: Set<String> = []
     @State private var winBeatDone = false
+    @State private var actionHeight: CGFloat = 0
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
     @Environment(\.tallWindow) private var tall
     @Environment(\.islandEdge) private var islandEdge
     /// Safe area of the stage. Same source Ludo uses for the island side.
     @State private var sideInsets = EdgeInsets()
-    /// Extra air on the island side so the tall seat rail clears the pill the way Ludo's
-    /// board margin does. The safe-area inset alone still leaves the tiles in that band.
-    private var islandRailGap: CGFloat { islandEdge == nil ? 0 : 72 * s }
+    /// Small extra air on the island side. The safe area plus the HUD island inset already
+    /// clear the pill; a 72pt gap here left a wide empty band beside the seats.
+    private var islandRailGap: CGFloat { islandEdge == nil ? 0 : 8 * s }
     let onExit: () -> Void
 
     init(table: WerewolfTable, onExit: @escaping () -> Void) {
@@ -379,10 +380,7 @@ private struct WerewolfBoardView: View {
                             }
                         }
                         .zIndex(1)
-                        Text(phaseTitle).font(Theme.font(12 * s, .bold)).foregroundStyle(boardMuted).lineLimit(2)
-                        Text(String(localized: "Day \(state.day)", bundle: .app))
-                            .font(Theme.font(12 * s, .bold))
-                            .foregroundStyle(boardMuted)
+                        // Phase and day sit in the village panel's header.
                         seatGrid
                             .frame(maxHeight: 160 * s)
                         if table.canEmote {
@@ -417,10 +415,18 @@ private struct WerewolfBoardView: View {
                 )
             }
         }
+        // Edge to edge, then one island inset from gameHudSafePadding (same as Ludo); without
+        // this the stage's inset and the HUD's stack into a wide empty band.
+        .ignoresSafeArea()
         .foregroundStyle(boardInk)
         .onAppear { syncVillage() }
         .onChange(of: villageSyncKey) { _, _ in syncVillage() }
         .onChange(of: beating) { _, _ in syncVillage() }
+        // Claim chips: the speaker hops with a bubble on the village and the others turn to look.
+        .onChange(of: table.claims.last?.n) { _, _ in
+            guard let claim = table.claims.last else { return }
+            village.scene.claim(seat: claim.seat, target: claim.target)
+        }
         .onDisappear {
             village.scene.destroy()
             model.stop()
@@ -449,15 +455,7 @@ private struct WerewolfBoardView: View {
 
     private func syncVillage() {
         let scene = village.scene
-        let aliveList = state.alive.map(\.boolValue)
-        scene.applyBoard(
-            players: Int(state.players),
-            aliveList: aliveList,
-            sheriffSeat: state.sheriff?.intValue,
-            me: model.me,
-            isNight: state.phase == WerewolfPhase.shared.NIGHT,
-            focusSeat: focusSeat
-        )
+        scene.applyBoard(state: state, me: model.me, focusSeat: focusSeat)
         guard !scene.beating, !beating else { return }
         guard let next = nextVillageBeat(state: state, played: playedBeats) else { return }
         playedBeats.insert(next.key)
@@ -635,34 +633,42 @@ private struct WerewolfBoardView: View {
             ? String(localized: "Dawn", bundle: .app)
             : phaseHeadline
         // Tall: dedicated ring band; claims scroll under it (sim check buried the ring).
-        let actionMax: CGFloat = tall ? 112 * s : 160 * s
+        let actionMax: CGFloat = tall ? 168 * s : 160 * s
         let ringMin: CGFloat = tall ? 140 * s : 120 * s
         return ZStack(alignment: .bottomTrailing) {
             VStack(spacing: 6 * s) {
-                Text(headline).font(Theme.font(22 * s, .black)).multilineTextAlignment(.center)
-                Text(String(localized: "Day \(state.day)", bundle: .app))
-                    .font(Theme.font(13 * s, .bold))
-                    .foregroundStyle(boardMuted)
-                    .multilineTextAlignment(.center)
+                // One header line so the village gets the height.
+                HStack(spacing: 8 * s) {
+                    Text(headline).font(Theme.font(20 * s, .black))
+                    Text("·").font(Theme.font(13 * s, .bold)).foregroundStyle(boardMuted)
+                    Text(String(localized: "Day \(state.day)", bundle: .app))
+                        .font(Theme.font(13 * s, .bold))
+                        .foregroundStyle(boardMuted)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 RealityBoardHost(view: village.scene.view)
                     .allowsHitTesting(false)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .frame(minHeight: ringMin)
-                if !beating {
-                    ScrollView {
-                        VStack(spacing: 6 * s) {
-                            if let body = phaseBody {
-                                Text(body)
-                                    .font(Theme.font(14 * s, .semibold))
-                                    .foregroundStyle(boardMuted)
-                                    .multilineTextAlignment(.center)
-                            }
-                            dawnBanner
-                            actionArea
+                // Kept in layout during beats (hidden) so the village never changes size mid-beat.
+                ScrollView {
+                    VStack(spacing: 6 * s) {
+                        if let body = phaseBody {
+                            Text(body)
+                                .font(Theme.font(14 * s, .semibold))
+                                .foregroundStyle(boardMuted)
+                                .multilineTextAlignment(.center)
                         }
+                        dawnBanner
+                        actionArea
                     }
-                    .frame(maxHeight: actionMax)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
                 }
+                // Size to the content (up to actionMax) so short phases leave the village the room.
+                .frame(height: min(max(actionHeight, 1), actionMax))
+                .opacity(beating ? 0 : 1)
+                .allowsHitTesting(!beating)
             }
             .padding(16 * s)
             if beating {
@@ -888,7 +894,8 @@ private struct WerewolfBoardView: View {
     @ViewBuilder
     private var claimFeed: some View {
         if table.claims.isEmpty {
-            Spacer(minLength: 0)
+            // Tall: give the free height to the village instead of an empty feed.
+            if tall { Color.clear.frame(height: 0) } else { Spacer(minLength: 0) }
         } else {
             ScrollViewReader { proxy in
                 ScrollView {
