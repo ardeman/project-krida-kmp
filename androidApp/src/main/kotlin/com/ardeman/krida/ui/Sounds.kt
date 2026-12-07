@@ -312,14 +312,16 @@ fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false, lobby:
                             }
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                         })
-                        SettingsMenuRow(R.drawable.ic_update, lobbyUpdateLabel(), onClick = {
+                        SettingsMenuRow(lobbyUpdateIcon(), lobbyUpdateLabel(), onClick = {
                             val activity = context as? Activity ?: return@SettingsMenuRow
                             when (AppUpdate.status) {
-                                AppUpdate.Status.Available -> AppUpdate.openStore(activity)
-                                AppUpdate.Status.Checking -> return@SettingsMenuRow
+                                AppUpdate.Status.Available -> {
+                                    AppUpdate.openStore(activity)
+                                    open = false
+                                }
+                                AppUpdate.Status.Checking -> Unit
                                 else -> AppUpdate.check(activity)
                             }
-                            open = false
                         })
                         if (Ads.privacyOptionsRequired) {
                             SettingsMenuRow(R.drawable.ic_policy, stringResource(R.string.ads_privacy), onClick = {
@@ -341,6 +343,15 @@ private fun lobbyUpdateLabel(): String = when (AppUpdate.status) {
     AppUpdate.Status.Available -> stringResource(R.string.update_available)
     AppUpdate.Status.Failed -> stringResource(R.string.update_failed)
     AppUpdate.Status.Idle -> stringResource(R.string.update_check)
+}
+
+@Composable
+private fun lobbyUpdateIcon(): Int = when (AppUpdate.status) {
+    AppUpdate.Status.Checking -> R.drawable.ic_update_checking
+    AppUpdate.Status.UpToDate -> R.drawable.ic_update_ok
+    AppUpdate.Status.Available -> R.drawable.ic_update
+    AppUpdate.Status.Failed -> R.drawable.ic_error
+    AppUpdate.Status.Idle -> R.drawable.ic_update_check
 }
 
 @Composable

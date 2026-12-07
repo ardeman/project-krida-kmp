@@ -181,6 +181,17 @@ struct SoundToggles: View {
         }
     }
 
+    private var updateSymbol: String {
+        switch appUpdate.status {
+        case .checking: "hourglass"
+        case .upToDate: "checkmark.circle.fill"
+        case .available: "arrow.down.circle"
+        case .notListed: "questionmark.circle"
+        case .failed: "exclamationmark.circle"
+        case .idle: "magnifyingglass"
+        }
+    }
+
     private var settingsMenu: some View {
         VStack(alignment: .leading, spacing: 2 * s) {
             SettingsMenuRow(
@@ -188,11 +199,12 @@ struct SoundToggles: View {
                 label: sounds.soundOn ? "Turn sound off" : "Turn sound on",
                 muted: !sounds.soundOn,
             ) { sounds.soundOn.toggle() }
-            // SF Symbols has no slashed note; mute the row when music is off.
+            // SF Symbols has no slashed note; draw the bar when music is off.
             SettingsMenuRow(
                 systemImage: "music.note",
                 label: sounds.musicOn ? "Turn music off" : "Turn music on",
                 muted: !sounds.musicOn,
+                slashed: !sounds.musicOn,
             ) { sounds.musicOn.toggle() }
             // Wide boards already lock landscape; skip the flip there.
             if !orientation.forceLandscape {
@@ -220,7 +232,7 @@ struct SoundToggles: View {
             let url = language.code == .id ? Krida.shared.PRIVACY_URL_ID : Krida.shared.PRIVACY_URL_EN
             if let link = URL(string: url) { openURL(link) }
         }
-        SettingsMenuRow(systemImage: "arrow.down.circle", label: updateLabel) {
+        SettingsMenuRow(systemImage: updateSymbol, label: updateLabel) {
             switch appUpdate.status {
             case .available:
                 appUpdate.openStore()
@@ -229,7 +241,6 @@ struct SoundToggles: View {
                 break
             default:
                 appUpdate.check()
-                open = false
             }
         }
         if !ads.removed {
@@ -251,6 +262,8 @@ private struct SettingsMenuRow: View {
     let systemImage: String
     let label: LocalizedStringKey
     var muted = false
+    /// Diagonal bar over the symbol. Music off needs this; there is no slashed note.
+    var slashed = false
     let action: () -> Void
     @Environment(\.uiScale) private var s
 
@@ -264,6 +277,14 @@ private struct SettingsMenuRow: View {
                     .font(.system(size: 18 * s, weight: .bold))
                     .foregroundStyle(muted ? Theme.muted : Theme.ink)
                     .frame(width: 22 * s, height: 22 * s)
+                    .overlay {
+                        if slashed {
+                            Rectangle()
+                                .fill(muted ? Theme.muted : Theme.ink)
+                                .frame(width: 2 * s, height: 20 * s)
+                                .rotationEffect(.degrees(-45))
+                        }
+                    }
                 Text(label)
                     .font(Theme.font(14 * s, .bold))
                     .foregroundStyle(muted ? Theme.muted : Theme.ink)
