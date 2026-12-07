@@ -39,6 +39,14 @@ class CongklakTable: ObservableObject {
     /// Nearby/online rooms can send preset reactions; pass-and-play and vs computer cannot.
     var canEmote: Bool { false }
 
+    /// Pawn colour index per session seat. Empty means the seat index (red, then blue).
+    var colors: [Int] = []
+
+    func colorOf(_ seat: Int) -> Int {
+        guard colors.indices.contains(seat), colors[seat] >= 0 else { return seat }
+        return colors[seat]
+    }
+
     fileprivate func deliver(_ state: CongklakState, seat: Int32?, move: CongklakMove?) {
         guard active else { return }
         latest = state
@@ -143,16 +151,18 @@ final class HostTable: CongklakTable {
         transport.close()
     }
 
-    static func passAndPlay(names: [String]) -> HostTable {
+    static func passAndPlay(names: [String], colors: [Int] = []) -> HostTable {
         let transport = LocalTransport()
         let session = HostSession<CongklakState, CongklakMove>(rules: CongklakSettings.rules, transport: transport, roomCode: "LOCAL")
         for name in names { _ = session.addLocalPlayer(name: name, platform: .ios) }
         session.start()
-        return HostTable(session: session, mySeat: nil, transport: transport)
+        let table = HostTable(session: session, mySeat: nil, transport: transport)
+        table.colors = colors
+        return table
     }
 
     /// You (seat 0, moving first) against a `CongklakBot` on this device.
-    static func vsComputer(you: String, computer: String, level: CongklakBot.Level, levelName: String) -> HostTable {
+    static func vsComputer(you: String, computer: String, level: CongklakBot.Level, levelName: String, colors: [Int] = []) -> HostTable {
         let transport = LocalTransport()
         let session = HostSession<CongklakState, CongklakMove>(rules: CongklakSettings.rules, transport: transport, roomCode: "LOCAL")
         _ = session.addLocalPlayer(name: you, platform: .ios)
@@ -160,6 +170,7 @@ final class HostTable: CongklakTable {
         session.start()
         let table = HostTable(session: session, mySeat: 0, transport: transport)
         table.botLevel = levelName
+        table.colors = colors
         return table
     }
 }

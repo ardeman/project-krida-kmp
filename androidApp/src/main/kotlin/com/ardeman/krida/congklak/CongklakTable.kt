@@ -37,6 +37,11 @@ abstract class CongklakTable {
     var players by mutableStateOf<List<PlayerInfo>>(emptyList())
         protected set
 
+    /** Pawn colour index per session seat. Empty means the seat index (red, then blue). */
+    var colors: List<Int> = emptyList()
+
+    fun colorOf(seat: Int): Int = colors.getOrElse(seat) { seat }.let { if (it >= 0) it else seat }
+
     /** A string resource to show under the score (disconnects, refusals), or null. */
     var notice by mutableStateOf<Int?>(null)
         protected set
@@ -153,22 +158,31 @@ class HostTable(
     }
 
     companion object {
-        fun passAndPlay(names: List<String>): HostTable {
+        fun passAndPlay(names: List<String>, colors: List<Int> = emptyList()): HostTable {
             val transport = LocalTransport()
             val session = HostSession(CongklakSettings.rules, transport, roomCode = "LOCAL")
             names.forEach { session.addLocalPlayer(it, Platform.ANDROID) }
             session.start()
-            return HostTable(session, mySeat = null, transport = transport)
+            return HostTable(session, mySeat = null, transport = transport).apply { this.colors = colors }
         }
 
         /** You (seat 0, moving first) against a [CongklakBot] on this device. */
-        fun vsComputer(you: String, computer: String, level: CongklakBot.Level, levelName: String): HostTable {
+        fun vsComputer(
+            you: String,
+            computer: String,
+            level: CongklakBot.Level,
+            levelName: String,
+            colors: List<Int> = emptyList(),
+        ): HostTable {
             val transport = LocalTransport()
             val session = HostSession(CongklakSettings.rules, transport, roomCode = "LOCAL")
             session.addLocalPlayer(you, Platform.ANDROID)
             session.addBot(computer, Platform.ANDROID, CongklakBot(level))
             session.start()
-            return HostTable(session, mySeat = 0, transport = transport).apply { botLevel = levelName }
+            return HostTable(session, mySeat = 0, transport = transport).apply {
+                botLevel = levelName
+                this.colors = colors
+            }
         }
     }
 }

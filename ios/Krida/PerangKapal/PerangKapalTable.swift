@@ -38,6 +38,14 @@ class PerangKapalTable: ObservableObject {
 
     /// Seats the computer plays (including dropped guests handed to it).
     var botSeats: Set<Int> { Set(players.filter(\.bot).map { Int($0.seat) }) }
+
+    /// Pawn colour index per session seat. Empty means the seat index (red, then blue).
+    var colors: [Int] = []
+
+    func colorOf(_ seat: Int) -> Int {
+        guard colors.indices.contains(seat), colors[seat] >= 0 else { return seat }
+        return colors[seat]
+    }
     /// Localised difficulty, set for a game on this phone against the computer.
     @Published fileprivate(set) var botLevel: String?
 
@@ -189,7 +197,7 @@ final class PerangKapalHostTable: PerangKapalTable {
     }
 
     /// This phone: you against the computer at `level`.
-    static func vsComputer(you: String, computer: String, level: PerangKapalBot.Level, levelName: String) -> PerangKapalTable {
+    static func vsComputer(you: String, computer: String, level: PerangKapalBot.Level, levelName: String, colors: [Int] = []) -> PerangKapalTable {
         let transport = LocalTransport()
         let session = HostSession<PerangKapalState, PerangKapalMove>(
             rules: StandardRules.shared.perangKapal, transport: transport, roomCode: "LOCAL")
@@ -198,17 +206,20 @@ final class PerangKapalHostTable: PerangKapalTable {
         session.start()
         let table = PerangKapalHostTable(session: session, mySeat: 0, transport: transport)
         table.botLevel = levelName
+        table.colors = colors
         return table
     }
 
     /// This phone: two people, passing it for each turn.
-    static func passAndPlay(names: [String]) -> PerangKapalTable {
+    static func passAndPlay(names: [String], colors: [Int] = []) -> PerangKapalTable {
         let transport = LocalTransport()
         let session = HostSession<PerangKapalState, PerangKapalMove>(
             rules: StandardRules.shared.perangKapal, transport: transport, roomCode: "LOCAL")
         for name in names { _ = session.addLocalPlayer(name: name, platform: .ios) }
         session.start()
-        return PerangKapalHostTable(session: session, mySeat: nil, transport: transport)
+        let table = PerangKapalHostTable(session: session, mySeat: nil, transport: transport)
+        table.colors = colors
+        return table
     }
 }
 

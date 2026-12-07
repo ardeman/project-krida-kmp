@@ -387,7 +387,7 @@ private struct GapleBoardView: View {
                     .accessibilityAction(named: Text("Right end")) { model.playEnd(Int(GapleGame.shared.RIGHT)) }
                 notices
                 if let next = model.cover {
-                    PassCover(name: table.name(next), color: pawnColor(next), onContinue: model.continuePass)
+                    PassCover(name: table.name(next), color: pawnColor(table.colorOf(next)), onContinue: model.continuePass)
                 }
                 if model.roundCard { roundCard }
                 if model.settled && state.finished { resultCard }
@@ -400,7 +400,7 @@ private struct GapleBoardView: View {
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             .background(alignment: .topLeading) {
-                GapleBoardContainer(view: model.renderer.view)
+                RealityBoardHost(view: model.renderer.view)
                     .frame(width: model.viewFrame.width, height: model.viewFrame.height)
                     .offset(x: model.viewFrame.minX, y: model.viewFrame.minY)
                     .allowsHitTesting(false)
@@ -592,63 +592,20 @@ private struct GapleBoardView: View {
 
     /// Seat tile for every seat count, two a row like ludo / ular tangga: avatar large, score in the corner.
     private func playerTile(_ seat: Int, on: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 12 * s)
         let count = state.handCounts.indices.contains(seat) ? state.handCounts[seat].intValue : 0
         let score = state.scores.indices.contains(seat) ? state.scores[seat].intValue : 0
         let tiles = String(localized: "\(count) tiles", bundle: .app)
         let team = state.partners ? " · \(teamLetter(seat))" : ""
-        let color = pawnColor(seat)
-        // Dark digits on a light pawn colour (yellow), white on the rest.
-        let rgb = UlarTanggaBoard.shared.pieceColor(color: Int32(seat))
-        let light = rgb.get(index: 0) * 0.3 + rgb.get(index: 1) * 0.59 + rgb.get(index: 2) * 0.11 > 0.6
-        let bot = table.botSeats.contains(seat)
-        let avatar = table.players.avatar(of: seat)
-        return VStack(spacing: 2 * s) {
-            ZStack(alignment: .bottomTrailing) {
-                if avatar != nil || bot {
-                    if bot {
-                        BotFace(avatar: avatar, size: 34)
-                            .overlay(Circle().stroke(.white, lineWidth: 1.5 * s))
-                    } else if let avatar {
-                        AvatarBadge(avatar: avatar, size: 34)
-                            .overlay(Circle().stroke(.white, lineWidth: 1.5 * s))
-                    }
-                    Text(verbatim: "\(score)")
-                        .font(Theme.font(10 * s, .black))
-                        .foregroundStyle(light ? Theme.inkOnLight : .white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .frame(width: 17 * s, height: 17 * s)
-                        .background(color, in: Circle())
-                        .padding(1.5 * s)
-                        .background(.white, in: Circle())
-                } else {
-                    Text(verbatim: "\(score)")
-                        .font(Theme.font(14 * s, .black))
-                        .foregroundStyle(light ? Theme.inkOnLight : .white)
-                        .lineLimit(1)
-                        .frame(width: 30 * s, height: 30 * s)
-                        .background(color, in: Circle())
-                        .padding(2 * s)
-                        .background(.white, in: Circle())
-                }
-            }
-            Text(seatName(seat)).font(Theme.font(11 * s, .bold)).lineLimit(1).minimumScaleFactor(0.7)
-            if table.canEmote {
-                LinkDots(bars: table.linkBySeat[seat] ?? 0, s: s)
-            }
-            Text(verbatim: tiles + team)
-                .font(Theme.font(10 * s, .semibold))
-                .foregroundStyle(Theme.muted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .padding(6 * s)
-        .frame(maxWidth: .infinity)
-        .background(on ? Theme.chip : Theme.surface, in: shape)
-        .overlay(shape.stroke(on ? color : Theme.line, lineWidth: on ? 2 : 1.5))
-        .animation(.easeOut(duration: 0.2), value: on)
-        .accessibilityElement(children: .combine)
+        return PlayerSeat(
+            name: seatName(seat),
+            color: pawnColor(table.colorOf(seat)),
+            avatar: table.players.avatar(of: seat),
+            bot: table.botSeats.contains(seat),
+            live: on,
+            mark: "\(score)",
+            detail: tiles + team,
+            linkBars: table.canEmote ? (table.linkBySeat[seat] ?? 0) : nil
+        )
     }
 
     @ViewBuilder
@@ -711,7 +668,7 @@ private struct GapleBoardView: View {
                     ? String(localized: "Team \(teamLetter(row.seats[0]))", bundle: .app) + " · " + row.seats.map(seatName).joined(separator: " + ")
                     : seatName(row.seats[0])
                 HStack(spacing: 6 * s) {
-                    ForEach(row.seats, id: \.self) { Circle().fill(pawnColor($0)).frame(width: 12 * s, height: 12 * s) }
+                    ForEach(row.seats, id: \.self) { Circle().fill(pawnColor(table.colorOf($0))).frame(width: 12 * s, height: 12 * s) }
                     Text(verbatim: name).font(Theme.font(13 * s, .bold)).lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     cell("\(row.pips)")
@@ -858,8 +815,3 @@ struct GapleRulesSheet: View {
     }
 }
 
-private struct GapleBoardContainer: UIViewRepresentable {
-    let view: ARView
-    func makeUIView(context: Context) -> ARView { view }
-    func updateUIView(_ uiView: ARView, context: Context) {}
-}

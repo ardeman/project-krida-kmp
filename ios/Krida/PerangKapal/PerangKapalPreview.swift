@@ -27,7 +27,7 @@ struct PerangKapalPreview: View {
                         .frame(width: frame.width, height: frame.height)
                         .offset(x: frame.minX, y: frame.minY)
                 } else if let scene {
-                    PerangKapalPreviewContainer(view: scene.view)
+                    RealityBoardHost(view: scene.view)
                         .frame(width: frame.width, height: frame.height)
                         .offset(x: frame.minX, y: frame.minY)
                 }
@@ -43,6 +43,12 @@ struct PerangKapalPreview: View {
 
     private func draw(_ size: CGSize) {
         guard size.width > 1, size.height > 1 else { return }
+        if let saved = PreviewStore.picture("perang", size) {
+            frame = saved.1
+            image = saved.0
+            onReady()
+            return
+        }
         if let cached = Self.cached, cached.size == size, !PreviewShots.isBlank(cached.image) {
             frame = cached.frame
             image = cached.image
@@ -74,7 +80,8 @@ struct PerangKapalPreview: View {
         scene = board
         let token = shots.bump()
         let framed = frame
-        PreviewShots.capture(board.view, tries: 6, still: { shots.matches(token) }) { shot in
+        PreviewShots.capture(board.view, tries: 8, still: { shots.matches(token) }) { shot in
+            PreviewStore.keep("perang", size, shot, frame: framed)
             Self.cached = (size, framed, shot)
             image = shot
             onReady()
@@ -83,9 +90,3 @@ struct PerangKapalPreview: View {
     }
 }
 
-/// Hosts the preview's RealityKit view.
-private struct PerangKapalPreviewContainer: UIViewRepresentable {
-    let view: ARView
-    func makeUIView(context: Context) -> ARView { view }
-    func updateUIView(_ uiView: ARView, context: Context) {}
-}

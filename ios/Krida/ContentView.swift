@@ -324,7 +324,12 @@ struct ContentView: View {
             try? await Task.sleep(for: .milliseconds(700))
             startMinDone = true
             if menuReady { endStartup() }
-            try? await Task.sleep(for: .milliseconds(2300))
+            // The first launch draws every card under this cover and keeps the pictures.
+            // Later launches already have them, so this ends as soon as the menu is ready.
+            for _ in 0..<40 {
+                if menuReady { endStartup(); return }
+                try? await Task.sleep(for: .milliseconds(200))
+            }
             endStartup()
         }
         .onChange(of: menuReady) { _, ready in if ready && startMinDone { endStartup() } }
@@ -624,27 +629,17 @@ struct ContentView: View {
         let online = nearby && place == .online
         let lan = nearby && !online && nearbyLink == .wifi
         let seats = balok ? balokSeats : gaple ? gapleSeats : kapal ? kapalSeats : ludo ? ludoSeats : ular ? ularSeats : congklakSeats
-        let balokColors: [Color] = {
-            var filled = 0
-            return seats.map { seat -> Color in
-                if seat == .empty { return Theme.border }
-                let color = pawnColor(filled)
-                filled += 1
-                return color
-            }
-        }()
         let computers = seats.filter { $0 == .computer }.count
         let people = seats.filter { $0 == .person }.count
-        let seatColors: [Int] = multi
-            ? LocalSeats.shared.colors(seats: seats, personColor: Int32(people == 1 ? personColor : -1), colorCount: 4).map(\.intValue)
+        let colorCount = (game == .congklak || kapal) ? 2 : (multi || gaple || balok) ? 4 : 0
+        let seatColors: [Int] = colorCount > 0
+            ? LocalSeats.shared.colors(seats: seats, personColor: Int32(people == 1 ? personColor : -1), colorCount: Int32(colorCount)).map(\.intValue)
             : []
         // Congklak has no seat colours; only index seatColors for ular/ludo.
         let myColor = seats.indices.first { seats[$0] == .person && $0 < seatColors.count }.map { seatColors[$0] }
         let computerColors = Set(seats.indices.compactMap { i -> Int? in
             i < seatColors.count && seatColors[i] >= 0 && seats[i] == .computer ? seatColors[i] : nil
         })
-        // Congklak and perang kapal: seat 0 red, seat 1 blue.
-        let twoPlayerColors = [Color(hex: 0xD6453D), Color(hex: 0x2F6FD1)]
         let places: [(Place, LocalizedStringKey, String?)] = [
             (.phone, "This phone", "person.2"), (.nearby, "Nearby", "antenna.radiowaves.left.and.right"),
             (.online, "Online", "globe"),
@@ -671,7 +666,11 @@ struct ContentView: View {
             // In a nearby room everyone who joins plays, up to 4.
             if balok && !nearby {
                 SettingRow(label: "Players") {
-                    SeatTiles(seats: seats, colors: balokColors, tappable: [1, 2, 3]) { i in
+                    SeatTiles(
+                        seats: seats,
+                        colors: seats.indices.map { seatColors[$0] >= 0 ? pawnColor(seatColors[$0]) : Theme.border },
+                        tappable: [1, 2, 3]
+                    ) { i in
                         balokSeatsText = LocalSeats.shared.encode(seats: LocalSeats.shared.next(seats: seats, index: Int32(i), allowEmpty: true))
                     }
                 }
@@ -680,7 +679,7 @@ struct ContentView: View {
                     // The first seat is always a person; the others are a person, a computer or empty.
                     SeatTiles(
                         seats: seats,
-                        colors: seats.indices.map { seats[$0] == .empty ? Theme.border : pawnColor($0) },
+                        colors: seats.indices.map { seatColors[$0] >= 0 ? pawnColor(seatColors[$0]) : Theme.border },
                         tappable: [1, 2, 3]
                     ) { i in
                         gapleSeatsText = LocalSeats.shared.encode(seats: GapleSettings.tap(seats, index: i))
@@ -690,9 +689,7 @@ struct ContentView: View {
                 SettingRow(label: "Players") {
                     SeatTiles(
                         seats: seats,
-                        colors: multi
-                            ? seats.indices.map { seatColors[$0] >= 0 ? pawnColor(seatColors[$0]) : Theme.border }
-                            : twoPlayerColors,
+                        colors: seats.indices.map { seatColors[$0] >= 0 ? pawnColor(seatColors[$0]) : Theme.border },
                         tappable: multi ? Set(seats.indices) : [1]
                     ) { i in
                         if ludo {
@@ -707,8 +704,8 @@ struct ContentView: View {
                     }
                 }
             }
-            if !nearby, multi, people == 1, computers > 0 {
-                LocalColorRow(mine: myColor, computerColors: computerColors) { personColor = $0 }
+            if !nearby, colorCount > 0, people == 1, computers > 0 {
+                LocalColorRow(mine: myColor, computerColors: computerColors, count: colorCount) { personColor = $0 }
             }
             // The description above equally sized Join/Create buttons, as on Android. Online
             // rules move to the Create room screen.
@@ -878,7 +875,10 @@ struct ContentView: View {
         case .hard: String(localized: "Hard", bundle: .app)
         default: String(localized: "Medium", bundle: .app)
         }
-        passAndPlay = HostTable.vsComputer(you: String(localized: "You", bundle: .app), computer: String(localized: "Computer", bundle: .app), level: level, levelName: name)
+        passAndPlay = HostTable.vsComputer(
+            you: String(localized: "You", bundle: .app), computer: String(localized: "Computer", bundle: .app),
+            level: level, levelName: name, colors: phoneColors(congklakSeats, count: 2)
+        )
     }
 
     private func localPlayers(_ seats: [LocalSeat]) -> [LocalPlayer] {
@@ -924,12 +924,14 @@ struct ContentView: View {
         case .hard: String(localized: "Hard", bundle: .app)
         default: String(localized: "Medium", bundle: .app)
         }
+        let colors = phoneColors(kapalSeats, count: 2)
         perangKapalTable = computer
             ? PerangKapalHostTable.vsComputer(
                 you: String(localized: "You", bundle: .app), computer: String(localized: "Computer", bundle: .app),
-                level: level, levelName: name)
+                level: level, levelName: name, colors: colors)
             : PerangKapalHostTable.passAndPlay(
-                names: [String(localized: "Player 1", bundle: .app), String(localized: "Player 2", bundle: .app)])
+                names: [String(localized: "Player 1", bundle: .app), String(localized: "Player 2", bundle: .app)],
+                colors: colors)
     }
 
     private func startBalok() {
@@ -941,11 +943,17 @@ struct ContentView: View {
         case 2: .hard
         default: .normal
         }
+        let colors = LocalSeats.shared.colors(
+            seats: seats,
+            personColor: Int32(people == 1 ? personColor : -1),
+            colorCount: 4,
+        ).map(\.intValue)
         balokTable = BalokHostTable.onPhone(
             seats: seats,
             personName: { n in people == 1 ? String(localized: "You", bundle: .app) : String(localized: "Player \(n)", bundle: .app) },
             computerName: { n in computers == 1 ? String(localized: "Computer", bundle: .app) : String(localized: "Computer \(n)", bundle: .app) },
-            level: level
+            level: level,
+            colors: colors
         )
     }
 
@@ -956,8 +964,19 @@ struct ContentView: View {
         gapleTable = GapleHostTable.onPhone(
             seats: seats,
             personName: { n in people == 1 ? String(localized: "You", bundle: .app) : String(localized: "Player \(n)", bundle: .app) },
-            computerName: { n in computers == 1 ? String(localized: "Computer", bundle: .app) : String(localized: "Computer \(n)", bundle: .app) }
+            computerName: { n in computers == 1 ? String(localized: "Computer", bundle: .app) : String(localized: "Computer \(n)", bundle: .app) },
+            colors: phoneColors(seats, count: 4)
         )
+    }
+
+    /// Pawn colours for a this-phone game, one per seat (`-1` when the seat is empty).
+    private func phoneColors(_ seats: [LocalSeat], count: Int) -> [Int] {
+        let people = seats.filter { $0 == .person }.count
+        return LocalSeats.shared.colors(
+            seats: seats,
+            personColor: Int32(people == 1 ? personColor : -1),
+            colorCount: Int32(count)
+        ).map(\.intValue)
     }
 
     private func startPassAndPlay() {
@@ -1071,6 +1090,7 @@ private enum NearbyLink { case bluetooth, wifi }
 private struct LocalColorRow: View {
     let mine: Int?
     let computerColors: Set<Int>
+    var count: Int = 4
     let onPick: (Int) -> Void
     @Environment(\.uiScale) private var s
 
@@ -1085,7 +1105,7 @@ private struct LocalColorRow: View {
         HStack(spacing: 12 * s) {
             Text("Your pawn color").font(Theme.font(13 * s, .heavy)).foregroundStyle(Theme.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            ForEach(0..<4, id: \.self) { c in
+            ForEach(0..<count, id: \.self) { c in
                 let color = pawnColor(c)
                 let name = names[c]
                 let selected = c == mine
@@ -1378,6 +1398,9 @@ private struct GameCard: View {
     /// Called once the first board snapshot is on screen.
     let onReady: () -> Void
     @Environment(\.uiScale) private var s
+    /// While set, that game's card is drawn under the loading screen and its picture is saved.
+    /// Nil once every game has a picture, which is immediate after the first launch.
+    @State private var baking: MenuGame? = MenuGame.allCases.first
     /// The card on screen, counted without wrapping: it only grows or shrinks by one per
     /// slide, so the carousel loops past the last game smoothly, same as Android's pager.
     @State private var pos = 0
@@ -1399,14 +1422,19 @@ private struct GameCard: View {
                 // only when the slide has finished: changing it rebuilds the play card beside
                 // it, which must not happen in the middle of the animation.
                 ZStack {
-                    ForEach(pos - 1...pos + 1, id: \.self) { p in
-                        let t = min(abs(CGFloat(p - pos) + drag / stride), 1)
-                        GameCardFace(game: Self.game(at: p), onReady: onReady)
+                    if let baking {
+                        GameCardFace(game: baking, onReady: { baked(baking) })
                             .frame(width: geo.size.width, height: geo.size.height)
-                            // Neighbours ease smaller and fade a little, as on Android.
-                            .scaleEffect(1 - 0.06 * t)
-                            .opacity(1 - 0.28 * t)
-                            .offset(x: CGFloat(p - pos) * stride + drag)
+                    } else {
+                        ForEach(pos - 1...pos + 1, id: \.self) { p in
+                            let t = min(abs(CGFloat(p - pos) + drag / stride), 1)
+                            GameCardFace(game: Self.game(at: p), onReady: {})
+                                .frame(width: geo.size.width, height: geo.size.height)
+                                // Neighbours ease smaller and fade a little, as on Android.
+                                .scaleEffect(1 - 0.06 * t)
+                                .opacity(1 - 0.28 * t)
+                                .offset(x: CGFloat(p - pos) * stride + drag)
+                        }
                     }
                 }
                 .contentShape(Rectangle())
@@ -1421,6 +1449,12 @@ private struct GameCard: View {
                         }
                 )
                 .onChange(of: dragging) { _, live in if !live && drag != 0 { slide(0) } }
+                .task(id: baking) {
+                    guard let baking else { return }
+                    // A card that never draws must not hold the others. Its picture is tried again later.
+                    try? await Task.sleep(for: .seconds(2.5))
+                    if self.baking == baking { baked(baking) }
+                }
             }
             // The arrows stay put above the sliding cards.
             HStack(spacing: 6 * s) {
@@ -1455,6 +1489,18 @@ private struct GameCard: View {
             guard pos == target else { return }
             let g = Self.game(at: target)
             if g != game { game = g }
+        }
+    }
+
+    /// One game's picture is in. Draw the next, or open the menu once every game has one.
+    private func baked(_ game: MenuGame) {
+        let all = Self.all
+        guard let i = all.firstIndex(of: game), baking == game else { return }
+        if i + 1 < all.count {
+            baking = all[i + 1]
+        } else {
+            baking = nil
+            onReady()
         }
     }
 

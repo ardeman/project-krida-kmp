@@ -37,6 +37,11 @@ abstract class PerangKapalTable {
 
     var players by mutableStateOf<List<PlayerInfo>>(emptyList())
         protected set
+
+    /** Pawn colour index per session seat. Empty means the seat index (red, then blue). */
+    var colors: List<Int> = emptyList()
+
+    fun colorOf(seat: Int): Int = colors.getOrElse(seat) { seat }.let { if (it >= 0) it else seat }
     var notice by mutableStateOf<Int?>(null)
         protected set
     var waiting by mutableStateOf<Waiting?>(null)
@@ -170,22 +175,31 @@ class PerangKapalHostTable(
 
     companion object {
         /** This phone: you vs the computer at [level]. */
-        fun vsComputer(you: String, computer: String, level: PerangKapalBot.Level, levelName: String): PerangKapalTable {
+        fun vsComputer(
+            you: String,
+            computer: String,
+            level: PerangKapalBot.Level,
+            levelName: String,
+            colors: List<Int> = emptyList(),
+        ): PerangKapalTable {
             val transport = LocalTransport()
             val session = HostSession(StandardRules.perangKapal, transport, roomCode = "LOCAL")
             session.addLocalPlayer(you, Platform.ANDROID)
             session.addBot(computer, Platform.ANDROID, PerangKapalBot(level))
             session.start()
-            return PerangKapalHostTable(session, mySeat = 0, transport = transport).apply { botLevel = levelName }
+            return PerangKapalHostTable(session, mySeat = 0, transport = transport).apply {
+                botLevel = levelName
+                this.colors = colors
+            }
         }
 
         /** This phone: two people, passing it for each turn. */
-        fun passAndPlay(names: List<String>): PerangKapalTable {
+        fun passAndPlay(names: List<String>, colors: List<Int> = emptyList()): PerangKapalTable {
             val transport = LocalTransport()
             val session = HostSession(StandardRules.perangKapal, transport, roomCode = "LOCAL")
             names.forEach { session.addLocalPlayer(it, Platform.ANDROID) }
             session.start()
-            return PerangKapalHostTable(session, mySeat = null, transport = transport)
+            return PerangKapalHostTable(session, mySeat = null, transport = transport).apply { this.colors = colors }
         }
     }
 }

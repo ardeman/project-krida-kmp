@@ -765,63 +765,18 @@ private struct UlarTanggaBoardView: View {
         let place = st.finishOrder.firstIndex { $0.intValue == seat }
         let square = st.positions[seat].intValue
         let color = Int(st.color(seat: Int32(seat)))
-        let c = UlarTanggaBoard.shared.pieceColor(color: Int32(color))
-        // Dark digits on a light pawn color (yellow), white on the rest.
-        let light = c.get(index: 0) * 0.3 + c.get(index: 1) * 0.59 + c.get(index: 2) * 0.11 > 0.6
         let start = place == nil && square == 0 && roll == nil
-        let text: String = if let roll { "\(roll)" } else if let place { "#\(place + 1)" } else if start { String(localized: "Start", bundle: .app) } else { "\(square)" }
-        let bot = table.botSeats.contains(seat)
-        let avatar = table.players.avatar(of: seat)
-        let shape = RoundedRectangle(cornerRadius: 14 * s)
-        return VStack(spacing: 3 * s) {
-            ZStack(alignment: .bottomTrailing) {
-                if avatar != nil || bot {
-                    if bot {
-                        BotFace(avatar: avatar, size: 34)
-                            .overlay(Circle().stroke(.white, lineWidth: 1.5 * s))
-                    } else if let avatar {
-                        AvatarBadge(avatar: avatar, size: 34)
-                            .overlay(Circle().stroke(.white, lineWidth: 1.5 * s))
-                    }
-                    Text(text)
-                        .font(Theme.font((start ? 7 : 10) * s, .black))
-                        .foregroundStyle(light ? Theme.inkOnLight : .white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .padding(.horizontal, 3 * s)
-                        .frame(minWidth: 17 * s, minHeight: 17 * s)
-                        .background(pawnColor(color), in: Capsule())
-                        .padding(1.5 * s)
-                        .background(.white, in: Capsule())
-                } else {
-                    Text(text)
-                        .font(Theme.font((start ? 9 : 14) * s, .black))
-                        .foregroundStyle(light ? Theme.inkOnLight : .white)
-                        .lineLimit(1)
-                        .frame(width: 30 * s, height: 30 * s)
-                        .background(pawnColor(color), in: Circle())
-                        .padding(2 * s)
-                        .background(.white, in: Circle())
-                }
-            }
-            Text(displayName(seat))
-                .font(Theme.font(11 * s, .bold))
-                .foregroundStyle(on ? .white : Theme.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            if table.canEmote {
-                LinkDots(bars: table.linkBySeat[seat] ?? 0, on: on, s: s)
-            }
-        }
-        .padding(4 * s)
-        .frame(maxWidth: .infinity)
-        .aspectRatio(1, contentMode: .fit)
-        .background(on ? Theme.accent : Theme.surface, in: shape)
-        .overlay(shape.stroke(on ? .clear : Theme.line, lineWidth: 1.5))
-        .shadow(color: on ? Theme.gold.opacity(0.6) : .clear, radius: 6 * s)
-        .opacity(out ? 0.4 : 1)
-        .animation(.easeOut(duration: 0.2), value: on)
-        .accessibilityElement(children: .combine)
+        let mark: String = if let roll { "\(roll)" } else if let place { "#\(place + 1)" } else if start { String(localized: "Start", bundle: .app) } else { "\(square)" }
+        return PlayerSeat(
+            name: displayName(seat),
+            color: pawnColor(color),
+            avatar: table.players.avatar(of: seat),
+            bot: table.botSeats.contains(seat),
+            live: on,
+            mark: mark,
+            linkBars: table.canEmote ? (table.linkBySeat[seat] ?? 0) : nil,
+            dimmed: out
+        )
     }
 
     // MARK: End of game

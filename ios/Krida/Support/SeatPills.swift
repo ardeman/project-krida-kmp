@@ -7,6 +7,7 @@ struct PillSeat {
     var name: String
     var avatar: String?
     var bot: Bool
+    var color: Color? = nil
 }
 
 /// The far seat, above the board: who you play against and what they're doing.
@@ -85,17 +86,26 @@ private struct PillAvatar: View {
             if seat.bot {
                 // size is already scaled; BotFace scales its own.
                 BotFace(avatar: seat.avatar, size: size / s)
+                    .overlay { if let color = seat.color { Circle().stroke(color, lineWidth: 3 * s) } }
             } else if let avatar = seat.avatar {
                 AvatarBadge(avatar: avatar, size: size / s)
+                    .overlay { if let color = seat.color { Circle().stroke(color, lineWidth: 3 * s) } }
             } else {
                 Text(String(seat.name.prefix(1)).uppercased())
                     .font(Theme.font(size * 0.45, .black))
-                    .foregroundStyle(on ? Theme.accent : Theme.muted)
+                    .foregroundStyle(letterInk)
                     .frame(width: size, height: size)
-                    .background(on ? Theme.raised : Theme.track, in: Circle())
+                    .background(seat.color ?? (on ? Theme.raised : Theme.track), in: Circle())
             }
         }
         .accessibilityHidden(true)
+    }
+
+    private var letterInk: Color {
+        guard let color = seat.color else { return on ? Theme.accent : Theme.muted }
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return (0.3 * r + 0.59 * g + 0.11 * b) > 0.5 ? Theme.inkOnLight : .white
     }
 }
 

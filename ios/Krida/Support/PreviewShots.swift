@@ -1,4 +1,5 @@
 import RealityKit
+import SwiftUI
 import UIKit
 
 /// Lives in `@State` so a later size change can drop a snapshot that was already scheduled.
@@ -32,22 +33,31 @@ enum PreviewShots {
         guard bpp >= 4 else { return false }
         let row = cg.bytesPerRow
         var opaque = 0
-        var first: (Int, Int, Int)?
-        var varied = false
+        var colors = Array(repeating: (0, 0, 0), count: w * h)
+        var seen = Array(repeating: false, count: w * h)
         for y in 0..<h {
             for x in 0..<w {
                 let o = y * row + x * bpp
                 let b = Int(ptr[o]), g = Int(ptr[o + 1]), r = Int(ptr[o + 2]), a = Int(ptr[o + 3])
                 if a < 16 { continue }
                 opaque += 1
-                if let f = first {
-                    if abs(f.0 - r) + abs(f.1 - g) + abs(f.2 - b) > 24 { varied = true }
-                } else {
-                    first = (r, g, b)
-                }
+                colors[y * w + x] = (r, g, b)
+                seen[y * w + x] = true
             }
         }
-        return opaque < 4 || !varied
+        // A smooth backdrop gradient varies across the card but not between neighbours.
+        // A board has hard edges, so a few neighbouring pixels differ sharply.
+        var edges = 0
+        func jump(_ a: (Int, Int, Int), _ b: (Int, Int, Int)) -> Bool {
+            abs(a.0 - b.0) + abs(a.1 - b.1) + abs(a.2 - b.2) > 28
+        }
+        for y in 0..<h {
+            for x in 0..<w where seen[y * w + x] {
+                if x + 1 < w, seen[y * w + x + 1], jump(colors[y * w + x], colors[y * w + x + 1]) { edges += 1 }
+                if y + 1 < h, seen[(y + 1) * w + x], jump(colors[y * w + x], colors[(y + 1) * w + x]) { edges += 1 }
+            }
+        }
+        return opaque < 4 || edges < 3
     }
 
     /// Waits for a frame that actually contains the board, then calls `accept` on the main actor.
@@ -56,6 +66,11 @@ enum PreviewShots {
     static func capture(_ view: ARView, tries: Int, still: @escaping () -> Bool, accept: @escaping (UIImage) -> Void) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
             guard still() else { return }
+            // Not on screen yet: the drawable is empty, and a shot of it is the peach backdrop.
+            guard view.window != nil, view.bounds.width > 2, view.bounds.height > 2 else {
+                if tries > 1 { capture(view, tries: tries - 1, still: still, accept: accept) }
+                return
+            }
             view.snapshot(saveToHDR: false) { shot in
                 DispatchQueue.main.async {
                     guard still() else { return }
@@ -67,5 +82,59 @@ enum PreviewShots {
                 }
             }
         }
+    }
+}
+
+/// The card pictures, written once while the first loading screen is up and read after that.
+enum PreviewStore {
+    private static let revision = 1
+
+    static func picture(_ name: String, _ size: CGSize) -> (UIImage, CGRect)? {
+        guard let base = file(name, size),
+              let data = try? Data(contentsOf: base.appendingPathExtension("png")),
+              let image = UIImage(data: data),
+              !PreviewShots.isBlank(image),
+              let text = try? String(contentsOf: base.appendingPathExtension("frame"), encoding: .utf8)
+        else { return nil }
+        let n = text.split(separator: " ").compactMap { Double($0) }
+        guard n.count == 4 else { return nil }
+        return (image, CGRect(x: n[0], y: n[1], width: n[2], height: n[3]))
+    }
+
+    static func keep(_ name: String, _ size: CGSize, _ image: UIImage, frame: CGRect) {
+        guard !PreviewShots.isBlank(image), let base = file(name, size), let data = image.pngData() else { return }
+        let dir = base.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? data.write(to: base.appendingPathExtension("png"), options: .atomic)
+        let line = "\(frame.minX) \(frame.minY) \(frame.width) \(frame.height)"
+        try? line.write(to: base.appendingPathExtension("frame"), atomically: true, encoding: .utf8)
+    }
+
+    private static func file(_ name: String, _ size: CGSize) -> URL? {
+        let w = Int(size.width.rounded())
+        let h = Int(size.height.rounded())
+        guard w > 1, h > 1,
+              let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        else { return nil }
+        return dir.appendingPathComponent("card-previews-\(revision)/\(name)-\(w)x\(h)")
+    }
+}
+
+/// Pins the RealityKit view to the size SwiftUI gave it. Returning the view itself leaves a
+/// stale drawable, so the card or the board stays the empty backdrop.
+struct RealityBoardHost: UIViewRepresentable {
+    let view: ARView
+
+    func makeUIView(context: Context) -> UIView {
+        let host = UIView()
+        host.isUserInteractionEnabled = false
+        host.backgroundColor = .clear
+        view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        host.addSubview(view)
+        return host
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        view.frame = uiView.bounds
     }
 }

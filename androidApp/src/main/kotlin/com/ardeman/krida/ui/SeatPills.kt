@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
@@ -33,7 +34,7 @@ import com.ardeman.krida.account.BotFace
  * device's player in a larger pill below it. Ular tangga, ludo, gaple and perang kapal use
  * left-column tiles instead.
  */
-class PillSeat(val name: String, val avatar: String?, val bot: Boolean)
+class PillSeat(val name: String, val avatar: String?, val bot: Boolean, val color: Color? = null)
 
 /** The far seat, above the board: who you play against and what they're doing. */
 @Composable
@@ -115,13 +116,20 @@ private fun Pill(
 /** The account avatar in multi-device games; otherwise the name's initial, or [BotFace]. */
 @Composable
 private fun PillAvatar(seat: PillSeat, on: Boolean, size: Dp) {
+    val ring = seat.color?.let { Modifier.border(3.dp, it, CircleShape).padding(2.dp) } ?: Modifier
     if (seat.bot) {
-        return BotFace(seat.avatar, size, Modifier.clearAndSetSemantics {})
+        return BotFace(seat.avatar, size, ring.clearAndSetSemantics {})
     }
-    seat.avatar?.let { return AvatarBadge(it, size = size, modifier = Modifier.clearAndSetSemantics {}) }
-    val tint = if (on) Theme.accent else Theme.muted
+    seat.avatar?.let { return AvatarBadge(it, size = size, modifier = ring.clearAndSetSemantics {}) }
+    val tint = when {
+        seat.color != null && seat.color.luminance() > 0.5f -> Theme.inkOnLight
+        seat.color != null -> Color.White
+        on -> Theme.accent
+        else -> Theme.muted
+    }
+    val disc = seat.color ?: if (on) Theme.raised else Theme.track
     Box(
-        Modifier.size(size).background(if (on) Theme.raised else Theme.track, CircleShape).clearAndSetSemantics {},
+        Modifier.size(size).background(disc, CircleShape).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
         Text(seat.name.take(1).uppercase(), style = Theme.font((size.value * 0.45f).toInt(), FontWeight.Black, tint))

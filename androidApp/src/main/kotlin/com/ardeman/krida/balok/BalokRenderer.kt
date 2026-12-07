@@ -47,13 +47,19 @@ class BalokRenderer(textureView: TextureView) : VoxelStage(textureView, BalokGlb
         blocks.forEach { show(it, false) }
     }
 
-    /** [board] is 64 cells, `-1` empty, otherwise the seat colour. */
-    fun showBoard(board: List<Int>) {
-        if (board == shown) return
-        shown = board
+    /**
+     * [board] is 64 cells, `-1` empty, otherwise the seat. [colors] maps that seat to a pawn
+     * colour; empty means the seat index is the colour.
+     */
+    fun showBoard(board: List<Int>, colors: List<Int> = emptyList()) {
+        val painted = if (colors.isEmpty()) board else board.map { seat ->
+            if (seat < 0) -1 else colors.getOrElse(seat) { seat }.let { if (it >= 0) it else seat }
+        }
+        if (painted == shown) return
+        shown = painted
         val rm = engine.renderableManager
         for (cell in 0 until BalokGame.CELLS) {
-            val seat = board.getOrElse(cell) { -1 }
+            val seat = painted.getOrElse(cell) { -1 }
             val visible = seat in paints.indices
             show(blocks[cell], visible)
             if (!visible) continue

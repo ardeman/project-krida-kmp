@@ -36,6 +36,14 @@ class BalokTable: ObservableObject {
 
     var botSeats: Set<Int> { Set(players.filter(\.bot).map { Int($0.seat) }) }
 
+    /// Pawn colour index per session seat. Empty means the seat index.
+    var colors: [Int] = []
+
+    func colorOf(_ seat: Int) -> Int {
+        guard colors.indices.contains(seat), colors[seat] >= 0 else { return seat }
+        return colors[seat]
+    }
+
     func name(_ seat: Int) -> String {
         players.first { Int($0.seat) == seat }?.name ?? "\(seat + 1)"
     }
@@ -96,11 +104,13 @@ final class BalokHostTable: BalokTable {
 
     /// This phone with `seats` from the play card. People are named by `personName` (1...),
     /// computers by `computerName` (1...), at `level`.
+    /// `colors` is a pawn colour per seat index, `-1` for an empty seat.
     static func onPhone(
         seats: [LocalSeat],
         personName: (Int) -> String,
         computerName: (Int) -> String,
-        level: BalokBot.Level
+        level: BalokBot.Level,
+        colors: [Int] = []
     ) -> BalokTable {
         let transport = LocalTransport()
         let session = HostSession<BalokState, BalokMove>(rules: StandardRules.shared.balok, transport: transport, roomCode: "LOCAL")
@@ -108,23 +118,29 @@ final class BalokHostTable: BalokTable {
         var computer = 0
         var seat = 0
         var onlyPerson: Int?
-        for kind in seats {
+        var chosen: [Int] = []
+        for (i, kind) in seats.enumerated() {
+            let color = i < colors.count && colors[i] >= 0 ? colors[i] : seat
             switch kind {
             case .person:
                 person += 1
                 _ = session.addLocalPlayer(name: personName(person), platform: .ios)
                 if person == 1 { onlyPerson = seat }
+                chosen.append(color)
                 seat += 1
             case .computer:
                 computer += 1
                 _ = session.addBot(name: computerName(computer), platform: .ios, bot: BalokBot(level: level))
+                chosen.append(color)
                 seat += 1
             default:
                 break
             }
         }
         session.start()
-        return BalokHostTable(session: session, mySeat: person == 1 ? onlyPerson : nil, transport: transport)
+        let table = BalokHostTable(session: session, mySeat: person == 1 ? onlyPerson : nil, transport: transport)
+        table.colors = chosen
+        return table
     }
 }
 

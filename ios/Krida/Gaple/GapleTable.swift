@@ -35,6 +35,14 @@ class GapleTable: ObservableObject {
     var passing: Bool { false }
     /// The seat labelled "You"; none (-1) while people pass the phone.
     var you: Int { passing ? -1 : mySeat }
+
+    /// Pawn colour index per session seat. Empty means the seat index.
+    var colors: [Int] = []
+
+    func colorOf(_ seat: Int) -> Int {
+        guard colors.indices.contains(seat), colors[seat] >= 0 else { return seat }
+        return colors[seat]
+    }
     /// Passing the phone: `seat` (a person on this phone) holds it now.
     func handTo(_ seat: Int) {}
 
@@ -172,25 +180,34 @@ final class GapleHostTable: GapleTable {
     /// This phone with `seats` from the play card: people pass it round, computers play on it,
     /// empty seats are left out. People are named by `personName` (1...), computers by
     /// `computerName` (1...).
-    static func onPhone(seats: [LocalSeat], personName: (Int) -> String, computerName: (Int) -> String) -> GapleTable {
+    static func onPhone(seats: [LocalSeat], personName: (Int) -> String, computerName: (Int) -> String, colors: [Int] = []) -> GapleTable {
         let transport = LocalTransport()
         let session = HostSession<GapleState, GapleMove>(rules: GapleSettings.rules, transport: transport, roomCode: "LOCAL")
         var person = 0
         var computer = 0
-        for kind in seats {
+        var seat = 0
+        var chosen: [Int] = []
+        for (i, kind) in seats.enumerated() {
+            let color = i < colors.count && colors[i] >= 0 ? colors[i] : seat
             switch kind {
             case .person:
                 person += 1
                 _ = session.addLocalPlayer(name: personName(person), platform: .ios)
+                chosen.append(color)
+                seat += 1
             case .computer:
                 computer += 1
                 _ = session.addBot(name: computerName(computer), platform: .ios, bot: GapleBot(level: .normal))
+                chosen.append(color)
+                seat += 1
             default:
                 break
             }
         }
         session.start()
-        return GapleHostTable(session: session, mySeat: 0, transport: transport)
+        let table = GapleHostTable(session: session, mySeat: 0, transport: transport)
+        table.colors = chosen
+        return table
     }
 }
 

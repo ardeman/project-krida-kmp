@@ -55,6 +55,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -72,6 +73,7 @@ import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.LoadingScreen
 import com.ardeman.krida.ui.LocalStageTurned
 import com.ardeman.krida.ui.LocalTallWindow
+import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
@@ -179,7 +181,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
         outSeat = null
     }
 
-    LaunchedEffect(renderer, display) { renderer?.showBoard(display) }
+    LaunchedEffect(renderer, display) { renderer?.showBoard(display, table.colors) }
 
     LaunchedEffect(loading, state.turn, state.finished, state.tray, burst, table.players) {
         if (loading || !lifetime.active || state.finished || burst != null) return@LaunchedEffect
@@ -299,7 +301,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
                         TextureView(ctx).also { view ->
                             renderer = BalokRenderer(view).apply {
                                 onFirstFrame = { rendered = true }
-                                showBoard(display)
+                                showBoard(display, table.colors)
                                 resume()
                             }
                             view.tag = renderer
@@ -313,7 +315,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
                 )
             }
             if (ghost.isNotEmpty()) {
-                Ghost(ghost, pawnColor(state.turn))
+                Ghost(ghost, pawnColor(table.colorOf(state.turn)))
             }
             burst?.let { Burst(it) }
             if (myTurn) {
@@ -342,8 +344,8 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
     if (tall) {
         Column(pad.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Header()
-            ScoreRow(table, state)
-            StatusLine(table, state, burst != null, outSeat, myTurn, turnSeconds, turnTotal, auto) { auto = false }
+            PortraitSeats(table, state, myTurn, turnSeconds, turnTotal, auto) { auto = false }
+            StatusLine(table, state, burst != null, outSeat, myTurn, turnSeconds, turnTotal, auto, showTimer = false) { auto = false }
             Board()
             Tray(state, selected, myTurn, onSelect = { selected = it }, onDrag = { slot, at ->
                 selected = slot
@@ -392,13 +394,49 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
     AnimatedVisibility(loading, enter = EnterTransition.None, exit = fadeOut(tween(250))) { LoadingScreen() }
 }
 
+/** Portrait: two tiles a row under the header, the timer under each person. Same as Ludo. */
 @Composable
-private fun ScoreRow(table: BalokTable, state: BalokState) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        for (seat in state.scores.indices) {
-            ScoreChip(table, state, seat, Modifier.weight(1f))
+private fun PortraitSeats(
+    table: BalokTable,
+    state: BalokState,
+    myTurn: Boolean,
+    seconds: Int,
+    total: Int,
+    auto: Boolean,
+    onResume: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        state.scores.indices.toList().chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { seat ->
+                    val live = seat == state.turn && myTurn
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        SeatTile(table, state, seat, Modifier.fillMaxWidth())
+                        Box(Modifier.padding(top = 6.dp).size(36.dp), contentAlignment = Alignment.Center) {
+                            if (table.isLocal(seat)) {
+                                TurnTimer(if (auto || !live) 0 else seconds, total, auto = auto, onResume = onResume, size = 36.dp)
+                            }
+                        }
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
     }
+}
+
+@Composable
+private fun SeatTile(table: BalokTable, state: BalokState, seat: Int, modifier: Modifier) {
+    PlayerSeat(
+        name = if (seat == table.mySeat) stringResource(R.string.bot_you) else table.name(seat),
+        color = pawnColor(table.colorOf(seat)),
+        avatar = table.players.avatarOf(seat),
+        bot = seat in table.botSeats,
+        live = seat == state.turn && !state.finished,
+        mark = state.scores[seat].toString(),
+        dimmed = state.out[seat],
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -410,26 +448,7 @@ private fun ScoreColumn(table: BalokTable, state: BalokState) {
 
 @Composable
 private fun ScoreChip(table: BalokTable, state: BalokState, seat: Int, modifier: Modifier) {
-    val shape = RoundedCornerShape(14.dp)
-    val live = seat == state.turn && !state.finished
-    Column(
-        modifier.alpha(if (state.out[seat]) 0.45f else 1f)
-            .clip(shape)
-            .background(Theme.surface)
-            .border(if (live) 2.dp else 1.5.dp, if (live) GOLD else Theme.line, shape)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    ) {
-        androidx.compose.material3.Text(
-            if (seat == table.mySeat) stringResource(R.string.bot_you) else table.name(seat),
-            style = Theme.font(12, FontWeight.Bold, pawnColor(seat)),
-            maxLines = 1,
-        )
-        androidx.compose.material3.Text(
-            state.scores[seat].toString(),
-            style = Theme.font(16, FontWeight.Black, Theme.ink),
-            maxLines = 1,
-        )
-    }
+    SeatTile(table, state, seat, modifier)
 }
 
 @Composable
@@ -442,6 +461,7 @@ private fun StatusLine(
     seconds: Int,
     total: Int,
     auto: Boolean,
+    showTimer: Boolean = true,
     onResume: () -> Unit,
 ) {
     val text = when {
@@ -452,8 +472,13 @@ private fun StatusLine(
         state.finished -> ""
         else -> stringResource(R.string.balok_their_turn, table.name(state.turn))
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (myTurn) TurnTimer(seconds, total, auto, onResume)
+    // Fixed height, the timer's size, so the board does not jump when the line changes.
+    Row(
+        Modifier.fillMaxWidth().height(40.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (showTimer && (myTurn || auto)) TurnTimer(if (auto || !myTurn) 0 else seconds, total, auto, onResume)
         if (text.isNotEmpty()) {
             androidx.compose.material3.Text(text, style = Theme.font(14, FontWeight.Bold, if (clearing) GOLD else Theme.ink), maxLines = 2)
         }
@@ -628,7 +653,7 @@ private fun ResultCard(table: BalokTable, state: BalokState, onExit: () -> Unit,
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    SeatAvatar(table.players.avatarOf(seat), pawnColor(seat), 18.dp, bot = seat in table.botSeats)
+                    SeatAvatar(table.players.avatarOf(seat), pawnColor(table.colorOf(seat)), 18.dp, bot = seat in table.botSeats)
                     androidx.compose.material3.Text(
                         "${index + 1}. ${if (seat == you) stringResource(R.string.bot_you) else table.name(seat)}",
                         style = Theme.font(16, FontWeight.Bold, Theme.ink),

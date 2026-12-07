@@ -37,6 +37,12 @@ abstract class BalokTable {
 
     val botSeats: Set<Int> get() = players.filter { it.bot }.map { it.seat }.toSet()
 
+    /** Pawn colour index per session seat. Empty means the seat index. */
+    var colors: List<Int> = emptyList()
+        protected set
+
+    fun colorOf(seat: Int): Int = colors.getOrElse(seat) { seat }.let { if (it >= 0) it else seat }
+
     protected fun first(state: BalokState, seq: Int) {
         latest = state
         this.seq = seq
@@ -70,10 +76,12 @@ class BalokHostTable(
     private val session: HostSession<BalokState, BalokMove>,
     override val mySeat: Int?,
     private val transport: Transport,
+    seatColors: List<Int>,
 ) : BalokTable() {
     override val canRestart = true
 
     init {
+        colors = seatColors
         players = session.players
         first(checkNotNull(session.state), session.seq)
         session.onPlayersChanged = { players = it }
@@ -103,13 +111,15 @@ class BalokHostTable(
     companion object {
         /**
          * This phone with [seats] from the play card. People are named by [personName] (1..),
-         * computers by [computerName] (1..), at [level].
+         * computers by [computerName] (1..), at [level]. [colors] is a pawn colour per seat
+         * index, `-1` for an empty seat.
          */
         fun onPhone(
             seats: List<LocalSeat>,
             personName: (Int) -> String,
             computerName: (Int) -> String,
             level: BalokBot.Level,
+            colors: List<Int> = emptyList(),
         ): BalokTable {
             val transport = LocalTransport()
             val session = HostSession(StandardRules.balok, transport, roomCode = "LOCAL")
@@ -117,21 +127,24 @@ class BalokHostTable(
             var computer = 0
             var seat = 0
             var onlyPerson: Int? = null
-            for (kind in seats) when (kind) {
+            val chosen = mutableListOf<Int>()
+            for ((i, kind) in seats.withIndex()) when (kind) {
                 LocalSeat.PERSON -> {
                     session.addLocalPlayer(personName(++person), Platform.ANDROID)
                     if (person == 1) onlyPerson = seat
+                    chosen += colors.getOrElse(i) { seat }.let { if (it >= 0) it else seat }
                     seat++
                 }
                 LocalSeat.COMPUTER -> {
                     session.addBot(computerName(++computer), Platform.ANDROID, BalokBot(level))
+                    chosen += colors.getOrElse(i) { seat }.let { if (it >= 0) it else seat }
                     seat++
                 }
                 LocalSeat.EMPTY -> Unit
             }
             session.start()
             val mine = if (person == 1) onlyPerson else null
-            return BalokHostTable(session, mySeat = mine, transport = transport)
+            return BalokHostTable(session, mySeat = mine, transport = transport, seatColors = chosen)
         }
     }
 }

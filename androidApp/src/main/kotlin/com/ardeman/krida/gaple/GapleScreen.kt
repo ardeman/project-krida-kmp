@@ -101,6 +101,7 @@ import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.PassCover
 import com.ardeman.krida.ui.LinkDots
+import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.rememberGameLifetime
@@ -564,7 +565,7 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
         }
 
         cover?.let { next ->
-            PassCover(table.name(next), pawnColor(next)) {
+            PassCover(table.name(next), pawnColor(table.colorOf(next))) {
                 if (lifetime.active) {
                     Sounds.play(Sounds.Effect.Tap)
                     auto = false
@@ -651,55 +652,20 @@ private fun Pill(text: String, color: Color) {
 /** Seat tile for every seat count, two a row like ludo / ular tangga: avatar large, score in the corner. */
 @Composable
 private fun PlayerTile(table: GapleTable, state: GapleState, seat: Int, on: Boolean, modifier: Modifier = Modifier) {
-    val color = pawnColor(seat)
-    val shape = RoundedCornerShape(12.dp)
     val score = state.scores.getOrElse(seat) { 0 }
     val tiles = state.handCounts.getOrElse(seat) { 0 }
     val team = if (state.partners) " · ${if (state.team(seat) == 0) "A" else "B"}" else ""
-    // Dark digits on a light pawn colour (yellow), white on the rest.
-    val digits = if (color.red * 0.3f + color.green * 0.59f + color.blue * 0.11f > 0.6f) Theme.inkOnLight else Color.White
-    val bot = seat in table.botSeats
-    val avatar = table.players.avatarOf(seat)
-    Column(
-        modifier.clip(shape)
-            .background(if (on) Theme.chip else Theme.surface)
-            .border(if (on) 2.dp else 1.5.dp, if (on) color else Theme.line, shape)
-            .padding(6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box {
-            if (avatar != null || bot) {
-                if (bot) {
-                    BotFace(avatar, 34.dp, Modifier.border(1.5.dp, Color.White, CircleShape))
-                } else if (avatar != null) {
-                    AvatarBadge(avatar, size = 34.dp, modifier = Modifier.border(1.5.dp, Color.White, CircleShape))
-                }
-                Box(
-                    Modifier.align(Alignment.BottomEnd).size(20.dp)
-                        .background(Color.White, CircleShape).padding(1.5.dp).background(color, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("$score", style = Theme.font(10, FontWeight.Black, digits), maxLines = 1)
-                }
-            } else {
-                Box(
-                    Modifier.size(34.dp).background(Color.White, CircleShape).padding(2.dp).background(color, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("$score", style = Theme.font(14, FontWeight.Black, digits), maxLines = 1)
-                }
-            }
-        }
-        Text(seatName(table, seat), style = Theme.font(11, FontWeight.Bold, Theme.ink), maxLines = 1)
-        if (table.canEmote) {
-            LinkDots(table.linkBySeat[seat] ?: 0, modifier = Modifier.padding(top = 1.dp, bottom = 1.dp))
-        }
-        Text(
-            stringResource(R.string.gaple_tiles_left, tiles) + team,
-            style = Theme.font(10, FontWeight.SemiBold, Theme.muted),
-            maxLines = 1,
-        )
-    }
+    PlayerSeat(
+        name = seatName(table, seat),
+        color = pawnColor(table.colorOf(seat)),
+        avatar = table.players.avatarOf(seat),
+        bot = seat in table.botSeats,
+        live = on,
+        mark = score.toString(),
+        detail = stringResource(R.string.gaple_tiles_left, tiles) + team,
+        linkBars = if (table.canEmote) table.linkBySeat[seat] ?: 0 else null,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -753,7 +719,7 @@ private fun ScoreTable(table: GapleTable, state: GapleState, rows: List<ScoreRow
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            row.seats.forEach { Box(Modifier.size(12.dp).clip(CircleShape).background(pawnColor(it))) }
+            row.seats.forEach { Box(Modifier.size(12.dp).clip(CircleShape).background(pawnColor(table.colorOf(it)))) }
             val name = if (state.partners) teamName(state.team(row.seats[0])) + " · " + row.seats.map { seatName(table, it) }.joinToString(" + ")
             else seatName(table, row.seats[0])
             Text(name, style = Theme.font(13, FontWeight.Bold, Theme.ink), maxLines = 1, modifier = Modifier.weight(1f))

@@ -13,6 +13,8 @@ final class BalokScene {
     /// One white block per cell. The seat colour is a tint, so the board is 64 blocks, not 256.
     private var blocks: [ModelEntity] = []
     private var shown: [Int] = []
+    /// Pawn colour per session seat. Empty means the seat index is the colour.
+    var colors: [Int] = []
     private let material: UnlitMaterial
     private var frameWatch: Cancellable?
 
@@ -90,10 +92,15 @@ final class BalokScene {
                 continue
             }
             var tinted = material
-            tinted.color.tint = Self.tint(seat)
+            tinted.color.tint = Self.tint(paint(seat))
             entity.model?.materials = [tinted]
             entity.isEnabled = true
         }
+    }
+
+    private func paint(_ seat: Int) -> Int {
+        guard seat >= 0, colors.indices.contains(seat), colors[seat] >= 0 else { return seat }
+        return colors[seat]
     }
 
     private static func tint(_ seat: Int) -> UIColor {

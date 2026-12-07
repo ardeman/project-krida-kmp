@@ -109,7 +109,7 @@ in: RoundedRectangle(cornerRadius: 20 * s))` + `.overlay(... .stroke(Theme.line,
 | Loading | `LoadingIndicator` / `LoadingScreen` (`ui/Loading.kt`) | `LoadingIndicator` / `LoadingScreen` (`Support/Loading.swift`) |
 | Countdown | `CountdownRing` / `CountdownNotice` (`ui/CountdownRing.kt`) | `CountdownRing` / `CountdownNotice` (`Support/CountdownRing.swift`) |
 | Players in a 2-player game (congklak): opponent pill on top, your pill below the board | `PillTopBar`, `OpponentPill`, `PlayerPill` (`ui/SeatPills.kt`) | same names (`Support/SeatPills.swift`) |
-| Players in ular tangga, ludo, gaple, and perang kapal (any seat count): left-column tiles, two a row | per-game `PlayerTile` (large avatar / bot, status number in the corner; gaple also tiles left; perang kapal ships left) | same pattern in each game's view |
+| Players in ular tangga, ludo, gaple, perang kapal, and balok: one card, two a row. Avatar in the pawn colour, a corner mark (square, score, or ships), optional detail line. The live seat is outlined in its colour | `PlayerSeat` (`ui/PlayerSeat.kt`) | `PlayerSeat` (`Support/PlayerSeat.swift`) |
 | Quiet 4-dot link cue under seat tiles / in congklak pills (Nearby / Online only) | `LinkDots` (`ui/LinkDots.kt`); filled from `HostSession` / `GuestSession` ping RTT | `LinkDots` (`Support/LinkDots.swift`) |
 | Tap sound | built into the buttons | `.tapSound(...)` (built into the button styles) |
 

@@ -88,6 +88,7 @@ import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.LinkDots
+import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.rememberGameLifetime
@@ -746,21 +747,15 @@ private fun StatusLine(table: LudoTable, state: LudoState, canPick: Boolean, mod
 
 @Composable
 private fun PlayerTile(table: LudoTable, state: LudoState, seat: Int, on: Boolean, modifier: Modifier = Modifier) {
-    val color = pawnColor(state.color(seat))
-    val name = if (seat == table.mySeat) stringResource(R.string.bot_you) else table.name(seat)
-    Column(
-        modifier.clip(RoundedCornerShape(12.dp))
-            .background(if (on) Theme.chip else Theme.surface)
-            .border(if (on) 2.dp else 1.5.dp, if (on) color else Theme.line, RoundedCornerShape(12.dp))
-            .padding(6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        SeatAvatar(table.players.avatarOf(seat), color, 22.dp, bot = seat in table.botSeats)
-        Text(name, style = Theme.font(11, FontWeight.Bold, Theme.ink), maxLines = 1)
-        if (table.canEmote) {
-            LinkDots(table.linkBySeat[seat] ?: 0, modifier = Modifier.padding(top = 2.dp))
-        }
-    }
+    PlayerSeat(
+        name = if (seat == table.mySeat) stringResource(R.string.bot_you) else table.name(seat),
+        color = pawnColor(state.color(seat)),
+        avatar = table.players.avatarOf(seat),
+        bot = seat in table.botSeats,
+        live = on,
+        linkBars = if (table.canEmote) table.linkBySeat[seat] ?: 0 else null,
+        modifier = modifier,
+    )
 }
 
 @Composable

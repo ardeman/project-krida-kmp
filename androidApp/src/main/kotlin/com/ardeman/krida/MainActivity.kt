@@ -831,7 +831,16 @@ class MainActivity : ComponentActivity() {
         val people = seats.count { it == LocalSeat.PERSON }
         // Vs computer on this phone: the lone person can switch colour with a computer or take a free one.
         var personColor by rememberSaveable { mutableStateOf(-1) }
-        val seatColors = if (multi) LocalSeats.colors(seats, if (people == 1) personColor else -1) else emptyList()
+        val colorCount = when {
+            game == Game.CONGKLAK || kapal -> 2
+            ular || ludo || gaple || balok -> 4
+            else -> 0
+        }
+        val seatColors = if (colorCount > 0) {
+            LocalSeats.colors(seats, if (people == 1) personColor else -1, colorCount)
+        } else {
+            emptyList()
+        }
         // Congklak has no seat colours; only index [seatColors] for ular/ludo.
         val myColor = seats.indices.firstOrNull { seats[it] == LocalSeat.PERSON }
             ?.takeIf { it < seatColors.size }
@@ -846,8 +855,6 @@ class MainActivity : ComponentActivity() {
         val computer = stringResource(R.string.bot_name)
         val levelName = stringResource(levelLabel(level))
         val kapalLevelName = stringResource(levelLabel(kapalLevel))
-        // Congklak and perang kapal: seat 0 red, seat 1 blue.
-        val twoPlayerColors = listOf(Color(0xFFD6453D), Color(0xFF2F6FD1))
         val shape = RoundedCornerShape(20.dp)
         Column(
             Modifier.fillMaxWidth().clip(shape).background(Theme.surface).border(1.5.dp, Theme.line, shape)
@@ -889,7 +896,9 @@ class MainActivity : ComponentActivity() {
             if (!nearby && gaple) SettingRow(stringResource(R.string.play_players)) {
                 SeatTiles(
                     seats = seats,
-                    colors = seats.indices.map { if (seats[it] == LocalSeat.EMPTY) Theme.border else pawnColor(it) },
+                    colors = seats.indices.map { i ->
+                        seatColors.getOrNull(i)?.takeIf { it >= 0 }?.let(::pawnColor) ?: Theme.border
+                    },
                     // The first seat is always a person; the others are a person, a computer or empty.
                     tappable = setOf(1, 2, 3),
                     onTap = GapleSettings::tapSeat,
@@ -897,10 +906,11 @@ class MainActivity : ComponentActivity() {
             }
             // Werewolf on this phone only picks a seat count (5–8); the rest are computers.
             if (!nearby && balok) SettingRow(stringResource(R.string.play_players)) {
-                var filled = 0
                 SeatTiles(
                     seats = seats,
-                    colors = seats.map { if (it == LocalSeat.EMPTY) Theme.border else pawnColor(filled++) },
+                    colors = seats.indices.map { i ->
+                        seatColors.getOrNull(i)?.takeIf { it >= 0 }?.let(::pawnColor) ?: Theme.border
+                    },
                     tappable = setOf(1, 2, 3),
                     onTap = BalokSettings::tapSeat,
                 )
@@ -908,10 +918,8 @@ class MainActivity : ComponentActivity() {
             if (!nearby && !kapal && !gaple && !werewolf && !balok) SettingRow(stringResource(R.string.play_players)) {
                 SeatTiles(
                     seats = seats,
-                    colors = if (multi) {
-                        seats.indices.map { i -> seatColors[i].takeIf { it >= 0 }?.let(::pawnColor) ?: Theme.border }
-                    } else {
-                        twoPlayerColors
+                    colors = seats.indices.map { i ->
+                        seatColors.getOrNull(i)?.takeIf { it >= 0 }?.let(::pawnColor) ?: Theme.border
                     },
                     // Congklak's first seat is always a person; the second is a person or the computer.
                     tappable = if (multi) seats.indices.toSet() else setOf(1),
@@ -928,20 +936,23 @@ class MainActivity : ComponentActivity() {
                 SettingRow(stringResource(R.string.play_players)) {
                     SeatTiles(
                         seats = seats,
-                        colors = twoPlayerColors,
+                        colors = seats.indices.map { i ->
+                            seatColors.getOrNull(i)?.takeIf { it >= 0 }?.let(::pawnColor) ?: Theme.border
+                        },
                         tappable = setOf(1),
                         onTap = { i -> kapalSeats = LocalSeats.encode(LocalSeats.next(kapalSeatList, i, allowEmpty = false)) },
                     )
                 }
                 Hint(stringResource(R.string.perang_kapal_hint))
             }
-            if (!nearby && multi && people == 1 && computers > 0) {
+            if (!nearby && colorCount > 0 && people == 1 && computers > 0) {
                 LocalColorRow(
                     names = colorNames,
                     mine = myColor,
                     computerColors = seats.indices.mapNotNull { i ->
-                        seatColors[i].takeIf { it >= 0 && seats[i] == LocalSeat.COMPUTER }
+                        seatColors.getOrNull(i)?.takeIf { it >= 0 && seats[i] == LocalSeat.COMPUTER }
                     }.toSet(),
+                    count = colorCount,
                     onPick = { personColor = it },
                 )
             }
@@ -1048,6 +1059,7 @@ class MainActivity : ComponentActivity() {
                                         personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
                                         computerName = { n -> if (computers == 1) computer else computerN[n - 1] },
                                         level = BalokSettings.botLevel,
+                                        colors = seatColors,
                                     )
                                     werewolf -> werewolfTable = WerewolfHostTable.vsComputer(you, WerewolfSettings.targetSeats) { n ->
                                         if (n == 1) computer else getString(R.string.ular_computer_n, n)
@@ -1056,11 +1068,12 @@ class MainActivity : ComponentActivity() {
                                         seats,
                                         personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
                                         computerName = { n -> if (computers == 1) computer else computerN[n - 1] },
+                                        colors = seatColors,
                                     )
                                     kapal -> perangKapalTable = if (computers > 0) {
-                                        PerangKapalHostTable.vsComputer(you, computer, kapalLevel, kapalLevelName)
+                                        PerangKapalHostTable.vsComputer(you, computer, kapalLevel, kapalLevelName, seatColors)
                                     } else {
-                                        PerangKapalHostTable.passAndPlay(names)
+                                        PerangKapalHostTable.passAndPlay(names, seatColors)
                                     }
                                     multi -> {
                                         var nextComputer = 0
@@ -1079,8 +1092,8 @@ class MainActivity : ComponentActivity() {
                                         if (ludo) ludoTable = LudoHostTable.local(players)
                                         else ularTable = UlarTanggaHostTable.local(players)
                                     }
-                                    computers > 0 -> passAndPlay = HostTable.vsComputer(you, computer, level, levelName)
-                                    else -> passAndPlay = HostTable.passAndPlay(names)
+                                    computers > 0 -> passAndPlay = HostTable.vsComputer(you, computer, level, levelName, seatColors)
+                                    else -> passAndPlay = HostTable.passAndPlay(names, seatColors)
                                 }
                             },
                         )
@@ -1266,7 +1279,7 @@ private fun SeatTiles(seats: List<LocalSeat>, colors: List<Color>, tappable: Set
  * are tappable; the person's current colour shows a check.
  */
 @Composable
-private fun LocalColorRow(names: List<String>, mine: Int?, computerColors: Set<Int>, onPick: (Int) -> Unit) {
+private fun LocalColorRow(names: List<String>, mine: Int?, computerColors: Set<Int>, count: Int = 4, onPick: (Int) -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Row(
         Modifier.fillMaxWidth().clip(shape).background(Theme.surfaceSoft).border(1.dp, Theme.line, shape)
@@ -1275,7 +1288,7 @@ private fun LocalColorRow(names: List<String>, mine: Int?, computerColors: Set<I
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.nearby_your_color), style = Theme.font(13, FontWeight.ExtraBold, Theme.muted), modifier = Modifier.weight(1f))
-        for (c in 0 until 4) {
+        for (c in 0 until count) {
             val color = pawnColor(c)
             val name = names.getOrElse(c) { "${c + 1}" }
             val ink = if (color.luminance() > 0.5f) Theme.inkOnLight else Color.White
@@ -1591,7 +1604,30 @@ private fun GameCard(game: Game, onGame: (Game) -> Unit, modifier: Modifier, onR
     fun step(d: Int) {
         scope.launch { pager.animateScrollToPage(pager.targetPage + d, animationSpec = slide) }
     }
+    var baking by remember { mutableStateOf(Game.entries.first()) }
+    var installed by remember { mutableStateOf(false) }
+    val bakingNow by rememberUpdatedState(baking)
+    fun advanceBake() {
+        if (installed) return
+        val all = Game.entries
+        val i = all.indexOf(bakingNow)
+        if (i < 0 || i + 1 >= all.size) {
+            installed = true
+            onReady()
+        } else {
+            baking = all[i + 1]
+        }
+    }
     Box(modifier.fillMaxWidth()) {
+        if (!installed) {
+            // First launch draws every card under the loading screen and keeps the picture.
+            GameCardFace(baking, onReady = { advanceBake() }, Modifier.fillMaxSize())
+            LaunchedEffect(baking) {
+                delay(2500)
+                advanceBake()
+            }
+            return@Box
+        }
         HorizontalPager(
             state = pager,
             modifier = Modifier.fillMaxSize(),
@@ -1601,7 +1637,7 @@ private fun GameCard(game: Game, onGame: (Game) -> Unit, modifier: Modifier, onR
             key = { it },
         ) { page ->
             val offset = ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue
-            GameCardFace(games[page % n], onReady, Modifier.graphicsLayer {
+            GameCardFace(games[page % n], {}, Modifier.graphicsLayer {
                 // Neighbours ease smaller and fade a little while the finger drags.
                 val t = offset.coerceIn(0f, 1f)
                 alpha = lerp(1f, 0.72f, t)
@@ -1668,7 +1704,7 @@ private fun SwitchArrow(icon: Int, label: String, onClick: () -> Unit) {
 }
 
 private const val STARTUP_MIN_MS = 700L
-private const val STARTUP_MAX_MS = 3000L
+private const val STARTUP_MAX_MS = 8000L
 
 /** Emulator LAN e2e: TCP via adb forward (`scripts/test-android-lan.mjs`). */
 const val EXTRA_E2E_LAN_HOST = "e2eLanHost"

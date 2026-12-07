@@ -57,6 +57,7 @@ A change to one side usually needs the same change in the file on the same row.
 | Dropped-player countdown | `online/Waiting.kt` | `Nearby/Waiting.swift` |
 | Preset reactions (emotes) | `ui/Emotes.kt` (+ `core/protocol/Emotes.kt`) | `Support/Emotes.swift` |
 | Seat link dots (Nearby / Online) | `ui/LinkDots.kt` (+ `core/session/LinkQuality.kt`) | `Support/LinkDots.swift` |
+| Player seat card (ludo, ular, gaple, perang kapal, balok) | `ui/PlayerSeat.kt` | `Support/PlayerSeat.swift` |
 | Account (sign-in, sign out, delete, friends) | `account/Account.kt`, `AccountScreen.kt` | `Account/Account.swift`, `AccountScreen.swift` |
 | Friend invites (inbox, invite card, lobby picker) | `account/Invites.kt`, `account/InviteCard.kt`, `nearby/InvitePicker.kt` | `Account/Invites.swift`, `Account/InviteCard.swift`, `Nearby/InvitePicker.swift` |
 | Invite notifications (iPhone only, APNs) | none (no Firebase) | `Account/Push.swift` |

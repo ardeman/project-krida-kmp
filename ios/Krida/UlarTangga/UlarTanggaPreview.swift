@@ -19,7 +19,7 @@ struct UlarTanggaPreview: View {
                     Image(uiImage: image).resizable()
                         .frame(width: geo.size.width, height: geo.size.height)
                 } else if let scene {
-                    PreviewContainer(view: scene.view)
+                    RealityBoardHost(view: scene.view)
                         .frame(width: geo.size.width, height: geo.size.height)
                 }
             }
@@ -34,6 +34,12 @@ struct UlarTanggaPreview: View {
 
     private func draw(_ size: CGSize) {
         guard size.width > 1, size.height > 1 else { return }
+        if let saved = PreviewStore.picture("ular", size) {
+            frame = saved.1
+            image = saved.0
+            onReady()
+            return
+        }
         if let cached = Self.cached, cached.size == size, !PreviewShots.isBlank(cached.image) {
             frame = cached.frame
             image = cached.image
@@ -51,7 +57,8 @@ struct UlarTanggaPreview: View {
         scene = board
         let token = shots.bump()
         let framed = frame
-        PreviewShots.capture(board.view, tries: 6, still: { shots.matches(token) }) { shot in
+        PreviewShots.capture(board.view, tries: 8, still: { shots.matches(token) }) { shot in
+            PreviewStore.keep("ular", size, shot, frame: framed)
             Self.cached = (size, framed, shot)
             image = shot
             onReady()
@@ -60,9 +67,3 @@ struct UlarTanggaPreview: View {
     }
 }
 
-/// Hosts the preview's RealityKit view.
-private struct PreviewContainer: UIViewRepresentable {
-    let view: ARView
-    func makeUIView(context: Context) -> ARView { view }
-    func updateUIView(_ uiView: ARView, context: Context) {}
-}

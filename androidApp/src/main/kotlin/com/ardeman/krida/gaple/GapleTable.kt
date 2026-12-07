@@ -39,6 +39,12 @@ abstract class GapleTable {
 
     var players by mutableStateOf<List<PlayerInfo>>(emptyList())
         protected set
+
+    /** Pawn colour index per session seat. Empty means the seat index. */
+    var colors: List<Int> = emptyList()
+
+    fun colorOf(seat: Int): Int = colors.getOrElse(seat) { seat }.let { if (it >= 0) it else seat }
+
     var notice by mutableStateOf<Int?>(null)
         protected set
     var waiting by mutableStateOf<Waiting?>(null)
@@ -189,18 +195,33 @@ class GapleHostTable(
          * it, empty seats are left out. People are named by [personName] (1..), computers by
          * [computerName] (1..).
          */
-        fun onPhone(seats: List<LocalSeat>, personName: (Int) -> String, computerName: (Int) -> String): GapleTable {
+        fun onPhone(
+            seats: List<LocalSeat>,
+            personName: (Int) -> String,
+            computerName: (Int) -> String,
+            colors: List<Int> = emptyList(),
+        ): GapleTable {
             val transport = LocalTransport()
             val session = HostSession(GapleSettings.rules, transport, roomCode = "LOCAL")
+            val chosen = mutableListOf<Int>()
+            var seat = 0
             var person = 0
             var computer = 0
-            for (kind in seats) when (kind) {
-                LocalSeat.PERSON -> session.addLocalPlayer(personName(++person), Platform.ANDROID)
-                LocalSeat.COMPUTER -> session.addBot(computerName(++computer), Platform.ANDROID, GapleBot())
+            for ((i, kind) in seats.withIndex()) when (kind) {
+                LocalSeat.PERSON -> {
+                    session.addLocalPlayer(personName(++person), Platform.ANDROID)
+                    chosen += colors.getOrElse(i) { seat }.let { if (it >= 0) it else seat }
+                    seat++
+                }
+                LocalSeat.COMPUTER -> {
+                    session.addBot(computerName(++computer), Platform.ANDROID, GapleBot())
+                    chosen += colors.getOrElse(i) { seat }.let { if (it >= 0) it else seat }
+                    seat++
+                }
                 LocalSeat.EMPTY -> Unit
             }
             session.start()
-            return GapleHostTable(session, mySeat = 0, transport = transport)
+            return GapleHostTable(session, mySeat = 0, transport = transport).apply { this.colors = chosen }
         }
     }
 }

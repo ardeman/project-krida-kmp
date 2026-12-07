@@ -533,11 +533,6 @@ struct ShipPicture: View {
     }
 }
 
-/// Seat colours on the tiles (red, blue), as on Android.
-private func seatColor(_ seat: Int) -> Color {
-    Color(hex: seat == 0 ? 0xD6453D : 0x2F6FD1)
-}
-
 private struct PerangKapalBoardView: View {
     @ObservedObject private var table: PerangKapalTable
     @StateObject private var model: PerangKapalGameModel
@@ -848,59 +843,16 @@ private struct PerangKapalBoardView: View {
             : shipNames.count - model.lost(seat).count
         let bot = table.botSeats.contains(seat)
         let avatar = table.players.avatar(of: seat)
-        let shape = RoundedRectangle(cornerRadius: 14 * s)
-        return VStack(spacing: 2 * s) {
-            ZStack(alignment: .bottomTrailing) {
-                if avatar != nil || bot {
-                    if bot {
-                        BotFace(avatar: avatar, size: 34)
-                            .overlay(Circle().stroke(.white, lineWidth: 1.5 * s))
-                    } else if let avatar {
-                        AvatarBadge(avatar: avatar, size: 34)
-                            .overlay(Circle().stroke(.white, lineWidth: 1.5 * s))
-                    }
-                    Text(verbatim: "\(ships)")
-                        .font(Theme.font(10 * s, .black))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .frame(width: 17 * s, height: 17 * s)
-                        .background(seatColor(seat), in: Circle())
-                        .padding(1.5 * s)
-                        .background(.white, in: Circle())
-                } else {
-                    Text(verbatim: "\(ships)")
-                        .font(Theme.font(14 * s, .black))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .frame(width: 30 * s, height: 30 * s)
-                        .background(seatColor(seat), in: Circle())
-                        .padding(2 * s)
-                        .background(.white, in: Circle())
-                }
-            }
-            Text(displayName(seat))
-                .font(Theme.font(11 * s, .bold))
-                .foregroundStyle(on ? .white : Theme.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            if table.canEmote {
-                LinkDots(bars: table.linkBySeat[seat] ?? 0, on: on, s: s)
-            }
-            Text([table.botLevel.flatMap { bot ? $0 : nil }, seatStatus(seat)].compactMap { $0 }.joined(separator: " · "))
-                .font(Theme.font(10 * s, .semibold))
-                .foregroundStyle(on ? Color(hex: 0xFBE7D3) : Theme.muted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .padding(4 * s)
-        .frame(maxWidth: .infinity)
-        .aspectRatio(1, contentMode: .fit)
-        .background(on ? Theme.accent : Theme.surface, in: shape)
-        .overlay(shape.stroke(on ? .clear : Theme.line, lineWidth: 1.5))
-        .shadow(color: on ? Theme.gold.opacity(0.6) : .clear, radius: 6 * s)
-        .animation(.easeOut(duration: 0.2), value: on)
-        .accessibilityElement(children: .combine)
+        return PlayerSeat(
+            name: displayName(seat),
+            color: pawnColor(table.colorOf(seat)),
+            avatar: avatar,
+            bot: bot,
+            live: on,
+            mark: "\(ships)",
+            detail: [table.botLevel.flatMap { bot ? $0 : nil }, seatStatus(seat)].compactMap { $0 }.joined(separator: " · "),
+            linkBars: table.canEmote ? (table.linkBySeat[seat] ?? 0) : nil
+        )
     }
 
     /// The five ships themselves: tap one then a cell, or drag it onto the ocean. Then Ready.
@@ -976,7 +928,7 @@ private struct PerangKapalBoardView: View {
 
     /// Two people on one phone: hides the board while it changes hands.
     private func passCover(_ seat: Int) -> some View {
-        PassCover(name: table.name(seat), color: seatColor(seat), onContinue: model.continuePass)
+        PassCover(name: table.name(seat), color: pawnColor(table.colorOf(seat)), onContinue: model.continuePass)
     }
 
     private var gameOver: some View {

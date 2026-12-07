@@ -30,6 +30,11 @@ struct BalokPreview: View {
 
     private func draw(_ size: CGSize) {
         guard size.width > 1, size.height > 1 else { return }
+        if let saved = PreviewStore.picture("balok", size) {
+            image = saved.0
+            onReady()
+            return
+        }
         if let cached = Self.cached, cached.size == size, !PreviewShots.isBlank(cached.image) {
             image = cached.image
             onReady()
@@ -44,7 +49,8 @@ struct BalokPreview: View {
         board.view.frame = CGRect(origin: .zero, size: size)
         scene = board
         let token = shots.bump()
-        PreviewShots.capture(board.view, tries: 6, still: { shots.matches(token) }) { shot in
+        PreviewShots.capture(board.view, tries: 8, still: { shots.matches(token) }) { shot in
+            PreviewStore.keep("balok", size, shot, frame: CGRect(origin: .zero, size: size))
             Self.cached = (size, shot)
             image = shot
             onReady()
@@ -111,7 +117,9 @@ struct BalokView: View {
             // Let the loading screen reach the screen, then build the board under it.
             try? await Task.sleep(for: .milliseconds(50))
             guard !Task.isCancelled else { return }
-            scene = BalokScene()
+            let board = BalokScene()
+            board.colors = table.colors
+            scene = board
             try? await Task.sleep(for: .seconds(4))
             finishLoading()
         }
@@ -130,8 +138,8 @@ struct BalokView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 10 * s) {
                             header
-                            scoreRow
-                            status
+                            playerSeats
+                            statusLine(timer: false)
                             board.aspectRatio(1, contentMode: .fit)
                             tray(stacked: false)
                         }
@@ -143,7 +151,7 @@ struct BalokView: View {
                             VStack(alignment: .leading, spacing: 8 * s) {
                                 scoreColumn
                                 Spacer(minLength: 0)
-                                status
+                                statusLine(timer: true)
                             }
                             .frame(width: 168 * s)
                             board.aspectRatio(1, contentMode: .fit)
@@ -156,7 +164,13 @@ struct BalokView: View {
             .padding(.vertical, 14 * s)
             .gameHudSafePadding(tall: tall, scale: s, horizontal: 24 * s, vertical: 14 * s, geometry: sideInsets)
             if let dragPoint, let dragSlot {
-                BalokDragLift(point: dragPoint, piece: balokInts(state.tray).indices.contains(dragSlot) ? balokInts(state.tray)[dragSlot] : -1, scale: s)
+                let piece = balokInts(state.tray).indices.contains(dragSlot) ? balokInts(state.tray)[dragSlot] : -1
+                let step = boardFrame.width / CGFloat(game.SIZE)
+                let snapped: CGPoint? = {
+                    guard let row = pendingRow, let col = pendingCol, step > 1 else { return nil }
+                    return CGPoint(x: boardFrame.minX + CGFloat(col) * step, y: boardFrame.minY + CGFloat(row) * step)
+                }()
+                BalokDragLift(point: dragPoint, piece: piece, cell: step > 1 ? step : 14 * s, origin: snapped)
                     .allowsHitTesting(false)
             }
             if state.finished && burst == nil { result }
@@ -284,12 +298,51 @@ struct BalokView: View {
         }
     }
 
-    private var scoreRow: some View {
-        HStack(spacing: 8 * s) {
-            ForEach(balokInts(state.scores).indices, id: \.self) { seat in
-                chip(seat).frame(maxWidth: .infinity)
+    /// Portrait: two tiles a row under the header, the timer under each person. Same as Ludo.
+    private var playerSeats: some View {
+        let seats = Array(balokInts(state.scores).indices)
+        let rows = stride(from: 0, to: seats.count, by: 2).map { Array(seats[$0..<min($0 + 2, seats.count)]) }
+        return VStack(spacing: 8 * s) {
+            ForEach(rows, id: \.self) { pair in
+                HStack(alignment: .top, spacing: 8 * s) {
+                    ForEach(pair, id: \.self) { seat in
+                        VStack(spacing: 6 * s) {
+                            seatTile(seat)
+                            ZStack {
+                                Color.clear.frame(width: 36 * s, height: 36 * s)
+                                if table.isLocal(seat) {
+                                    let onSeat = seat == Int(state.turn) && myTurn
+                                    TurnTimer(
+                                        seconds: auto || !onSeat ? 0 : seconds,
+                                        total: Int(Krida.shared.PLAY_TURN_MS / 1000),
+                                        auto: auto,
+                                        size: 36,
+                                        onResume: { auto = false }
+                                    )
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    if pair.count == 1 { Spacer(minLength: 0) }
+                }
             }
         }
+    }
+
+    private func seatTile(_ seat: Int) -> some View {
+        let scores = balokInts(state.scores)
+        let gone = balokBools(state.out).indices.contains(seat) && balokBools(state.out)[seat]
+        let name = seat == table.mySeat ? String(localized: "You", bundle: .app) : table.name(seat)
+        return PlayerSeat(
+            name: name,
+            color: pawnColor(table.colorOf(seat)),
+            avatar: table.players.avatar(of: seat),
+            bot: table.botSeats.contains(seat),
+            live: seat == Int(state.turn) && !state.finished,
+            mark: "\(scores.indices.contains(seat) ? scores[seat] : 0)",
+            dimmed: gone
+        )
     }
 
     private var scoreColumn: some View {
@@ -298,25 +351,9 @@ struct BalokView: View {
         }
     }
 
-    private func chip(_ seat: Int) -> some View {
-        let live = seat == Int(state.turn) && !state.finished
-        let scores = balokInts(state.scores)
-        let gone = balokBools(state.out).indices.contains(seat) && balokBools(state.out)[seat]
-        return VStack(alignment: .leading, spacing: 0) {
-            Text(seat == table.mySeat ? String(localized: "You", bundle: .app) : table.name(seat))
-                .font(Theme.font(12 * s, .bold)).foregroundStyle(pawnColor(seat)).lineLimit(1)
-            Text("\(scores.indices.contains(seat) ? scores[seat] : 0)")
-                .font(Theme.font(16 * s, .black)).foregroundStyle(Theme.ink)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 10 * s)
-        .padding(.vertical, 6 * s)
-        .opacity(gone ? 0.45 : 1)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14 * s))
-        .overlay(RoundedRectangle(cornerRadius: 14 * s).stroke(live ? Color(hex: 0xF0B429) : Theme.line, lineWidth: live ? 2 : 1.5))
-    }
+    private func chip(_ seat: Int) -> some View { seatTile(seat) }
 
-    private var status: some View {
+    private func statusLine(timer: Bool) -> some View {
         let text: String = {
             if burst != nil { return String(localized: "Line!", bundle: .app) }
             if let outSeat {
@@ -328,13 +365,14 @@ struct BalokView: View {
             return String(format: String(localized: "%@'s turn", bundle: .app), table.name(Int(state.turn)))
         }()
         return HStack(spacing: 8 * s) {
-            if myTurn {
-                TurnTimer(seconds: seconds, total: Int(Krida.shared.PLAY_TURN_MS / 1000), auto: auto) { auto = false }
+            if timer && (myTurn || auto) {
+                TurnTimer(seconds: auto || !myTurn ? 0 : seconds, total: Int(Krida.shared.PLAY_TURN_MS / 1000), auto: auto) { auto = false }
             }
             if !text.isEmpty {
                 Text(text).font(Theme.font(14 * s, .bold)).foregroundStyle(burst != nil ? Color(hex: 0xF0B429) : Theme.ink).lineLimit(2)
             }
         }
+        .frame(maxWidth: .infinity, minHeight: 40 * s, alignment: .leading)
     }
 
     private var board: some View {
@@ -345,7 +383,7 @@ struct BalokView: View {
                 ForEach(Array(ghost), id: \.self) { cell in
                     let row = cell / Int(game.SIZE)
                     let col = cell % Int(game.SIZE)
-                    Rectangle().fill(pawnColor(Int(state.turn)).opacity(0.55))
+                    Rectangle().fill(pawnColor(table.colorOf(Int(state.turn))).opacity(0.55))
                         .frame(width: step, height: step)
                         .offset(x: step * CGFloat(col), y: step * CGFloat(row))
                 }
@@ -406,7 +444,7 @@ struct BalokView: View {
     @ViewBuilder private func pieceSlot(_ piece: Int, slot: Int) -> some View {
         let on = selected == slot
         let slotView = ZStack {
-            if piece >= 0 { BalokWoodPiece(piece: piece, scale: s) }
+            if piece >= 0 { BalokWoodPiece(piece: piece, unit: 14 * s) }
         }
         .frame(width: 108 * s, height: 72 * s)
         .background(Color(hex: 0x6B3F24), in: RoundedRectangle(cornerRadius: 12 * s))
@@ -432,16 +470,21 @@ struct BalokView: View {
         selected = slot
         dragSlot = slot
         dragPoint = point
-        let cells = ghostCells(slot: slot, at: point)
-        ghost = cells
-        if let cell = cells.min() {
-            let size = Int(game.SIZE)
-            pendingRow = cell / size
-            pendingCol = cell % size
-        } else {
+        if let place = placement(slot: slot, at: point) {
+            ghost = place.cells
+            pendingRow = place.row
+            pendingCol = place.col
+        } else if !overBoard(point) {
+            // Back in the tray: letting go cancels. A slip on the board keeps the last fit.
+            ghost = []
             pendingRow = nil
             pendingCol = nil
         }
+    }
+
+    private func overBoard(_ point: CGPoint) -> Bool {
+        let frame = boardFrame.insetBy(dx: -boardFrame.width / CGFloat(game.SIZE), dy: -boardFrame.width / CGFloat(game.SIZE))
+        return frame.contains(point)
     }
 
     private func dropPiece(slot: Int) {
@@ -458,22 +501,22 @@ struct BalokView: View {
     /// Board rectangle in window coordinates, the same space as the finger.
     @State private var boardFrame: CGRect = .zero
 
-    /// Cells covered if the piece is centered on the finger. The drawn piece is centered there too.
-    private func ghostCells(slot: Int, at: CGPoint) -> Set<Int> {
+    /// Where the piece lands if it is centered on the finger. `row` and `col` are its top-left.
+    private func placement(slot: Int, at: CGPoint) -> (cells: Set<Int>, row: Int, col: Int)? {
         let frame = boardFrame
-        guard frame.width > 1 else { return [] }
+        guard frame.width > 1 else { return nil }
         let step = frame.width / CGFloat(game.SIZE)
         let fingerCol = Int((at.x - frame.minX) / step)
         let fingerRow = Int((at.y - frame.minY) / step)
-        guard let piece = balokInts(state.tray).indices.contains(slot) ? balokInts(state.tray)[slot] : nil else { return [] }
+        guard let piece = balokInts(state.tray).indices.contains(slot) ? balokInts(state.tray)[slot] : nil else { return nil }
         let shape = balokPiece(piece)
-        guard !shape.isEmpty else { return [] }
+        guard !shape.isEmpty else { return nil }
         let row = fingerRow - ((shape.map(\.0).max() ?? 0) + 1) / 2
         let col = fingerCol - ((shape.map(\.1).max() ?? 0) + 1) / 2
-        guard let cells = game.placed(piece: Int32(piece), row: Int32(row), col: Int32(col))?.map(\.intValue) else { return [] }
+        guard let cells = game.placed(piece: Int32(piece), row: Int32(row), col: Int32(col))?.map(\.intValue) else { return nil }
         let board = balokInts(state.board)
-        guard cells.allSatisfy({ board.indices.contains($0) && board[$0] < 0 }) else { return [] }
-        return Set(cells)
+        guard cells.allSatisfy({ board.indices.contains($0) && board[$0] < 0 }) else { return nil }
+        return (Set(cells), row, col)
     }
 
     private var result: some View {
@@ -544,18 +587,24 @@ struct BalokView: View {
     }
 }
 
-/// The piece under the finger. `point` is in window coordinates, same as the board frame.
+/// The piece under the finger, drawn at board-cell size. `origin` is the window top-left when
+/// it sits on the grid; otherwise it stays centered on `point`.
 private struct BalokDragLift: View {
     let point: CGPoint
     let piece: Int
-    let scale: CGFloat
+    let cell: CGFloat
+    let origin: CGPoint?
 
     var body: some View {
         GeometryReader { geo in
-            if piece >= 0 {
-                let origin = geo.frame(in: .global).origin
-                BalokWoodPiece(piece: piece, scale: scale)
-                    .position(x: point.x - origin.x, y: point.y - origin.y)
+            if piece >= 0, cell > 1 {
+                let box = geo.frame(in: .global).origin
+                let shape = balokPiece(piece)
+                let rows = CGFloat((shape.map(\.0).max() ?? 0) + 1)
+                let cols = CGFloat((shape.map(\.1).max() ?? 0) + 1)
+                let center = origin.map { CGPoint(x: $0.x + cols * cell / 2, y: $0.y + rows * cell / 2) } ?? point
+                BalokWoodPiece(piece: piece, unit: cell, gap: max(1, cell * 0.08))
+                    .position(x: center.x - box.x, y: center.y - box.y)
             }
         }
         .allowsHitTesting(false)
@@ -564,21 +613,21 @@ private struct BalokDragLift: View {
 
 private struct BalokWoodPiece: View {
     let piece: Int
-    let scale: CGFloat
+    let unit: CGFloat
+    var gap: CGFloat = 1
 
     var body: some View {
         let cells = balokPiece(piece)
         let rows = (cells.map(\.0).max() ?? 0) + 1
         let cols = (cells.map(\.1).max() ?? 0) + 1
-        let unit = 14 * scale
         VStack(spacing: 0) {
             ForEach(0..<rows, id: \.self) { row in
                 HStack(spacing: 0) {
                     ForEach(0..<cols, id: \.self) { col in
-                        RoundedRectangle(cornerRadius: 2)
+                        RoundedRectangle(cornerRadius: max(2, unit * 0.12))
                             .fill(cells.contains(where: { $0.0 == row && $0.1 == col }) ? Color(hex: 0xC4925A) : .clear)
-                            .frame(width: unit - 2, height: unit - 2)
-                            .padding(1)
+                            .frame(width: max(1, unit - gap * 2), height: max(1, unit - gap * 2))
+                            .padding(gap)
                     }
                 }
             }
@@ -711,10 +760,21 @@ private final class BalokPanView: UIView, UIGestureRecognizerDelegate {
     }
 }
 
+/// Hosts the RealityKit view. A plain host UIView forces `ARView` to the SwiftUI size each
+/// layout pass. Returning the ARView alone leaves a stale drawable, so the board jumps or vanishes.
 private struct BalokStage: UIViewRepresentable {
     let view: ARView
-    func makeUIView(context: Context) -> ARView { view }
-    func updateUIView(_ uiView: ARView, context: Context) {}
+    func makeUIView(context: Context) -> UIView {
+        let host = UIView()
+        host.isUserInteractionEnabled = false
+        host.backgroundColor = .clear
+        view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        host.addSubview(view)
+        return host
+    }
+    func updateUIView(_ uiView: UIView, context: Context) {
+        view.frame = uiView.bounds
+    }
 }
 
 func balokInts(_ values: [KotlinInt]) -> [Int] { values.map(\.intValue) }

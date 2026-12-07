@@ -1,6 +1,7 @@
 package com.ardeman.krida.congklak
 
 import com.ardeman.krida.account.avatarOf
+import com.ardeman.krida.ulartangga.pawnColor
 import com.ardeman.krida.account.AvatarBadge
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
@@ -519,7 +520,7 @@ private class Seats(private val table: CongklakTable, val near: Int) {
 
     /** How the seat shows in its pill. */
     @Composable
-    fun pill(seat: Int) = PillSeat(displayName(seat), avatar(seat), seat == botSeat)
+    fun pill(seat: Int) = PillSeat(displayName(seat), avatar(seat), seat == botSeat, pawnColor(table.colorOf(seat)))
 
     /** Short label on a store: KAMU, KOM, or the player's name. */
     @Composable

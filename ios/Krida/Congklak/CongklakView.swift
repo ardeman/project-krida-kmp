@@ -341,7 +341,7 @@ private struct CongklakBoardView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                BoardContainer(view: model.board.view)
+                RealityBoardHost(view: model.board.view)
                     .ignoresSafeArea()
                 Color.clear
                     .contentShape(Rectangle())
@@ -523,7 +523,7 @@ private struct CongklakBoardView: View {
 
     /// How the seat shows in its pill.
     private func pill(_ seat: Int) -> PillSeat {
-        PillSeat(name: displayName(seat), avatar: table.players.avatar(of: seat), bot: seat == botSeat)
+        PillSeat(name: displayName(seat), avatar: table.players.avatar(of: seat), bot: seat == botSeat, color: pawnColor(table.colorOf(seat)))
     }
 
     /// The far seat, above the board: who you play against and what they're doing.
@@ -692,9 +692,3 @@ struct CongklakRulesSheet: View {
     }
 }
 
-/// Hosts the RealityKit view owned by the model.
-private struct BoardContainer: UIViewRepresentable {
-    let view: ARView
-    func makeUIView(context: Context) -> ARView { view }
-    func updateUIView(_ uiView: ARView, context: Context) {}
-}

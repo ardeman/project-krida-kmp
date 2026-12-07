@@ -298,8 +298,3 @@ final class WerewolfScene {
     }
 }
 
-struct WerewolfVillageContainer: UIViewRepresentable {
-    let view: ARView
-    func makeUIView(context: Context) -> ARView { view }
-    func updateUIView(_ uiView: ARView, context: Context) {}
-}

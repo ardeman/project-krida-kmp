@@ -98,6 +98,7 @@ import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.LinkDots
+import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.rememberGameLifetime
@@ -704,82 +705,26 @@ private fun PlayerTile(
     out: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(14.dp)
     val place = state.finishOrder.indexOf(seat)
     val square = state.positions[seat]
-    val color = seatColor(state, seat)
-    // Dark digits on a light pawn color (yellow), white on the rest.
-    val digits = if (color.red * 0.3f + color.green * 0.59f + color.blue * 0.11f > 0.6f) Theme.inkOnLight else Color.White
     val start = place < 0 && square == 0 && roll == null
-    val status = when {
+    val mark = when {
         roll != null -> roll.toString()
         place >= 0 -> "#${place + 1}"
         start -> stringResource(R.string.ular_start)
         else -> square.toString()
     }
-    val bot = seat in table.botSeats
-    val avatar = table.players.avatarOf(seat)
-    Column(
-        modifier.aspectRatio(1f)
-            .alpha(if (out) 0.4f else 1f)
-            .then(if (on) Modifier.shadow(8.dp, shape, ambientColor = Theme.gold, spotColor = Theme.gold) else Modifier)
-            .background(if (on) Theme.accent else Theme.surface, shape)
-            .then(if (on) Modifier else Modifier.border(1.5.dp, Theme.line, shape))
-            .padding(4.dp)
-            .semantics(mergeDescendants = true) {},
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Box {
-            if (avatar != null || bot) {
-                if (bot) {
-                    BotFace(avatar, 34.dp, Modifier.border(1.5.dp, Color.White, CircleShape))
-                } else if (avatar != null) {
-                    AvatarBadge(avatar, size = 34.dp, modifier = Modifier.border(1.5.dp, Color.White, CircleShape))
-                }
-                val pill = RoundedCornerShape(50)
-                Box(
-                    Modifier.align(Alignment.BottomEnd)
-                        .heightIn(min = 20.dp)
-                        .widthIn(min = 20.dp)
-                        .background(Color.White, pill)
-                        .padding(1.5.dp)
-                        .background(color, pill)
-                        .padding(horizontal = 3.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        status,
-                        style = Theme.font(if (start) 7 else 10, FontWeight.Black, digits).copy(lineHeight = 10.sp),
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
-            } else {
-                Box(
-                    Modifier.size(34.dp).background(Color.White, CircleShape).padding(2.dp).background(color, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        status,
-                        style = Theme.font(if (start) 9 else 14, FontWeight.Black, digits).copy(lineHeight = 14.sp),
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-        Text(
-            displayName(table, seat),
-            style = Theme.font(11, FontWeight.Bold, if (on) Color.White else Theme.ink),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 3.dp),
-        )
-        if (table.canEmote) {
-            LinkDots(table.linkBySeat[seat] ?: 0, on = on, modifier = Modifier.padding(top = 2.dp))
-        }
-    }
+    PlayerSeat(
+        name = displayName(table, seat),
+        color = seatColor(state, seat),
+        avatar = table.players.avatarOf(seat),
+        bot = seat in table.botSeats,
+        live = on,
+        mark = mark,
+        linkBars = if (table.canEmote) table.linkBySeat[seat] ?: 0 else null,
+        dimmed = out,
+        modifier = modifier,
+    )
 }
 
 @Composable

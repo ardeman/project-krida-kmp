@@ -25,7 +25,7 @@ struct BoardPreview: View {
                 if let image {
                     Image(uiImage: image).resizable().frame(width: render.width, height: render.height)
                 } else if let scene {
-                    PreviewContainer(view: scene.view).frame(width: render.width, height: render.height)
+                    RealityBoardHost(view: scene.view).frame(width: render.width, height: render.height)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
@@ -39,6 +39,11 @@ struct BoardPreview: View {
 
     private func draw(_ size: CGSize) {
         guard size.width > 1, size.height > 1 else { return }
+        if let saved = PreviewStore.picture("congklak", size) {
+            image = saved.0
+            onReady()
+            return
+        }
         if let cached = Self.cached, cached.size == size, !PreviewShots.isBlank(cached.image) {
             image = cached.image
             onReady()
@@ -52,7 +57,8 @@ struct BoardPreview: View {
         board.layout(size: size)
         scene = board
         let token = shots.bump()
-        PreviewShots.capture(board.view, tries: 6, still: { shots.matches(token) }) { shot in
+        PreviewShots.capture(board.view, tries: 8, still: { shots.matches(token) }) { shot in
+            PreviewStore.keep("congklak", size, shot, frame: CGRect(origin: .zero, size: size))
             Self.cached = (size, shot)
             image = shot
             onReady()
@@ -61,9 +67,3 @@ struct BoardPreview: View {
     }
 }
 
-/// Hosts the preview's RealityKit view.
-private struct PreviewContainer: UIViewRepresentable {
-    let view: ARView
-    func makeUIView(context: Context) -> ARView { view }
-    func updateUIView(_ uiView: ARView, context: Context) {}
-}

@@ -797,29 +797,14 @@ private struct LudoBoardView: View {
 
     private func tile(_ seat: Int, on: Bool) -> some View {
         let color = Int(model.state.color(seat: Int32(seat)))
-        let shape = RoundedRectangle(cornerRadius: 12 * s)
-        return VStack(spacing: 3 * s) {
-            SeatAvatar(
-                avatar: table.players.avatar(of: seat),
-                color: pawnColor(color),
-                size: 22,
-                bot: table.botSeats.contains(seat)
-            )
-            Text(displayName(seat))
-                .font(Theme.font(11 * s, .bold))
-                .foregroundStyle(Theme.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            if table.canEmote {
-                LinkDots(bars: table.linkBySeat[seat] ?? 0, s: s)
-            }
-        }
-        .padding(6 * s)
-        .frame(maxWidth: .infinity)
-        .background(on ? Theme.chip : Theme.surface, in: shape)
-        .overlay(shape.stroke(on ? pawnColor(color) : Theme.line, lineWidth: on ? 2 : 1.5))
-        .animation(.easeOut(duration: 0.2), value: on)
-        .accessibilityElement(children: .combine)
+        return PlayerSeat(
+            name: displayName(seat),
+            color: pawnColor(color),
+            avatar: table.players.avatar(of: seat),
+            bot: table.botSeats.contains(seat),
+            live: on,
+            linkBars: table.canEmote ? (table.linkBySeat[seat] ?? 0) : nil
+        )
     }
 
     private var gameOver: some View {

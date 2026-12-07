@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import com.ardeman.krida.core.games.PerangKapalBoard
+import com.ardeman.krida.ulartangga.pawnColor
 import com.ardeman.krida.core.games.PerangKapalMove
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
@@ -101,6 +102,7 @@ import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.LinkDots
+import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.rememberGameLifetime
@@ -542,7 +544,7 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         PlayerTile(
                             name = seatName(seat),
-                            color = if (seat == 0) SEAT_0 else SEAT_1,
+                            color = pawnColor(table.colorOf(seat)),
                             ships = if (state.placing) {
                                 state.fleets.getOrElse(seat) { emptyList() }.size
                             } else {
@@ -726,7 +728,7 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
         }
 
         cover?.let { next ->
-            PassCover(table.name(next), if (next == 0) SEAT_0 else SEAT_1) {
+            PassCover(table.name(next), pawnColor(table.colorOf(next))) {
                 if (lifetime.active) {
                     Sounds.play(Sounds.Effect.Tap)
                     viewer = next
@@ -754,9 +756,6 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
     }
 }
 
-private val SEAT_0 = Color(0xFFD6453D)
-private val SEAT_1 = Color(0xFF2F6FD1)
-
 /** A seat as a square tile like ular tangga: avatar large, ships left in the corner. */
 @Composable
 private fun PlayerTile(
@@ -770,56 +769,17 @@ private fun PlayerTile(
     linkBars: Int? = null,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(14.dp)
-    Column(
-        modifier.aspectRatio(1f)
-            .then(if (on) Modifier.shadow(8.dp, shape, ambientColor = Theme.gold, spotColor = Theme.gold) else Modifier)
-            .background(if (on) Theme.accent else Theme.surface, shape)
-            .then(if (on) Modifier else Modifier.border(1.5.dp, Theme.line, shape))
-            .padding(4.dp)
-            .semantics(mergeDescendants = true) {},
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Box {
-            if (avatar != null || bot) {
-                if (bot) {
-                    BotFace(avatar, 34.dp, Modifier.border(1.5.dp, Color.White, CircleShape))
-                } else if (avatar != null) {
-                    AvatarBadge(avatar, size = 34.dp, modifier = Modifier.border(1.5.dp, Color.White, CircleShape))
-                }
-                Box(
-                    Modifier.align(Alignment.BottomEnd).size(20.dp)
-                        .background(Color.White, CircleShape).padding(1.5.dp).background(color, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("$ships", style = Theme.font(10, FontWeight.Black, Color.White), maxLines = 1)
-                }
-            } else {
-                Box(
-                    Modifier.size(34.dp).background(Color.White, CircleShape).padding(2.dp).background(color, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("$ships", style = Theme.font(14, FontWeight.Black, Color.White), maxLines = 1)
-                }
-            }
-        }
-        Text(
-            name,
-            style = Theme.font(11, FontWeight.Bold, if (on) Color.White else Theme.ink),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (linkBars != null) {
-            LinkDots(linkBars, on = on, modifier = Modifier.padding(top = 1.dp))
-        }
-        Text(
-            detail,
-            style = Theme.font(10, FontWeight.SemiBold, if (on) Theme.onAccent else Theme.muted),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    PlayerSeat(
+        name = name,
+        color = color,
+        avatar = avatar,
+        bot = bot,
+        live = on,
+        mark = ships.toString(),
+        detail = detail,
+        linkBars = linkBars,
+        modifier = modifier,
+    )
 }
 
 /** Dp per board unit in the tray: the longest ship fills the 148 dp column. */

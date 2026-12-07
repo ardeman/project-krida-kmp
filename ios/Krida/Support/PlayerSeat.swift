@@ -1,0 +1,68 @@
+import SwiftUI
+
+/// One player's seat, shared by Ludo, ular tangga, Gaple, Battleship and Balok.
+/// A white card, the pawn colour on the avatar, a small mark on its corner
+/// (a score, a square, ships left), and an optional detail line. The live seat
+/// is outlined in its own colour. Same as Android's `PlayerSeat`.
+struct PlayerSeat: View {
+    let name: String
+    let color: Color
+    var avatar: String? = nil
+    var bot: Bool = false
+    var live: Bool = false
+    var mark: String? = nil
+    var detail: String? = nil
+    var linkBars: Int? = nil
+    var dimmed: Bool = false
+    @Environment(\.uiScale) private var s
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12 * s)
+        VStack(spacing: 3 * s) {
+            ZStack(alignment: .bottomTrailing) {
+                SeatAvatar(avatar: avatar, color: color, size: 28, bot: bot)
+                if let mark {
+                    Text(verbatim: mark)
+                        .font(Theme.font(10 * s, .black))
+                        .foregroundStyle(light ? Theme.inkOnLight : .white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 3 * s)
+                        .frame(minWidth: 16 * s, minHeight: 16 * s)
+                        .background(color, in: Capsule())
+                        .padding(1.5 * s)
+                        .background(.white, in: Capsule())
+                }
+            }
+            Text(name)
+                .font(Theme.font(11 * s, .bold))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            if let linkBars {
+                LinkDots(bars: linkBars, s: s)
+            }
+            if let detail {
+                Text(verbatim: detail)
+                    .font(Theme.font(10 * s, .semibold))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .padding(6 * s)
+        .frame(maxWidth: .infinity)
+        .background(live ? Theme.chip : Theme.surface, in: shape)
+        .overlay(shape.stroke(live ? color : Theme.line, lineWidth: live ? 2 : 1.5))
+        .opacity(dimmed ? 0.45 : 1)
+        .animation(.easeOut(duration: 0.2), value: live)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Yellow needs dark digits; the other pawn colours take white.
+    private var light: Bool {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return 0.3 * r + 0.59 * g + 0.11 * b > 0.6
+    }
+}

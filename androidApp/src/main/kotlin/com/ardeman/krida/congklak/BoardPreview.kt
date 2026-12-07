@@ -1,7 +1,12 @@
 package com.ardeman.krida.congklak
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.view.TextureView
+import java.io.File
+import java.io.FileOutputStream
+import kotlin.math.abs
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -23,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntSize
@@ -37,6 +43,48 @@ import kotlin.math.roundToInt
 /** How wide the rendered game view is, in card heights: the board then fills about the
  *  card's height and only its left end shows. Same as iOS. */
 private const val WIDTH_PER_HEIGHT = 4.4f
+
+/** Card pictures written once, while the first loading screen is up. */
+internal object PreviewFiles {
+    private const val REVISION = 1
+
+    fun load(context: Context, key: String, size: IntSize): Bitmap? {
+        val file = file(context, key, size)
+        if (!file.exists()) return null
+        val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return null
+        return bitmap.takeIf { hasBoard(it) }
+    }
+
+    fun save(context: Context, key: String, size: IntSize, bitmap: Bitmap) {
+        if (!hasBoard(bitmap)) return
+        val file = file(context, key, size)
+        file.parentFile?.mkdirs()
+        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** A board has sharp neighbouring colours. A flat or gradient frame does not. */
+    fun hasBoard(bitmap: Bitmap): Boolean {
+        if (bitmap.width < 8 || bitmap.height < 6) return false
+        var edges = 0
+        val cols = 8
+        val rows = 6
+        fun at(c: Int, r: Int) = bitmap.getPixel(c * (bitmap.width - 1) / (cols - 1), r * (bitmap.height - 1) / (rows - 1))
+        fun jump(a: Int, b: Int): Boolean {
+            val dr = abs((a shr 16 and 255) - (b shr 16 and 255))
+            val dg = abs((a shr 8 and 255) - (b shr 8 and 255))
+            val db = abs((a and 255) - (b and 255))
+            return dr + dg + db > 28
+        }
+        for (r in 0 until rows) for (c in 0 until cols) {
+            if (c + 1 < cols && jump(at(c, r), at(c + 1, r))) edges++
+            if (r + 1 < rows && jump(at(c, r), at(c, r + 1))) edges++
+        }
+        return edges >= 3
+    }
+
+    private fun file(context: Context, key: String, size: IntSize) =
+        File(context.cacheDir, "card-previews-$REVISION/$key-${size.width}x${size.height}.png")
+}
 
 /** The last snapshot per game and the size it was rendered at, kept for the next visit to the menu. */
 private val cached = HashMap<String, Pair<IntSize, Bitmap>>()
@@ -74,6 +122,13 @@ fun VoxelPreview(
         if (size.height <= 0 || size.width <= 0) return@BoxWithConstraints
         val widthDp = with(LocalDensity.current) { size.width.toDp() }
         val fill = Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(widthDp).fillMaxHeight()
+        val context = LocalContext.current
+        // The picture made on the first launch. Later visits show it and never start a renderer.
+        remember(key, size) {
+            if (cached[key]?.first != size) {
+                PreviewFiles.load(context, key, size)?.let { cached[key] = size to it }
+            }
+        }
         val hit = cached[key]?.takeIf { it.first == size }?.second
         // The last good picture, so a rotate doesn't flash the peach while the new size renders.
         var hold by remember(key) { mutableStateOf(cached[key]?.second) }
@@ -127,6 +182,7 @@ private fun Snapshot(
 
     var textureView by remember { mutableStateOf<TextureView?>(null) }
     var renderer by remember { mutableStateOf<VoxelStage?>(null) }
+    val context = LocalContext.current
     AndroidView(
         modifier = fill,
         factory = { ctx ->
@@ -148,7 +204,8 @@ private fun Snapshot(
             delay(100)
             if (!board.hasDrawn) return@repeat
             val shot = textureView?.bitmap
-            if (shot != null && shot.getPixel(shot.width / 2, shot.height / 2) ushr 24 != 0) {
+            if (shot != null && PreviewFiles.hasBoard(shot)) {
+                PreviewFiles.save(context, key, size, shot)
                 cached[key] = size to shot
                 image = shot
                 onShot(shot)

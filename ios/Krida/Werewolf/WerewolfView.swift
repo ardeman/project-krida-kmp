@@ -644,7 +644,7 @@ private struct WerewolfBoardView: View {
                     .font(Theme.font(13 * s, .bold))
                     .foregroundStyle(boardMuted)
                     .multilineTextAlignment(.center)
-                WerewolfVillageContainer(view: village.scene.view)
+                RealityBoardHost(view: village.scene.view)
                     .allowsHitTesting(false)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .frame(minHeight: ringMin)
