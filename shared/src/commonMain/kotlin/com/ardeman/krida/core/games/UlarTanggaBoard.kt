@@ -68,12 +68,12 @@ object UlarTanggaBoard {
     private val BLACK = floatArrayOf(0.1f, 0.08f, 0.07f)
     private val TONGUE = floatArrayOf(0.86f, 0.16f, 0.18f)
     /** The die follows the brand die (docs/brand/die.svg): Krem body, Kayu gelap pips, and the four colors on the 4. */
-    private val DIE_WHITE = floatArrayOf(1f, 0.969f, 0.925f)
+    internal val DIE_WHITE = floatArrayOf(1f, 0.969f, 0.925f)
     /** Milder than the default, since the die turns and its baked shading turns with it. */
     private val DIE_SHADE = floatArrayOf(1f, 0.9f, 0.94f)
-    private val PIP_WOOD = floatArrayOf(0.561f, 0.333f, 0.165f)
+    internal val PIP_WOOD = floatArrayOf(0.561f, 0.333f, 0.165f)
     /** The 4's pips, by spot in [DIE_PIPS]: red and green on one diagonal, blue and yellow on the other. */
-    private val PIP_FOUR = arrayOf(
+    internal val PIP_FOUR = arrayOf(
         floatArrayOf(0.839f, 0.271f, 0.239f),
         floatArrayOf(0.184f, 0.435f, 0.820f),
         floatArrayOf(0.941f, 0.706f, 0.161f),
@@ -249,7 +249,7 @@ object UlarTanggaBoard {
         floatArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
     /** Pip spots per face, by value - 1, in face units (-1..1). */
-    private val DIE_PIPS: List<List<Pair<Float, Float>>> = listOf(
+    internal val DIE_PIPS: List<List<Pair<Float, Float>>> = listOf(
         listOf(0f to 0f),
         listOf(-1f to -1f, 1f to 1f),
         listOf(-1f to -1f, 0f to 0f, 1f to 1f),

@@ -1,7 +1,8 @@
 import Shared
 import SwiftUI
 
-/// The opening throw, in place of a wheel. Tap the die; it tumbles, then shows the host's face.
+/// The opening throw, in place of a wheel. The snakes-and-ladders die tumbles while it waits;
+/// tap it and it spins, hops and lands with the host's face toward you.
 struct DiceOffCover: View {
     let face: Int
     let tie: Bool
@@ -16,8 +17,12 @@ struct DiceOffCover: View {
     @Environment(\.uiScale) private var s
     /// How many faces have been filled, so a repeated face still tumbles.
     let spin: Int
-    @State private var angle = 0.0
     @State private var landed = false
+    /// Clock for the idle tumble.
+    @State private var clock = Date()
+    /// When the latest throw started, and the pose it left from; nil while the die waits.
+    @State private var thrownAt: Date?
+    @State private var from = DieSketch.shared.idle(seconds: 0)
     @State private var sent = false
 
     var body: some View {
@@ -39,8 +44,10 @@ struct DiceOffCover: View {
                         .foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.center)
                 }
-                SpinningDie(angle: angle)
-                    .frame(width: 88 * s, height: 88 * s)
+                TimelineView(.animation) { context in
+                    CardDie(rotation: pose(at: context.date), hop: hop(at: context.date))
+                }
+                    .frame(width: 104 * s, height: 116 * s)
                     .contentShape(Rectangle())
                     .onTapGesture {
                         guard enabled && waiting && yours && !sent else { return }
@@ -48,11 +55,6 @@ struct DiceOffCover: View {
                         Sounds.shared.play(.tap)
                         onThrow()
                     }
-                if landed && face > 0 {
-                    Text("\(face)")
-                        .font(Theme.font(28 * s, .black))
-                        .foregroundStyle(Theme.ink)
-                }
             }
             .padding(24 * s)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
@@ -69,16 +71,65 @@ struct DiceOffCover: View {
         return String(localized: "\(name), throw the die to set the playing order", bundle: .app)
     }
 
+    private func progress(at date: Date) -> Float? {
+        guard let thrownAt, face > 0 else { return nil }
+        return Float(min(1, date.timeIntervalSince(thrownAt) / Self.throwSeconds))
+    }
+
+    private func pose(at date: Date) -> KotlinFloatArray {
+        guard let t = progress(at: date) else {
+            return DieSketch.shared.idle(seconds: Float(date.timeIntervalSince(clock)))
+        }
+        return DieSketch.shared.thrown(from: from, value: Int32(face), seed: Int32(spin), t: t)
+    }
+
+    private func hop(at date: Date) -> Float {
+        progress(at: date).map { DieSketch.shared.hop(t: $0) } ?? 0
+    }
+
+    private static let throwSeconds = 1.1
+
     private func tumble() async {
         landed = false
-        guard face > 0 else { angle = 0; return }
-        for step in 0..<18 {
-            angle = Double(step) / 18 * 2 * .pi
-            try? await Task.sleep(for: .milliseconds(28))
-        }
-        angle = 0
+        guard face > 0 else { thrownAt = nil; return }
+        // Leave from the pose on screen.
+        from = pose(at: Date())
+        thrownAt = Date()
+        try? await Task.sleep(for: .seconds(Self.throwSeconds))
+        guard !Task.isCancelled else { return }
         landed = true
         Sounds.shared.sayDie(face)
+    }
+}
+
+/// The snakes-and-ladders die, drawn flat from [DieSketch]'s quads.
+private struct CardDie: View {
+    let rotation: KotlinFloatArray
+    /// Height above its rest, in die half-edges.
+    let hop: Float
+
+    var body: some View {
+        Canvas { ctx, size in
+            let scale = min(size.width, size.height) / CGFloat(2 * DieSketch.shared.REACH)
+            // Rest low in the frame so a hop stays inside it.
+            let cx = size.width / 2
+            let cy = size.height - CGFloat(DieSketch.shared.REACH) * scale - CGFloat(hop) * scale
+            for quad in DieSketch.shared.quads(rotation: rotation) {
+                var path = Path()
+                for k in 0..<4 {
+                    let p = CGPoint(
+                        x: cx + CGFloat(quad.points.get(index: Int32(2 * k))) * scale,
+                        y: cy - CGFloat(quad.points.get(index: Int32(2 * k + 1))) * scale
+                    )
+                    if k == 0 { path.move(to: p) } else { path.addLine(to: p) }
+                }
+                path.closeSubpath()
+                let color = Color(red: Double(quad.r), green: Double(quad.g), blue: Double(quad.b))
+                ctx.fill(path, with: .color(color))
+                // A hairline in the same color closes the seams between faces.
+                ctx.stroke(path, with: .color(color), lineWidth: 0.6)
+            }
+        }
     }
 }
 
