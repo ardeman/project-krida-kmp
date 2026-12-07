@@ -190,6 +190,20 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
 
     suspend fun animate(before: LudoState, after: LudoState) {
         val r = renderer ?: return
+        val off = LudoGame.diceOffThrowBetween(before, after)
+        if (off != null) {
+            val (seat, roll) = off
+            val toss = pendingToss[0] ?: LudoRenderer.Toss.Short
+            pendingToss[0] = null
+            val origin = if (table.isLocal(seat)) null else playerOrigins[seat]
+            val flight = r.throwDie(roll, toss, origin, seat)
+            delay((flight * 1000).toLong() + 200L)
+            Sounds.sayDie(roll)
+            placeAll(after)
+            r.recallDie(if (table.isLocal(after.turn)) null else playerOrigins[after.turn])
+            delay(180L)
+            return
+        }
         val seat = after.lastSeat ?: return
         val roll = after.lastRoll ?: return
         val toss = pendingToss[0] ?: LudoRenderer.Toss.Short
@@ -255,7 +269,9 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
         if (s.lastSeat != null || s.finished) { startSaid = false; return }
         if (startSaid) return
         startSaid = true
-        announceTurn(table, s.turn)
+        if (s.opening) {
+            if (table.isLocal(s.turn)) Sounds.say(Sounds.Line.DiceOff) else Sounds.play(Sounds.Effect.Turn)
+        } else announceTurn(table, s.turn)
     }
 
     fun drain() {
@@ -714,6 +730,7 @@ private fun announceTurn(table: LudoTable, seat: Int) {
 private fun announce(table: LudoTable, after: LudoState) {
     val me = table.mySeat
     when {
+        after.opening -> if (table.isLocal(after.turn)) Sounds.say(Sounds.Line.DiceOff) else Sounds.play(Sounds.Effect.Turn)
         after.finished -> {
             val won = me == null || after.winner == me
             Sounds.play(if (won) Sounds.Effect.Win else Sounds.Effect.Lose)
@@ -731,6 +748,15 @@ private fun announce(table: LudoTable, after: LudoState) {
 private fun StatusLine(table: LudoTable, state: LudoState, canPick: Boolean, modifier: Modifier = Modifier) {
     val text = when {
         state.finished -> ""
+        state.opening && state.openingRolls.size > 1 -> stringResource(
+            R.string.ular_dice_off_tie,
+            if (table.mySeat == state.turn) stringResource(R.string.bot_you) else table.name(state.turn),
+        )
+        state.opening && table.isLocal(state.turn) -> stringResource(R.string.ular_dice_off_you)
+        state.opening -> stringResource(
+            R.string.ular_dice_off_of,
+            if (table.mySeat == state.turn) stringResource(R.string.bot_you) else table.name(state.turn),
+        )
         state.burnedSix && state.lastSeat == state.turn -> stringResource(R.string.ludo_burned_six)
         canPick -> stringResource(R.string.ludo_pick_token)
         table.isLocal(state.turn) && state.roll == null -> stringResource(R.string.ular_your_turn)

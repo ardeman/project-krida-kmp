@@ -16,6 +16,8 @@ is voxel wood on the usual backdrop. This SVG is the layout only.
 - **Tray:** three pieces. Place any one of them on empty cells. No rotation. A piece fits
   only when every cell of it is empty.
 - **Turn:** one placement. When the tray is empty, three new pieces arrive.
+- **Who goes first:** everyone throws a die. The highest plays first, then the next
+  highest. A tie throws again. The die is only for the order; play has no die after that.
 - **Clear:** a full row or a full column disappears. Several can clear from one placement.
   The player who placed scores 1 for each cell of the piece, plus 8 for each line cleared.
 - **Clear animation** (both phones, the same burst, about half a second):

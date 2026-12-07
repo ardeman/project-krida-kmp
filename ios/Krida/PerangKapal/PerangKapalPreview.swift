@@ -66,7 +66,8 @@ struct PerangKapalPreview: View {
             placing: true, turn: 0, fleets: [ships, []],
             ready: [KotlinBoolean(bool: false), KotlinBoolean(bool: false)],
             shots: [[], []], finished: false, winner: nil,
-            lastSeat: nil, lastCell: nil, lastHit: nil, lastSunk: nil
+            lastSeat: nil, lastCell: nil, lastHit: nil, lastSunk: nil,
+            opening: false, openingRolls: [], order: []
         )
         board.apply(state, mySeat: 0)
         // Zoomed in on the middle of the grid: rows 3–6, columns 2–7.

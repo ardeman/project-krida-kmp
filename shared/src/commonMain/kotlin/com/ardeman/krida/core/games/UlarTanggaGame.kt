@@ -218,34 +218,22 @@ object UlarTanggaGame : GameRules<UlarTanggaState, UlarTanggaMove>, SeatColorRul
      * for the first round, then the seats whose throws so far equal another seat's. Empty
      * when the order is settled.
      */
-    fun diceOffThrowers(rounds: List<List<Int>>, players: Int): List<Int> {
-        if (rounds.isEmpty()) return (0 until players).toList()
-        return (0 until players).groupBy { seat -> rounds.map { it[seat] } }.values
-            .filter { it.size > 1 }.flatten().sorted()
-    }
+    fun diceOffThrowers(rounds: List<List<Int>>, players: Int): List<Int> = DiceOff.throwers(rounds, players)
 
     /** Play order from the dice-off [rounds]: higher throws first, compared round by round. */
-    fun diceOffOrder(rounds: List<List<Int>>, players: Int): List<Int> =
-        (0 until players).sortedWith { a, b ->
-            rounds.firstOrNull { it[a] != it[b] }?.let { it[b].compareTo(it[a]) } ?: a.compareTo(b)
-        }
+    fun diceOffOrder(rounds: List<List<Int>>, players: Int): List<Int> = DiceOff.order(rounds, players)
 
     /** Applies [roll] (1..6) as [seat]'s dice-off throw. Public so tests and replays can pick the roll. */
     fun diceOffThrow(state: UlarTanggaState, seat: Int, roll: Int): UlarTanggaState {
         require(state.opening) { "the dice-off is over" }
-        require(roll in 1..6) { "roll must be 1..6" }
-        val n = state.positions.size
-        val earlier = state.openingRolls.dropLast(1)
-        val round = state.openingRolls.last().toMutableList().also { it[seat] = roll }
-        val rounds = earlier + listOf(round)
-        diceOffThrowers(earlier, n).firstOrNull { round[it] == 0 }?.let {
-            return state.copy(openingRolls = rounds, turn = it)
-        }
-        diceOffThrowers(rounds, n).firstOrNull()?.let {
-            return state.copy(openingRolls = rounds + listOf(List(n) { 0 }), turn = it)
-        }
-        val order = diceOffOrder(rounds, n)
-        return state.copy(openingRolls = rounds, opening = false, order = order, turn = order[0], firstTurn = order[0])
+        val step = DiceOff.roll(state.openingRolls, state.positions.size, seat, roll)
+        return state.copy(
+            openingRolls = step.rounds,
+            turn = step.turn,
+            opening = step.opening,
+            order = if (step.opening) state.order else step.order,
+            firstTurn = if (step.opening) state.firstTurn else step.order[0],
+        )
     }
 
     /**
@@ -254,11 +242,7 @@ object UlarTanggaGame : GameRules<UlarTanggaState, UlarTanggaMove>, SeatColorRul
      */
     fun diceOffThrowBetween(before: UlarTanggaState, after: UlarTanggaState): Pair<Int, Int>? {
         if (!before.opening) return null
-        val i = before.openingRolls.lastIndex
-        val was = before.openingRolls.getOrNull(i) ?: return null
-        val now = after.openingRolls.getOrNull(i) ?: return null
-        val seat = was.indices.firstOrNull { was[it] == 0 && now.getOrElse(it) { 0 } != 0 } ?: return null
-        return seat to now[seat]
+        return DiceOff.between(before.openingRolls, after.openingRolls)
     }
 
     override fun currentTurn(state: UlarTanggaState) = state.turn

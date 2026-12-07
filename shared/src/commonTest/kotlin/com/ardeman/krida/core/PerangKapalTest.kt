@@ -2,6 +2,7 @@ package com.ardeman.krida.core
 
 import com.ardeman.krida.core.games.PerangKapalBot
 import com.ardeman.krida.core.games.PerangKapalGame
+import com.ardeman.krida.core.games.PerangKapalState
 import com.ardeman.krida.core.games.PerangKapalMove
 import com.ardeman.krida.core.games.PerangKapalShip
 import com.ardeman.krida.core.games.StandardRules
@@ -22,18 +23,27 @@ class PerangKapalTest {
     private fun horizontal(kind: Int, bow: Int) =
         PerangKapalShip(kind, game.cellsFor(bow, PerangKapalGame.FLEET[kind], true)!!)
 
+    /** Past the dice-off, both seats still placing. */
+    private fun readyToPlace(random: Random): PerangKapalState {
+        var s = game.initialState(2, random)
+        var n = 0
+        while (s.opening && n++ < 12) s = game.apply(s, s.turn, PerangKapalMove(), random)
+        return s
+    }
+
     @Test
     fun startsPlacingWithEmptyFleets() {
         val s = game.initialState(2, Random(1))
         assertTrue(s.placing)
+        assertTrue(s.opening)
         assertEquals(listOf(emptyList(), emptyList()), s.fleets)
         assertEquals(listOf(false, false), s.ready)
-        assertEquals(2, game.actingSeats(s).size)
+        assertEquals(listOf(0), game.actingSeats(s))
     }
 
     @Test
     fun placesAndRejectsOverlap() {
-        var s = game.initialState(2, Random(0))
+        var s = readyToPlace(Random(0))
         assertNull(game.validate(s, 0, PerangKapalMove(kind = 4, cell = 0, horizontal = true)))
         s = game.apply(s, 0, PerangKapalMove(kind = 4, cell = 0, horizontal = true), Random.Default)
         assertEquals(listOf(0, 1), s.fleets[0].single().cells)
@@ -42,7 +52,7 @@ class PerangKapalTest {
 
     @Test
     fun bothReadyStartsBattle() {
-        var s = game.initialState(2, Random(2))
+        var s = readyToPlace(Random(2))
         val first = s.turn
         val f0 = game.randomFleet(Random(10))
         val f1 = game.randomFleet(Random(11))
@@ -68,7 +78,7 @@ class PerangKapalTest {
         )
         val fleet1 = game.randomFleet(Random(3))
         assertTrue(game.legalFleet(fleet0))
-        var s = game.initialState(2, Random(0)).copy(turn = 0)
+        var s = readyToPlace(Random(0)).copy(turn = 0)
         s = game.apply(s, 0, PerangKapalMove(fleet = fleet0), Random.Default)
         s = game.apply(s, 0, PerangKapalMove(ready = true), Random.Default)
         s = game.apply(s, 1, PerangKapalMove(fleet = fleet1), Random.Default)
@@ -95,7 +105,7 @@ class PerangKapalTest {
     fun viewHidesOpponentFleetUntilSunk() {
         val fleet0 = game.randomFleet(Random(20))
         val fleet1 = game.randomFleet(Random(21))
-        var s = game.initialState(2, Random(0)).copy(turn = 0)
+        var s = readyToPlace(Random(0)).copy(turn = 0)
         s = game.apply(s, 0, PerangKapalMove(fleet = fleet0), Random.Default)
         s = game.apply(s, 1, PerangKapalMove(fleet = fleet1), Random.Default)
         val mid = game.viewFor(s, 0)
@@ -143,7 +153,7 @@ class PerangKapalTest {
 
     @Test
     fun viewHidesOpponentPlacementCell() {
-        var s = game.initialState(2, Random(0))
+        var s = readyToPlace(Random(0))
         s = game.apply(s, 1, PerangKapalMove(kind = 4, cell = 37, horizontal = true), Random.Default)
         assertNull(game.viewFor(s, 0).lastCell)
         assertEquals(37, game.viewFor(s, 1).lastCell)
@@ -165,6 +175,11 @@ class PerangKapalTest {
         host.addLocalPlayer("You", Platform.ANDROID)
         host.addBot("Bot", Platform.ANDROID, PerangKapalBot(PerangKapalBot.Level.HARD))
         host.start()
+        var off = 0
+        while (host.state!!.opening && off++ < 24) {
+            if (host.botToMove() != null) assertTrue(host.stepBot())
+            else assertNull(host.submitLocal(host.state!!.turn, PerangKapalMove()))
+        }
         // Human places and readies
         val fleet = game.randomFleet(Random(42))
         assertNull(host.submitLocal(0, PerangKapalMove(fleet = fleet)))
@@ -194,7 +209,7 @@ class PerangKapalTest {
     }
     @Test
     fun timeoutFleetKeepsPlacedShipsAndFillsTheRest() {
-        var s = game.initialState(2, Random(3))
+        var s = readyToPlace(Random(3))
         s = game.apply(s, 0, PerangKapalMove(kind = 0, cell = 0, horizontal = true), Random.Default)
         s = game.apply(s, 0, PerangKapalMove(kind = 4, cell = 90, horizontal = true), Random.Default)
         repeat(20) { i ->
@@ -210,7 +225,7 @@ class PerangKapalTest {
 
     @Test
     fun timeoutFleetIsNullOnceReadyOrInBattle() {
-        var s = game.initialState(2, Random(4))
+        var s = readyToPlace(Random(4))
         s = game.apply(s, 0, PerangKapalMove(fleet = game.randomFleet(Random(5))), Random.Default)
         s = game.apply(s, 0, PerangKapalMove(ready = true), Random.Default)
         assertNull(game.timeoutFleet(s, 0, Random(1)))
@@ -220,7 +235,7 @@ class PerangKapalTest {
     }
     @Test
     fun timeoutMoveFiresALegalShotOnlyOnYourTurn() {
-        var s = game.initialState(2, Random(7))
+        var s = readyToPlace(Random(7))
         assertNull(game.timeoutMove(s, 0, Random(1)))
         for (seat in 0..1) {
             s = game.apply(s, seat, PerangKapalMove(fleet = game.randomFleet(Random(seat + 20))), Random.Default)

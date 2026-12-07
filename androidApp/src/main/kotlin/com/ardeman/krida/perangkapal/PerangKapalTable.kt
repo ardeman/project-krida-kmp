@@ -94,6 +94,8 @@ abstract class PerangKapalTable {
     abstract fun setFleet(seat: Int, fleet: List<PerangKapalShip>): Boolean
     abstract fun ready(seat: Int): Boolean
     abstract fun fire(seat: Int, cell: Int): Boolean
+    /** One throw in the opening dice-off. The host rolls the face. */
+    abstract fun throwOff(seat: Int): Boolean
     open fun stepBot() = Unit
     abstract fun restart()
     open fun leave() {
@@ -152,6 +154,9 @@ class PerangKapalHostTable(
 
     override fun fire(seat: Int, cell: Int) =
         active && session.submitLocal(seat, PerangKapalMove(fire = cell)) == null
+
+    override fun throwOff(seat: Int) =
+        active && session.submitLocal(seat, PerangKapalMove()) == null
 
     override fun stepBot() {
         if (active) session.stepBot()
@@ -255,6 +260,9 @@ class PerangKapalGuestTable(
 
     override fun fire(seat: Int, cell: Int) =
         active && seat == session.seat && session.sendMove(PerangKapalMove(fire = cell)) != null
+
+    override fun throwOff(seat: Int) =
+        active && seat == session.seat && session.sendMove(PerangKapalMove()) != null
 
     override fun restart() = Unit
 

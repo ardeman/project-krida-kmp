@@ -137,14 +137,17 @@ class CongklakTest {
     }
 
     @Test
-    fun rulesStartWithTheChosenStarter() {
-        assertEquals(0, CongklakRules(true, CongklakStarter.ME).initialState(2, Random(1)).turn)
-        assertEquals(1, CongklakRules(true, CongklakStarter.OPPONENT).initialState(2, Random(1)).turn)
-        assertEquals(0, CongklakRules(tembakAfterStore = true).initialState(2, Random(1)).turn)
-        // Random draws from the host's Random, so both seats come up over a few games.
-        val rules = CongklakRules(true, CongklakStarter.RANDOM)
-        val random = Random(7)
-        assertEquals(setOf(0, 1), List(20) { rules.initialState(2, random).turn }.toSet())
+    fun rulesOpenWithADiceOff() {
+        val s = CongklakRules(true, CongklakStarter.OPPONENT).initialState(2, Random(1))
+        assertTrue(s.opening)
+        assertEquals(0, s.turn)
+        var played = s
+        var n = 0
+        while (played.opening && n++ < 12) {
+            played = CongklakGame.apply(played, played.turn, CongklakMove(0), Random(n))
+        }
+        assertFalse(played.opening)
+        assertTrue(played.turn in 0..1)
     }
 
     @Test

@@ -55,6 +55,12 @@ data class LudoState(
     val burnedSix: Boolean = false,
     val options: LudoOptions = LudoOptions(),
     val colors: List<Int> = emptyList(),
+    /** True while the opening throws are still setting [order]. */
+    val opening: Boolean = false,
+    /** Rounds of the dice-off. A 0 is a seat that does not throw that round, or has not yet. */
+    val openingRolls: List<List<Int>> = emptyList(),
+    /** Seats in play order after the dice-off. Empty means seat order. */
+    val order: List<Int> = emptyList(),
 ) {
     fun color(seat: Int): Int = colors.getOrNull(seat) ?: seat
 
@@ -148,6 +154,8 @@ object LudoGame : GameRules<LudoState, LudoMove>, SeatColorRules<LudoState> {
             turn = 0,
             options = options,
             colors = seatColors(players, colors),
+            opening = true,
+            openingRolls = DiceOff.fresh(players),
         )
     }
 
@@ -163,6 +171,11 @@ object LudoGame : GameRules<LudoState, LudoMove>, SeatColorRules<LudoState> {
 
     override fun validate(state: LudoState, seat: Int, move: LudoMove): String? = when {
         state.finished -> "finished"
+        state.opening -> when {
+            seat != state.turn -> "not_turn"
+            move.pawn != null -> "must_roll"
+            else -> null
+        }
         move.pawn == null -> if (state.roll != null) "must_move" else null
         state.roll == null -> "must_roll"
         move.pawn !in 0 until PAWNS -> "bad_pawn"
@@ -171,10 +184,26 @@ object LudoGame : GameRules<LudoState, LudoMove>, SeatColorRules<LudoState> {
     }
 
     override fun apply(state: LudoState, seat: Int, move: LudoMove, random: Random): LudoState =
-        when (move.pawn) {
-            null -> roll(state, seat, random.nextInt(1, 7)).state
+        when {
+            state.opening -> openThrow(state, seat, random.nextInt(1, 7))
+            move.pawn == null -> roll(state, seat, random.nextInt(1, 7)).state
             else -> movePawn(state, seat, move.pawn, state.roll!!).state
         }
+
+    private fun openThrow(state: LudoState, seat: Int, face: Int): LudoState {
+        val step = DiceOff.roll(state.openingRolls, state.tokens.size, seat, face)
+        return state.copy(
+            openingRolls = step.rounds,
+            turn = step.turn,
+            opening = step.opening,
+            order = if (step.opening) state.order else step.order,
+        )
+    }
+
+    fun diceOffThrowBetween(before: LudoState, after: LudoState): Pair<Int, Int>? {
+        if (!before.opening) return null
+        return DiceOff.between(before.openingRolls, after.openingRolls)
+    }
 
     override fun isFinished(state: LudoState) = state.finished
 
@@ -202,6 +231,7 @@ object LudoGame : GameRules<LudoState, LudoMove>, SeatColorRules<LudoState> {
      * tap. Null when it is not [seat]'s turn to pick, no token can move, or the game is over.
      */
     fun timeoutMove(state: LudoState, seat: Int, random: Random): LudoMove? {
+        if (state.opening) return null
         val roll = state.roll ?: return null
         if (state.finished || seat != state.turn || legalPawns(state, seat, roll).isEmpty()) return null
         return LudoBot(LudoBot.Level.EASY).chooseMove(state, seat, random)
@@ -376,10 +406,10 @@ object LudoGame : GameRules<LudoState, LudoMove>, SeatColorRules<LudoState> {
     }
 
     private fun nextPlaying(state: LudoState, seat: Int): Int {
-        val n = state.tokens.size
-        var i = seat
-        repeat(n) {
-            i = (i + 1) % n
+        val ring = if (state.order.size == state.tokens.size) state.order else state.tokens.indices.toList()
+        val start = ring.indexOf(seat).let { if (it < 0) 0 else it }
+        for (step in 1..ring.size) {
+            val i = ring[(start + step) % ring.size]
             if (i !in state.finishOrder && !isFinishedSeat(state, i)) return i
         }
         return seat

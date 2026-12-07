@@ -154,7 +154,7 @@ private struct ProgressWord: View {
 
 /// The die of the Krida logo as a real cube, so it turns around its vertical axis: cream faces,
 /// four colored tiles on top, the voxel "k", and pip faces on the sides.
-private struct SpinningDie: View {
+struct SpinningDie: View {
     /// Turn around the vertical axis, in radians; 0 is the logo's pose.
     let angle: Double
 

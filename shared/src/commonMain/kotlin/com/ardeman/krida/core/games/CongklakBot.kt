@@ -26,6 +26,7 @@ class CongklakBot(val level: Level) : Bot<CongklakState, CongklakMove> {
     }
 
     override fun chooseMove(state: CongklakState, seat: Int, random: Random): CongklakMove {
+        if (state.opening) return CongklakMove(0)
         val moves = legalHoles(state, seat)
         require(moves.isNotEmpty()) { "No legal move for seat $seat" }
         if (level.depth == 0 || (level.slips > 0.0 && random.nextDouble() < level.slips)) {

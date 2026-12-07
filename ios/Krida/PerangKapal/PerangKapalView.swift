@@ -83,7 +83,7 @@ final class PerangKapalGameModel: ObservableObject {
     var placedKinds: Set<Int> { Set(myFleet.map { Int($0.kind) }) }
 
     var canPlace: Bool {
-        lifetime.active && cover == nil && state.placing && !state.finished && table.isLocal(viewer) && !isReady(viewer)
+        lifetime.active && cover == nil && state.placing && !state.opening && !state.finished && table.isLocal(viewer) && !isReady(viewer)
     }
     var canReady: Bool { canPlace && game.fleetComplete(fleet: myFleet) }
     var canFire: Bool {
@@ -292,12 +292,28 @@ final class PerangKapalGameModel: ObservableObject {
 
     // MARK: Computers
 
+    /// The dice card is still up, including the pause after the last roll.
+    var diceCoverUp = false
+
+    func noteDiceCover(_ up: Bool) {
+        diceCoverUp = up
+        scheduleBot()
+    }
+
     /// Computers place and fire a moment after each change, one step at a time.
-    /// Battle waits for shot VO; placement stays snappy.
+    /// Battle waits for shot VO; placement stays snappy. A dice-off throw waits so everyone sees it.
     func scheduleBot() {
         guard lifetime.active, !state.finished else { return lifetime.cancel("bot") }
+        if diceCoverUp && !state.opening { return lifetime.cancel("bot") }
         lifetime.launch("bot") { [self] in
             while loading { try await Task.sleep(for: .milliseconds(100)) }
+            if state.opening {
+                try await Task.sleep(for: .seconds(1.5))
+                guard lifetime.active, state.opening, botToMove else { return }
+                table.stepBot()
+                return
+            }
+            guard !diceCoverUp else { return }
             let battle = !state.placing
             try await Task.sleep(for: .seconds(battle ? Self.botBattleFirst : Self.botPlaceFirst))
             var steps = 0
@@ -581,6 +597,25 @@ private struct PerangKapalBoardView: View {
                         .allowsHitTesting(false)
                 }
                 if let next = model.cover { passCover(next) }
+                DiceOffGate(opening: model.state.opening, rounds: model.state.openingRolls, onVisible: model.noteDiceCover) { waiting in
+                    let seat = Int(model.state.turn)
+                    let rolls = model.state.openingRolls
+                    let thrown = diceOffLastThrow(rolls)?.seat
+                    let nameOf: (Int) -> String = { s in
+                        s == table.mySeat ? String(localized: "You", bundle: .app) : table.name(s)
+                    }
+                    DiceOffCover(
+                        face: diceOffFace(rolls),
+                        tie: rolls.count > 1,
+                        yours: table.isLocal(seat),
+                        name: nameOf(seat),
+                        enabled: true,
+                        onThrow: { _ = table.throwOff(seat: seat) },
+                        rolledName: thrown.map(nameOf) ?? "",
+                        waiting: waiting,
+                        spin: diceOffSpin(rolls)
+                    )
+                }
                 if model.state.finished { gameOver }
                 if confirmingLeave {
                     HostLeaveConfirm(

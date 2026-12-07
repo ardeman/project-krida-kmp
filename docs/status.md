@@ -127,7 +127,8 @@ Real users will try online play first; don't push for these, ask whether feedbac
 - iPhone: seat tiles and rule hint lines, loading screen, play card, ular tangga board.
 - Audio: SFX, voice-over and music not yet listened to by the owner. New lines 2026-11-12:
   ular tangga dice-off ("Throw the die to set the playing order") and perang kapal placement
-  ("Drag ships onto your ocean").   Die faces 1–6 (Satu!…Enam! / One!…Six!) spoken after each
+  ("Drag ships onto your ocean"). The same dice-off now opens ludo, congklak, perang kapal
+  and balok (2026-12-07); not checked on a device. Die faces 1–6 (Satu!…Enam! / One!…Six!) spoken after each
   throw on ular tangga and ludo (2026-11-14). Perang kapal: miss / hit / sunk SFX + VO,
   then your/their turn; win/lose at the end (2026-11-14).
 - Gameplay camera zoom removed on ular tangga, ludo, gaple and congklak (2026-11-14);

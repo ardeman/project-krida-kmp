@@ -99,7 +99,7 @@ struct BalokView: View {
 
     private var game: BalokGame { BalokGame.shared }
     private var myTurn: Bool {
-        burst == nil && !state.finished && table.isLocal(Int(state.turn))
+        burst == nil && !state.finished && !state.opening && table.isLocal(Int(state.turn))
     }
 
     var body: some View {
@@ -172,6 +172,25 @@ struct BalokView: View {
                 BalokDragLift(point: dragPoint, piece: piece, cell: step > 1 ? step : 14 * s)
                     .allowsHitTesting(false)
             }
+            DiceOffGate(opening: state.opening, rounds: state.openingRolls, onVisible: { diceCoverUp = $0 }) { waiting in
+                let seat = Int(state.turn)
+                let rolls = state.openingRolls
+                let thrown = diceOffLastThrow(rolls)?.seat
+                let nameOf: (Int) -> String = { s in
+                    s == table.mySeat ? String(localized: "You", bundle: .app) : table.name(s)
+                }
+                DiceOffCover(
+                    face: diceOffFace(rolls),
+                    tie: rolls.count > 1,
+                    yours: table.isLocal(seat),
+                    name: nameOf(seat),
+                    enabled: burst == nil,
+                    onThrow: { _ = table.place(seat: seat, slot: 0, row: 0, col: 0) },
+                    rolledName: thrown.map(nameOf) ?? "",
+                    waiting: waiting,
+                    spin: diceOffSpin(rolls)
+                )
+            }
             if state.finished && burst == nil { result }
             if showRules { rules }
         }
@@ -193,7 +212,10 @@ struct BalokView: View {
         return "\(burst.lastRows.map(\.intValue))-\(burst.lastCols.map(\.intValue))-\(Int(burst.turn))"
     }
 
-    private var botToken: String { "\(loading)-\(Int(state.turn))-\(state.finished)-\(burst != nil)-\(balokInts(state.tray))" }
+    @State private var diceCoverUp = false
+    private var botToken: String {
+        "\(loading)-\(Int(state.turn))-\(state.finished)-\(burst != nil)-\(diceCoverUp)-\(state.opening)-\(balokInts(state.tray))"
+    }
     private var turnToken: String { "\(loading)-\(myTurn)-\(Int(state.turn))-\(auto)" }
 
     private func bind() {
@@ -256,8 +278,9 @@ struct BalokView: View {
 
     private func stepBot() async {
         guard !loading, !state.finished, burst == nil, table.botSeats.contains(Int(state.turn)) else { return }
-        try? await Task.sleep(for: .milliseconds(420))
-        guard !Task.isCancelled, burst == nil else { return }
+        if diceCoverUp && !state.opening { return }
+        try? await Task.sleep(for: .milliseconds(state.opening ? 1500 : 420))
+        guard !Task.isCancelled, burst == nil, !(diceCoverUp && !state.opening) else { return }
         table.stepBot()
     }
 

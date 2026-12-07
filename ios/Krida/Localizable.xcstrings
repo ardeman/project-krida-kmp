@@ -3514,6 +3514,22 @@
         }
       }
     },
+    "%@ rolled %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ rolled %d"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ melempar %d"
+          }
+        }
+      }
+    },
     "Throw the die to set the playing order": {
       "localizations": {
         "en": {

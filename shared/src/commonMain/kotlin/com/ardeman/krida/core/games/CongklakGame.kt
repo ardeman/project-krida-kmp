@@ -33,6 +33,10 @@ data class CongklakState(
      * the traditional extra turn. Older hosts leave it out.
      */
     val storeEndsTurn: Boolean = false,
+    /** True while the opening throws are still choosing who moves first. */
+    val opening: Boolean = false,
+    /** Rounds of the dice-off. A 0 is a seat that does not throw that round, or has not yet. */
+    val openingRolls: List<List<Int>> = emptyList(),
 )
 
 /** [hole] is 0..6, counted from the mover's own side (index 0 = first hole after the opponent's store). */
@@ -95,13 +99,19 @@ object CongklakGame : GameRules<CongklakState, CongklakMove> {
     override fun currentTurn(state: CongklakState) = state.turn
 
     override fun validate(state: CongklakState, seat: Int, move: CongklakMove): String? = when {
+        state.opening -> if (seat != state.turn) "not_turn" else null
         move.hole !in 0 until HOLES -> "bad_hole"
         state.pits[pit(seat, move.hole)] == 0 -> "empty_hole"
         else -> null
     }
 
     override fun apply(state: CongklakState, seat: Int, move: CongklakMove, random: Random) =
-        play(state, seat, move).state
+        if (state.opening) openThrow(state, seat, random.nextInt(1, 7)) else play(state, seat, move).state
+
+    private fun openThrow(state: CongklakState, seat: Int, face: Int): CongklakState {
+        val step = DiceOff.roll(state.openingRolls, 2, seat, face)
+        return state.copy(openingRolls = step.rounds, turn = step.turn, opening = step.opening)
+    }
 
     override fun isFinished(state: CongklakState) = state.finished
 
@@ -123,7 +133,7 @@ object CongklakGame : GameRules<CongklakState, CongklakMove> {
      * turn or the game is over.
      */
     fun timeoutMove(state: CongklakState, seat: Int, random: Random): CongklakMove? {
-        if (state.finished || seat != state.turn) return null
+        if (state.opening || state.finished || seat != state.turn) return null
         if ((0 until HOLES).none { state.pits[pit(seat, it)] > 0 }) return null
         return CongklakBot(CongklakBot.Level.EASY).chooseMove(state, seat, random)
     }
@@ -225,12 +235,10 @@ class CongklakRules(
         CongklakOptions(tembakAfterStore, storeEndsTurn),
     )
 
-    override fun initialState(players: Int, random: Random): CongklakState {
-        val turn = when (starter) {
-            CongklakStarter.ME -> 0
-            CongklakStarter.OPPONENT -> 1
-            CongklakStarter.RANDOM -> random.nextInt(2)
-        }
-        return CongklakGame.initialState(tembakAfterStore, storeEndsTurn).copy(turn = turn)
-    }
+    override fun initialState(players: Int, random: Random): CongklakState =
+        CongklakGame.initialState(tembakAfterStore, storeEndsTurn).copy(
+            turn = 0,
+            opening = true,
+            openingRolls = DiceOff.fresh(2),
+        )
 }

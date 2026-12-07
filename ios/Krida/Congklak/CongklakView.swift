@@ -15,6 +15,8 @@ final class CongklakGameModel: ObservableObject {
     @Published private(set) var animating = false
     /// A guest's move is on its way to the host.
     @Published private(set) var waiting = false
+    /// The dice card is still up, including the pause after the last roll.
+    var diceCoverUp = false
     /// Seeds in the sowing hand while a move animates.
     @Published private(set) var inHand = 0
     /// Hole suggested for the current turn, paid for with a rewarded ad; cleared by the next update.
@@ -64,7 +66,7 @@ final class CongklakGameModel: ObservableObject {
     var turnTotal: Int { Int(Krida.shared.PLAY_TURN_MS / 1000) }
 
     var canPlay: Bool {
-        lifetime.active && !animating && !waiting && queue.isEmpty && !finished && (table.mySeat == nil || table.mySeat == state.turn)
+        lifetime.active && !animating && !waiting && queue.isEmpty && !finished && !state.opening && (table.mySeat == nil || table.mySeat == state.turn)
     }
 
     /// Seat on this phone (pass-and-play or own seat), not a computer.
@@ -191,12 +193,21 @@ final class CongklakGameModel: ObservableObject {
     }
 
     /// Once the board is still, give a computer player its turn after a short pause.
+    func noteDiceCover(_ up: Bool) {
+        let was = diceCoverUp
+        diceCoverUp = up
+        if was && !up { idle() }
+    }
+
     private func idle() {
         lifetime.launch("bot") { [weak self] in
-            do { try await Task.sleep(nanoseconds: Self.botPause) }
+            guard let self else { return }
+            let opening = self.state.opening
+            do { try await Task.sleep(nanoseconds: opening ? 1_500_000_000 : Self.botPause) }
             catch { return }
-            guard let self, self.lifetime.active, !Task.isCancelled else { return }
-            if !animating && queue.isEmpty { table.stepBot() }
+            guard self.lifetime.active, !Task.isCancelled else { return }
+            if !self.state.opening && self.diceCoverUp { return }
+            if !self.animating && self.queue.isEmpty { self.table.stepBot() }
         }
     }
 
@@ -218,7 +229,7 @@ final class CongklakGameModel: ObservableObject {
             }
             var sowed = false
             var shot = false
-            if let seat = update.seat, let move = update.move, game.validate(state: state, seat: seat, move: move) == nil {
+            if !state.opening, let seat = update.seat, let move = update.move, game.validate(state: state, seat: seat, move: move) == nil {
                 let sowing = game.play(state: state, seat: seat, move: move)
                 let steps = CongklakSeeds.companion.steps(before: state.pits, startPit: game.pit(seat: seat, hole: move.hole), path: sowing.path)
                 for step in steps {
@@ -352,6 +363,23 @@ private struct CongklakBoardView: View {
                 }
 
                 hud
+                DiceOffGate(opening: model.state.opening, rounds: model.state.openingRolls, onVisible: model.noteDiceCover) { waiting in
+                    let seat = Int(model.state.turn)
+                    let rolls = model.state.openingRolls
+                    let thrown = diceOffLastThrow(rolls)?.seat
+                    let nameOf: (Int) -> String = { s in table.players.first { Int($0.seat) == s }?.name ?? "\(s + 1)" }
+                    DiceOffCover(
+                        face: diceOffFace(rolls),
+                        tie: rolls.count > 1,
+                        yours: table.mySeat == nil || Int(table.mySeat ?? -1) == seat,
+                        name: nameOf(seat),
+                        enabled: !model.animating,
+                        onThrow: { _ = table.play(seat: model.state.turn, hole: 0) },
+                        rolledName: thrown.map(nameOf) ?? "",
+                        waiting: waiting,
+                        spin: diceOffSpin(rolls)
+                    )
+                }
                 if model.finished && !model.animating { gameOver }
                 if confirmingLeave {
                     HostLeaveConfirm(

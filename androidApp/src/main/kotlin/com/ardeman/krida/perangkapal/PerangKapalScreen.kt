@@ -103,6 +103,9 @@ import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.PlayerSeat
+import com.ardeman.krida.ui.DiceOffCover
+import com.ardeman.krida.ui.DiceOffGate
+import com.ardeman.krida.ui.lastDiceThrow
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.rememberGameLifetime
@@ -180,6 +183,7 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
     /** Ocean cell the dragged ship was last put on. */
     val dragCell = remember { arrayOfNulls<Int>(1) }
     var showRules by remember { mutableStateOf(false) }
+    var diceVisible by remember { mutableStateOf(false) }
     val scopeActive = rememberUpdatedState(lifetime.active)
     /** One announce at a time so a fast bot shot does not stack miss/turn lines. */
     val announceJob = remember { arrayOfNulls<Job>(1) }
@@ -210,8 +214,14 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
 
     // Bot steps after each update while a bot may act. Battle waits for shot VO to finish;
     // placement stays snappy.
-    LaunchedEffect(state, table.players, lifetime.active) {
+    LaunchedEffect(state, table.players, lifetime.active, diceVisible) {
         if (state.finished || !lifetime.active) return@LaunchedEffect
+        if (state.opening) {
+            delay(1_500L)
+            if (lifetime.active && state.opening && table.botToMove()) table.stepBot()
+            return@LaunchedEffect
+        }
+        if (diceVisible) return@LaunchedEffect
         val battle = !state.placing
         delay(if (battle) 1_600L else 320L)
         var guard = 0
@@ -235,7 +245,7 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
     }
 
     fun fleet() = state.fleets.getOrElse(viewer) { emptyList() }
-    fun canPlace() = lifetime.active && cover == null && state.placing && !state.finished &&
+    fun canPlace() = lifetime.active && cover == null && state.placing && !state.opening && !state.finished &&
         table.isLocal(viewer) && !state.ready.getOrElse(viewer) { true }
     fun canFire() = lifetime.active && cover == null && !state.placing && !state.finished &&
         viewer == state.turn && table.isLocal(viewer)
@@ -750,6 +760,22 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
             HostLeaveConfirm(
                 onCancel = { confirmingLeave = false },
                 onConfirm = { confirmingLeave = false; exit() },
+            )
+        }
+        DiceOffGate(state.opening, state.openingRolls, onVisible = { diceVisible = it }) { waiting ->
+            val seat = state.turn
+            val you = stringResource(R.string.bot_you)
+            fun seatName(s: Int) = if (s == table.mySeat) you else table.name(s)
+            val thrown = lastDiceThrow(state.openingRolls)?.first
+            DiceOffCover(
+                rounds = state.openingRolls,
+                tie = state.openingRolls.size > 1,
+                yours = table.isLocal(seat),
+                name = seatName(seat),
+                rolledName = if (thrown == null) "" else seatName(thrown),
+                waiting = waiting,
+                enabled = lifetime.active,
+                onThrow = { table.throwOff(seat) },
             )
         }
         if (showRules) RulesSheet { showRules = false }

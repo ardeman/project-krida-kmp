@@ -40,6 +40,12 @@ data class BalokState(
     val lastGain: Int = 0,
     /** Cells the latest piece covered, including any that a line clear then emptied. */
     val lastCells: List<Int> = emptyList(),
+    /** True while the opening throws are still setting [order]. */
+    val opening: Boolean = false,
+    /** Rounds of the dice-off. A 0 is a seat that does not throw that round, or has not yet. */
+    val openingRolls: List<List<Int>> = emptyList(),
+    /** Seats in play order after the dice-off. Empty means seat order. */
+    val order: List<Int> = emptyList(),
 )
 
 object BalokGame : GameRules<BalokState, BalokMove> {
@@ -68,6 +74,8 @@ object BalokGame : GameRules<BalokState, BalokMove> {
             tray = deal(random),
             scores = List(players) { 0 },
             out = List(players) { false },
+            opening = true,
+            openingRolls = DiceOff.fresh(players),
         )
     }
 
@@ -77,6 +85,7 @@ object BalokGame : GameRules<BalokState, BalokMove> {
 
     override fun validate(state: BalokState, seat: Int, move: BalokMove): String? = when {
         state.finished -> "finished"
+        state.opening -> if (seat != state.turn) "not_turn" else null
         seat !in state.scores.indices -> "bad_seat"
         seat != state.turn -> "not_turn"
         state.out[seat] -> "out"
@@ -88,6 +97,7 @@ object BalokGame : GameRules<BalokState, BalokMove> {
     }
 
     override fun apply(state: BalokState, seat: Int, move: BalokMove, random: Random): BalokState {
+        if (state.opening) return openThrow(state, seat, random.nextInt(1, 7))
         val cells = placed(state.tray[move.slot], move.row, move.col)!!
         val board = state.board.toMutableList()
         for (cell in cells) board[cell] = seat
@@ -102,10 +112,10 @@ object BalokGame : GameRules<BalokState, BalokMove> {
             for (i in tray.indices) tray[i] = dealt[i]
         }
         val out = state.out.toMutableList()
-        var turn = nextIn(seat, out)
+        var turn = nextIn(seat, out, state.order)
         while (out.count { !it } > 1 && !canPlay(board, tray, turn)) {
             out[turn] = true
-            turn = nextIn(turn, out)
+            turn = nextIn(turn, out, state.order)
         }
         val finished = out.count { !it } <= 1
         return BalokState(
@@ -121,6 +131,7 @@ object BalokGame : GameRules<BalokState, BalokMove> {
             lastCols = cols,
             lastGain = gain,
             lastCells = cells,
+            order = state.order,
         )
     }
 
@@ -129,7 +140,7 @@ object BalokGame : GameRules<BalokState, BalokMove> {
      * placement. Null when it is not [seat]'s turn or no piece fits.
      */
     fun timeoutMove(state: BalokState, seat: Int, random: Random): BalokMove? {
-        if (state.finished || seat != state.turn || state.out.getOrElse(seat) { true }) return null
+        if (state.opening || state.finished || seat != state.turn || state.out.getOrElse(seat) { true }) return null
         if (legalMoves(state, seat).isEmpty()) return null
         return BalokBot(BalokBot.Level.EASY).chooseMove(state, seat, random)
     }
@@ -148,7 +159,7 @@ object BalokGame : GameRules<BalokState, BalokMove> {
     }
 
     fun legalMoves(state: BalokState, seat: Int): List<BalokMove> {
-        if (state.finished || seat != state.turn || state.out[seat]) return emptyList()
+        if (state.opening || state.finished || seat != state.turn || state.out[seat]) return emptyList()
         val moves = ArrayList<BalokMove>()
         for (slot in 0 until TRAY) {
             val piece = state.tray[slot]
@@ -217,13 +228,30 @@ object BalokGame : GameRules<BalokState, BalokMove> {
         return rows to cols
     }
 
-    /** Next seat who is not out, starting after [seat]. */
-    private fun nextIn(seat: Int, out: List<Boolean>): Int {
-        var i = seat
-        do {
-            i = (i + 1) % out.size
-        } while (out[i] && i != seat)
-        return i
+    private fun openThrow(state: BalokState, seat: Int, face: Int): BalokState {
+        val step = DiceOff.roll(state.openingRolls, state.scores.size, seat, face)
+        return state.copy(
+            openingRolls = step.rounds,
+            turn = step.turn,
+            opening = step.opening,
+            order = if (step.opening) state.order else step.order,
+            lastSeat = null,
+            lastRows = emptyList(),
+            lastCols = emptyList(),
+            lastGain = 0,
+            lastCells = emptyList(),
+        )
+    }
+
+    /** Next seat who is not out, starting after [seat], walking [order] when it is set. */
+    private fun nextIn(seat: Int, out: List<Boolean>, order: List<Int>): Int {
+        val ring = if (order.size == out.size) order else out.indices.toList()
+        val start = ring.indexOf(seat).let { if (it < 0) 0 else it }
+        for (step in 1..ring.size) {
+            val i = ring[(start + step) % ring.size]
+            if (!out[i]) return i
+        }
+        return seat
     }
 
     /** Highest score. Among a tie, the last player still in; otherwise the lowest seat. */
@@ -245,6 +273,7 @@ class BalokBot(val level: Level) : Bot<BalokState, BalokMove> {
     enum class Level { EASY, NORMAL, HARD }
 
     override fun chooseMove(state: BalokState, seat: Int, random: Random): BalokMove {
+        if (state.opening) return BalokMove(0, 0, 0)
         val moves = BalokGame.legalMoves(state, seat)
         require(moves.isNotEmpty()) { "No legal move for seat $seat" }
         if (level == Level.EASY && moves.size > 1 && random.nextDouble() < 0.5) {

@@ -170,7 +170,6 @@ import com.ardeman.krida.ulartangga.UlarTanggaTable
 import com.ardeman.krida.core.games.CongklakBot
 import com.ardeman.krida.core.games.CongklakGame
 import com.ardeman.krida.core.games.UlarTanggaGame
-import com.ardeman.krida.core.games.CongklakStarter
 import com.ardeman.krida.core.session.LocalSeat
 import com.ardeman.krida.core.session.LocalSeats
 import com.ardeman.krida.core.session.RoomCode
@@ -832,18 +831,15 @@ class MainActivity : ComponentActivity() {
         val computers = seats.count { it == LocalSeat.COMPUTER }
         val people = seats.count { it == LocalSeat.PERSON }
         // Vs computer on this phone: the lone person can switch colour with a computer or take a free one.
+        // Always the four logo colours, even when the game has only two seats. Werewolf has none.
         var personColor by rememberSaveable { mutableStateOf(-1) }
-        val colorCount = when {
-            game == Game.CONGKLAK || kapal -> 2
-            ular || ludo || gaple || balok -> 4
-            else -> 0
-        }
+        val colorCount = if (game == Game.WEREWOLF) 0 else 4
         val seatColors = if (colorCount > 0) {
             LocalSeats.colors(seats, if (people == 1) personColor else -1, colorCount)
         } else {
             emptyList()
         }
-        // Congklak has no seat colours; only index [seatColors] for ular/ludo.
+        // Seat colour index, or null when this game has no pawn colours.
         val myColor = seats.indices.firstOrNull { seats[it] == LocalSeat.PERSON }
             ?.takeIf { it < seatColors.size }
             ?.let { seatColors[it].takeIf { c -> c >= 0 } }
@@ -1401,22 +1397,7 @@ private fun GameRoomOptions(game: Any, onPhone: Boolean = false) {
         ludo -> SettingRow(stringResource(R.string.play_rules)) { LudoOptionChips() }
         kapal -> Hint(stringResource(R.string.perang_kapal_hint))
         balok -> Hint(stringResource(R.string.balok_hint))
-        else -> {
-            SettingRow(stringResource(R.string.play_rules)) { CongklakOptionChips() }
-            SettingRow(stringResource(R.string.play_starter)) {
-                Segmented(
-                    options = listOf(
-                        CongklakStarter.ME to stringResource(R.string.starter_me),
-                        CongklakStarter.OPPONENT to stringResource(R.string.starter_opponent),
-                        CongklakStarter.RANDOM to stringResource(R.string.starter_random),
-                    ),
-                    current = CongklakSettings.starter,
-                    label = stringResource(R.string.starter_title),
-                    onChange = CongklakSettings::chooseStarter,
-                    fill = true,
-                )
-            }
-        }
+        else -> SettingRow(stringResource(R.string.play_rules)) { CongklakOptionChips() }
     }
 }
 

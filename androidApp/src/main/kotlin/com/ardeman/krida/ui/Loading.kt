@@ -162,7 +162,7 @@ private const val TILT = 0.6155
  * colored tiles on top, the voxel "k", and pip faces on the sides. An angle of 0 is the logo's pose.
  */
 @Composable
-private fun SpinningDie(angle: Double, modifier: Modifier = Modifier) {
+internal fun SpinningDie(angle: Double, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         // A corner turned toward the viewer reaches 1.63 units above or below the centre
         // (cos tilt + sin tilt · √2), so 3.4 units keep the whole turn inside the canvas.

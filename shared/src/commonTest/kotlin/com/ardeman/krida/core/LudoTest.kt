@@ -48,6 +48,7 @@ class LudoTest {
         assertEquals(List(4) { List(4) { LudoGame.YARD } }, s.tokens)
         assertNull(s.roll)
         assertEquals(0, s.turn)
+        assertTrue(s.opening)
         assertEquals(listOf(0, 1, 2, 3), s.colors)
     }
 

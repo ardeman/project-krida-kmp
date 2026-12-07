@@ -631,11 +631,12 @@ struct ContentView: View {
         let seats = balok ? balokSeats : gaple ? gapleSeats : kapal ? kapalSeats : ludo ? ludoSeats : ular ? ularSeats : congklakSeats
         let computers = seats.filter { $0 == .computer }.count
         let people = seats.filter { $0 == .person }.count
-        let colorCount = (game == .congklak || kapal) ? 2 : (multi || gaple || balok) ? 4 : 0
+        // Always the four logo colours, even when the game has only two seats. Werewolf has none.
+        let colorCount = werewolf ? 0 : 4
         let seatColors: [Int] = colorCount > 0
             ? LocalSeats.shared.colors(seats: seats, personColor: Int32(people == 1 ? personColor : -1), colorCount: Int32(colorCount)).map(\.intValue)
             : []
-        // Congklak has no seat colours; only index seatColors for ular/ludo.
+        // Seat colour index, or nil when this game has no pawn colours.
         let myColor = seats.indices.first { seats[$0] == .person && $0 < seatColors.count }.map { seatColors[$0] }
         let computerColors = Set(seats.indices.compactMap { i -> Int? in
             i < seatColors.count && seatColors[i] >= 0 && seats[i] == .computer ? seatColors[i] : nil
@@ -879,7 +880,7 @@ struct ContentView: View {
         }
         passAndPlay = HostTable.vsComputer(
             you: String(localized: "You", bundle: .app), computer: String(localized: "Computer", bundle: .app),
-            level: level, levelName: name, colors: phoneColors(congklakSeats, count: 2)
+            level: level, levelName: name, colors: phoneColors(congklakSeats, count: 4)
         )
     }
 
@@ -926,7 +927,7 @@ struct ContentView: View {
         case .hard: String(localized: "Hard", bundle: .app)
         default: String(localized: "Medium", bundle: .app)
         }
-        let colors = phoneColors(kapalSeats, count: 2)
+        let colors = phoneColors(kapalSeats, count: 4)
         perangKapalTable = computer
             ? PerangKapalHostTable.vsComputer(
                 you: String(localized: "You", bundle: .app), computer: String(localized: "Computer", bundle: .app),
@@ -1224,13 +1225,12 @@ private struct SeatTiles: View {
 /// Which game's rule controls the play card and the online create screen show.
 enum RoomRules { case congklak, ularTangga, ludo, perangKapal, gaple, werewolf, balok }
 
-/// The game's rule options (ular tangga, ludo and congklak chips; congklak starter), saved as they
-/// change: on the play card for this phone and nearby, on Create room online.
+/// The game's rule options (ular tangga, ludo and congklak chips), saved as they change: on the
+/// play card for this phone and nearby, on Create room online. Who goes first is a dice-off.
 struct GameRoomOptions: View {
     let rules: RoomRules
     /// On this phone (not a room); gaple's partners then need four seats on the card.
     var onPhone = false
-    @AppStorage(CongklakSettings.starterKey) private var starter = "random"
     @AppStorage(GapleSettings.seatsKey) private var gapleSeatsText = ""
     @AppStorage(GapleSettings.partnersKey) private var gaplePartners = false
     @AppStorage(GapleSettings.drawKey) private var gapleDraw = false
@@ -1270,12 +1270,7 @@ struct GameRoomOptions: View {
         case .balok:
             RuleHint(text: "Place a block. A full row or column clears. No piece fits, you are out.")
         case .congklak:
-            Group {
-                SettingRow(label: "Rules") { CongklakOptionChips() }
-                SettingRow(label: "Goes first") {
-                    Segmented(options: [("me", "Me", nil), ("opponent", "Opponent", nil), ("random", "Random", nil)], selection: $starter, label: "Who goes first")
-                }
-            }
+            SettingRow(label: "Rules") { CongklakOptionChips() }
         }
     }
 }

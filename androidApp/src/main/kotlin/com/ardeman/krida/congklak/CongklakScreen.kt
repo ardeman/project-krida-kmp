@@ -92,6 +92,9 @@ import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.LoadingScreen
+import com.ardeman.krida.ui.DiceOffCover
+import com.ardeman.krida.ui.DiceOffGate
+import com.ardeman.krida.ui.lastDiceThrow
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.OpponentPill
 import com.ardeman.krida.ui.PillSeat
@@ -157,6 +160,7 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
     val turned = LocalStageTurned.current
     var renderer by remember { mutableStateOf<BoardRenderer?>(null) }
     val queue = remember { ArrayDeque<CongklakUpdate>() }
+    var diceVisible by remember { mutableStateOf(false) }
     val lifetime = rememberGameLifetime(table) {
         table.onUpdate = null
         queue.clear()
@@ -172,11 +176,18 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
     }
 
     // Once the board is still, give a computer player its turn after a short pause.
+    val openingNow = rememberUpdatedState(state.opening)
+    val diceNow = rememberUpdatedState(diceVisible)
     fun idle() {
         scope.launch {
-            delay(BOT_PAUSE_MS)
+            val opening = openingNow.value
+            delay(if (opening) 1_500L else BOT_PAUSE_MS)
+            if (!openingNow.value && diceNow.value) return@launch
             if (!animating && queue.isEmpty()) table.stepBot()
         }
+    }
+    LaunchedEffect(diceVisible) {
+        if (!diceVisible && !state.opening && state.openingRolls.any { row -> row.any { it > 0 } }) idle()
     }
 
     fun drain() {
@@ -189,7 +200,7 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
                 val move = update.move
                 var sowed = false
                 var shot = false
-                if (seat != null && move != null && CongklakGame.validate(state, seat, move) == null) {
+                if (!state.opening && seat != null && move != null && CongklakGame.validate(state, seat, move) == null) {
                     val sowing = CongklakGame.play(state, seat, move)
                     val steps = CongklakSeeds.steps(state.pits, CongklakGame.pit(seat, move.hole), sowing.path)
                     for (step in steps) {
@@ -226,7 +237,7 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
         onDispose { lifetime.stop() }
     }
 
-    fun canPlay() = lifetime.active && !animating && !waiting && queue.isEmpty() && !state.finished &&
+    fun canPlay() = lifetime.active && !animating && !waiting && queue.isEmpty() && !state.finished && !state.opening &&
         (table.mySeat == null || table.mySeat == state.turn)
 
     // Seats on this phone whose timer ran out: the phone picks for them after a short pause
@@ -496,6 +507,20 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
         HostLeaveConfirm(
             onCancel = { confirmingLeave = false },
             onConfirm = { confirmingLeave = false; exit() },
+        )
+    }
+    DiceOffGate(state.opening, state.openingRolls, onVisible = { diceVisible = it }) { waiting ->
+        val seat = state.turn
+        fun seatName(s: Int) = table.players.firstOrNull { it.seat == s }?.name ?: "${s + 1}"
+        DiceOffCover(
+            rounds = state.openingRolls,
+            tie = state.openingRolls.size > 1,
+            yours = table.mySeat == null || table.mySeat == seat,
+            name = seatName(seat),
+            rolledName = lastDiceThrow(state.openingRolls)?.let { (s, _) -> seatName(s) }.orEmpty(),
+            waiting = waiting,
+            enabled = !animating && queue.isEmpty(),
+            onThrow = { table.play(seat, 0) },
         )
     }
     if (showRules) CongklakRulesDialog(state.tembakAfterStore, state.storeEndsTurn) { showRules = false }

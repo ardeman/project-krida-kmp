@@ -48,6 +48,12 @@ data class PerangKapalState(
     val lastCell: Int? = null,
     val lastHit: Boolean? = null,
     val lastSunk: Int? = null,
+    /** True while the opening throws are still choosing who shoots first. */
+    val opening: Boolean = false,
+    /** Rounds of the dice-off. A 0 is a seat that does not throw that round, or has not yet. */
+    val openingRolls: List<List<Int>> = emptyList(),
+    /** Seats in shot order after the dice-off. Empty until it ends; the first entry shoots first. */
+    val order: List<Int> = emptyList(),
 )
 
 /**
@@ -85,20 +91,23 @@ object PerangKapalGame :
 
     override fun initialState(players: Int, random: Random): PerangKapalState {
         require(players == 2) { "perang kapal is 2 players" }
-        return PerangKapalState(turn = random.nextInt(2))
+        return PerangKapalState(turn = 0, opening = true, openingRolls = DiceOff.fresh(2))
     }
 
     override fun currentTurn(state: PerangKapalState): Int =
-        if (state.placing) state.ready.indexOfFirst { !it }.let { if (it < 0) 0 else it }
+        if (state.opening) state.turn
+        else if (state.placing) state.ready.indexOfFirst { !it }.let { if (it < 0) 0 else it }
         else state.turn
 
     override fun actingSeats(state: PerangKapalState): List<Int> =
         if (state.finished) emptyList()
+        else if (state.opening) listOf(state.turn)
         else if (state.placing) listOf(0, 1).filter { !state.ready[it] }
         else listOf(state.turn)
 
     override fun validate(state: PerangKapalState, seat: Int, move: PerangKapalMove): String? = when {
         state.finished -> "finished"
+        state.opening -> if (seat != state.turn) "not_turn" else null
         seat !in 0..1 -> "bad_seat"
         move.ready -> when {
             !state.placing -> "not_placing"
@@ -139,6 +148,7 @@ object PerangKapalGame :
         move: PerangKapalMove,
         random: Random,
     ): PerangKapalState = when {
+        state.opening -> openThrow(state, seat, random.nextInt(1, 7))
         move.ready -> {
             val ready = state.ready.toMutableList().also { it[seat] = true }
             state.copy(
@@ -302,8 +312,22 @@ object PerangKapalGame :
      * would. If they cannot all fit around the placed ones, a whole random fleet. Null when
      * [seat] has nothing left to place (already ready, battle started or game over).
      */
+    private fun openThrow(state: PerangKapalState, seat: Int, face: Int): PerangKapalState {
+        val step = DiceOff.roll(state.openingRolls, 2, seat, face)
+        return state.copy(
+            openingRolls = step.rounds,
+            turn = step.turn,
+            opening = step.opening,
+            order = if (step.opening) state.order else step.order,
+            lastSeat = null,
+            lastCell = null,
+            lastHit = null,
+            lastSunk = null,
+        )
+    }
+
     fun timeoutFleet(state: PerangKapalState, seat: Int, random: Random): List<PerangKapalShip>? {
-        if (state.finished || !state.placing || state.ready.getOrElse(seat) { true }) return null
+        if (state.opening || state.finished || !state.placing || state.ready.getOrElse(seat) { true }) return null
         val placed = state.fleets[seat]
         if (fleetComplete(placed)) return placed
         for (attempt in 0 until 50) {
@@ -402,6 +426,7 @@ class PerangKapalBot(val level: Level = Level.NORMAL) : Bot<PerangKapalState, Pe
     constructor() : this(Level.NORMAL)
 
     override fun chooseMove(state: PerangKapalState, seat: Int, random: Random): PerangKapalMove {
+        if (state.opening) return PerangKapalMove()
         if (state.placing) {
             if (state.ready[seat]) error("Bot $seat already ready")
             if (!PerangKapalGame.fleetComplete(state.fleets[seat])) {

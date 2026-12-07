@@ -91,6 +91,8 @@ class PerangKapalTable: ObservableObject {
     func ready(seat: Int) -> Bool { false }
     /// Fires at `cell` on the opponent's grid. Returns false when nothing was sent.
     func fire(seat: Int, cell: Int) -> Bool { false }
+    /// One throw in the opening dice-off. The host rolls the face.
+    func throwOff(seat: Int) -> Bool { false }
     /// Lets a computer place or fire if it may act.
     func stepBot() {}
     func restart() {}
@@ -107,6 +109,9 @@ class PerangKapalTable: ObservableObject {
     }
     fileprivate static var readyMove: PerangKapalMove {
         PerangKapalMove(kind: nil, cell: nil, horizontal: true, ready: true, fire: nil, fleet: nil)
+    }
+    fileprivate static var throwMove: PerangKapalMove {
+        PerangKapalMove(kind: nil, cell: nil, horizontal: true, ready: false, fire: nil, fleet: nil)
     }
     fileprivate static func fireMove(_ cell: Int) -> PerangKapalMove {
         PerangKapalMove(kind: nil, cell: nil, horizontal: true, ready: false, fire: KotlinInt(int: Int32(cell)), fleet: nil)
@@ -176,6 +181,10 @@ final class PerangKapalHostTable: PerangKapalTable {
 
     override func fire(seat: Int, cell: Int) -> Bool {
         active && session.submitLocal(seat: Int32(seat), move: Self.fireMove(cell)) == nil
+    }
+
+    override func throwOff(seat: Int) -> Bool {
+        active && session.submitLocal(seat: Int32(seat), move: Self.throwMove) == nil
     }
 
     override func stepBot() { if active { _ = session.stepBot() } }
@@ -281,6 +290,10 @@ final class PerangKapalGuestTable: PerangKapalTable {
 
     override func fire(seat: Int, cell: Int) -> Bool {
         active && seat == mySeat && session.sendMove(move: Self.fireMove(cell)) != nil
+    }
+
+    override func throwOff(seat: Int) -> Bool {
+        active && seat == mySeat && session.sendMove(move: Self.throwMove) != nil
     }
 
     override func sendEmote(_ id: String) {

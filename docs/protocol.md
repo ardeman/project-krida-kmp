@@ -130,6 +130,16 @@ go round in that order. `lastRoll`/`lastSeat` stay absent during the dice-off; g
 each throw as the newly filled entry of the last round. No ular tangga guest has shipped
 before these fields, so they replace the earlier host-rolled dice-off without a version bump.
 
+Ludo, congklak, balok and perang kapal open with the same optional fields: `opening`
+(default `false`), `openingRolls` (default empty) and, except congklak, `order` (default
+empty = seat order). Congklak has two seats and alternates after the off, so it has no
+`order`. While `opening` is true a move is a throw: the host rolls and ignores the payload.
+Ludo then keeps using its die. Congklak, balok and perang kapal use the die only to set
+the order. Perang kapal throws before ships are placed; `placing` stays true during the
+off, and the first seat of `order` shoots first once both fleets are ready. Gaple and
+werewolf have no dice-off. Older peers ignore the fields and may play the old order until
+a full snapshot. The `protocol` version is unchanged.
+
 It also carries `colors` (optional, default empty): each seat's pawn colour, `0` red, `1`
 blue, `2` green, `3` yellow, all different. Empty means seat order (seat 0 red, seat 1 blue,
 ...). Hosts fill it from the lobby colours.

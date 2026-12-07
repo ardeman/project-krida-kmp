@@ -302,7 +302,11 @@ final class LudoGameModel: ObservableObject {
         guard s.lastSeat == nil, !s.finished else { startSaid = false; return }
         guard !startSaid else { return }
         startSaid = true
-        announceTurn(Int(s.turn))
+        if s.opening {
+            if table.isLocal(Int(s.turn)) { sounds.say(.diceOff) } else { sounds.play(.turn) }
+        } else {
+            announceTurn(Int(s.turn))
+        }
     }
 
     private func idle() {
@@ -343,7 +347,17 @@ final class LudoGameModel: ObservableObject {
             }
             let before = state
             let next = update.state
-            if update.fresh, let seat = next.lastSeat?.intValue, let roll = next.lastRoll?.intValue {
+            if update.fresh, let off = game.diceOffThrowBetween(before: before, after: next) {
+                let seat = Int(off.first?.int32Value ?? 0)
+                let roll = Int(off.second?.int32Value ?? 0)
+                let origin = table.isLocal(seat) ? nil : playerOrigins[seat]
+                let seconds = scene.throwDie(roll, toss: toss(for: seat), origin: origin, seat: seat)
+                try await Task.sleep(for: .seconds(Double(seconds) + 0.2))
+                sounds.sayDie(roll)
+                placeAll(next)
+                recallDie(for: next)
+                try await Task.sleep(for: .seconds(0.18))
+            } else if update.fresh, let seat = next.lastSeat?.intValue, let roll = next.lastRoll?.intValue {
                 scene.showPickRings([])
                 let origin = table.isLocal(seat) ? nil : playerOrigins[seat]
                 // A pick after a multi-choice roll keeps lastRoll; only throw when this update is
@@ -417,7 +431,9 @@ final class LudoGameModel: ObservableObject {
 
     private func announce(_ after: LudoState) {
         let me = table.mySeat
-        if after.finished {
+        if after.opening {
+            if table.isLocal(Int(after.turn)) { sounds.say(.diceOff) } else { sounds.play(.turn) }
+        } else if after.finished {
             let won = me == nil || after.winner?.intValue == me
             sounds.play(won ? .win : .lose)
             if me != nil { sounds.say(won ? .win : .lose) }
@@ -602,6 +618,11 @@ private struct LudoBoardView: View {
         let st = model.state
         if st.finished || model.animating { return "" }
         let seat = model.turn
+        if st.opening {
+            if st.openingRolls.count > 1 { return String(localized: "A tie · \(displayName(seat)) throws again", bundle: .app) }
+            if table.isLocal(seat) { return String(localized: "Throw the die to set the playing order", bundle: .app) }
+            return String(localized: "\(displayName(seat)), throw the die to set the playing order", bundle: .app)
+        }
         if st.burnedSix && st.lastSeat?.intValue == seat {
             return String(localized: "Three sixes · turn ends", bundle: .app)
         }

@@ -81,6 +81,9 @@ import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
+import com.ardeman.krida.ui.DiceOffCover
+import com.ardeman.krida.ui.DiceOffGate
+import com.ardeman.krida.ui.lastDiceThrow
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.TurnTimer
 import com.ardeman.krida.ui.gameInsets
@@ -125,6 +128,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
     var selected by remember { mutableStateOf<Int?>(null) }
     var ghost by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var showRules by remember { mutableStateOf(false) }
+    var diceVisible by remember { mutableStateOf(false) }
     var auto by remember { mutableStateOf(false) }
     val knownOut = remember { table.latest.out.toMutableList() }
     val scopeActive = rememberUpdatedState(lifetime.active)
@@ -196,14 +200,15 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
 
     LaunchedEffect(renderer, display) { renderer?.showBoard(display, table.colors) }
 
-    LaunchedEffect(loading, state.turn, state.finished, state.tray, burst, table.players) {
+    LaunchedEffect(loading, state.turn, state.finished, state.tray, burst, table.players, state.opening, diceVisible) {
         if (loading || !lifetime.active || state.finished || burst != null) return@LaunchedEffect
+        if (diceVisible && !state.opening) return@LaunchedEffect
         if (state.turn !in table.botSeats) return@LaunchedEffect
-        delay(420)
-        if (lifetime.active && burst == null) table.stepBot()
+        delay(if (state.opening) 1_500L else 420L)
+        if (lifetime.active && burst == null && !(diceVisible && !state.opening)) table.stepBot()
     }
 
-    val myTurn = lifetime.active && burst == null && !state.finished && table.isLocal(state.turn)
+    val myTurn = lifetime.active && burst == null && !state.finished && !state.opening && table.isLocal(state.turn)
     val turnTotal = (Krida.PLAY_TURN_MS / 1000L).toInt()
     var turnSeconds by remember { mutableIntStateOf(0) }
     val myTurnNow by rememberUpdatedState(myTurn)
@@ -402,6 +407,22 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
         ResultCard(table, state, onExit = ::exit, onRestart = {
             activity?.let { Ads.afterGame(it, table::restart) } ?: table.restart()
         })
+    }
+    DiceOffGate(state.opening, state.openingRolls, onVisible = { diceVisible = it }) { waiting ->
+        val seat = state.turn
+        val you = stringResource(R.string.bot_you)
+        fun seatName(s: Int) = if (s == table.mySeat) you else table.name(s)
+        val thrown = lastDiceThrow(state.openingRolls)?.first
+        DiceOffCover(
+            rounds = state.openingRolls,
+            tie = state.openingRolls.size > 1,
+            yours = table.isLocal(seat),
+            name = seatName(seat),
+            rolledName = if (thrown == null) "" else seatName(thrown),
+            waiting = waiting,
+            enabled = lifetime.active && burst == null,
+            onThrow = { table.place(seat, 0, 0, 0) },
+        )
     }
     if (showRules) RulesSheet { showRules = false }
     AnimatedVisibility(loading, enter = EnterTransition.None, exit = fadeOut(tween(250))) { LoadingScreen() }

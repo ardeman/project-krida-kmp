@@ -32,8 +32,19 @@ class BalokTest {
         assertTrue(s.tray.all { it in game.pieces.indices })
         assertEquals(listOf(0, 0, 0, 0), s.scores)
         assertEquals(0, s.turn)
+        assertTrue(s.opening)
         assertFalse(s.finished)
         assertEquals(listOf(0), game.pieces[0])
+    }
+
+    @Test
+    fun diceOffSetsWhoPlacesFirst() {
+        var s = game.initialState(3, Random(4))
+        var n = 0
+        while (s.opening && n++ < 16) s = game.apply(s, s.turn, BalokMove(0, 0, 0), Random(n))
+        assertFalse(s.opening)
+        assertEquals(3, s.order.size)
+        assertEquals(s.order[0], s.turn)
     }
 
     @Test
@@ -123,12 +134,16 @@ class BalokTest {
 
     @Test
     fun botPlaysALegalMove() {
-        val s = game.initialState(2, Random(10))
-        val move = BalokBot(BalokBot.Level.NORMAL).chooseMove(s, 0, Random(11))
-        assertNull(game.validate(s, 0, move))
-        assertTrue(move in game.bestMoves(s, 0, open = false))
-        val timed = game.timeoutMove(s, 0, Random(12))
+        var s = game.initialState(2, Random(10))
+        val random = Random(11)
+        var throws = 0
+        while (s.opening && throws++ < 20) s = game.apply(s, s.turn, BalokMove(0, 0, 0), random)
+        val seat = s.turn
+        val move = BalokBot(BalokBot.Level.NORMAL).chooseMove(s, seat, Random(11))
+        assertNull(game.validate(s, seat, move))
+        assertTrue(move in game.bestMoves(s, seat, open = false))
+        val timed = game.timeoutMove(s, seat, Random(12))
         assertNotNull(timed)
-        assertNull(game.validate(s, 0, timed))
+        assertNull(game.validate(s, seat, timed))
     }
 }

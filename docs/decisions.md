@@ -35,6 +35,9 @@ in the same commit as the code.
   system light/dark setting. 3D boards render on a transparent view so the glow shows behind
   them. Rejected: plain cream/sand, sage green, an outline on the die.
 - **Voxel 3D**, generated in code; no textures.
+- **Colour choice is the four logo colours** (owner, 2026-12-07): Merah, Biru, Hijau, Kuning,
+  even when the game has only two seats. A two-player game still uses two of them. Werewolf
+  has no pawn colours. Pass-and-play with only people keeps seat colours (red, then blue).
 - **Loading screen** (wordmark + spinning die) at start until the menu's board preview is ready
   (0.7–3 s) and before each game until the board's first frame. The menu pictures are made
   on a simulator with `scripts/bake-card-previews.sh` and shipped in the build, so a fresh
@@ -105,6 +108,18 @@ in the same commit as the code.
 - Deferred, each its own task: multiple rounds with burnt (hangus) holes (probably a protocol
   bump) and the simultaneous first move.
 
+## Who goes first
+
+- **Dice-off (owner, 2026-12-07):** ludo, ular tangga, congklak, perang kapal and balok
+  each throw a die at the start. The highest throw plays first, then the next highest,
+  and so on. Ties rethrow among themselves until every seat differs. Computers throw
+  themselves. The host rolls. Ular tangga and ludo then keep playing with the die, in
+  that order. Congklak, perang kapal and balok use the die only to set the order.
+  Congklak no longer has a Me / Opponent / Random chip. Perang kapal no longer picks
+  the first shooter at random; the first seat of the order shoots first, after both
+  fleets are placed. Gaple stays highest-double, then the winner of a round leads the
+  next. Werewolf stays by role at night.
+
 ## Ular tangga
 
 - Fixed board, defined in code. Default rules: land exactly on 100 (an overshoot stays put),
@@ -143,8 +158,8 @@ in the same commit as the code.
   votes wins, and a tie or no votes searches again for 20 s with a note saying why.
   Membership changes clear the votes and restart the timer.
 - **Quick match uses standard rules (2026-11-10):** a matched group always plays the default
-  rules (`StandardRules` in shared: ular tangga defaults; congklak tembak after the store and a
-  random first player), whatever the matched host saved. Custom rules stay in rooms someone
+  rules (`StandardRules` in shared: ular tangga defaults; congklak tembak after the store),
+  whatever the matched host saved. Who goes first is the dice-off, not a saved rule. Custom rules stay in rooms someone
   creates; a public room plays its host's rules. The Join room search card says so.
 - **Countdowns look the same everywhere (2026-11-10):** a draining ring with the seconds in
   the middle, red for the last 5 s: quick-match search, the vote, and a dropped player's wait.
