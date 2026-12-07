@@ -2,7 +2,7 @@
 
 The single source for what goes into Play Console and App Store Connect. Listing text is in
 Indonesian (the default language on both stores) with an English translation below it. Describe only what the shipped build does:
-congklak, ular tangga, ludo, perang kapal and gaple (pass-and-play, vs computer, nearby over
+congklak, ular tangga, ludo, perang kapal, gaple, werewolf and balok (pass-and-play, vs computer, nearby over
 Bluetooth or Wi-Fi, online through the relay). Update this file when a game or a data flow is added.
 
 Privacy policy: https://krida.ardeman.com/privasi/ (Indonesian, source `web/src/pages/privasi.astro`) and https://krida.ardeman.com/en/privacy/ (English, `web/src/pages/en/privacy.astro`).
@@ -31,7 +31,7 @@ App Store metadata must not name other platforms (Guideline 2.3.10 — Bedug rej
 
 **Full description** (Play ≤ 4000, App Store description):
 
-> Krida menghadirkan permainan tradisional Nusantara dalam gaya voxel 3D yang hangat. Ada congklak, ular tangga, ludo, perang kapal dan gaple.
+> Krida menghadirkan permainan tradisional Nusantara dalam gaya voxel 3D yang hangat. Ada congklak, ular tangga, ludo, perang kapal, gaple, werewolf dan balok.
 >
 > Congklak: ambil biji dari lubangmu, tabur satu per satu, kumpulkan sebanyak mungkin di lumbung. Sudah lewat lumbungmu dan mendarat di lubang kosong milikmu? Tembak! Biji di seberangnya jadi milikmu.
 >
@@ -44,6 +44,8 @@ App Store metadata must not name other platforms (Guideline 2.3.10 — Bedug rej
 > Gaple: sambungkan kartu domino di ujung yang cocok, habiskan tanganmu; satu ronde menentukan pemenang.
 >
 > Werewolf: 5–8 pemain (Wi‑Fi / online), temukan serigala sebelum mereka menguasai desa.
+>
+> Balok: 2–4 pemain bergiliran menaruh balok di papan 8×8. Baris atau kolom penuh hilang; yang tidak bisa menaruh lagi keluar.
 >
 > CARA MAIN
 > • Lawan komputer: pilih tingkat kesulitan (congklak) atau isi kursi dengan komputer.
@@ -85,7 +87,7 @@ https://krida.ardeman.com/en/privacy/.
 
 **Full description** (Play ≤ 4000, App Store description):
 
-> Krida brings traditional games from across Indonesia to life in warm 3D voxel style. Now shipping: congklak (Indonesian mancala), ular tangga (snakes and ladders), ludo, perang kapal (battleship), gaple (dominoes) and werewolf.
+> Krida brings traditional games from across Indonesia to life in warm 3D voxel style. Now shipping: congklak (Indonesian mancala), ular tangga (snakes and ladders), ludo, perang kapal (battleship), gaple (dominoes), werewolf and balok (block puzzle).
 >
 > Congklak: pick up the seeds from one of your holes, sow them one by one, and gather as many as you can in your store. Passed your store and landed in an empty hole on your side? Shoot! The seeds in the hole opposite are yours.
 >
@@ -98,6 +100,8 @@ https://krida.ardeman.com/en/privacy/.
 > Gaple: match domino ends, empty your hand; one hand decides the winner.
 >
 > Werewolf: 5–8 players (Wi‑Fi / online), find the wolves before they outnumber the village.
+>
+> Balok: 2–4 players take turns placing blocks on an 8×8 board. A full row or column clears; whoever can't place a piece is out.
 >
 > HOW TO PLAY
 > • Play the computer: choose a difficulty (congklak) or fill seats with computers.
@@ -122,20 +126,26 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.8`, Android `versionCode` `9` / iOS build `10` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.9`, Android `versionCode` `10` / iOS build `11` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
 
-### What’s New — 1.0.8 (id)
+### What’s New — 1.0.9 (id)
 
-> Tata letak potret dan foldable: menu dan permainan menyesuaikan saat HP tegak.
-> Kursi Nearby dan Online punya titik link 4 buah yang tenang di bawah tiap pemain.
+> Balok: teka-teki balok 8×8 baru untuk 2–4 pemain, di satu HP, terdekat, atau online.
+> Lempar dadu di awal untuk menentukan siapa jalan duluan.
+> Werewolf: desa api unggun dengan warga yang tidur, mengklaim, memilih, dan bereaksi.
+> Congklak bisa memberi giliran lagi saat biji terakhir jatuh di lumbungmu; perang kapal kini punya tingkat kesulitan.
+> Suara dan pengaturan dalam satu menu roda gigi, dan tata letak lebih rapi di HP berponi atau ber-island.
 
-### What’s New — 1.0.8 (en-US)
+### What’s New — 1.0.9 (en-US)
 
-> Portrait and foldable layouts: menus and games adapt when you turn the phone upright.
-> Nearby and Online seats show a quiet 4-dot link cue under each player tile.
+> Balok: a new 8×8 block puzzle for 2–4 players, on one phone, nearby or online.
+> Dice-off: everyone throws a die to decide who goes first.
+> Werewolf: a campfire village where villagers sleep, claim, vote and react.
+> Congklak can give another turn when your last seed lands in your store; battleship has difficulty levels.
+> Sound and settings in one cog menu, and cleaner layouts on phones with a notch or island.
 
 **Graphics:** shipping files in `docs/brand/store/` (Play icon 512×512, feature graphic
 1024×500, phone screenshots). The screenshot editor lives in Pamer Studio at

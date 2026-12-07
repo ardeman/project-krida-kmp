@@ -1,6 +1,86 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Balok: a new 8×8 block puzzle for 2–4 players, on one phone, nearby or online.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balok: a new 8×8 block puzzle for 2–4 players, on one phone, nearby or online."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balok: teka-teki balok 8×8 baru untuk 2–4 pemain, di satu HP, terdekat, atau online."
+          }
+        }
+      }
+    },
+    "Dice-off: everyone throws a die to decide who goes first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dice-off: everyone throws a die to decide who goes first."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lempar dadu di awal untuk menentukan siapa jalan duluan."
+          }
+        }
+      }
+    },
+    "Werewolf: a campfire village where villagers sleep, claim, vote and react.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werewolf: a campfire village where villagers sleep, claim, vote and react."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werewolf: desa api unggun dengan warga yang tidur, mengklaim, memilih, dan bereaksi."
+          }
+        }
+      }
+    },
+    "Congklak can give another turn when your last seed lands in your store; battleship has difficulty levels.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Congklak can give another turn when your last seed lands in your store; battleship has difficulty levels."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Congklak bisa memberi giliran lagi saat biji terakhir jatuh di lumbungmu; perang kapal kini punya tingkat kesulitan."
+          }
+        }
+      }
+    },
+    "Sound and settings in one cog menu, and cleaner layouts on phones with a notch or island.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound and settings in one cog menu, and cleaner layouts on phones with a notch or island."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suara dan pengaturan dalam satu menu roda gigi, dan tata letak lebih rapi di HP berponi atau ber-island."
+          }
+        }
+      }
+    },
     "%1$@, taken by player %2$lld": {
       "localizations": {
         "en": {
@@ -8385,38 +8465,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tanpa obrolan bebas — pakai klaim dan reaksi, lalu voting."
-          }
-        }
-      }
-    },
-    "Portrait and foldable layouts: menus and games adapt when you turn the phone upright.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Portrait and foldable layouts: menus and games adapt when you turn the phone upright."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tata letak potret dan foldable: menu dan permainan menyesuaikan saat HP tegak."
-          }
-        }
-      }
-    },
-    "Nearby and Online seats show a quiet 4-dot link cue under each player tile.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nearby and Online seats show a quiet 4-dot link cue under each player tile."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kursi Nearby dan Online punya titik link 4 buah yang tenang di bawah tiap pemain."
           }
         }
       }

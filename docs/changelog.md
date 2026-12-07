@@ -11,6 +11,24 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.9 (Android build 10 / iOS build 11) — 2026-12-07
+
+### id
+
+- Balok: teka-teki balok 8×8 baru untuk 2–4 pemain, di satu HP, terdekat, atau online.
+- Lempar dadu di awal untuk menentukan siapa jalan duluan.
+- Werewolf: desa api unggun dengan warga yang tidur, mengklaim, memilih, dan bereaksi.
+- Congklak bisa memberi giliran lagi saat biji terakhir jatuh di lumbungmu; perang kapal kini punya tingkat kesulitan.
+- Suara dan pengaturan dalam satu menu roda gigi, dan tata letak lebih rapi di HP berponi atau ber-island.
+
+### en-US
+
+- Balok: a new 8×8 block puzzle for 2–4 players, on one phone, nearby or online.
+- Dice-off: everyone throws a die to decide who goes first.
+- Werewolf: a campfire village where villagers sleep, claim, vote and react.
+- Congklak can give another turn when your last seed lands in your store; battleship has difficulty levels.
+- Sound and settings in one cog menu, and cleaner layouts on phones with a notch or island.
+
 ## 1.0.8 (Android build 9 / iOS build 10) — 2026-12-03
 
 ### id

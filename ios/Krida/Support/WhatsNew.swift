@@ -35,8 +35,11 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "Portrait and foldable layouts: menus and games adapt when you turn the phone upright.",
-        "Nearby and Online seats show a quiet 4-dot link cue under each player tile.",
+        "Balok: a new 8×8 block puzzle for 2–4 players, on one phone, nearby or online.",
+        "Dice-off: everyone throws a die to decide who goes first.",
+        "Werewolf: a campfire village where villagers sleep, claim, vote and react.",
+        "Congklak can give another turn when your last seed lands in your store; battleship has difficulty levels.",
+        "Sound and settings in one cog menu, and cleaner layouts on phones with a notch or island.",
     ]
 }
 

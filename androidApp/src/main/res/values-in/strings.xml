@@ -91,8 +91,11 @@
     <string name="whats_new_title">Yang Baru</string>
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">
-        <item>Tata letak potret dan foldable: menu dan permainan menyesuaikan saat HP tegak.</item>
-        <item>Kursi Nearby dan Online punya titik link 4 buah yang tenang di bawah tiap pemain.</item>
+        <item>Balok: teka-teki balok 8×8 baru untuk 2–4 pemain, di satu HP, terdekat, atau online.</item>
+        <item>Lempar dadu di awal untuk menentukan siapa jalan duluan.</item>
+        <item>Werewolf: desa api unggun dengan warga yang tidur, mengklaim, memilih, dan bereaksi.</item>
+        <item>Congklak bisa memberi giliran lagi saat biji terakhir jatuh di lumbungmu; perang kapal kini punya tingkat kesulitan.</item>
+        <item>Suara dan pengaturan dalam satu menu roda gigi, dan tata letak lebih rapi di HP berponi atau ber-island.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
     <string name="hint">Petunjuk (tonton iklan)</string>

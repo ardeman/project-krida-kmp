@@ -225,6 +225,18 @@ Real users will try online play first; don't push for these, ask whether feedbac
   `~/Desktop/krida-1.0.8-release.aab` uploaded to Play closed testing (alpha, `9 (1.0.8)`,
   completed) through the Play Developer API. iOS build 10 uploaded with altool; App Store
   **1.0.8** submitted through the ASC API (release after approval).
+  **1.0.9 / versionCode 10 / iOS build 11** (2026-12-07): balok, dice-off for who goes first,
+  werewolf village v2, congklak go-again rule chip, battleship difficulty, settings cog and
+  notch/island layout fixes. Balok, dice-off and the Android village were not checked on a
+  phone before release. AAB `~/Desktop/krida-1.0.9-release.aab` for Play closed testing
+  (alpha); iOS build 11 uploaded with altool, App Store **1.0.9** submitted through the ASC
+  API (release after approval). Store description adds balok (`docs/store.md`).
+  **1.0.9 / versionCode 10 / iOS build 11** (2026-12-07): balok, dice-off for who goes first,
+  werewolf village v2, congklak go-again rule chip, battleship difficulty, settings cog and
+  notch/island layout fixes. Balok, dice-off and the Android village were not checked on a
+  phone before release. AAB `~/Desktop/krida-1.0.9-release.aab` for Play closed testing
+  (alpha); iOS build 11 uploaded with altool, App Store **1.0.9** submitted through the ASC
+  API (release after approval). Store description adds balok (`docs/store.md`).
 - Once online play ships, drop the push trigger from the relay deploy workflow (a deploy
   drops open games).
 
