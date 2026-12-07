@@ -564,12 +564,18 @@ private struct UlarTanggaBoardView: View {
     private var status: String {
         let st = model.state
         let seat = model.turn
-        if model.offHold { return String(localized: "Order set · \(displayName(seat)) goes first", bundle: .app) }
+        if model.offHold {
+            if table.mySeat == seat { return String(localized: "Order set · you go first", bundle: .app) }
+            return String(localized: "Order set · \(displayName(seat)) goes first", bundle: .app)
+        }
         if st.finished || model.animating { return "" }
         let bot = table.botSeats.contains(seat)
         if st.opening {
             if bot { return String(localized: "thinking…", bundle: .app) }
-            if st.openingRolls.count > 1 { return String(localized: "A tie · \(displayName(seat)) throws again", bundle: .app) }
+            if st.openingRolls.count > 1 {
+                if table.mySeat == seat { return String(localized: "A tie · throw again", bundle: .app) }
+                return String(localized: "A tie · \(displayName(seat)) throws again", bundle: .app)
+            }
             if table.mySeat == seat { return String(localized: "Throw the die to set the playing order", bundle: .app) }
             return String(localized: "\(table.name(seat)), throw the die to set the playing order", bundle: .app)
         }

@@ -63,6 +63,7 @@ struct DiceOffCover: View {
     }
 
     private var line: String {
+        if tie && yours { return String(localized: "A tie · throw again", bundle: .app) }
         if tie { return String(localized: "A tie · \(name) throws again", bundle: .app) }
         if yours { return String(localized: "Throw the die to set the playing order", bundle: .app) }
         return String(localized: "\(name), throw the die to set the playing order", bundle: .app)
@@ -129,7 +130,9 @@ struct DiceOffGate<Rounds: Sequence, Cover: View>: View
     private var token: String { "\(opening)-\(diceOffSpin(rounds))" }
 
     var body: some View {
-        Group {
+        // A ZStack, not a Group: a Group hands its modifiers to its children, so with the
+        // cover hidden there is no child and the task that reveals it never runs.
+        ZStack {
             if shown { cover(waiting) }
         }
         .task(id: token) { await reveal() }

@@ -557,6 +557,7 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
                 Spacer(Modifier.height(10.dp))
                 Text(
                     when {
+                        offHold && table.mySeat == state.turn -> stringResource(R.string.ular_dice_off_done_you)
                         offHold -> stringResource(R.string.ular_dice_off_done, displayName(table, state.turn))
                         else -> status(table, state, animating)
                     },
@@ -684,6 +685,7 @@ private fun status(table: UlarTanggaTable, state: UlarTanggaState, busy: Boolean
         state.finished -> ""
         busy -> ""
         state.opening && seat in table.botSeats -> stringResource(R.string.congklak_status_thinking)
+        state.opening && state.openingRolls.size > 1 && table.mySeat == seat -> stringResource(R.string.ular_dice_off_tie_you)
         state.opening && state.openingRolls.size > 1 -> stringResource(R.string.ular_dice_off_tie, displayName(table, seat))
         state.opening && table.mySeat == seat -> stringResource(R.string.ular_dice_off_you)
         state.opening -> stringResource(R.string.ular_dice_off_of, table.name(seat))

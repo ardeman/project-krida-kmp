@@ -132,6 +132,7 @@ fun DiceOffCover(
             if (waiting) {
                 Text(
                     when {
+                        tie && yours -> stringResource(R.string.ular_dice_off_tie_you)
                         tie -> stringResource(R.string.ular_dice_off_tie, name)
                         yours -> stringResource(R.string.ular_dice_off_you)
                         else -> stringResource(R.string.ular_dice_off_of, name)

@@ -513,6 +513,22 @@
         }
       }
     },
+    "A tie · throw again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A tie · throw again"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seri · lempar lagi"
+          }
+        }
+      }
+    },
     "A tie · %@ throws again": {
       "localizations": {
         "en": {
@@ -2412,6 +2428,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lawan"
+          }
+        }
+      }
+    },
+    "Order set · you go first": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Order set · you go first"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Urutan siap · kamu duluan"
           }
         }
       }

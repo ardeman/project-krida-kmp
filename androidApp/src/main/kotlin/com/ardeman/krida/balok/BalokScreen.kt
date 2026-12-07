@@ -499,6 +499,7 @@ private fun StatusLine(
     showTimer: Boolean = true,
     onResume: () -> Unit,
 ) {
+    val who = if (table.mySeat == state.turn) stringResource(R.string.bot_you) else table.name(state.turn)
     val text = when {
         table.waiting != null -> stringResource(R.string.online_waiting_for, table.waiting!!.name)
         table.notice != null -> stringResource(table.notice!!)
@@ -507,7 +508,11 @@ private fun StatusLine(
         outSeat != null -> stringResource(R.string.balok_out_named, table.name(outSeat))
         myTurn -> stringResource(R.string.balok_your_turn)
         state.finished -> ""
-        else -> stringResource(R.string.balok_their_turn, table.name(state.turn))
+        state.opening && state.openingRolls.size > 1 && table.isLocal(state.turn) -> stringResource(R.string.ular_dice_off_tie_you)
+        state.opening && state.openingRolls.size > 1 -> stringResource(R.string.ular_dice_off_tie, who)
+        state.opening && table.isLocal(state.turn) -> stringResource(R.string.ular_dice_off_you)
+        state.opening -> stringResource(R.string.ular_dice_off_of, who)
+        else -> stringResource(R.string.balok_their_turn, who)
     }
     // Fixed height, the timer's size, so the board does not jump when the line changes.
     Row(

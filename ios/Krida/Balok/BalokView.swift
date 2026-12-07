@@ -402,7 +402,17 @@ struct BalokView: View {
             }
             if myTurn { return String(localized: "Your turn · place a block", bundle: .app) }
             if state.finished { return "" }
-            return String(format: String(localized: "%@'s turn", bundle: .app), table.name(Int(state.turn)))
+            let seat = Int(state.turn)
+            let who = seat == table.mySeat ? String(localized: "You", bundle: .app) : table.name(seat)
+            if state.opening {
+                if state.openingRolls.count > 1 {
+                    if table.isLocal(seat) { return String(localized: "A tie · throw again", bundle: .app) }
+                    return String(localized: "A tie · \(who) throws again", bundle: .app)
+                }
+                if table.isLocal(seat) { return String(localized: "Throw the die to set the playing order", bundle: .app) }
+                return String(localized: "\(who), throw the die to set the playing order", bundle: .app)
+            }
+            return String(format: String(localized: "%@'s turn", bundle: .app), who)
         }()
         return HStack(spacing: 8 * s) {
             if timer && (myTurn || auto) {

@@ -748,6 +748,8 @@ private fun announce(table: LudoTable, after: LudoState) {
 private fun StatusLine(table: LudoTable, state: LudoState, canPick: Boolean, modifier: Modifier = Modifier) {
     val text = when {
         state.finished -> ""
+        state.opening && state.openingRolls.size > 1 && table.isLocal(state.turn) ->
+            stringResource(R.string.ular_dice_off_tie_you)
         state.opening && state.openingRolls.size > 1 -> stringResource(
             R.string.ular_dice_off_tie,
             if (table.mySeat == state.turn) stringResource(R.string.bot_you) else table.name(state.turn),

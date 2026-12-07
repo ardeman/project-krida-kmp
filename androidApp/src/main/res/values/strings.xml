@@ -162,6 +162,8 @@
     <string name="ular_dice_off_of">%1$s, throw the die to set the playing order</string>
     <string name="ular_dice_off_done">Order set · %1$s goes first</string>
     <string name="ular_dice_off_tie">A tie · %1$s throws again</string>
+    <string name="ular_dice_off_tie_you">A tie · throw again</string>
+    <string name="ular_dice_off_done_you">Order set · you go first</string>
     <string name="ular_dice_off_rolled">%1$s rolled %2$d</string>
     <string name="ular_rule_start">Everyone starts off the board; a roll of 4 puts you on square 4.</string>
     <string name="ular_rule_six_to_enter">You need a 6 to get on the board; it puts you on square 1.</string>

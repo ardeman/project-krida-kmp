@@ -619,7 +619,10 @@ private struct LudoBoardView: View {
         if st.finished || model.animating { return "" }
         let seat = model.turn
         if st.opening {
-            if st.openingRolls.count > 1 { return String(localized: "A tie · \(displayName(seat)) throws again", bundle: .app) }
+            if st.openingRolls.count > 1 {
+                if table.isLocal(seat) { return String(localized: "A tie · throw again", bundle: .app) }
+                return String(localized: "A tie · \(displayName(seat)) throws again", bundle: .app)
+            }
             if table.isLocal(seat) { return String(localized: "Throw the die to set the playing order", bundle: .app) }
             return String(localized: "\(displayName(seat)), throw the die to set the playing order", bundle: .app)
         }
