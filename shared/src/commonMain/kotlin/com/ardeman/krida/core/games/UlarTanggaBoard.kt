@@ -155,19 +155,13 @@ object UlarTanggaBoard {
         return listOf(squareAnchor(foot), squareAnchor(top))
     }
 
-    /** A voxel pawn in pawn color [color] (0..3), standing on the origin. */
+    /** Smooth pawn ([SmoothPawn]) in pawn color [color] (0..3), standing on the origin. Built once per colour. */
     fun pieceMesh(color: Int): VoxelMesh {
-        val c = pieceColor(color)
-        val dark = floatArrayOf(c[0] * 0.75f, c[1] * 0.75f, c[2] * 0.75f)
-        val k = PIECE_SCALE
-        return VoxelMesh().apply {
-            box(floatArrayOf(-0.38f * k, 0f, -0.38f * k), floatArrayOf(0.38f * k, 0.2f * k, 0.38f * k), dark, bottom = true)
-            box(floatArrayOf(-0.26f * k, 0.2f * k, -0.26f * k), floatArrayOf(0.26f * k, 0.78f * k, 0.26f * k), c)
-            box(floatArrayOf(-0.32f * k, 0.78f * k, -0.32f * k), floatArrayOf(0.32f * k, 1.3f * k, 0.32f * k), c)
-            // A white glint on the head's front corner, so the pawn reads as round.
-            box(floatArrayOf(-0.24f * k, 1.12f * k, 0.26f * k), floatArrayOf(-0.1f * k, 1.24f * k, 0.34f * k), WHITE)
-        }
+        val index = color % PIECE_COLORS.size
+        return pieceMeshes[index] ?: SmoothPawn.mesh(pieceColor(index), PIECE_SCALE).also { pieceMeshes[index] = it }
     }
+
+    private val pieceMeshes = arrayOfNulls<VoxelMesh>(PIECE_COLORS.size)
 
     /** Edge of the die, in world units. */
     const val DIE = 1.8f

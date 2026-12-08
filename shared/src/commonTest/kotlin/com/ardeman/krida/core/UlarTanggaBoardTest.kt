@@ -84,4 +84,20 @@ class UlarTanggaBoardTest {
     private fun assertClose(expected: FloatArray, actual: FloatArray) {
         for (i in 0..2) assertTrue(abs(expected[i] - actual[i]) < 1e-3f, "${expected.toList()} vs ${actual.toList()}")
     }
+
+    @Test
+    fun pawnsAreSmoothAndKeepTheOldFootprint() {
+        repeat(UlarTanggaBoard.PIECES) { color ->
+            val mesh = UlarTanggaBoard.pieceMesh(color)
+            assertTrue(mesh.rampBase != null, "pawn $color is not smooth")
+            val tris = mesh.indexArray().size / 3
+            assertTrue(tris in 1_000..6_000, "pawn $color has $tris triangles")
+            val pos = mesh.positionArray()
+            for (v in 0 until mesh.vertexCount) {
+                // Old box pawn: 0.76 wide and 1.3 tall at scale 1.25.
+                assertTrue(kotlin.math.abs(pos[v * 3]) <= 0.475f && kotlin.math.abs(pos[v * 3 + 2]) <= 0.475f)
+                assertTrue(pos[v * 3 + 1] in -0.01f..1.625f)
+            }
+        }
+    }
 }

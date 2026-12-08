@@ -42,7 +42,9 @@ in the same commit as the code.
   maps each smooth piece's light and glint onto a small gradient tile in its palette
   texture). Rejected for now: real lit materials
   (two lighting engines to match by hand, more GPU cost) and just finer boxes (still stepped).
-  First and only so far: Ludo pawns; boards and other games stay boxy until the owner decides.
+  Ludo pawns first, then Ular Tangga pawns (owner, 2026-12-08; one shared `SmoothPawn`).
+  Boards stay boxy: smooth meshing would blur cell borders and cost far too many triangles;
+  if boards get softer it will be beveled box edges instead. Other pieces wait for the owner.
 - **Colour choice is the four logo colours** (owner, 2026-12-07): Merah, Biru, Hijau, Kuning,
   even when the game has only two seats. A two-player game still uses two of them. Werewolf
   has no pawn colours. Pass-and-play with only people keeps seat colours (red, then blue).
