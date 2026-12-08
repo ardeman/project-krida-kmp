@@ -81,7 +81,7 @@
         }
       }
     },
-    "%1$@, taken by player %2$lld": {
+    "%@, taken by player %lld": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3076,7 +3076,7 @@
         }
       }
     },
-    "Room %1$@ · host %2$@": {
+    "Room %@ · host %@": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4144,7 +4144,7 @@
         }
       }
     },
-    "You're player %1$lld, %2$@ pawn.": {
+    "You're player %lld, %@ pawn.": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4155,7 +4155,7 @@
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kamu pemain %lld, pion %@."
+            "value": "Kamu pemain %1$lld, pion %2$@."
           }
         }
       }
@@ -5445,7 +5445,7 @@
         }
       }
     },
-    "%1$@ · room %2$@ · %3$lld of %4$lld players": {
+    "%@ · room %@ · %lld of %lld players": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7125,7 +7125,7 @@
         }
       }
     },
-    "Open with %1$lld|%2$lld": {
+    "Open with %lld|%lld": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7141,7 +7141,7 @@
         }
       }
     },
-    "%1$@ plays %2$lld|%3$lld": {
+    "%@ plays %lld|%lld": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -7413,7 +7413,7 @@
         }
       }
     },
-    "You play %1$lld|%2$lld": {
+    "You play %lld|%lld": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -8785,6 +8785,150 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hingga 4 HP lewat internet, satu papan bersama"
+          }
+        }
+      }
+    },
+    "5–8 players": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5–8 players"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5–8 pemain"
+          }
+        }
+      }
+    },
+    "Board": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Board"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papan"
+          }
+        }
+      }
+    },
+    "Dawn · %@ eliminated": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dawn · %@ eliminated"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fajar · %@ gugur"
+          }
+        }
+      }
+    },
+    "Day %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day %d"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hari %d"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selesai"
+          }
+        }
+      }
+    },
+    "Successor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Successor"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pengganti"
+          }
+        }
+      }
+    },
+    "You against computers. Roles stay hidden on this phone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You against computers. Roles stay hidden on this phone."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamu lawan komputer. Peran tetap rahasia di HP ini."
+          }
+        }
+      }
+    },
+    "You won": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You won"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamu menang"
+          }
+        }
+      }
+    },
+    "You lost": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You lost"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamu kalah"
           }
         }
       }

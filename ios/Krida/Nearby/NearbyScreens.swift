@@ -300,9 +300,9 @@ struct RoomLobby: View {
             VStack(spacing: 2 * s) {
                 Text("Waiting for the host to start…")
                 if let seat, let color {
-                    Text("Kamu pemain \(seat + 1), pion \(colorName(color).lowercased()).")
+                    Text("You're player \(seat + 1), \(colorName(color).lowercased()) pawn.")
                 } else if let seat {
-                    Text("Kamu pemain \(seat + 1).")
+                    Text("You're player \(seat + 1).")
                 }
             }
             .font(Theme.font(14 * s, .bold))
@@ -450,19 +450,19 @@ struct RoomLobby: View {
         let pawn = p.color.map { colorName($0.intValue).lowercased() }
         let sub: Text = if p.bot && room.isHost, let pawn {
             // The host knows its computers run on its own phone; guests are told.
-            Text("Pion \(pawn)")
+            Text("\(pawn) pawn")
         } else if p.bot {
-            Text("Pion \(pawn ?? "") · di HP host")
+            Text("\(pawn ?? "") pawn · on the host's phone")
         } else if me && room.isHost {
             Text("Host · this phone")
         } else if seat == 0, let pawn {
-            Text("Host · pion \(pawn)")
+            Text("Host · \(pawn) pawn")
         } else if seat == 0 {
             Text("Host")
         } else if me {
             Text("This phone")
         } else if let pawn {
-            Text("Pion \(pawn)")
+            Text("\(pawn) pawn")
         } else {
             Text("You're in")
         }
@@ -480,7 +480,7 @@ struct RoomLobby: View {
                     .background(circle, in: Circle())
             }
             VStack(alignment: .leading, spacing: 1 * s) {
-                (me ? Text("\(name) (kamu)") : Text(verbatim: name)).font(Theme.font(15 * s, .heavy))
+                (me ? Text("\(name) (you)") : Text(verbatim: name)).font(Theme.font(15 * s, .heavy))
                 sub.font(Theme.font(12 * s, .bold)).foregroundStyle(Theme.muted)
             }
             .lineLimit(1)
