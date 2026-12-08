@@ -42,7 +42,9 @@ in the same commit as the code.
   maps each smooth piece's light and glint onto a small gradient tile in its palette
   texture). Rejected for now: real lit materials
   (two lighting engines to match by hand, more GPU cost) and just finer boxes (still stepped).
-  Ludo pawns first, then Ular Tangga pawns (owner, 2026-12-08; one shared `SmoothPawn`).
+  Ludo pawns first, then Ular Tangga pawns (owner, 2026-12-08; one shared `SmoothPawn`), then
+  Congklak seeds (cream oval pebble and rounder brown seed, ~500 triangles each; seeds spin,
+  so their highlight sits on top).
   Boards stay boxy: smooth meshing would blur cell borders and cost far too many triangles;
   if boards get softer it will be beveled box edges instead. Other pieces wait for the owner.
 - **Colour choice is the four logo colours** (owner, 2026-12-07): Merah, Biru, Hijau, Kuning,

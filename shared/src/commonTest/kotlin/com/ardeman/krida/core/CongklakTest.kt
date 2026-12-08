@@ -292,4 +292,26 @@ class CongklakTest {
 
         assertNull(CongklakGame.timeoutMove(start.copy(finished = true), 0, Random(0)))
     }
+
+    @Test
+    fun seedsAreSmoothClosedAndFitTheOldCube() {
+        repeat(CongklakBoard.SEED_VARIANTS) { v ->
+            val mesh = CongklakBoard.seedMesh(v)
+            kotlin.test.assertNotNull(mesh.rampBase)
+            val idx = mesh.indexArray()
+            val tris = idx.size / 3
+            kotlin.test.assertTrue(tris in 100..800, "seed $v has $tris triangles")
+            val edges = HashMap<Long, Int>()
+            for (t in 0 until tris) for (e in 0 until 3) {
+                val key = idx[t * 3 + e].toLong() * 1_000_000 + idx[t * 3 + (e + 1) % 3]
+                edges[key] = (edges[key] ?: 0) + 1
+            }
+            for ((key, n) in edges) {
+                kotlin.test.assertEquals(1, n)
+                kotlin.test.assertTrue(edges.containsKey((key % 1_000_000) * 1_000_000 + key / 1_000_000), "open edge")
+            }
+            val pos = mesh.positionArray()
+            for (c in pos) kotlin.test.assertTrue(kotlin.math.abs(c) <= 0.18f, "vertex outside the seed cube: $c")
+        }
+    }
 }

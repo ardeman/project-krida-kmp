@@ -22,7 +22,15 @@ internal class SmoothShape(
     private val distance: (Float, Float, Float) -> Float,
     private val base: FloatArray,
     private val tone: (Float, Float, Float) -> Float = { _, _, _ -> 1f },
+    highlight: FloatArray = FRONT_HIGHLIGHT,
 ) {
+    // Unit direction the highlight faces. Pieces that spin around y use [TOP_HIGHLIGHT].
+    private val hx: Float; private val hy: Float; private val hz: Float
+    init {
+        val l = sqrt(highlight[0] * highlight[0] + highlight[1] * highlight[1] + highlight[2] * highlight[2])
+        hx = highlight[0] / l; hy = highlight[1] / l; hz = highlight[2] / l
+    }
+
     fun mesh(): VoxelMesh {
         // Pad by a cell so the surface never touches the grid edge and the mesh is closed.
         val ox = min[0] - cell; val oy = min[1] - cell; val oz = min[2] - cell
@@ -111,31 +119,37 @@ internal class SmoothShape(
             gy * gy * (if (gy > 0f) VoxelMesh.DEFAULT_SHADE[0] else BELOW) +
             gz * gz * VoxelMesh.DEFAULT_SHADE[2]
         val light = (lit * tone(x, y, z)).coerceIn(0f, VoxelMesh.RAMP_MAX_LIGHT)
-        val glint = max(0f, gx * HX + gy * HY + gz * HZ).pow(SHININESS) * VoxelMesh.RAMP_MAX_GLINT
+        val glint = max(0f, gx * hx + gy * hy + gz * hz).pow(SHININESS) * VoxelMesh.RAMP_MAX_GLINT
         return mesh.rampVertex(x, y, z, light, glint)
     }
 
-    private companion object {
+    companion object {
         /** Cube edges as corner pairs; corner bits are x, y, z. */
-        val EDGES = arrayOf(
+        private val EDGES = arrayOf(
             0 to 1, 2 to 3, 4 to 5, 6 to 7,
             0 to 2, 1 to 3, 4 to 6, 5 to 7,
             0 to 4, 1 to 5, 2 to 6, 3 to 7,
         )
-        const val BELOW = 0.6f
-        const val SHININESS = 14f
+        private const val BELOW = 0.6f
+        private const val SHININESS = 14f
 
-        // Highlight toward the camera's upper left front, where the box pawn had its glint.
-        val HX: Float; val HY: Float; val HZ: Float
-        init {
-            val l = sqrt(0.45f * 0.45f + 0.8f * 0.8f + 0.55f * 0.55f)
-            HX = -0.45f / l; HY = 0.8f / l; HZ = 0.55f / l
-        }
+        /** Highlight toward the camera's upper left front, where the box pawn had its glint. */
+        val FRONT_HIGHLIGHT = floatArrayOf(-0.45f, 0.8f, 0.55f)
+
+        /** Highlight straight up: looks the same however the piece is turned around y. */
+        val TOP_HIGHLIGHT = floatArrayOf(0f, 1f, 0f)
     }
 }
 
 /** Signed-distance building blocks (negative inside), y up. */
 internal object Sdf {
+    /** Ellipsoid centred on the origin with radii [rx], [ry], [rz]. Approximate distance. */
+    fun ellipsoid(x: Float, y: Float, z: Float, rx: Float, ry: Float, rz: Float): Float {
+        val k0 = sqrt((x / rx) * (x / rx) + (y / ry) * (y / ry) + (z / rz) * (z / rz))
+        val k1 = sqrt((x / (rx * rx)) * (x / (rx * rx)) + (y / (ry * ry)) * (y / (ry * ry)) + (z / (rz * rz)) * (z / (rz * rz)))
+        return if (k1 < 1e-9f) -min(rx, min(ry, rz)) else k0 * (k0 - 1f) / k1
+    }
+
     fun sphere(x: Float, y: Float, z: Float, cy: Float, r: Float) = sqrt(x * x + (y - cy) * (y - cy) + z * z) - r
 
     /** Vertical cylinder from [y0] to [y1] with edges rounded by [round]. */

@@ -1,5 +1,7 @@
 package com.ardeman.krida.core.games
 
+import com.ardeman.krida.core.voxel.Sdf
+import com.ardeman.krida.core.voxel.SmoothShape
 import com.ardeman.krida.core.voxel.VoxelMesh
 import kotlin.math.PI
 import kotlin.math.abs
@@ -39,6 +41,8 @@ object CongklakBoard {
     private const val STORE_RX = 1.6f
     private const val STORE_RZ = 3.8f
     private const val SEED_SIZE = 0.36f
+    /** Grid step of the smooth seeds: about 8 cells across. */
+    private const val SEED_CELL = 0.045f
 
     /** Store rows fill from the middle outward, so a few seeds sit in the center. */
     private val STORE_ROWS = intArrayOf(3, 4, 2, 5, 1, 6, 0, 7)
@@ -142,9 +146,27 @@ object CongklakBoard {
 
     private fun floorDiv(a: Int, b: Int): Int = if (a >= 0) a / b else -((-a + b - 1) / b)
 
-    fun seedMesh(variant: Int): VoxelMesh {
+    /**
+     * Smooth seed in [variant] centred on the origin, inside the old [SEED_SIZE] cube so pits
+     * stack the same: a cream oval pebble (0) or a rounder brown seed (1). A few hundred
+     * triangles each, built once. Seeds spin around y, so the highlight sits on top.
+     */
+    fun seedMesh(variant: Int): VoxelMesh =
+        seedMeshes[variant] ?: buildSeed(variant).also { seedMeshes[variant] = it }
+
+    private val seedMeshes = arrayOfNulls<VoxelMesh>(SEED_VARIANTS)
+
+    private fun buildSeed(variant: Int): VoxelMesh {
         val h = SEED_SIZE / 2
-        return VoxelMesh().apply { box(floatArrayOf(-h, -h, -h), floatArrayOf(h, h, h), SEED_COLORS[variant], bottom = true) }
+        val r = if (variant == 0) floatArrayOf(h, h * 0.9f, h * 0.76f) else floatArrayOf(h * 0.92f, h * 0.94f, h * 0.92f)
+        return SmoothShape(
+            min = floatArrayOf(-h, -h, -h),
+            max = floatArrayOf(h, h, h),
+            cell = SEED_CELL,
+            distance = { x, y, z -> Sdf.ellipsoid(x, y, z, r[0], r[1], r[2]) },
+            base = SEED_COLORS[variant],
+            highlight = SmoothShape.TOP_HIGHLIGHT,
+        ).mesh()
     }
 
     fun boardMesh(): VoxelMesh {
