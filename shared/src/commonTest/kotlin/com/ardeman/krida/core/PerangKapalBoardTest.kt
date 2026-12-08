@@ -54,6 +54,51 @@ class PerangKapalBoardTest {
     }
 
     @Test
+    fun smoothShipsAndPegsAreClosedAndStayOnTheirCells() {
+        val c = PerangKapalBoard.cellCenter(0)
+        var fleet = 0
+        for (kind in 0 until PerangKapalGame.KINDS) for (horizontal in listOf(true, false)) {
+            val mesh = PerangKapalBoard.shipMesh(kind, horizontal)
+            assertClosed(mesh, "ship $kind")
+            if (horizontal) fleet += mesh.indexArray().size / 3
+            // Inside the cells the ship covers, with the bow on cell 0.
+            val cells = PerangKapalGame.FLEET[kind]
+            val pos = mesh.positionArray()
+            for (v in 0 until mesh.vertexCount) {
+                val along = if (horizontal) pos[v * 3] - c[0] else c[2] - pos[v * 3 + 2]
+                val across = if (horizontal) pos[v * 3 + 2] - c[2] else pos[v * 3] - c[0]
+                assertTrue(along >= -PerangKapalBoard.CELL / 2 && along <= (cells - 0.5f) * PerangKapalBoard.CELL, "ship $kind vertex along $along")
+                assertTrue(kotlin.math.abs(across) <= PerangKapalBoard.CELL / 2, "ship $kind vertex across $across")
+                assertTrue(pos[v * 3 + 1] <= PerangKapalBoard.TOP + 0.7f, "ship $kind too tall")
+            }
+        }
+        assertTrue(fleet < 60_000, "fleet has $fleet triangles")
+        for (hit in listOf(true, false)) {
+            val peg = PerangKapalBoard.pegMesh(0, hit)
+            assertClosed(peg, "peg $hit")
+            assertTrue(peg.indexArray().size / 3 < 1_200, "peg has ${peg.indexArray().size / 3} triangles")
+            val pos = peg.positionArray()
+            for (v in 0 until peg.vertexCount) {
+                assertTrue(kotlin.math.abs(pos[v * 3] - c[0]) < PerangKapalBoard.CELL / 2)
+                assertTrue(kotlin.math.abs(pos[v * 3 + 2] - c[2]) < PerangKapalBoard.CELL / 2)
+            }
+        }
+    }
+
+    private fun assertClosed(mesh: com.ardeman.krida.core.voxel.VoxelMesh, name: String) {
+        val idx = mesh.indexArray()
+        val tris = idx.size / 3
+        assertTrue(tris > 100, "$name has $tris triangles")
+        val edges = HashSet<Long>()
+        for (t in 0 until tris) for (e in 0 until 3) {
+            val a = idx[t * 3 + e].toLong(); val b = idx[t * 3 + (e + 1) % 3].toLong()
+            assertTrue(edges.add(a * 10_000_000 + b), "$name edge used twice")
+        }
+        for (key in edges) assertTrue((key % 10_000_000) * 10_000_000 + key / 10_000_000 in edges, "$name open edge")
+        assertTrue(mesh.rampArray().size == mesh.vertexCount * 2, "$name has no ramp")
+    }
+
+    @Test
     fun cellAtInvertsCellCenter() {
         val origin = PerangKapalBoard.RADAR_OFFSET_X
         for (cell in 0 until PerangKapalGame.CELLS) {

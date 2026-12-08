@@ -165,6 +165,15 @@ internal object Sdf {
 
     fun sphere(x: Float, y: Float, z: Float, cy: Float, r: Float) = sqrt(x * x + (y - cy) * (y - cy) + z * z) - r
 
+    /** Axis-aligned box from ([x0], [y0], [z0]) to ([x1], [y1], [z1]) with edges rounded by [round]. */
+    fun roundedBox(x: Float, y: Float, z: Float, x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, round: Float): Float {
+        val qx = abs(x - (x0 + x1) / 2) - ((x1 - x0) / 2 - round)
+        val qy = abs(y - (y0 + y1) / 2) - ((y1 - y0) / 2 - round)
+        val qz = abs(z - (z0 + z1) / 2) - ((z1 - z0) / 2 - round)
+        val outside = sqrt(max(qx, 0f).pow(2) + max(qy, 0f).pow(2) + max(qz, 0f).pow(2))
+        return outside + min(max(qx, max(qy, qz)), 0f) - round
+    }
+
     /** Vertical cylinder from [y0] to [y1] with edges rounded by [round]. */
     fun roundedCylinder(x: Float, y: Float, z: Float, r: Float, y0: Float, y1: Float, round: Float): Float {
         val dr = sqrt(x * x + z * z) - (r - round)

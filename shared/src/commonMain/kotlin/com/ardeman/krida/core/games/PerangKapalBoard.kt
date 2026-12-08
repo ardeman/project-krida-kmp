@@ -1,5 +1,7 @@
 package com.ardeman.krida.core.games
 
+import com.ardeman.krida.core.voxel.Sdf
+import com.ardeman.krida.core.voxel.SmoothShape
 import com.ardeman.krida.core.voxel.VoxelMesh
 import kotlin.math.floor
 
@@ -196,26 +198,127 @@ object PerangKapalBoard {
     }
 
     /**
-     * Voxel ship [kind] with its bow on ocean cell 0, running across (toward +x) or up the
-     * grid (toward −z). Platforms move it to the ship's first cell.
+     * Smooth ship [kind] with its bow on ocean cell 0, running across (toward +x) or up the
+     * grid (toward −z). Platforms move it to the ship's first cell. Built from [shipParts]:
+     * the hull boxes melt into one rounded hull, the rest are rounded blocks, and each part's
+     * colour becomes a shade ([SmoothShape] tone) of one base colour per ship. Paper-thin
+     * parts (deck lines) are paint only.
      */
     fun shipMesh(kind: Int, horizontal: Boolean): VoxelMesh {
-        val mesh = VoxelMesh()
         val c = cellCenter(0)
         val start = -CELL / 2 + SHIP_MARGIN
         val p = shipParts(kind)
-        for (i in p.indices step 9) {
-            val u0 = start + p[i]
-            val u1 = start + p[i + 1]
-            val rgb = floatArrayOf(p[i + 6], p[i + 7], p[i + 8])
-            if (horizontal) {
-                mesh.box(floatArrayOf(c[0] + u0, TOP + p[i + 4], c[2] + p[i + 2]), floatArrayOf(c[0] + u1, TOP + p[i + 5], c[2] + p[i + 3]), rgb)
-            } else {
-                mesh.box(floatArrayOf(c[0] + p[i + 2], TOP + p[i + 4], c[2] - u1), floatArrayOf(c[0] + p[i + 3], TOP + p[i + 5], c[2] - u0), rgb)
+        val n = p.size / 9
+        val base = if (kind == 3) SUB_BASE else STRUCT
+        val baseLum = lum(base[0], base[1], base[2])
+        // Per part: box (u0, u1, v0, v1, y0, y1), rounding, and the tone of its colour.
+        val box = FloatArray(n * 6)
+        val round = FloatArray(n)
+        val tone = FloatArray(n)
+        val hull = BooleanArray(n)
+        val paint = BooleanArray(n)
+        for (k in 0 until n) {
+            val i = k * 9
+            for (j in 0 until 6) box[k * 6 + j] = p[i + j]
+            hull[k] = p[i + 4] == 0f
+            // Hulls reach just under the sea top so their rounded keel stays out of sight.
+            if (hull[k]) box[k * 6 + 4] = -0.04f
+            paint[k] = p[i + 5] - p[i + 4] < 0.03f
+            val half = minOf(p[i + 1] - p[i], p[i + 3] - p[i + 2], p[i + 5] - p[i + 4]) / 2
+            round[k] = minOf(SHIP_ROUND, half * 0.8f)
+            tone[k] = (lum(p[i + 6], p[i + 7], p[i + 8]) / baseLum).coerceAtMost(1f)
+        }
+        fun partDistance(k: Int, u: Float, v: Float, y: Float): Float {
+            val b = k * 6
+            return Sdf.roundedBox(u, y, v, box[b], box[b + 4], box[b + 2], box[b + 1], box[b + 5], box[b + 3], round[k])
+        }
+        fun toLocal(x: Float, z: Float): FloatArray = if (horizontal) {
+            floatArrayOf(x - c[0] - start, z - c[2])
+        } else {
+            floatArrayOf(c[2] - z - start, x - c[0])
+        }
+        val outline = hullOutline(p)
+        val distance = { x: Float, y: Float, z: Float ->
+            val l = toLocal(x, z)
+            var restD = Float.MAX_VALUE
+            for (k in 0 until n) {
+                if (paint[k] || hull[k]) continue
+                val d = partDistance(k, l[0], l[1], y - TOP)
+                restD = if (restD == Float.MAX_VALUE) d else Sdf.smoothUnion(restD, d, PART_BLEND)
+            }
+            val hullD = hullDistance(outline, shipLength(kind), l[0], l[1], y - TOP)
+            if (restD == Float.MAX_VALUE) hullD else Sdf.smoothUnion(hullD, restD, PART_BLEND)
+        }
+        // A surface point takes the colour of the part it lies on; paint wins where it is.
+        val shade = { x: Float, y: Float, z: Float ->
+            val l = toLocal(x, z)
+            var best = 0
+            var bestD = Float.MAX_VALUE
+            for (k in 0 until n) {
+                val d = partDistance(k, l[0], l[1], y - TOP) - if (paint[k]) PAINT_REACH else 0f
+                if (d < bestD) { bestD = d; best = k }
+            }
+            tone[best]
+        }
+        val l = shipLength(kind)
+        val lo = start - 0.1f
+        val hi = start + l + 0.1f
+        val min = if (horizontal) floatArrayOf(c[0] + lo, TOP - 0.1f, c[2] - CELL / 2) else floatArrayOf(c[0] - CELL / 2, TOP - 0.1f, c[2] - hi)
+        val max = if (horizontal) floatArrayOf(c[0] + hi, TOP + 0.75f, c[2] + CELL / 2) else floatArrayOf(c[0] + CELL / 2, TOP + 0.75f, c[2] - lo)
+        return SmoothShape(min, max, SHIP_CELL, distance, base, shade, shine = SHIP_SHINE).mesh()
+    }
+
+    /**
+     * The hull's half-width and height along the ship, as (u, half, height) points: the
+     * stepped hull boxes of [shipParts] turned into a taper. The bow and stern boxes give the tips,
+     * long boxes a point near each end, so the full width holds between them.
+     */
+    private fun hullOutline(p: FloatArray): FloatArray {
+        val out = ArrayList<Float>()
+        fun point(u: Float, half: Float, h: Float) { out += u; out += half; out += h }
+        val hulls = (p.indices step 9).filter { p[it + 4] == 0f }.sortedBy { p[it] }
+        for ((j, i) in hulls.withIndex()) {
+            val u0 = p[i]; val u1 = p[i + 1]; val half = p[i + 3]; val h = p[i + 5]
+            when {
+                j == 0 -> point(u0, half, h)
+                j == hulls.lastIndex -> point(u1, half, h)
+                u1 - u0 > 0.5f -> { point(u0 + 0.12f, half, h); point(u1 - 0.12f, half, h) }
+                else -> point((u0 + u1) / 2, half, h)
             }
         }
-        return mesh
+        return out.toFloatArray()
     }
+
+    /** Distance to the rounded, tapered hull of [outline] (see [hullOutline]), [l] long. */
+    private fun hullDistance(outline: FloatArray, l: Float, u: Float, v: Float, y: Float): Float {
+        val cu = u.coerceIn(0f, l)
+        var j = 0
+        while (j + 3 < outline.size - 3 && outline[j + 3] < cu) j += 3
+        val span = (outline[j + 3] - outline[j]).coerceAtLeast(1e-4f)
+        val t = ((cu - outline[j]) / span).coerceIn(0f, 1f)
+        val s = t * t * (3 - 2 * t)
+        val half = outline[j + 1] + (outline[j + 4] - outline[j + 1]) * s
+        val h = outline[j + 2] + (outline[j + 5] - outline[j + 2]) * s
+        // The side leans with the taper; divide by its slope to keep a true-ish distance.
+        val slope = (outline[j + 4] - outline[j + 1]) * 6 * t * (1 - t) / span
+        val r = SHIP_ROUND
+        val qv = (kotlin.math.abs(v) - half) / kotlin.math.sqrt(1 + slope * slope) + r
+        val qy = kotlin.math.abs(y - (h - 0.04f) / 2) - (h + 0.04f) / 2 + r
+        val qu = kotlin.math.abs(u - l / 2) - l / 2 + r
+        val outside = kotlin.math.sqrt(maxOf(qv, 0f).let { it * it } + maxOf(qy, 0f).let { it * it } + maxOf(qu, 0f).let { it * it })
+        return outside + minOf(maxOf(qv, maxOf(qy, qu)), 0f) - r
+    }
+
+    private fun lum(r: Float, g: Float, b: Float) = 0.3f * r + 0.59f * g + 0.11f * b
+
+    private const val SHIP_CELL = 0.05f
+    private const val SHIP_ROUND = 0.06f
+    /** Painted steel: a softer highlight than the glossy toy pieces. */
+    private const val SHIP_SHINE = 0.45f
+    private const val PART_BLEND = 0.03f
+    private const val PAINT_REACH = 0.02f
+    /** The submarine's base: its hull colour, lifted so the lighter parts are shades of it. */
+    private val SUB_BASE = floatArrayOf(0.48f, 0.575f, 0.69f)
 
     /** Battle: the corners of the small ocean, which must stay on screen. */
     fun miniBounds(below: Boolean): List<FloatArray> {
@@ -225,18 +328,22 @@ object PerangKapalBoard {
         }
     }
 
+    /** Smooth round peg on [cell]: a red hit, or a lower, slimmer cream miss. */
     fun pegMesh(cell: Int, hit: Boolean, originX: Float = 0f): VoxelMesh {
-        val mesh = VoxelMesh()
         val c = cellCenter(cell, originX)
         val r = if (hit) 0.28f else 0.22f
         val h = if (hit) PEG_H else PEG_H * 0.6f
-        mesh.box(
-            floatArrayOf(c[0] - r, TOP, c[2] - r),
-            floatArrayOf(c[0] + r, TOP + h, c[2] + r),
+        return SmoothShape(
+            floatArrayOf(c[0] - r - 0.05f, TOP - 0.12f, c[2] - r - 0.05f),
+            floatArrayOf(c[0] + r + 0.05f, TOP + h + 0.05f, c[2] + r + 0.05f),
+            PEG_CELL,
+            { x, y, z -> Sdf.roundedCylinder(x - c[0], y, z - c[2], r, TOP - 0.06f, TOP + h, r * 0.45f) },
             if (hit) HIT else MISS,
-        )
-        return mesh
+            highlight = SmoothShape.TOP_HIGHLIGHT,
+        ).mesh()
     }
+
+    private const val PEG_CELL = 0.06f
 
     fun ringMesh(cell: Int, originX: Float = 0f): VoxelMesh {
         val mesh = VoxelMesh()

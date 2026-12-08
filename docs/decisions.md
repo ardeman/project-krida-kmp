@@ -51,8 +51,11 @@ in the same commit as the code.
   bowls for pits and stores, a matte finish, faint grain and a round gold ring (~43k
   triangles; ~95k for the whole scene with seeds). Ular Tangga snakes are smooth too (owner,
   2026-12-08): swept tubes with raised bands, round heads, eyes and a tongue, one mesh per
-  colour (~41k triangles for all nine). Its grid, numbers and ladders stay boxy. Other pieces
-  wait for the owner.
+  colour (~41k triangles for all nine). Its grid, numbers and ladders stay boxy. Perang Kapal
+  ships and pegs are smooth too (owner, 2026-12-08; the Ludo board was skipped): each ship is
+  one rounded, tapered hull with rounded deck blocks, its part colours as shades of one base
+  (~32k triangles a fleet), and pegs are round (~720 triangles a hit, ~400 a miss). The sea
+  grid and the gold target ring stay boxy. Other pieces wait for the owner.
 - **Colour choice is the four logo colours** (owner, 2026-12-07): Merah, Biru, Hijau, Kuning,
   even when the game has only two seats. A two-player game still uses two of them. Werewolf
   has no pawn colours. Pass-and-play with only people keeps seat colours (red, then blue).
