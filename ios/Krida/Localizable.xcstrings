@@ -2803,7 +2803,7 @@
         }
       }
     },
-    "Players · %1$lld of %2$lld": {
+    "Players · %lld of %lld": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2814,7 +2814,7 @@
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pemain · %lld dari %lld"
+            "value": "Pemain · %1$lld dari %2$lld"
           }
         }
       }
@@ -8753,6 +8753,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Garis, main lagi: menghapus baris atau kolom memberimu giliran lagi."
+          }
+        }
+      }
+    },
+    "Up to 4 phones over Bluetooth, one shared board": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to 4 phones over Bluetooth, one shared board"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hingga 4 HP lewat Bluetooth, satu papan bersama"
+          }
+        }
+      }
+    },
+    "Up to 4 phones over the internet, one shared board": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to 4 phones over the internet, one shared board"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hingga 4 HP lewat internet, satu papan bersama"
           }
         }
       }
