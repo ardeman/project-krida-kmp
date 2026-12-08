@@ -291,22 +291,85 @@ object PerangKapalBoard {
 
     /** Distance to the rounded, tapered hull of [outline] (see [hullOutline]), [l] long. */
     private fun hullDistance(outline: FloatArray, l: Float, u: Float, v: Float, y: Float): Float {
-        val cu = u.coerceIn(0f, l)
-        var j = 0
-        while (j + 3 < outline.size - 3 && outline[j + 3] < cu) j += 3
-        val span = (outline[j + 3] - outline[j]).coerceAtLeast(1e-4f)
-        val t = ((cu - outline[j]) / span).coerceIn(0f, 1f)
-        val s = t * t * (3 - 2 * t)
-        val half = outline[j + 1] + (outline[j + 4] - outline[j + 1]) * s
-        val h = outline[j + 2] + (outline[j + 5] - outline[j + 2]) * s
+        val at = hullAt(outline, u.coerceIn(0f, l))
+        val half = at[0]
+        val h = at[1]
         // The side leans with the taper; divide by its slope to keep a true-ish distance.
-        val slope = (outline[j + 4] - outline[j + 1]) * 6 * t * (1 - t) / span
+        val slope = at[2]
         val r = SHIP_ROUND
         val qv = (kotlin.math.abs(v) - half) / kotlin.math.sqrt(1 + slope * slope) + r
         val qy = kotlin.math.abs(y - (h - 0.04f) / 2) - (h + 0.04f) / 2 + r
         val qu = kotlin.math.abs(u - l / 2) - l / 2 + r
         val outside = kotlin.math.sqrt(maxOf(qv, 0f).let { it * it } + maxOf(qy, 0f).let { it * it } + maxOf(qu, 0f).let { it * it })
         return outside + minOf(maxOf(qv, maxOf(qy, qu)), 0f) - r
+    }
+
+    /**
+     * Top view of ship [kind]'s hull for flat pictures (tray, fleet lists): a closed outline of
+     * (u, v) pairs, u along the ship from the bow, v across, matching the smooth [shipMesh].
+     */
+    fun shipOutline(kind: Int): FloatArray {
+        val outline = hullOutline(shipParts(kind))
+        val l = shipLength(kind)
+        val r = SHIP_ROUND
+        val us = ArrayList<Float>()
+        for (i in 0..8) us += r * i / 8
+        var u = r + 0.05f
+        while (u < l - r) { us += u; u += 0.05f }
+        for (i in 8 downTo 0) us += l - r * i / 8
+        fun half(u: Float): Float {
+            val d = minOf(u, l - u)
+            val inset = if (d < r) r - kotlin.math.sqrt((r * r - (r - d) * (r - d)).coerceAtLeast(0f)) else 0f
+            return hullAt(outline, u)[0] - inset
+        }
+        val out = FloatArray(us.size * 4)
+        for ((i, x) in us.withIndex()) {
+            val h = half(x)
+            out[i * 2] = x; out[i * 2 + 1] = -h
+            val j = us.size * 2 - 1 - i
+            out[j * 2] = x; out[j * 2 + 1] = h
+        }
+        return out
+    }
+
+    /** Colour of ship [kind]'s hull, for [shipOutline]. */
+    fun shipHullColor(kind: Int): FloatArray {
+        val p = shipParts(kind)
+        val i = (p.indices step 9).first { p[it + 4] == 0f }
+        return floatArrayOf(p[i + 6], p[i + 7], p[i + 8])
+    }
+
+    /**
+     * The rest of ship [kind] seen from above, as rounded boxes of eight floats: u0, u1, v0, v1
+     * (as in [shipParts]), corner radius, then r, g, b. Lowest tops first; the hull is
+     * [shipOutline].
+     */
+    fun shipTopParts(kind: Int): FloatArray {
+        val p = shipParts(kind)
+        val out = ArrayList<Float>()
+        for (i in p.indices step 9) {
+            if (p[i + 4] == 0f) continue
+            val thin = p[i + 5] - p[i + 4] < 0.03f
+            val half = minOf(p[i + 1] - p[i], p[i + 3] - p[i + 2]) / 2
+            val corner = if (thin) half * 0.5f else minOf(SHIP_ROUND, half * 0.8f)
+            out += p[i]; out += p[i + 1]; out += p[i + 2]; out += p[i + 3]; out += corner
+            out += p[i + 6]; out += p[i + 7]; out += p[i + 8]
+        }
+        return out.toFloatArray()
+    }
+
+    /** The hull's (half-width, height) at [u] along [outline] (see [hullOutline]). */
+    private fun hullAt(outline: FloatArray, u: Float): FloatArray {
+        var j = 0
+        while (j + 3 < outline.size - 3 && outline[j + 3] < u) j += 3
+        val span = (outline[j + 3] - outline[j]).coerceAtLeast(1e-4f)
+        val t = ((u - outline[j]) / span).coerceIn(0f, 1f)
+        val s = t * t * (3 - 2 * t)
+        return floatArrayOf(
+            outline[j + 1] + (outline[j + 4] - outline[j + 1]) * s,
+            outline[j + 2] + (outline[j + 5] - outline[j + 2]) * s,
+            (outline[j + 4] - outline[j + 1]) * 6 * t * (1 - t) / span,
+        )
     }
 
     private fun lum(r: Float, g: Float, b: Float) = 0.3f * r + 0.59f * g + 0.11f * b

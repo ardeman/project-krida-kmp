@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.contentDescription
@@ -66,6 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -818,21 +820,33 @@ private fun PerangKapalTable.botToMove(): Boolean {
 }
 
 /**
- * A ship seen from above, drawn from the boxes of its voxel model (`shipParts` in shared/),
- * bow to the left.
+ * A ship seen from above, bow to the left: the tapered hull and rounded deck blocks of its
+ * smooth model (`shipOutline` and `shipTopParts` in shared/).
  */
 @Composable
 private fun ShipPicture(kind: Int, modifier: Modifier = Modifier, unitDp: Float = TRAY_UNIT) {
-    val parts = remember(kind) { PerangKapalBoard.shipParts(kind) }
+    val outline = remember(kind) { PerangKapalBoard.shipOutline(kind) }
+    val parts = remember(kind) { PerangKapalBoard.shipTopParts(kind) }
+    val hull = remember(kind) { PerangKapalBoard.shipHullColor(kind).let { Color(it[0], it[1], it[2]) } }
     Canvas(
         modifier.size((PerangKapalBoard.shipLength(kind) * unitDp).dp, (PerangKapalBoard.CELL * unitDp).dp),
     ) {
         val unit = unitDp.dp.toPx()
-        for (i in parts.indices step 9) {
-            drawRect(
-                Color(parts[i + 6], parts[i + 7], parts[i + 8]),
-                topLeft = Offset(parts[i] * unit, size.height / 2 + parts[i + 2] * unit),
+        val mid = size.height / 2
+        val path = Path()
+        for (i in outline.indices step 2) {
+            val x = outline[i] * unit
+            val y = mid + outline[i + 1] * unit
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        drawPath(path, hull)
+        for (i in parts.indices step 8) {
+            drawRoundRect(
+                Color(parts[i + 5], parts[i + 6], parts[i + 7]),
+                topLeft = Offset(parts[i] * unit, mid + parts[i + 2] * unit),
                 size = Size((parts[i + 1] - parts[i]) * unit, (parts[i + 3] - parts[i + 2]) * unit),
+                cornerRadius = CornerRadius(parts[i + 4] * unit),
             )
         }
     }

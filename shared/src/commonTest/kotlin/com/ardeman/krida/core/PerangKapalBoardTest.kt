@@ -85,6 +85,26 @@ class PerangKapalBoardTest {
         }
     }
 
+    @Test
+    fun flatShipPicturesStayInsideTheShip() {
+        for (kind in 0 until PerangKapalGame.KINDS) {
+            val l = PerangKapalBoard.shipLength(kind)
+            val o = PerangKapalBoard.shipOutline(kind)
+            assertTrue(o.size >= 40 && o.size % 2 == 0)
+            for (i in o.indices step 2) {
+                assertTrue(o[i] >= -1e-4f && o[i] <= l + 1e-4f, "ship $kind outline u ${o[i]}")
+                assertTrue(kotlin.math.abs(o[i + 1]) <= PerangKapalBoard.CELL / 2, "ship $kind outline v ${o[i + 1]}")
+            }
+            val top = PerangKapalBoard.shipTopParts(kind)
+            assertEquals(0, top.size % 8)
+            assertTrue(top.isNotEmpty())
+            for (i in top.indices step 8) {
+                assertTrue(top[i + 4] > 0f && top[i + 4] <= (top[i + 1] - top[i]) / 2 + 1e-4f)
+            }
+            assertEquals(3, PerangKapalBoard.shipHullColor(kind).size)
+        }
+    }
+
     private fun assertClosed(mesh: com.ardeman.krida.core.voxel.VoxelMesh, name: String) {
         val idx = mesh.indexArray()
         val tris = idx.size / 3

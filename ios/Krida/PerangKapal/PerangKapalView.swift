@@ -521,28 +521,49 @@ private func shipName(_ kind: Int) -> String {
     }
 }
 
-/// A ship seen from above, drawn from the boxes of its voxel model (`shipParts` in shared/),
-/// bow to the left. `unit` is the points one board unit takes.
+/// A ship seen from above, bow to the left: the tapered hull and rounded deck blocks of its
+/// smooth model (`shipOutline` and `shipTopParts` in shared/). `unit` is the points one board
+/// unit takes.
 struct ShipPicture: View {
     let kind: Int
     let unit: CGFloat
 
     private static let board = PerangKapalBoard.shared
-    /// Nine floats a box, lowest first; see `PerangKapalBoard.shipParts`.
-    private static let parts: [[Float]] = (0..<Int(PerangKapalGame.shared.KINDS)).map { kind in
-        let p = board.shipParts(kind: Int32(kind))
-        return (0..<Int(p.size)).map { p.get(index: Int32($0)) }
+    private static func floats(_ a: KotlinFloatArray) -> [Float] {
+        (0..<Int(a.size)).map { a.get(index: Int32($0)) }
+    }
+    /// Per kind: hull outline as (u, v) pairs.
+    private static let outlines: [[Float]] = (0..<Int(PerangKapalGame.shared.KINDS)).map {
+        floats(board.shipOutline(kind: Int32($0)))
+    }
+    /// Per kind: eight floats a rounded box, lowest first; see `PerangKapalBoard.shipTopParts`.
+    private static let parts: [[Float]] = (0..<Int(PerangKapalGame.shared.KINDS)).map {
+        floats(board.shipTopParts(kind: Int32($0)))
+    }
+    private static let hulls: [Color] = (0..<Int(PerangKapalGame.shared.KINDS)).map {
+        let c = floats(board.shipHullColor(kind: Int32($0)))
+        return Color(red: Double(c[0]), green: Double(c[1]), blue: Double(c[2]))
     }
 
     var body: some View {
+        let outline = Self.outlines[kind]
         let parts = Self.parts[kind]
+        let hull = Self.hulls[kind]
         Canvas { context, size in
-            for i in stride(from: 0, to: parts.count, by: 9) {
+            let mid = size.height / 2
+            var path = Path()
+            for i in stride(from: 0, to: outline.count, by: 2) {
+                let point = CGPoint(x: CGFloat(outline[i]) * unit, y: mid + CGFloat(outline[i + 1]) * unit)
+                if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
+            }
+            path.closeSubpath()
+            context.fill(path, with: .color(hull))
+            for i in stride(from: 0, to: parts.count, by: 8) {
                 let rect = CGRect(
-                    x: CGFloat(parts[i]) * unit, y: size.height / 2 + CGFloat(parts[i + 2]) * unit,
+                    x: CGFloat(parts[i]) * unit, y: mid + CGFloat(parts[i + 2]) * unit,
                     width: CGFloat(parts[i + 1] - parts[i]) * unit, height: CGFloat(parts[i + 3] - parts[i + 2]) * unit)
-                let color = Color(red: Double(parts[i + 6]), green: Double(parts[i + 7]), blue: Double(parts[i + 8]))
-                context.fill(Path(rect), with: .color(color))
+                let color = Color(red: Double(parts[i + 5]), green: Double(parts[i + 6]), blue: Double(parts[i + 7]))
+                context.fill(Path(roundedRect: rect, cornerRadius: CGFloat(parts[i + 4]) * unit), with: .color(color))
             }
         }
         .frame(width: CGFloat(Self.board.shipLength(kind: Int32(kind))) * unit, height: CGFloat(Self.board.CELL) * unit)
