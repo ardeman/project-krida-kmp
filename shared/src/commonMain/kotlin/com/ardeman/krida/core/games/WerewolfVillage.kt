@@ -1,5 +1,7 @@
 package com.ardeman.krida.core.games
 
+import com.ardeman.krida.core.voxel.SmoothShape
+import com.ardeman.krida.core.voxel.Solid
 import com.ardeman.krida.core.voxel.VoxelMesh
 import kotlin.math.PI
 import kotlin.math.cos
@@ -171,56 +173,64 @@ object WerewolfVillage {
 
     /**
      * Chibi villager at the origin facing +Z: legs, tunic, arms, big head with eyes and a
-     * headwear style picked by seat so neighbours differ beyond colour.
+     * headwear style picked by seat so neighbours differ beyond colour. Smooth: every part is
+     * a rounded block ([Solid]), the straw hat a turned brim and crown.
      */
     fun villagerMesh(seat: Int, dead: Boolean = false): VoxelMesh {
         val body = if (dead) floatArrayOf(0.5f, 0.5f, 0.54f) else seatColor(seat)
         val dark = floatArrayOf(body[0] * 0.72f, body[1] * 0.72f, body[2] * 0.72f)
         val skin = if (dead) floatArrayOf(0.7f, 0.7f, 0.72f) else SKIN
-        return VoxelMesh().apply {
-            // Legs and boots.
-            box(floatArrayOf(-0.2f, 0f, -0.1f), floatArrayOf(-0.04f, 0.3f, 0.1f), PANTS, bottom = true)
-            box(floatArrayOf(0.04f, 0f, -0.1f), floatArrayOf(0.2f, 0.3f, 0.1f), PANTS, bottom = true)
-            // Tunic, belt.
-            box(floatArrayOf(-0.27f, 0.28f, -0.18f), floatArrayOf(0.27f, 0.82f, 0.18f), body)
-            box(floatArrayOf(-0.28f, 0.44f, -0.19f), floatArrayOf(0.28f, 0.5f, 0.19f), dark)
-            // Arms with hands.
-            box(floatArrayOf(-0.39f, 0.46f, -0.1f), floatArrayOf(-0.27f, 0.8f, 0.1f), dark)
-            box(floatArrayOf(0.27f, 0.46f, -0.1f), floatArrayOf(0.39f, 0.8f, 0.1f), dark)
-            box(floatArrayOf(-0.39f, 0.36f, -0.08f), floatArrayOf(-0.27f, 0.46f, 0.08f), skin)
-            box(floatArrayOf(0.27f, 0.36f, -0.08f), floatArrayOf(0.39f, 0.46f, 0.08f), skin)
-            // Head.
-            box(floatArrayOf(-0.32f, 0.82f, -0.28f), floatArrayOf(0.32f, 1.38f, 0.28f), skin)
-            // Eyes and cheeks on the front face.
-            box(floatArrayOf(-0.17f, 1.04f, 0.28f), floatArrayOf(-0.07f, 1.17f, 0.3f), EYE, FLAT)
-            box(floatArrayOf(0.07f, 1.04f, 0.28f), floatArrayOf(0.17f, 1.17f, 0.3f), EYE, FLAT)
-            box(floatArrayOf(-0.27f, 0.96f, 0.28f), floatArrayOf(-0.18f, 1.01f, 0.295f), CHEEK, FLAT)
-            box(floatArrayOf(0.18f, 0.96f, 0.28f), floatArrayOf(0.27f, 1.01f, 0.295f), CHEEK, FLAT)
-            when (seat % 4) {
-                0 -> { // Straw hat.
-                    box(floatArrayOf(-0.46f, 1.36f, -0.42f), floatArrayOf(0.46f, 1.42f, 0.42f), STRAW)
-                    box(floatArrayOf(-0.26f, 1.42f, -0.24f), floatArrayOf(0.26f, 1.6f, 0.24f), STRAW)
-                    box(floatArrayOf(-0.27f, 1.42f, -0.25f), floatArrayOf(0.27f, 1.47f, 0.25f), dark)
-                }
-                1 -> { // Hair with fringe.
-                    box(floatArrayOf(-0.34f, 1.3f, -0.3f), floatArrayOf(0.34f, 1.48f, 0.3f), HAIR)
-                    box(floatArrayOf(-0.34f, 0.9f, -0.3f), floatArrayOf(0.34f, 1.3f, -0.16f), HAIR)
-                    box(floatArrayOf(-0.3f, 1.22f, 0.26f), floatArrayOf(0.06f, 1.32f, 0.31f), HAIR)
-                }
-                2 -> { // Hood in the seat colour.
-                    box(floatArrayOf(-0.36f, 1.28f, -0.32f), floatArrayOf(0.36f, 1.46f, 0.3f), body)
-                    box(floatArrayOf(-0.36f, 0.86f, -0.32f), floatArrayOf(-0.3f, 1.28f, 0.22f), body)
-                    box(floatArrayOf(0.3f, 0.86f, -0.32f), floatArrayOf(0.36f, 1.28f, 0.22f), body)
-                    box(floatArrayOf(-0.36f, 0.86f, -0.32f), floatArrayOf(0.36f, 1.28f, -0.26f), body)
-                }
-                else -> { // Headband and a top tuft.
-                    box(floatArrayOf(-0.35f, 1.22f, -0.31f), floatArrayOf(0.35f, 1.3f, 0.31f), dark)
-                    box(floatArrayOf(-0.34f, 1.3f, -0.3f), floatArrayOf(0.34f, 1.44f, 0.3f), HAIR) // wider than the head: no shared faces
-                    box(floatArrayOf(-0.08f, 1.42f, -0.1f), floatArrayOf(0.1f, 1.56f, 0.08f), HAIR)
-                }
+        val mesh = VoxelMesh().apply { rampBase = body.copyOf() }
+        fun part(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, rgb: FloatArray, round: Float? = null, segments: Int = 2) {
+            val r = round ?: minOf(0.07f, minOf(x1 - x0, y1 - y0, z1 - z0) * 0.4f)
+            mesh.append(Solid.roundedBox(floatArrayOf(x0, y0, z0), floatArrayOf(x1, y1, z1), r, rgb, segments, SmoothShape.FRONT_HIGHLIGHT, VILLAGER_SHINE))
+        }
+        // Legs and boots.
+        part(-0.2f, 0f, -0.1f, -0.04f, 0.32f, 0.1f, PANTS)
+        part(0.04f, 0f, -0.1f, 0.2f, 0.32f, 0.1f, PANTS)
+        // Tunic, belt.
+        part(-0.27f, 0.26f, -0.18f, 0.27f, 0.84f, 0.18f, body, 0.1f, 3)
+        part(-0.28f, 0.44f, -0.19f, 0.28f, 0.5f, 0.19f, dark, 0.03f)
+        // Arms with round hands.
+        part(-0.4f, 0.44f, -0.1f, -0.25f, 0.8f, 0.1f, dark)
+        part(0.25f, 0.44f, -0.1f, 0.4f, 0.8f, 0.1f, dark)
+        part(-0.4f, 0.33f, -0.08f, -0.26f, 0.48f, 0.08f, skin, 0.065f)
+        part(0.26f, 0.33f, -0.08f, 0.4f, 0.48f, 0.08f, skin, 0.065f)
+        // Head: a big soft block.
+        part(-0.32f, 0.8f, -0.28f, 0.32f, 1.38f, 0.28f, skin, 0.12f, 3)
+        // Eyes and cheeks set into the flat of the face.
+        part(-0.17f, 1.03f, 0.24f, -0.07f, 1.18f, 0.3f, EYE, 0.028f, 1)
+        part(0.07f, 1.03f, 0.24f, 0.17f, 1.18f, 0.3f, EYE, 0.028f, 1)
+        part(-0.25f, 0.95f, 0.24f, -0.16f, 1.01f, 0.293f, CHEEK, 0.025f, 1)
+        part(0.16f, 0.95f, 0.24f, 0.25f, 1.01f, 0.293f, CHEEK, 0.025f, 1)
+        when (seat % 4) {
+            0 -> { // Straw hat: a round brim, a crown and a band.
+                mesh.append(hatPart(floatArrayOf(0f, 0.46f, 0.47f, 0.44f, 0f), floatArrayOf(1.34f, 1.35f, 1.38f, 1.42f, 1.42f), STRAW))
+                mesh.append(hatPart(floatArrayOf(0f, 0.27f, 0.27f, 0.25f, 0.2f, 0f), floatArrayOf(1.38f, 1.38f, 1.55f, 1.6f, 1.62f, 1.62f), STRAW))
+                mesh.append(hatPart(floatArrayOf(0f, 0.285f, 0.285f, 0f), floatArrayOf(1.41f, 1.41f, 1.47f, 1.47f), dark))
+            }
+            1 -> { // Hair with fringe.
+                part(-0.35f, 1.26f, -0.31f, 0.35f, 1.48f, 0.3f, HAIR, 0.1f, 3)
+                part(-0.35f, 0.9f, -0.31f, 0.35f, 1.32f, -0.12f, HAIR, 0.09f)
+                part(-0.3f, 1.2f, 0.22f, 0.08f, 1.33f, 0.32f, HAIR, 0.05f)
+            }
+            2 -> { // Hood in the seat colour.
+                part(-0.37f, 0.84f, -0.33f, 0.37f, 1.47f, 0.2f, body, 0.14f, 3)
+            }
+            else -> { // Headband and a top tuft.
+                part(-0.35f, 1.26f, -0.31f, 0.35f, 1.46f, 0.3f, HAIR, 0.1f, 3)
+                part(-0.345f, 1.2f, -0.305f, 0.345f, 1.29f, 0.305f, dark, 0.04f)
+                part(-0.09f, 1.4f, -0.1f, 0.1f, 1.58f, 0.09f, HAIR, 0.07f)
             }
         }
+        return mesh
     }
+
+    private fun hatPart(radius: FloatArray, y: FloatArray, rgb: FloatArray): VoxelMesh =
+        Solid.lathe(0f, 0f, radius, y, rgb, sides = 16, highlight = SmoothShape.FRONT_HIGHLIGHT, shine = VILLAGER_SHINE)
+
+    /** Soft vinyl-toy gloss on the villagers and graves. */
+    private const val VILLAGER_SHINE = 0.7f
 
     /** Gold Kepala desa star floating above the head (in villager space). */
     fun badgeMesh(): VoxelMesh = VoxelMesh().apply {
@@ -230,13 +240,18 @@ object WerewolfVillage {
         box(floatArrayOf(0.04f, 1.7f, -0.05f), floatArrayOf(0.13f, 1.76f, 0.05f), BADGE, FLAT)
     }
 
-    /** Gravestone on a soil mound, origin at the ground, facing +Z. */
-    fun graveMesh(): VoxelMesh = VoxelMesh().apply {
-        box(floatArrayOf(-0.36f, 0f, -0.3f), floatArrayOf(0.36f, 0.12f, 0.46f), SOIL, bottom = true)
-        box(floatArrayOf(-0.24f, 0.08f, -0.2f), floatArrayOf(0.24f, 0.72f, -0.06f), STONE)
-        box(floatArrayOf(-0.16f, 0.72f, -0.2f), floatArrayOf(0.16f, 0.82f, -0.06f), STONE)
-        box(floatArrayOf(-0.03f, 0.3f, -0.06f), floatArrayOf(0.03f, 0.62f, -0.04f), STONE_DARK, FLAT)
-        box(floatArrayOf(-0.12f, 0.48f, -0.06f), floatArrayOf(0.12f, 0.54f, -0.04f), STONE_DARK, FLAT)
+    /** Gravestone on a soil mound, origin at the ground, facing +Z. Smooth, like the villagers. */
+    fun graveMesh(): VoxelMesh {
+        val mesh = VoxelMesh().apply { rampBase = STONE.copyOf() }
+        fun part(min: FloatArray, max: FloatArray, round: Float, rgb: FloatArray, segments: Int = 2) {
+            mesh.append(Solid.roundedBox(min, max, round, rgb, segments, SmoothShape.FRONT_HIGHLIGHT, VILLAGER_SHINE))
+        }
+        part(floatArrayOf(-0.36f, -0.06f, -0.3f), floatArrayOf(0.36f, 0.12f, 0.46f), 0.08f, SOIL)
+        // A slab with a well-rounded top, and a cross set into its face.
+        part(floatArrayOf(-0.24f, 0.04f, -0.2f), floatArrayOf(0.24f, 0.84f, -0.06f), 0.065f, STONE, 3)
+        part(floatArrayOf(-0.03f, 0.3f, -0.09f), floatArrayOf(0.03f, 0.62f, -0.035f), 0.02f, STONE_DARK, 1)
+        part(floatArrayOf(-0.12f, 0.48f, -0.09f), floatArrayOf(0.12f, 0.54f, -0.035f), 0.02f, STONE_DARK, 1)
+        return mesh
     }
 
     /** A small "Z", origin at its centre, facing +Z. */

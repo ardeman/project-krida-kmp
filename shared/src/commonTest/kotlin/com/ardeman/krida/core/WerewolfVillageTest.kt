@@ -129,4 +129,28 @@ class WerewolfVillageTest {
             assertTrue(a.matrix(node, 0).all { it.isFinite() })
         }
     }
+
+    @Test
+    fun smoothVillagersAndGravesAreClosedAndSmall() {
+        val meshes = (0 until WerewolfVillage.MAX_SEATS).map { WerewolfVillage.villagerMesh(it) } +
+            WerewolfVillage.villagerMesh(0, dead = true) + WerewolfVillage.graveMesh()
+        for (mesh in meshes) {
+            val idx = mesh.indexArray()
+            val tris = idx.size / 3
+            assertTrue(tris in 500..8_000, "mesh has $tris triangles")
+            val edges = HashSet<Long>()
+            for (t in 0 until tris) for (e in 0 until 3) {
+                val a = idx[t * 3 + e].toLong(); val b = idx[t * 3 + (e + 1) % 3].toLong()
+                assertTrue(edges.add(a * 1_000_000 + b), "edge used twice")
+            }
+            for (key in edges) assertTrue((key % 1_000_000) * 1_000_000 + key / 1_000_000 in edges, "open edge")
+            assertTrue(mesh.rampBaseArray().size == mesh.vertexCount * 3, "not smooth")
+            // Still a chibi of the old size: within 0.5 of its axis, under 1.7 tall.
+            val pos = mesh.positionArray()
+            for (v in 0 until mesh.vertexCount) {
+                assertTrue(kotlin.math.abs(pos[v * 3]) <= 0.5f && kotlin.math.abs(pos[v * 3 + 2]) <= 0.5f)
+                assertTrue(pos[v * 3 + 1] >= -0.07f && pos[v * 3 + 1] <= 1.7f)
+            }
+        }
+    }
 }
