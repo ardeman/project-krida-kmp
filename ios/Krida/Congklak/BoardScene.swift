@@ -167,36 +167,69 @@ final class BoardScene {
 }
 
 /// Collects the distinct vertex colors of several meshes into a 1-pixel-high texture.
-/// Shared by every voxel scene (congklak, ular tangga).
+/// Shared by every voxel scene. Box meshes use row 0 of the texture, one texel per distinct
+/// colour, with every corner of a face on the same texel. Smooth meshes (`rampBase` set) vary
+/// colour inside each triangle, so each base colour gets its own gradient tile below row 0:
+/// light across, glint down. Corners then interpolate inside the tile like vertex colours.
 @MainActor
 final class Palette {
+    private enum Coords {
+        case texels([Int])
+        case ramp(tile: Int, values: [Float])
+    }
+
+    private static let tileWidth = 64
+    private static let tileHeight = 8
+
     private var index: [UInt32: Int] = [:]
     private var colors: [UInt32] = []
-    private var pending: [(descriptor: MeshDescriptor, texel: [Int])] = []
+    private var tileIndex: [UInt32: Int] = [:]
+    private var tiles: [SIMD3<Float>] = []
+    private var pending: [(descriptor: MeshDescriptor, coords: Coords)] = []
+
+    private static func byte(_ c: Float) -> UInt32 { UInt32(max(0, min(255, (c * 255).rounded()))) }
 
     /// Converts a shared mesh. Texture coordinates are set in `finish()`, once the palette
-    /// width is known.
+    /// size is known.
     func add(_ mesh: VoxelMesh) {
         let pos = BoardScene.floats(mesh.positionArray())
-        let rgb = BoardScene.floats(mesh.colorArray())
         let idx = mesh.indexArray()
         let count = Int(mesh.vertexCount)
 
         var positions = [SIMD3<Float>]()
         positions.reserveCapacity(count)
-        var texel = [Int]()
-        texel.reserveCapacity(count)
         for v in 0..<count {
             positions.append(SIMD3(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]))
-            func byte(_ c: Float) -> UInt32 { UInt32(max(0, min(255, (c * 255).rounded()))) }
-            let key = byte(rgb[v * 3]) << 16 | byte(rgb[v * 3 + 1]) << 8 | byte(rgb[v * 3 + 2])
-            if let i = index[key] {
-                texel.append(i)
+        }
+
+        let coords: Coords
+        if let base = mesh.rampBase {
+            let b = BoardScene.floats(base)
+            let key = Palette.byte(b[0]) << 16 | Palette.byte(b[1]) << 8 | Palette.byte(b[2])
+            let tile: Int
+            if let t = tileIndex[key] {
+                tile = t
             } else {
-                index[key] = colors.count
-                texel.append(colors.count)
-                colors.append(key)
+                tile = tiles.count
+                tileIndex[key] = tile
+                tiles.append(SIMD3(b[0], b[1], b[2]))
             }
+            coords = .ramp(tile: tile, values: BoardScene.floats(mesh.rampArray()))
+        } else {
+            let rgb = BoardScene.floats(mesh.colorArray())
+            var texel = [Int]()
+            texel.reserveCapacity(count)
+            for v in 0..<count {
+                let key = Palette.byte(rgb[v * 3]) << 16 | Palette.byte(rgb[v * 3 + 1]) << 8 | Palette.byte(rgb[v * 3 + 2])
+                if let i = index[key] {
+                    texel.append(i)
+                } else {
+                    index[key] = colors.count
+                    texel.append(colors.count)
+                    colors.append(key)
+                }
+            }
+            coords = .texels(texel)
         }
 
         // One winding only. Duplicating the reverse face (to fake double-sided unlit) put two
@@ -213,15 +246,34 @@ final class Palette {
         var d = MeshDescriptor()
         d.positions = MeshBuffers.Positions(positions)
         d.primitives = .triangles(triangles)
-        pending.append((d, texel))
+        pending.append((d, coords))
     }
+
+    private var width: Int { max(colors.count, tiles.isEmpty ? 1 : Palette.tileWidth) }
+    private var height: Int { 1 + tiles.count * Palette.tileHeight }
 
     /// The meshes in the order they were added, and the one material that draws them all.
     func finish() -> ([MeshDescriptor], UnlitMaterial) {
-        let width = Float(max(colors.count, 1))
+        // Texture v runs bottom-up in RealityKit, so row r sits at v = 1 - (r + 0.5) / height.
+        let w = Float(width), h = Float(height)
+        let maxLight = VoxelMesh.companion.RAMP_MAX_LIGHT, maxGlint = VoxelMesh.companion.RAMP_MAX_GLINT
+        let tw = Float(Palette.tileWidth - 1), th = Float(Palette.tileHeight - 1)
         let descriptors = pending.map { item in
             var d = item.descriptor
-            d.textureCoordinates = MeshBuffers.TextureCoordinates(item.texel.map { SIMD2((Float($0) + 0.5) / width, 0.5) })
+            switch item.coords {
+            case .texels(let texel):
+                d.textureCoordinates = MeshBuffers.TextureCoordinates(texel.map { SIMD2((Float($0) + 0.5) / w, 1 - 0.5 / h) })
+            case .ramp(let tile, let values):
+                let top = Float(1 + tile * Palette.tileHeight)
+                var uv = [SIMD2<Float>]()
+                uv.reserveCapacity(values.count / 2)
+                for v in stride(from: 0, to: values.count, by: 2) {
+                    let u = (0.5 + values[v] / maxLight * tw) / w
+                    let t = (top + 0.5 + values[v + 1] / maxGlint * th) / h
+                    uv.append(SIMD2(u, 1 - t))
+                }
+                d.textureCoordinates = MeshBuffers.TextureCoordinates(uv)
+            }
             return d
         }
         var material = UnlitMaterial()
@@ -232,16 +284,30 @@ final class Palette {
     }
 
     private func makeTexture() -> TextureResource? {
-        let width = max(colors.count, 1)
-        var pixels = [UInt8](repeating: 255, count: width * 4)
+        let width = self.width, height = self.height
+        var pixels = [UInt8](repeating: 255, count: width * height * 4)
         for (i, c) in colors.enumerated() {
             pixels[i * 4] = UInt8(c >> 16 & 0xff)
             pixels[i * 4 + 1] = UInt8(c >> 8 & 0xff)
             pixels[i * 4 + 2] = UInt8(c & 0xff)
         }
+        // Same formula as the shared mesh's vertex colours: min(1, base × light + glint).
+        let maxLight = VoxelMesh.companion.RAMP_MAX_LIGHT, maxGlint = VoxelMesh.companion.RAMP_MAX_GLINT
+        for (t, base) in tiles.enumerated() {
+            for row in 0..<Palette.tileHeight {
+                let glint = Float(row) / Float(Palette.tileHeight - 1) * maxGlint
+                for col in 0..<Palette.tileWidth {
+                    let light = Float(col) / Float(Palette.tileWidth - 1) * maxLight
+                    let p = ((1 + t * Palette.tileHeight + row) * width + col) * 4
+                    pixels[p] = UInt8(Palette.byte(base.x * light + glint))
+                    pixels[p + 1] = UInt8(Palette.byte(base.y * light + glint))
+                    pixels[p + 2] = UInt8(Palette.byte(base.z * light + glint))
+                }
+            }
+        }
         guard let provider = CGDataProvider(data: Data(pixels) as CFData),
               let image = CGImage(
-                  width: width, height: 1, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                  width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
                   space: CGColorSpace(name: CGColorSpace.sRGB)!,
                   bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
                   provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent

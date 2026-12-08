@@ -1,14 +1,25 @@
 package com.ardeman.krida.core.voxel
 
 /**
- * Triangle mesh with per-vertex sRGB colors, built quad by quad. Lighting is baked into the
- * colors (tops brightest, sides darker), so platforms draw it unlit: Filament from a glTF,
+ * Triangle mesh with per-vertex sRGB colors, built quad by quad (boxes) or from shared vertices
+ * ([SmoothShape]). Lighting is baked into the colors (tops brightest, sides darker), so
+ * platforms draw it unlit: Filament from a glTF,
  * RealityKit from a palette texture.
  */
 class VoxelMesh {
     private val positions = ArrayList<Float>()
     private val colors = ArrayList<Float>()
     private val indices = ArrayList<Int>()
+    private val ramp = ArrayList<Float>()
+
+    /**
+     * Set on smooth meshes ([SmoothShape]) only: their one base sRGB colour. Each vertex colour
+     * is then `min(1, base × light + glint)` with (light, glint) from [rampArray], so a renderer
+     * that can't read vertex colours can still interpolate shading smoothly (iOS maps the pair
+     * onto a small gradient texture). Null on box meshes.
+     */
+    var rampBase: FloatArray? = null
+        internal set
 
     val vertexCount: Int get() = positions.size / 3
 
@@ -21,6 +32,25 @@ class VoxelMesh {
         }
         indices += base; indices += base + 1; indices += base + 2
         indices += base; indices += base + 2; indices += base + 3
+    }
+
+    /** Adds one shared vertex at ([x], [y], [z]) with an sRGB [rgb] color; returns its index. */
+    fun vertex(x: Float, y: Float, z: Float, rgb: FloatArray): Int {
+        positions += x; positions += y; positions += z
+        colors += rgb[0]; colors += rgb[1]; colors += rgb[2]
+        return vertexCount - 1
+    }
+
+    /** Adds a triangle over vertices from [vertex], counter-clockwise seen from the outside. */
+    fun triangle(a: Int, b: Int, c: Int) {
+        indices += a; indices += b; indices += c
+    }
+
+    /** Adds a smooth-mesh vertex: colour from [rampBase] lit by [light] plus a white [glint]. */
+    internal fun rampVertex(x: Float, y: Float, z: Float, light: Float, glint: Float): Int {
+        val base = rampBase!!
+        ramp += light; ramp += glint
+        return vertex(x, y, z, FloatArray(3) { c -> minOf(1f, base[c] * light + glint) })
     }
 
     /** Axis-aligned box from [min] to [max], each face shaded by [shade] (top, x sides, z sides). */
@@ -42,11 +72,18 @@ class VoxelMesh {
     /** r, g, b (sRGB, 0..1) per vertex. */
     fun colorArray(): FloatArray = colors.toFloatArray()
 
+    /** light, glint per vertex on smooth meshes (see [rampBase]); empty on box meshes. */
+    fun rampArray(): FloatArray = ramp.toFloatArray()
+
     /** Triangles, counter-clockwise seen from the outside where it matters. */
     fun indexArray(): IntArray = indices.toIntArray()
 
     companion object {
         val DEFAULT_SHADE = floatArrayOf(1f, 0.78f, 0.88f)
+
+        /** Upper bounds of [rampArray]'s light and glint. */
+        const val RAMP_MAX_LIGHT = 1f
+        const val RAMP_MAX_GLINT = 0.32f
 
         fun p(x: Float, y: Float, z: Float) = floatArrayOf(x, y, z)
     }

@@ -35,6 +35,14 @@ in the same commit as the code.
   system light/dark setting. 3D boards render on a transparent view so the glow shows behind
   them. Rejected: plain cream/sand, sage green, an outline on the die.
 - **Voxel 3D**, generated in code; no textures.
+  **Smooth pieces** (owner, 2026-12-08): pieces may be smooth instead of boxy, the soft
+  vinyl-toy look of the marketing shorts. Shapes are signed-distance solids meshed in `shared/`
+  (surface nets) with lighting still baked into vertex colours from the normals, so both
+  platforms keep the unlit path and look identical (iOS, which can't read vertex colours,
+  maps each smooth piece's light and glint onto a small gradient tile in its palette
+  texture). Rejected for now: real lit materials
+  (two lighting engines to match by hand, more GPU cost) and just finer boxes (still stepped).
+  First and only so far: Ludo pawns; boards and other games stay boxy until the owner decides.
 - **Colour choice is the four logo colours** (owner, 2026-12-07): Merah, Biru, Hijau, Kuning,
   even when the game has only two seats. A two-player game still uses two of them. Werewolf
   has no pawn colours. Pass-and-play with only people keeps seat colours (red, then blue).
