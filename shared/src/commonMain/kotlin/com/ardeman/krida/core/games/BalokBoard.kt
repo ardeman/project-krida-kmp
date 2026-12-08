@@ -1,5 +1,7 @@
 package com.ardeman.krida.core.games
 
+import com.ardeman.krida.core.voxel.SmoothShape
+import com.ardeman.krida.core.voxel.Solid
 import com.ardeman.krida.core.voxel.VoxelMesh
 
 /**
@@ -51,12 +53,19 @@ object BalokBoard {
      * One white block, its base on the origin. The renderer tints it with the seat colour, so
      * one mesh covers every seat instead of a copy per colour.
      */
+    /**
+     * One white block, a soft rounded cube (smooth like the other pieces); platforms tint it
+     * with the seat colour.
+     */
     fun blockMesh(): VoxelMesh {
         val h = CELL / 2f - GAP
-        val mesh = VoxelMesh()
-        mesh.box(floatArrayOf(-h, 0f, -h), floatArrayOf(h, BLOCK, h), rgb(0xFFFFFF))
-        return mesh
+        return Solid.roundedBox(
+            floatArrayOf(-h, 0f, -h), floatArrayOf(h, BLOCK, h), BLOCK_ROUND, rgb(0xFFFFFF),
+            segments = 3, highlight = SmoothShape.FRONT_HIGHLIGHT, shine = 0.6f,
+        )
     }
+
+    private const val BLOCK_ROUND = 0.12f
 
     /** Half-extent of the board, including the rim, for an orthographic fit. */
     fun fitHalf(): Float = half + RIM

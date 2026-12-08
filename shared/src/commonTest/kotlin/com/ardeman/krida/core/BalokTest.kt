@@ -1,5 +1,6 @@
 package com.ardeman.krida.core
 
+import com.ardeman.krida.core.games.BalokBoard
 import com.ardeman.krida.core.games.BalokBot
 import com.ardeman.krida.core.games.BalokGame
 import com.ardeman.krida.core.games.BalokMove
@@ -13,7 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import assertTrue
 
 class BalokTest {
     private val game = BalokGame
@@ -185,5 +186,25 @@ class BalokTest {
         val timed = game.timeoutMove(s, seat, Random(12))
         assertNotNull(timed)
         assertNull(game.validate(s, seat, timed))
+    }
+
+    @Test
+    fun roundedBlockIsClosedAndFitsItsCell() {
+        val mesh = BalokBoard.blockMesh()
+        val idx = mesh.indexArray()
+        val tris = idx.size / 3
+        assertTrue(tris in 200..1_000, "block has $tris triangles")
+        val edges = HashSet<Long>()
+        for (t in 0 until tris) for (e in 0 until 3) {
+            val a = idx[t * 3 + e].toLong(); val b = idx[t * 3 + (e + 1) % 3].toLong()
+            assertTrue(edges.add(a * 1_000_000 + b), "edge used twice")
+        }
+        for (key in edges) assertTrue((key % 1_000_000) * 1_000_000 + key / 1_000_000 in edges, "open edge")
+        val pos = mesh.positionArray()
+        val h = BalokBoard.CELL / 2
+        for (v in 0 until mesh.vertexCount) {
+            assertTrue(kotlin.math.abs(pos[v * 3]) < h && kotlin.math.abs(pos[v * 3 + 2]) < h)
+            assertTrue(pos[v * 3 + 1] >= 0f && pos[v * 3 + 1] <= BalokBoard.BLOCK + 1e-4f)
+        }
     }
 }

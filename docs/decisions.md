@@ -62,8 +62,10 @@ in the same commit as the code.
   colours. The felt table and the dashed end markers stay boxy. Werewolf villagers and
   graves are smooth too (2026-12-08): rounded-block chibis with a turned straw hat (~4–5k
   triangles each) and a rounded gravestone with a plain name plate, no cross or other
-  religious sign (owner, 2026-12-08). The clearing, huts, pines, campfire and the
-  floating icons (badge, bubble, Zzz, moon) stay boxy. Other pieces wait for the owner.
+  religious sign (owner, 2026-12-08). The clearing, huts, pines, campfire and the floating
+  icons (badge, bubble, Zzz, moon) stay boxy. Balok blocks are soft rounded cubes
+  (2026-12-08), still one white mesh tinted per seat; the board stays boxy. Other pieces wait
+  for the owner.
 - **Colour choice is the four logo colours** (owner, 2026-12-07): Merah, Biru, Hijau, Kuning,
   even when the game has only two seats. A two-player game still uses two of them. Werewolf
   has no pawn colours. Pass-and-play with only people keeps seat colours (red, then blue).
