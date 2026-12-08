@@ -575,7 +575,7 @@ private struct CongklakBoardView: View {
         return Group {
             if store {
                 VStack(spacing: 3 * s) {
-                    Text("\(model.counts[pit])").font(Theme.font(22 * s, .black)).foregroundStyle(Color(hex: 0xFCEBD2))
+                    glowCount(model.counts[pit], font: Theme.font(22 * s, .black), fill: Color(hex: 0xFCEBD2), glow: 2 * s)
                     Text(storeTag(near ? nearSeat : farSeat))
                         .font(Theme.font(11 * s, .black))
                         .foregroundStyle(near ? .white : Theme.inkOnLight)
@@ -584,13 +584,22 @@ private struct CongklakBoardView: View {
                         .background(near ? Theme.accent : Theme.tan, in: RoundedRectangle(cornerRadius: 8 * s))
                 }
             } else {
-                Text("\(model.counts[pit])")
-                    .font(Theme.font(15 * s))
-                    .foregroundStyle(near ? Color(hex: 0xFFF6E8) : Theme.tan)
+                glowCount(model.counts[pit], font: Theme.font(15 * s), fill: near ? Color(hex: 0xFFF6E8) : Theme.tan, glow: 1.5 * s)
             }
         }
         .shadow(color: .black.opacity(0.35), radius: 1 * s, y: 1 * s)
         .allowsHitTesting(false)
+    }
+
+    /// A seed count with a soft dark glow (blurred shadows stacked: two tight, one wide), so it
+    /// reads over cream seeds as well as wood. Same in light and dark mode.
+    private func glowCount(_ count: Int, font: Font, fill: Color, glow: CGFloat) -> some View {
+        let wood = Color(hex: 0x2B1D14)
+        return Text("\(count)").font(font).foregroundStyle(fill)
+            // Two tight shadows for contrast, one wide for softness: a wide blur alone thins out.
+            .shadow(color: wood, radius: glow * 0.5)
+            .shadow(color: wood, radius: glow * 0.5)
+            .shadow(color: wood.opacity(0.8), radius: glow * 1.4)
     }
 
     /// Short label on a store: KAMU, KOM, or the player's name.

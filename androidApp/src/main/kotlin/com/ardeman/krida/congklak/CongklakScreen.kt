@@ -55,6 +55,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -407,10 +409,7 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
                 if (store) {
                     StoreLabel(counts[pit], seats.storeTag(if (near) seats.near else seats.far), near)
                 } else {
-                    Text(
-                        counts[pit].toString(),
-                        style = Theme.font(15, color = if (near) Color(0xFFFFF6E8) else Theme.tan).copy(shadow = rimShadow),
-                    )
+                    GlowCount(counts[pit].toString(), Theme.font(15, color = if (near) Color(0xFFFFF6E8) else Theme.tan))
                 }
             }
         }
@@ -553,10 +552,28 @@ private class Seats(private val table: CongklakTable, val near: Int) {
         if (seat == botSeat) stringResource(R.string.congklak_store_bot) else displayName(seat).uppercase().take(8)
 }
 
+/** Dark wood glow behind the seed counts, the same in light and dark mode. */
+private val countGlow = Color(0xFF2B1D14)
+
+/**
+ * A seed count with a soft dark glow (blurred shadows stacked: one wide, two tight), so it reads
+ * over cream seeds as well as wood.
+ */
+@Composable
+private fun GlowCount(text: String, style: TextStyle, glow: Dp = 3.dp) {
+    val px = with(LocalDensity.current) { glow.toPx() }
+    Box {
+        // Wide and faint first, then two tight ones on top: a wide blur alone thins out to nothing.
+        Text(text, style = style.copy(shadow = Shadow(countGlow.copy(alpha = 0.8f), Offset.Zero, px * 1.4f)))
+        Text(text, style = style.copy(shadow = Shadow(countGlow, Offset.Zero, px * 0.5f)))
+        Text(text, style = style.copy(shadow = Shadow(countGlow, Offset.Zero, px * 0.5f)))
+    }
+}
+
 @Composable
 private fun StoreLabel(count: Int, tag: String, near: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(count.toString(), style = Theme.font(22, FontWeight.Black, Color(0xFFFCEBD2)).copy(shadow = rimShadow))
+        GlowCount(count.toString(), Theme.font(22, FontWeight.Black, Color(0xFFFCEBD2)), glow = 4.dp)
         Text(
             tag,
             style = Theme.font(11, FontWeight.Black, if (near) Color.White else Theme.inkOnLight),
