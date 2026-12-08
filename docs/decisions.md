@@ -46,7 +46,10 @@ in the same commit as the code.
   Congklak seeds (cream oval pebble and rounder brown seed, ~500 triangles each; seeds spin,
   so their highlight sits on top).
   Boards stay boxy: smooth meshing would blur cell borders and cost far too many triangles;
-  if boards get softer it will be beveled box edges instead. Other pieces wait for the owner.
+  if boards get softer it will be beveled box edges instead. Exception (owner, 2026-12-08):
+  the Congklak board is one carved piece of wood with no markings, so it is smooth too, with
+  bowls for pits and stores, a matte finish, faint grain and a round gold ring (~43k
+  triangles; ~95k for the whole scene with seeds). Other pieces wait for the owner.
 - **Colour choice is the four logo colours** (owner, 2026-12-07): Merah, Biru, Hijau, Kuning,
   even when the game has only two seats. A two-player game still uses two of them. Werewolf
   has no pawn colours. Pass-and-play with only people keeps seat colours (red, then blue).

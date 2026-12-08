@@ -23,6 +23,8 @@ internal class SmoothShape(
     private val base: FloatArray,
     private val tone: (Float, Float, Float) -> Float = { _, _, _ -> 1f },
     highlight: FloatArray = FRONT_HIGHLIGHT,
+    /** Strength of the highlight: 1 for glossy toy pieces, lower for matte wood. */
+    private val shine: Float = 1f,
 ) {
     // Unit direction the highlight faces. Pieces that spin around y use [TOP_HIGHLIGHT].
     private val hx: Float; private val hy: Float; private val hz: Float
@@ -119,7 +121,7 @@ internal class SmoothShape(
             gy * gy * (if (gy > 0f) VoxelMesh.DEFAULT_SHADE[0] else BELOW) +
             gz * gz * VoxelMesh.DEFAULT_SHADE[2]
         val light = (lit * tone(x, y, z)).coerceIn(0f, VoxelMesh.RAMP_MAX_LIGHT)
-        val glint = max(0f, gx * hx + gy * hy + gz * hz).pow(SHININESS) * VoxelMesh.RAMP_MAX_GLINT
+        val glint = max(0f, gx * hx + gy * hy + gz * hz).pow(SHININESS) * VoxelMesh.RAMP_MAX_GLINT * shine
         return mesh.rampVertex(x, y, z, light, glint)
     }
 
@@ -168,6 +170,18 @@ internal object Sdf {
         val side = (sqrt(x * x + z * z) - (r0 + (r1 - r0) * t)) / sqrt(1f + slope * slope)
         val caps = max(y0 - y, y - y1)
         return max(side, caps)
+    }
+
+    /** Ring lying flat (axis y) with centre-line radius [major] and tube radius [minor]. */
+    fun torus(x: Float, y: Float, z: Float, major: Float, minor: Float): Float {
+        val q = sqrt(x * x + z * z) - major
+        return sqrt(q * q + y * y) - minor
+    }
+
+    /** [a] with [b] carved out of it, the cut edge rounded by [k]. */
+    fun smoothSubtract(a: Float, b: Float, k: Float): Float {
+        val h = (0.5f - 0.5f * (a + b) / k).coerceIn(0f, 1f)
+        return a + (-b - a) * h + k * h * (1f - h)
     }
 
     /** Union with a fillet of size [k] where the two meet. */

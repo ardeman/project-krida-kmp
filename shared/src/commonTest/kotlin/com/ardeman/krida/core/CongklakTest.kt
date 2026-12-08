@@ -263,6 +263,28 @@ class CongklakTest {
         assertTrue(m.vertexCount in 1..65_535, "${m.vertexCount} vertices")
         assertTrue(idx.all { it in 0 until m.vertexCount })
         assertEquals(m.vertexCount * 3, m.colorArray().size)
+        val tris = idx.size / 3
+        // Closed: every edge is shared by exactly two triangles, once in each direction.
+        val edges = HashMap<Long, Int>()
+        for (t in 0 until tris) for (e in 0 until 3) {
+            val key = idx[t * 3 + e].toLong() * 1_000_000 + idx[t * 3 + (e + 1) % 3]
+            edges[key] = (edges[key] ?: 0) + 1
+        }
+        val open = edges.keys.count { !edges.containsKey((it % 1_000_000) * 1_000_000 + it / 1_000_000) }
+        val doubled = edges.values.count { it != 1 }
+        assertEquals(0, open, "open board edges")
+        assertEquals(0, doubled, "edges used twice the same way")
+        assertTrue(tris in 20_000..70_000, "$tris board triangles")
+        assertNotNull(m.rampBase)
+    }
+
+    @Test
+    fun seedsRestLowInTheirBowls() {
+        for (pit in 0 until PITS) for (k in 0 until 7) {
+            val y = CongklakBoard.slot(pit, k)[1]
+            // Inside the bowl (below the board top), above its deepest point (old pit floor 0.5).
+            assertTrue(y < CongklakBoard.boardTop && y > 0.5f, "pit $pit seed $k at y=$y")
+        }
     }
 
     @Test

@@ -6,7 +6,10 @@ import com.ardeman.krida.core.voxel.VoxelMesh
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * The congklak board as both platforms draw it, in world units (y up). Seat 0 sits on the
@@ -41,6 +44,13 @@ object CongklakBoard {
     private const val STORE_RX = 1.6f
     private const val STORE_RZ = 3.8f
     private const val SEED_SIZE = 0.36f
+    /** Smooth board: grid step, rounding of the top edges and the bowl rims, bowl depth. */
+    private const val BOARD_CELL = 0.19f
+    private const val EDGE = 0.3f
+    private const val RIM = 0.18f
+    private val BOWL_DEPTH = (BOARD_LAYERS - PIT_LAYERS) * CELL
+    private const val RING_MAJOR = HOLE_RADIUS + 0.1f
+    private const val RING_MINOR = 0.07f
     /** Grid step of the smooth seeds: about 8 cells across. */
     private const val SEED_CELL = 0.045f
 
@@ -54,10 +64,8 @@ object CongklakBoard {
     private val WOOD = floatArrayOf(0.64f, 0.42f, 0.24f)
     private val WOOD_DARK = floatArrayOf(0.44f, 0.27f, 0.15f)
     private val GOLD = floatArrayOf(0.95f, 0.72f, 0.29f)
-    private const val RING_HEIGHT = 0.18f
 
     val boardTop: Float = BOARD_LAYERS * CELL
-    private val pitFloor = PIT_LAYERS * CELL
 
     private val centers: Array<FloatArray> = Array(CongklakGame.PITS) { pit ->
         val seat = CongklakGame.ownerOf(pit)
@@ -91,7 +99,7 @@ object CongklakBoard {
             val i = k % 24
             floatArrayOf(
                 cx + (i % 3 - 1) * 0.5f + j * 0.08f,
-                pitFloor + SEED_SIZE / 2 + layer * (SEED_SIZE - 0.02f),
+                restY(pit, cx + (i % 3 - 1) * 0.5f, cz + (STORE_ROWS[i / 3] - 3.5f) * 0.5f) + layer * (SEED_SIZE - 0.02f),
                 cz + (STORE_ROWS[i / 3] - 3.5f) * 0.5f - j * 0.06f,
             )
         } else {
@@ -101,11 +109,26 @@ object CongklakBoard {
             val a = (i * 60 + layer * 30) * PI.toFloat() / 180f
             floatArrayOf(
                 cx + r * cos(a) + j * 0.06f,
-                pitFloor + SEED_SIZE / 2 + layer * (SEED_SIZE - 0.02f),
+                restY(pit, cx + r * cos(a), cz + r * sin(a)) + layer * (SEED_SIZE - 0.02f),
                 cz + r * sin(a) - j * 0.05f,
             )
         }
     }
+
+    /**
+     * Height of a seed's centre resting at (x, z) in [pit]: on the bowl's curve, sunk a little so
+     * the round seed touches it. The bowl is an ellipsoid from [boardTop] down to the old pit floor.
+     */
+    private fun restY(pit: Int, x: Float, z: Float): Float {
+        val (rx, rz) = bowlRadii(pit)
+        val dx = (x - centers[pit][0]) / rx
+        val dz = (z - centers[pit][1]) / rz
+        val e = (dx * dx + dz * dz).coerceAtMost(0.9f)
+        return boardTop - BOWL_DEPTH * sqrt(1f - e) + SEED_SIZE / 2 - 0.03f
+    }
+
+    private fun bowlRadii(pit: Int): Pair<Float, Float> =
+        if (CongklakGame.isStore(pit)) STORE_RX to STORE_RZ else HOLE_RADIUS to HOLE_RADIUS
 
     /** Where the [k]-th seed in the sowing hand floats, above [pit]: x, y, z. */
     fun handSlot(pit: Int, k: Int): FloatArray {
@@ -118,33 +141,19 @@ object CongklakBoard {
     fun ringOrigin(pit: Int): FloatArray = floatArrayOf(centers[pit][0], boardTop, centers[pit][1])
 
     /**
-     * A gold voxel ring around a hole, centered on the origin and sitting on y = 0. Marks the
-     * holes the player may start from; place it with [ringOrigin]. It is a half-cell outline
-     * of the hole's voxel edge (hole centers sit on cell corners), thin enough that rings on
-     * neighboring holes stay apart.
+     * A smooth gold ring lying on a hole's rim, centered on the origin at y = 0. Marks the holes
+     * the player may start from; place it with [ringOrigin]. Thin enough that rings on
+     * neighboring holes stay apart. Built once.
      */
-    fun ringMesh(): VoxelMesh {
-        val half = CELL / 2
-        // A half cell belongs to the hole when the board cell containing it does.
-        fun inHole(i: Int, k: Int): Boolean {
-            val cx = (floorDiv(i, 2) + 0.5f) * CELL
-            val cz = (floorDiv(k, 2) + 0.5f) * CELL
-            return cx * cx + cz * cz <= HOLE_RADIUS * HOLE_RADIUS
-        }
-        val mesh = VoxelMesh()
-        val reach = 6
-        for (i in -reach until reach) for (k in -reach until reach) {
-            if (inHole(i, k)) continue
-            val edge = (-1..1).any { di -> (-1..1).any { dk -> inHole(i + di, k + dk) } }
-            if (!edge) continue
-            val x = i * half
-            val z = k * half
-            mesh.box(floatArrayOf(x, 0f, z), floatArrayOf(x + half, RING_HEIGHT, z + half), GOLD)
-        }
-        return mesh
-    }
+    fun ringMesh(): VoxelMesh = ring ?: SmoothShape(
+        min = floatArrayOf(-RING_MAJOR - RING_MINOR, -RING_MINOR, -RING_MAJOR - RING_MINOR),
+        max = floatArrayOf(RING_MAJOR + RING_MINOR, RING_MINOR, RING_MAJOR + RING_MINOR),
+        cell = 0.04f,
+        distance = { x, y, z -> Sdf.torus(x, y, z, RING_MAJOR, RING_MINOR) },
+        base = GOLD,
+    ).mesh().also { ring = it }
 
-    private fun floorDiv(a: Int, b: Int): Int = if (a >= 0) a / b else -((-a + b - 1) / b)
+    private var ring: VoxelMesh? = null
 
     /**
      * Smooth seed in [variant] centred on the origin, inside the old [SEED_SIZE] cube so pits
@@ -169,74 +178,60 @@ object CongklakBoard {
         ).mesh()
     }
 
-    fun boardMesh(): VoxelMesh {
-        val nx = (2 * HALF_X / CELL).toInt()
-        val nz = (2 * HALF_Z / CELL).toInt()
-        val height = Array(nx) { IntArray(nz) }
-        val pit = Array(nx) { BooleanArray(nz) }
+    /**
+     * The carved wooden boat: rounded top edges, the holes and stores as soft-rimmed bowls in
+     * darker wood, a faint grain along its length. Smooth ([SmoothShape]), about 45k triangles,
+     * built once.
+     */
+    fun boardMesh(): VoxelMesh = board ?: SmoothShape(
+        min = floatArrayOf(-HALF_X, 0f, -HALF_Z),
+        max = floatArrayOf(HALF_X, boardTop, HALF_Z),
+        cell = BOARD_CELL,
+        distance = ::boardDistance,
+        base = WOOD,
+        tone = ::boardTone,
+        shine = 0.2f,
+    ).mesh().also { board = it }
 
-        for (i in 0 until nx) for (k in 0 until nz) {
-            val x = -HALF_X + (i + 0.5f) * CELL
-            val z = -HALF_Z + (k + 0.5f) * CELL
-            if (!insideBoat(x, z)) continue
-            val inPit = centers.indices.any { p -> inPit(p, x, z) }
-            height[i][k] = if (inPit) PIT_LAYERS else BOARD_LAYERS
-            pit[i][k] = inPit
-        }
+    private var board: VoxelMesh? = null
 
-        val mesh = VoxelMesh()
-        fun h(i: Int, k: Int) = if (i in 0 until nx && k in 0 until nz) height[i][k] else 0
-        fun isPit(i: Int, k: Int) = i in 0 until nx && k in 0 until nz && pit[i][k]
-        val p = VoxelMesh::p
-
-        for (i in 0 until nx) for (k in 0 until nz) {
-            val hi = height[i][k]
-            if (hi == 0) continue
-            val x0 = -HALF_X + i * CELL
-            val z0 = -HALF_Z + k * CELL
-            val x1 = x0 + CELL
-            val z1 = z0 + CELL
-            val top = hi * CELL
-            val base = if (pit[i][k]) WOOD_DARK else WOOD
-            // Quantized so the iOS palette texture stays small.
-            val n = 1f + (jitter(i * 977 + k) * 3).toInt() * 0.02f
-            val col = floatArrayOf(base[0] * n, base[1] * n, base[2] * n)
-            mesh.quad(arrayOf(p(x0, top, z0), p(x0, top, z1), p(x1, top, z1), p(x1, top, z0)), col)
-
-            // Side walls down to each lower neighbor. Walls into a pit use the dark wood.
-            fun wall(nh: Int, nPit: Boolean, shade: Float, corners: (Float) -> Array<FloatArray>) {
-                if (nh >= hi) return
-                val c = if (nPit) WOOD_DARK else base
-                mesh.quad(corners(nh * CELL), floatArrayOf(c[0] * shade, c[1] * shade, c[2] * shade))
-            }
-            wall(h(i + 1, k), isPit(i + 1, k), 0.78f) { y -> arrayOf(p(x1, y, z0), p(x1, top, z0), p(x1, top, z1), p(x1, y, z1)) }
-            wall(h(i - 1, k), isPit(i - 1, k), 0.78f) { y -> arrayOf(p(x0, y, z1), p(x0, top, z1), p(x0, top, z0), p(x0, y, z0)) }
-            wall(h(i, k + 1), isPit(i, k + 1), 0.88f) { y -> arrayOf(p(x0, y, z1), p(x1, y, z1), p(x1, top, z1), p(x0, top, z1)) }
-            wall(h(i, k - 1), isPit(i, k - 1), 0.70f) { y -> arrayOf(p(x1, y, z0), p(x0, y, z0), p(x0, top, z0), p(x1, top, z0)) }
-        }
-        return mesh
+    /** Signed distance to the board solid (approximate, which surface nets tolerate). */
+    private fun boardDistance(x: Float, y: Float, z: Float): Float {
+        // Boat outline in plan: straight sides, elliptical ends (4 long, HALF_Z wide).
+        val ax = max(abs(x) - (HALF_X - 4f), 0f) * HALF_Z / 4f
+        val plan = sqrt(ax * ax + z * z) - HALF_Z
+        // Pushed up from 0 to boardTop with the top edges rounded by EDGE.
+        val half = boardTop / 2
+        val qx = plan + EDGE
+        val qy = abs(y - half) - half + EDGE
+        val body = min(max(qx, qy), 0f) + sqrt(max(qx, 0f) * max(qx, 0f) + max(qy, 0f) * max(qy, 0f)) - EDGE
+        return Sdf.smoothSubtract(body, bowls(x, y, z), RIM)
     }
 
-    /** Boat outline: a long board with rounded ends. */
-    private fun insideBoat(x: Float, z: Float): Boolean {
-        val straight = HALF_X - 4f
-        val ax = abs(x)
-        if (ax <= straight) return abs(z) <= HALF_Z
-        val dx = (ax - straight) / 4f
-        val dz = z / HALF_Z
-        return dx * dx + dz * dz <= 1f
+    /** Distance to the nearest bowl (negative inside one). */
+    private fun bowls(x: Float, y: Float, z: Float): Float {
+        var d = Float.MAX_VALUE
+        for (p in centers.indices) {
+            val (rx, rz) = bowlRadii(p)
+            if (abs(x - centers[p][0]) > rx + 1f) continue
+            d = min(d, Sdf.ellipsoid(x - centers[p][0], y - boardTop, z - centers[p][1], rx, BOWL_DEPTH, rz))
+        }
+        return d
     }
 
-    private fun inPit(p: Int, x: Float, z: Float): Boolean {
-        val dx = x - centers[p][0]
-        val dz = z - centers[p][1]
-        return if (CongklakGame.isStore(p)) {
-            val ex = dx / STORE_RX
-            val ez = dz / STORE_RZ
-            ex * ex + ez * ez <= 1f
-        } else {
-            dx * dx + dz * dz <= HOLE_RADIUS * HOLE_RADIUS
-        }
+    /** Darker inside the bowls, with a faint grain running along the board. */
+    private fun boardTone(x: Float, y: Float, z: Float): Float {
+        // Wide, soft fades: a narrow one darkens single vertex rows on the rim into thin lines.
+        val nearBowl = 1f - smooth(0.1f, 0.5f, abs(bowls(x, y, z)))
+        val below = 1f - smooth(boardTop - 0.6f, boardTop - 0.1f, y)
+        val dark = 1f - (1f - WOOD_DARK[0] / WOOD[0]) * nearBowl * below
+        val grain = 1f + 0.035f * sin(z * 7f + sin(x * 0.8f) * 1.6f)
+        return dark * grain
+    }
+
+    private fun smooth(a: Float, b: Float, v: Float): Float {
+        val t = ((v - a) / (b - a)).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
     }
 
     /** Deterministic value in -1..1. */
