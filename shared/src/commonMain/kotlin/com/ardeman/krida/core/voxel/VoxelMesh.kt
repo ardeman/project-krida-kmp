@@ -11,12 +11,14 @@ class VoxelMesh {
     private val colors = ArrayList<Float>()
     private val indices = ArrayList<Int>()
     private val ramp = ArrayList<Float>()
+    private val rampBases = ArrayList<Float>()
 
     /**
-     * Set on smooth meshes ([SmoothShape]) only: their one base sRGB colour. Each vertex colour
-     * is then `min(1, base × light + glint)` with (light, glint) from [rampArray], so a renderer
-     * that can't read vertex colours can still interpolate shading smoothly (iOS maps the pair
-     * onto a small gradient texture). Null on box meshes.
+     * Set on smooth meshes ([SmoothShape]) only: the base sRGB colour of their first piece.
+     * Each vertex colour is then `min(1, base × light + glint)` with (light, glint) from
+     * [rampArray] and the vertex's base from [rampBaseArray] (pieces of other colours may be
+     * [append]ed), so a renderer that can't read vertex colours can still interpolate shading
+     * smoothly (iOS maps the pair onto a small gradient texture per base). Null on box meshes.
      */
     var rampBase: FloatArray? = null
         internal set
@@ -50,18 +52,21 @@ class VoxelMesh {
     internal fun rampVertex(x: Float, y: Float, z: Float, light: Float, glint: Float): Int {
         val base = rampBase!!
         ramp += light; ramp += glint
+        rampBases += base[0]; rampBases += base[1]; rampBases += base[2]
         return vertex(x, y, z, FloatArray(3) { c -> minOf(1f, base[c] * light + glint) })
     }
 
-    /** Adds all of [other] to this mesh. Smooth meshes only join others of the same [rampBase]. */
+    /**
+     * Adds all of [other] to this mesh. Smooth meshes only join smooth meshes; their vertices
+     * keep their own bases ([rampBaseArray]).
+     */
     internal fun append(other: VoxelMesh) {
-        require((rampBase == null) == (other.rampBase == null) && (rampBase == null || rampBase.contentEquals(other.rampBase))) {
-            "meshes with different ramp bases"
-        }
+        require((rampBase == null) == (other.rampBase == null)) { "smooth and box meshes mixed" }
         val base = vertexCount
         positions.addAll(other.positions)
         colors.addAll(other.colors)
         ramp.addAll(other.ramp)
+        rampBases.addAll(other.rampBases)
         for (i in other.indices) indices += base + i
     }
 
@@ -86,6 +91,9 @@ class VoxelMesh {
 
     /** light, glint per vertex on smooth meshes (see [rampBase]); empty on box meshes. */
     fun rampArray(): FloatArray = ramp.toFloatArray()
+
+    /** Base r, g, b per vertex on smooth meshes (see [rampBase]); empty on box meshes. */
+    fun rampBaseArray(): FloatArray = rampBases.toFloatArray()
 
     /** Triangles, counter-clockwise seen from the outside where it matters. */
     fun indexArray(): IntArray = indices.toIntArray()

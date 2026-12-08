@@ -1,5 +1,7 @@
 package com.ardeman.krida.core.games
 
+import com.ardeman.krida.core.voxel.SmoothShape
+import com.ardeman.krida.core.voxel.Solid
 import com.ardeman.krida.core.voxel.VoxelMesh
 
 /**
@@ -19,6 +21,10 @@ object GapleScene {
     private const val TILE_INSET = 0.04f
     private const val PIP = 0.17f
     private const val PIP_H = 0.03f
+    private const val PIP_SIDES = 10
+    private const val TILE_ROUND = 0.07f
+    /** Glint on the tiles' rounded edges; their flat tops keep the ivory. */
+    private const val TILE_SHINE = 0.8f
     /** Spacing of face-down tiles in a hand on the rim. */
     const val HAND_STEP = 1.2f
 
@@ -105,18 +111,13 @@ object GapleScene {
      * centred on the origin, bottom at y = 0. [GapleScene.tileMatrix] turns and moves it.
      */
     fun tileMesh(a: Int, b: Int): VoxelMesh {
-        val mesh = VoxelMesh()
-        mesh.box(
-            floatArrayOf(-1f + TILE_INSET, 0f, -0.5f + TILE_INSET),
-            floatArrayOf(1f - TILE_INSET, TILE_H, 0.5f - TILE_INSET),
-            IVORY,
-        )
-        // Divider across the middle.
-        mesh.box(
-            floatArrayOf(-0.025f, TILE_H, -0.36f),
-            floatArrayOf(0.025f, TILE_H + PIP_H, 0.36f),
-            PIP_DARK, TOP_ONLY,
-        )
+        val mesh = body(IVORY)
+        // Divider across the middle: a thin dark bar set into the face.
+        mesh.append(Solid.roundedBox(
+            floatArrayOf(-0.024f, TILE_H - 0.02f, -0.36f),
+            floatArrayOf(0.024f, TILE_H + 0.012f, 0.36f),
+            0.016f, PIP_DARK, segments = 2, highlight = SmoothShape.FRONT_HIGHLIGHT, shine = TILE_SHINE,
+        ))
         pips(mesh, a, -0.5f)
         pips(mesh, b, 0.5f)
         return mesh
@@ -124,19 +125,24 @@ object GapleScene {
 
     /** A face-down tile (the back), the same size and orientation as [tileMesh]. */
     fun backMesh(): VoxelMesh {
-        val mesh = VoxelMesh()
-        mesh.box(
-            floatArrayOf(-1f + TILE_INSET, 0f, -0.5f + TILE_INSET),
-            floatArrayOf(1f - TILE_INSET, TILE_H, 0.5f - TILE_INSET),
-            BACK_EDGE,
-        )
-        mesh.box(
-            floatArrayOf(-0.8f, TILE_H, -0.3f),
+        val mesh = body(BACK_EDGE)
+        mesh.append(Solid.roundedBox(
+            floatArrayOf(-0.8f, TILE_H - 0.02f, -0.3f),
             floatArrayOf(0.8f, TILE_H + PIP_H, 0.3f),
-            BACK, TOP_ONLY,
-        )
+            0.02f, BACK, segments = 2, highlight = SmoothShape.FRONT_HIGHLIGHT, shine = TILE_SHINE,
+        ))
         return mesh
     }
+
+    /**
+     * A tile's rounded body in [rgb]. The highlight comes from the front left, as on the other
+     * smooth pieces; one from straight above would whiten every flat top.
+     */
+    private fun body(rgb: FloatArray): VoxelMesh = Solid.roundedBox(
+        floatArrayOf(-1f + TILE_INSET, 0f, -0.5f + TILE_INSET),
+        floatArrayOf(1f - TILE_INSET, TILE_H, 0.5f - TILE_INSET),
+        TILE_ROUND, rgb, highlight = SmoothShape.FRONT_HIGHLIGHT, shine = TILE_SHINE,
+    )
 
     /** A dashed gold square one square wide, around the origin, for an open end. */
     fun ringMesh(): VoxelMesh {
@@ -270,11 +276,13 @@ object GapleScene {
             else -> emptyList()
         }
         for ((px, pz) in spots) {
-            mesh.box(
-                floatArrayOf(cx + px - PIP / 2, TILE_H, pz - PIP / 2),
-                floatArrayOf(cx + px + PIP / 2, TILE_H + PIP_H, pz + PIP / 2),
-                rgb, TOP_ONLY,
-            )
+            // A round stud with a domed top, its foot sunk into the face.
+            mesh.append(Solid.lathe(
+                cx + px, pz,
+                floatArrayOf(0f, PIP / 2, PIP / 2 - 0.006f, PIP * 0.32f, 0f),
+                floatArrayOf(TILE_H - 0.03f, TILE_H - 0.004f, TILE_H + PIP_H * 0.45f, TILE_H + PIP_H * 0.85f, TILE_H + PIP_H),
+                rgb, sides = PIP_SIDES, highlight = SmoothShape.FRONT_HIGHLIGHT, shine = TILE_SHINE,
+            ))
         }
     }
 }

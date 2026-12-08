@@ -55,7 +55,12 @@ in the same commit as the code.
   ships and pegs are smooth too (owner, 2026-12-08; the Ludo board was skipped): each ship is
   one rounded, tapered hull with rounded deck blocks, its part colours as shades of one base
   (~32k triangles a fleet), and pegs are round (~720 triangles a hit, ~400 a miss). The sea
-  grid and the gold target ring stay boxy. Other pieces wait for the owner.
+  grid and the gold target ring stay boxy. Gaple dominoes are smooth too (owner, 2026-12-08):
+  rounded tiles with round domed pips, a red one for the 1 (~2k triangles for 6|6), built
+  directly as rounded boxes and turned studs (`Solid`) rather than on the grid, which would
+  spend far more triangles on flat faces. A smooth mesh may now join pieces of several base
+  colours. The felt table and the dashed end markers stay boxy. Other pieces wait for the
+  owner.
 - **Colour choice is the four logo colours** (owner, 2026-12-07): Merah, Biru, Hijau, Kuning,
   even when the game has only two seats. A two-player game still uses two of them. Werewolf
   has no pawn colours. Pass-and-play with only people keeps seat colours (red, then blue).
@@ -286,9 +291,12 @@ in the same commit as the code.
   and Hard, the same row as congklak. Easy wanders more often; hard hunts on a checkerboard
   until it hits. Quick match stays on Medium. A shot the timer fires is still the easy shot.
 - **10 × 10 grid**, fleet 5 / 4 / 3 / 3 / 2 (Kapal induk, perang, penjelajah, selam, perusak).
-  Ships orthogonal, no overlap or overhang; **may touch**. Alternate **one shot** per turn
-  (hit does not grant another). No host rule chips in v1; quick match uses
-  `StandardRules.perangKapal`.
+  Ships orthogonal, no overlap or overhang; **may touch**. Default: alternate **one shot**
+  per turn (hit does not grant another). Quick match uses `StandardRules.perangKapal`.
+- **"Hit, go again" (owner, 2026-12-08):** a rule chip on the setup screen, off by default and
+  saved on the device. When on, a hit lets the same player fire again until a miss; otherwise
+  the turn passes as usual. The host's choice applies to this phone, nearby and online rooms
+  and is shown to guests in the lobby. Quick match always plays it off.
 - Shared rules / board / bot first, then Android (both done 2026-11-12), then iOS. Voxel
   grids, no textures. Fog of war: `PrivateStateRules` + per-seat `state` payloads from
   `HostSession`; simultaneous placement via `GameRules.actingSeats`.

@@ -175,7 +175,8 @@ final class BoardScene {
 final class Palette {
     private enum Coords {
         case texels([Int])
-        case ramp(tile: Int, values: [Float])
+        /// Per vertex: the gradient tile of its base colour, then (light, glint) pairs.
+        case ramp(tiles: [Int], values: [Float])
     }
 
     private static let tileWidth = 64
@@ -203,18 +204,22 @@ final class Palette {
         }
 
         let coords: Coords
-        if let base = mesh.rampBase {
-            let b = BoardScene.floats(base)
-            let key = Palette.byte(b[0]) << 16 | Palette.byte(b[1]) << 8 | Palette.byte(b[2])
-            let tile: Int
-            if let t = tileIndex[key] {
-                tile = t
-            } else {
-                tile = tiles.count
-                tileIndex[key] = tile
-                tiles.append(SIMD3(b[0], b[1], b[2]))
+        if mesh.rampBase != nil {
+            // Each vertex picks the tile of its own base colour; a mesh may join several.
+            let bases = BoardScene.floats(mesh.rampBaseArray())
+            var vertexTiles = [Int]()
+            vertexTiles.reserveCapacity(count)
+            for v in 0..<count {
+                let key = Palette.byte(bases[v * 3]) << 16 | Palette.byte(bases[v * 3 + 1]) << 8 | Palette.byte(bases[v * 3 + 2])
+                if let t = tileIndex[key] {
+                    vertexTiles.append(t)
+                } else {
+                    tileIndex[key] = tiles.count
+                    vertexTiles.append(tiles.count)
+                    tiles.append(SIMD3(bases[v * 3], bases[v * 3 + 1], bases[v * 3 + 2]))
+                }
             }
-            coords = .ramp(tile: tile, values: BoardScene.floats(mesh.rampArray()))
+            coords = .ramp(tiles: vertexTiles, values: BoardScene.floats(mesh.rampArray()))
         } else {
             let rgb = BoardScene.floats(mesh.colorArray())
             var texel = [Int]()
@@ -263,11 +268,11 @@ final class Palette {
             switch item.coords {
             case .texels(let texel):
                 d.textureCoordinates = MeshBuffers.TextureCoordinates(texel.map { SIMD2((Float($0) + 0.5) / w, 1 - 0.5 / h) })
-            case .ramp(let tile, let values):
-                let top = Float(1 + tile * Palette.tileHeight)
+            case .ramp(let vertexTiles, let values):
                 var uv = [SIMD2<Float>]()
                 uv.reserveCapacity(values.count / 2)
                 for v in stride(from: 0, to: values.count, by: 2) {
+                    let top = Float(1 + vertexTiles[v / 2] * Palette.tileHeight)
                     let u = (0.5 + values[v] / maxLight * tw) / w
                     let t = (top + 0.5 + values[v + 1] / maxGlint * th) / h
                     uv.append(SIMD2(u, 1 - t))

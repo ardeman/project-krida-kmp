@@ -73,4 +73,40 @@ class GapleSceneTest {
             assertTrue(m[13] + GapleScene.TILE_H * GapleScene.HAND_SCALE <= maxY + 1e-4f, "y, $i of $count")
         }
     }
+
+    @Test
+    fun smoothTilesAreClosedOutwardAndKeepTheirSize() {
+        val meshes = listOf(GapleScene.tileMesh(6, 6), GapleScene.tileMesh(1, 0), GapleScene.backMesh())
+        for (mesh in meshes) {
+            val pos = mesh.positionArray()
+            val idx = mesh.indexArray()
+            val tris = idx.size / 3
+            assertTrue(tris < 3_000, "tile has $tris triangles")
+            // Closed: every edge is shared by two triangles, once in each direction.
+            val edges = HashSet<Long>()
+            for (t in 0 until tris) for (e in 0 until 3) {
+                val a = idx[t * 3 + e].toLong(); val b = idx[t * 3 + (e + 1) % 3].toLong()
+                assertTrue(edges.add(a * 1_000_000 + b), "edge used twice")
+            }
+            for (key in edges) assertTrue((key % 1_000_000) * 1_000_000 + key / 1_000_000 in edges, "open edge")
+            // Outward: positive volume, about that of the 1.92 × 0.92 × 0.32 tile.
+            var volume = 0.0
+            for (t in 0 until tris) {
+                val a = idx[t * 3] * 3; val b = idx[t * 3 + 1] * 3; val c = idx[t * 3 + 2] * 3
+                volume += (pos[a] * (pos[b + 1] * pos[c + 2] - pos[b + 2] * pos[c + 1]) -
+                    pos[a + 1] * (pos[b] * pos[c + 2] - pos[b + 2] * pos[c]) +
+                    pos[a + 2] * (pos[b] * pos[c + 1] - pos[b + 1] * pos[c])).toDouble() / 6
+            }
+            assertTrue(volume in 0.5..0.62, "volume $volume")
+            for (v in 0 until mesh.vertexCount) {
+                assertTrue(abs(pos[v * 3]) <= 0.961f && abs(pos[v * 3 + 2]) <= 0.461f, "vertex $v outside the tile")
+                assertTrue(pos[v * 3 + 1] >= -1e-4f && pos[v * 3 + 1] <= GapleScene.TILE_H + 0.031f, "vertex $v height")
+            }
+            assertEquals(mesh.vertexCount * 3, mesh.rampBaseArray().size)
+        }
+        // The one pip is red, the others dark: a 1|0 tile carries three base colours.
+        val bases = GapleScene.tileMesh(1, 0).rampBaseArray()
+        val distinct = (0 until bases.size / 3).map { Triple(bases[it * 3], bases[it * 3 + 1], bases[it * 3 + 2]) }.toSet()
+        assertEquals(3, distinct.size)
+    }
 }
