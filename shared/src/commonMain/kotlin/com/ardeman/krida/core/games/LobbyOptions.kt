@@ -20,6 +20,8 @@ object LobbyOptions {
 
     fun balok(options: JsonElement?): BalokOptions? = decode(BalokOptions.serializer(), options)
 
+    fun perangKapal(options: JsonElement?): PerangKapalOptions? = decode(PerangKapalOptions.serializer(), options)
+
     private fun <T> decode(serializer: KSerializer<T>, options: JsonElement?): T? =
         options?.let { runCatching { Codec.json.decodeFromJsonElement(serializer, it) }.getOrNull() }
 }

@@ -11,8 +11,8 @@ object StandardRules {
     val congklak: CongklakRules get() = CongklakRules(true, CongklakStarter.RANDOM)
     val ularTangga: UlarTanggaRules get() = UlarTanggaRules(UlarTanggaOptions())
     val ludo: LudoRules get() = LudoRules(LudoOptions())
-    /** Perang kapal has no host options in v1; this is the game object itself. */
-    val perangKapal: PerangKapalGame get() = PerangKapalGame
+    /** Perang kapal with the classic alternate-shot rule (a hit does not play again). */
+    val perangKapal: PerangKapalRules get() = PerangKapalRules(PerangKapalOptions())
     /** Gaple without partners: matchmaking never pairs strangers into teams in v1. */
     val gaple: GapleRules get() = GapleRules(GapleOptions())
     /** Werewolf has no host options in v1. */

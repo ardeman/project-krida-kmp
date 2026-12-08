@@ -15,13 +15,14 @@ Classic Battleship as a voxel board game. Game id `perang_kapal`. Host stays aut
 - **Fleet** (five ships): Kapal induk 5, Kapal perang 4, Kapal penjelajah 3, Kapal selam 3,
   Kapal perusak 2.
 - **Placement:** orthogonal, on-board, no overlap. Ships may touch (edge or corner).
-- **Fire:** alternate **one shot** per turn (a hit does not grant another shot). Miss / hit /
-  sunk are announced; a sunk ship reveals its full length on the firer's radar.
+- **Fire:** default alternate **one shot** per turn (a hit does not grant another shot).
+  Optional **"Hit, go again"** chip: a hit fires again until a miss. Miss / hit / sunk are
+  announced; a sunk ship reveals its full length on the firer's radar.
 - **Win:** sink the whole enemy fleet.
 - **Bots:** random valid placement; hunt/target firing. Easy / normal / hard vary how often
   the bot aims at a known ship cell vs pure hunt (covered in shared tests when coded).
-- **Quick match / public rooms:** 2 seats, these rules (`StandardRules.perangKapal`). No host
-  rule chips in v1.
+- **Quick match / public rooms:** 2 seats, classic alternate-shot rules
+  (`StandardRules.perangKapal`). Host rooms and this phone use the saved chip.
 
 ## Modes
 
@@ -34,7 +35,7 @@ Classic Battleship as a voxel board game. Game id `perang_kapal`. Host stays aut
 - Add **Perang kapal** to the left game switch after Ludo. Card face: deep sea blue
   `#1B4F72` with a five-ship silhouette; tagline "Sink the fleet." / "Tenggelamkan armadanya."
 - Play card: **Play on** (This phone | Nearby | Online). This phone locks You + Bot; Nearby /
-  Online show two seats. Hint line: classic one-shot rule. No rule chips.
+  Online show two seats. Rule chip **"Hit, go again"** (off by default); hint explains it.
 
 ## Game screen
 

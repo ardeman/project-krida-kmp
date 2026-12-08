@@ -668,7 +668,7 @@ private struct PerangKapalBoardView: View {
         .onChange(of: loading) { _, now in model.loading = now }
         // A dropped guest handed to the computer may have to act right away.
         .onChange(of: table.botSeats) { _, _ in model.scheduleBot() }
-        .sheet(isPresented: $showRules) { PerangKapalRulesSheet() }
+        .sheet(isPresented: $showRules) { PerangKapalRulesSheet(hitPlaysAgain: model.state.hitPlaysAgain) }
     }
 
     /// A tap fires or places; a drag that starts on a placed ship moves it.
@@ -1034,27 +1034,23 @@ private struct PerangKapalFrameReader: ViewModifier {
     }
 }
 
-/// "How to play". Same lines as Android's rules sheet; the game has no options in v1.
+/// "How to play". Same lines as Android's rules sheet; the fire line follows the host's option.
 struct PerangKapalRulesSheet: View {
+    var hitPlaysAgain = false
     @Environment(\.dismiss) private var dismiss
-
-    private let lines: [LocalizedStringKey] = [
-        "Each side has five ships: lengths 5, 4, 3, 3 and 2 on a 10×10 grid.",
-        "Place every ship before firing. Ships are straight, on the board, and may touch.",
-        "Players take turns firing one shot. A hit does not grant another shot.",
-        "Sink the whole enemy fleet to win.",
-    ]
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    ForEach(lines.indices, id: \.self) { i in
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Circle().fill(Theme.accent).frame(width: 7, height: 7)
-                            Text(lines[i]).font(Theme.font(16, .semibold)).foregroundStyle(Theme.ink)
-                        }
+                    rule("Each side has five ships: lengths 5, 4, 3, 3 and 2 on a 10×10 grid.")
+                    rule("Place every ship before firing. Ships are straight, on the board, and may touch.")
+                    if hitPlaysAgain {
+                        rule("Hit, go again: a hit lets you fire again until you miss.")
+                    } else {
+                        rule("Players take turns firing one shot. A hit does not grant another shot.")
                     }
+                    rule("Sink the whole enemy fleet to win.")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(24)
@@ -1065,6 +1061,13 @@ struct PerangKapalRulesSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Close") { dismiss() } }
             }
+        }
+    }
+
+    private func rule(_ text: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Circle().fill(Theme.accent).frame(width: 7, height: 7)
+            Text(text).font(Theme.font(16, .semibold)).foregroundStyle(Theme.ink)
         }
     }
 }

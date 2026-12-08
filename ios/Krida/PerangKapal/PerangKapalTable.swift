@@ -209,7 +209,7 @@ final class PerangKapalHostTable: PerangKapalTable {
     static func vsComputer(you: String, computer: String, level: PerangKapalBot.Level, levelName: String, colors: [Int] = []) -> PerangKapalTable {
         let transport = LocalTransport()
         let session = HostSession<PerangKapalState, PerangKapalMove>(
-            rules: StandardRules.shared.perangKapal, transport: transport, roomCode: "LOCAL")
+            rules: PerangKapalSettings.rules, transport: transport, roomCode: "LOCAL")
         _ = session.addLocalPlayer(name: you, platform: .ios)
         _ = session.addBot(name: computer, platform: .ios, bot: PerangKapalBot(level: level))
         session.start()
@@ -223,12 +223,28 @@ final class PerangKapalHostTable: PerangKapalTable {
     static func passAndPlay(names: [String], colors: [Int] = []) -> PerangKapalTable {
         let transport = LocalTransport()
         let session = HostSession<PerangKapalState, PerangKapalMove>(
-            rules: StandardRules.shared.perangKapal, transport: transport, roomCode: "LOCAL")
+            rules: PerangKapalSettings.rules, transport: transport, roomCode: "LOCAL")
         for name in names { _ = session.addLocalPlayer(name: name, platform: .ios) }
         session.start()
         let table = PerangKapalHostTable(session: session, mySeat: nil, transport: transport)
         table.colors = colors
         return table
+    }
+}
+
+/// Perang kapal on this phone: two seats, one rule chip (a hit fires again). Same keys and
+/// default as Android.
+enum PerangKapalSettings {
+    static let hitPlaysAgainKey = "perang_kapal.hitPlaysAgain"
+
+    /// A hit lets the same player fire again. Off by default.
+    static var hitPlaysAgain: Bool {
+        UserDefaults.standard.object(forKey: hitPlaysAgainKey) as? Bool ?? false
+    }
+
+    /// Rules for a new host session (this phone and rooms this device hosts).
+    static var rules: PerangKapalRules {
+        PerangKapalRules(options: PerangKapalOptions(hitPlaysAgain: hitPlaysAgain))
     }
 }
 

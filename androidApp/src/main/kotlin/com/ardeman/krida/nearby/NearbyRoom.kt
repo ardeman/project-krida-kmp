@@ -37,6 +37,7 @@ import com.ardeman.krida.ludo.LudoSettings
 import com.ardeman.krida.ludo.LudoTable
 import com.ardeman.krida.perangkapal.PerangKapalGuestTable
 import com.ardeman.krida.perangkapal.PerangKapalHostTable
+import com.ardeman.krida.perangkapal.PerangKapalSettings
 import com.ardeman.krida.perangkapal.PerangKapalTable
 import com.ardeman.krida.core.games.StandardRules
 import com.ardeman.krida.core.games.UlarTanggaBot
@@ -380,7 +381,10 @@ class NearbyRoom private constructor(
                     }
                 }
                 Game.PERANG_KAPAL -> {
-                    val session = room.hostSession(StandardRules.perangKapal, name, transport, avatar)
+                    val session = room.hostSession(
+                        if (standardRules) StandardRules.perangKapal else PerangKapalSettings.rules,
+                        name, transport, avatar,
+                    )
                     room.canAddBots = true
                     room.addBot = { botName -> session.addBot(botName, Platform.ANDROID, PerangKapalBot()) }
                     room.removeBot = { seat -> session.removeBot(seat) }

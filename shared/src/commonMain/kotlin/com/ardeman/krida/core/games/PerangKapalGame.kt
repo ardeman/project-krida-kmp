@@ -1,7 +1,9 @@
 package com.ardeman.krida.core.games
 
+import com.ardeman.krida.core.protocol.Codec
 import com.ardeman.krida.core.session.Bot
 import com.ardeman.krida.core.session.GameRules
+import com.ardeman.krida.core.session.LobbyOptionRules
 import com.ardeman.krida.core.session.PrivateStateRules
 import kotlin.random.Random
 import kotlinx.serialization.KSerializer
@@ -30,7 +32,7 @@ data class PerangKapalShot(
 )
 
 /**
- * Perang kapal (Battleship). Two seats place a classic fleet, then alternate one shot each.
+ * Perang kapal (Battleship). Two seats place a classic fleet, then take turns firing.
  * The host keeps both fleets; guests receive [viewFor] so opponent ships stay hidden until sunk.
  */
 @Serializable
@@ -54,6 +56,11 @@ data class PerangKapalState(
     val openingRolls: List<List<Int>> = emptyList(),
     /** Seats in shot order after the dice-off. Empty until it ends; the first entry shoots first. */
     val order: List<Int> = emptyList(),
+    /**
+     * The host's rule choice: a hit lets the same player fire again. Absent (false) is the
+     * classic alternate-shot rule, which is also what older hosts play.
+     */
+    val hitPlaysAgain: Boolean = false,
 )
 
 /**
@@ -393,9 +400,10 @@ object PerangKapalGame :
         } else null
         val shot = PerangKapalShot(cell, hit, sunkKind)
         val shots = state.shots.toMutableList().also { it[seat] = prior + shot }
+        val again = hit && state.hitPlaysAgain
         val next = state.copy(
             shots = shots,
-            turn = foe,
+            turn = if (again) seat else foe,
             lastSeat = seat,
             lastCell = cell,
             lastHit = hit,
@@ -412,6 +420,31 @@ object PerangKapalGame :
         val others = occupied(fleet.filter { it.kind != kind })
         return cells.any { it in others }
     }
+}
+
+/** The perang kapal rule options guests see in the lobby (see `LobbyOptions`). */
+@Serializable
+data class PerangKapalOptions(
+    /** A hit lets the same player fire again. */
+    val hitPlaysAgain: Boolean = false,
+) {
+    /** For Swift, which does not see Kotlin default arguments. */
+    constructor() : this(false)
+}
+
+/**
+ * Perang kapal with options chosen before the game: [PerangKapalGame] in every respect, except
+ * that new games (and restarts) start with [options]. Give this to the host's `HostSession` and
+ * the this-phone game; guests read the rules from the state (and from the lobby).
+ */
+class PerangKapalRules(val options: PerangKapalOptions) :
+    GameRules<PerangKapalState, PerangKapalMove> by PerangKapalGame,
+    PrivateStateRules<PerangKapalState, PerangKapalMove> by PerangKapalGame,
+    LobbyOptionRules {
+    override val lobbyOptions = Codec.json.encodeToJsonElement(PerangKapalOptions.serializer(), options)
+
+    override fun initialState(players: Int, random: Random): PerangKapalState =
+        PerangKapalGame.initialState(players, random).copy(hitPlaysAgain = options.hitPlaysAgain)
 }
 
 /**

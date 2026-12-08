@@ -1258,8 +1258,7 @@ struct GameRoomOptions: View {
         case .ludo:
             SettingRow(label: "Rules") { LudoOptionChips() }
         case .perangKapal:
-            // No rule options in v1; one line says how it is played.
-            RuleHint(text: "Classic · one shot each turn")
+            SettingRow(label: "Rules") { PerangKapalOptionChips() }
         case .werewolf:
             Group {
                 SettingRow(label: "Level") {
@@ -1561,6 +1560,37 @@ private struct GameCardFace: View {
             RoundedRectangle(cornerRadius: 22 * s).fill(game.edge)
                 .overlay(RoundedRectangle(cornerRadius: 22 * s).fill(game.face).padding(.bottom, 6 * s))
         )
+    }
+}
+
+/// Perang kapal's rule option as a toggle chip, saved as it changes. Same as Android.
+private struct PerangKapalOptionChips: View {
+    @AppStorage(PerangKapalSettings.hitPlaysAgainKey) private var hitPlaysAgain = false
+    /// Until the chip is tapped, the hint says how perang kapal is played.
+    @State private var touched = false
+    @Environment(\.uiScale) private var s
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6 * s) {
+            FlowRow(spacing: 6 * s) {
+                Button { touched = true; hitPlaysAgain.toggle() } label: {
+                    Text("Hit, go again").font(Theme.font(13 * s)).foregroundStyle(hitPlaysAgain ? Theme.accent : Theme.muted)
+                        .lineLimit(1)
+                        .padding(.horizontal, 12 * s)
+                        .frame(height: 34 * s)
+                        .background(hitPlaysAgain ? Theme.chip : Theme.surface, in: RoundedRectangle(cornerRadius: 10 * s))
+                        .overlay(RoundedRectangle(cornerRadius: 10 * s).stroke(hitPlaysAgain ? Theme.accent : Theme.line, lineWidth: 1.5))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(hitPlaysAgain ? .isSelected : [])
+            }
+            RuleHint(text: hint)
+        }
+    }
+
+    private var hint: LocalizedStringKey {
+        if !touched { return "Classic · one shot each turn" }
+        return hitPlaysAgain ? "A hit: you fire again." : "A hit: the next player goes."
     }
 }
 

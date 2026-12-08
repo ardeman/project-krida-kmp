@@ -425,6 +425,9 @@
     <string name="perang_kapal_detail_nearby">2 phones over Bluetooth, no internet</string>
     <string name="perang_kapal_detail_online">2 phones over the internet, friends anywhere</string>
     <string name="perang_kapal_hint">Classic · one shot each turn</string>
+    <string name="perang_kapal_option_again">Hit, go again</string>
+    <string name="perang_kapal_hint_again_on">A hit: you fire again.</string>
+    <string name="perang_kapal_hint_again_off">A hit: the next player goes.</string>
     <string name="perang_kapal_place_fleet">Place your fleet</string>
     <string name="perang_kapal_place_hint">Drag ships onto your ocean · tap one to turn it</string>
     <string name="perang_kapal_pass">Pass the phone to %1$s</string>
@@ -449,6 +452,7 @@
     <string name="perang_kapal_rule_fleet">Each side has five ships: lengths 5, 4, 3, 3 and 2 on a 10×10 grid.</string>
     <string name="perang_kapal_rule_place">Place every ship before firing. Ships are straight, on the board, and may touch.</string>
     <string name="perang_kapal_rule_fire">Players take turns firing one shot. A hit does not grant another shot.</string>
+    <string name="perang_kapal_rule_fire_again">Hit, go again: a hit lets you fire again until you miss.</string>
     <string name="perang_kapal_rule_win">Sink the whole enemy fleet to win.</string>
     <string name="gaple_title">Gaple</string>
     <string name="gaple_card_players">2–4 players</string>

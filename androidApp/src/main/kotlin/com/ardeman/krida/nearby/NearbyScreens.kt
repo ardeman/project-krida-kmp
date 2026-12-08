@@ -108,6 +108,7 @@ import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.frameSide
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.balok.BalokRulesSheet
+import com.ardeman.krida.perangkapal.PerangKapalRulesSheet
 import com.ardeman.krida.ulartangga.UlarTanggaRulesDialog
 import com.ardeman.krida.ulartangga.pawnColor
 
@@ -434,12 +435,14 @@ private fun LobbyRules(room: NearbyRoom) {
     val congklak = if (room.game == CongklakGame.id) LobbyOptions.congklak(options) else null
     val ular = if (room.game == UlarTanggaGame.id) LobbyOptions.ularTangga(options) else null
     val balok = if (room.game == BalokGame.id) LobbyOptions.balok(options) else null
-    if (congklak == null && ular == null && balok == null) return // older host: the game's Rules button has them
+    val kapal = if (room.game == PerangKapalGame.id) LobbyOptions.perangKapal(options) else null
+    if (congklak == null && ular == null && balok == null && kapal == null) return // older host: the game's Rules button has them
     SecondaryButton(stringResource(R.string.congklak_rules_title), onClick = { show = true })
     if (show) {
         congklak?.let { CongklakRulesDialog(it.tembakAfterStore, it.storeEndsTurn) { show = false } }
         ular?.let { UlarTanggaRulesDialog(it) { show = false } }
         balok?.let { BalokRulesSheet(it.clearPlaysAgain) { show = false } }
+        kapal?.let { PerangKapalRulesSheet(it.hitPlaysAgain) { show = false } }
     }
 }
 

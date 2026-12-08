@@ -1,9 +1,12 @@
 package com.ardeman.krida.core
 
+import com.ardeman.krida.core.games.LobbyOptions
 import com.ardeman.krida.core.games.PerangKapalBot
 import com.ardeman.krida.core.games.PerangKapalGame
 import com.ardeman.krida.core.games.PerangKapalState
 import com.ardeman.krida.core.games.PerangKapalMove
+import com.ardeman.krida.core.games.PerangKapalOptions
+import com.ardeman.krida.core.games.PerangKapalRules
 import com.ardeman.krida.core.games.PerangKapalShip
 import com.ardeman.krida.core.games.StandardRules
 import com.ardeman.krida.core.protocol.Platform
@@ -99,6 +102,70 @@ class PerangKapalTest {
         s = game.apply(s, 1, PerangKapalMove(fire = 1), Random.Default)
         assertEquals(true, s.lastHit)
         assertEquals(4, s.lastSunk)
+    }
+
+    @Test
+    fun aHitPassesTheTurnByDefault() {
+        val destroyer = horizontal(4, 0)
+        val fleet0 = listOf(
+            PerangKapalShip(0, listOf(90, 91, 92, 93, 94)),
+            PerangKapalShip(1, listOf(80, 81, 82, 83)),
+            PerangKapalShip(2, listOf(70, 71, 72)),
+            PerangKapalShip(3, listOf(60, 61, 62)),
+            destroyer,
+        )
+        val fleet1 = game.randomFleet(Random(4))
+        var s = readyToPlace(Random(0)).copy(turn = 1)
+        s = game.apply(s, 0, PerangKapalMove(fleet = fleet0), Random.Default)
+        s = game.apply(s, 0, PerangKapalMove(ready = true), Random.Default)
+        s = game.apply(s, 1, PerangKapalMove(fleet = fleet1), Random.Default)
+        s = game.apply(s, 1, PerangKapalMove(ready = true), Random.Default)
+        assertFalse(s.hitPlaysAgain)
+        s = game.apply(s, 1, PerangKapalMove(fire = 0), Random.Default)
+        assertEquals(true, s.lastHit)
+        assertEquals(0, s.turn)
+    }
+
+    @Test
+    fun aHitPlaysAgainWithTheRule() {
+        val destroyer = horizontal(4, 0)
+        val fleet0 = listOf(
+            PerangKapalShip(0, listOf(90, 91, 92, 93, 94)),
+            PerangKapalShip(1, listOf(80, 81, 82, 83)),
+            PerangKapalShip(2, listOf(70, 71, 72)),
+            PerangKapalShip(3, listOf(60, 61, 62)),
+            destroyer,
+        )
+        val fleet1 = game.randomFleet(Random(5))
+        var s = readyToPlace(Random(0)).copy(turn = 1, hitPlaysAgain = true)
+        s = game.apply(s, 0, PerangKapalMove(fleet = fleet0), Random.Default)
+        s = game.apply(s, 0, PerangKapalMove(ready = true), Random.Default)
+        s = game.apply(s, 1, PerangKapalMove(fleet = fleet1), Random.Default)
+        s = game.apply(s, 1, PerangKapalMove(ready = true), Random.Default)
+        assertTrue(s.hitPlaysAgain)
+        s = game.apply(s, 1, PerangKapalMove(fire = 0), Random.Default)
+        assertEquals(true, s.lastHit)
+        assertEquals(1, s.turn)
+        assertTrue(s.hitPlaysAgain)
+        // A miss still passes the turn.
+        val miss = (0 until PerangKapalGame.CELLS).first { it !in game.occupied(fleet0) && it != 0 }
+        s = game.apply(s, 1, PerangKapalMove(fire = miss), Random.Default)
+        assertEquals(false, s.lastHit)
+        assertEquals(0, s.turn)
+        assertTrue(s.hitPlaysAgain)
+    }
+
+    @Test
+    fun rulesCarryTheOptionToTheStateAndLobby() {
+        val on = PerangKapalRules(PerangKapalOptions(hitPlaysAgain = true))
+        assertTrue(on.initialState(2, Random(1)).hitPlaysAgain)
+        assertFalse(PerangKapalRules(PerangKapalOptions()).initialState(2, Random(1)).hitPlaysAgain)
+        assertEquals(PerangKapalOptions(hitPlaysAgain = true), LobbyOptions.perangKapal(on.lobbyOptions))
+        assertFalse(StandardRules.perangKapal.initialState(2, Random(2)).hitPlaysAgain)
+        var s = on.initialState(2, Random(4))
+        var n = 0
+        while (s.opening && n++ < 12) s = on.apply(s, s.turn, PerangKapalMove(), Random(n))
+        assertTrue(s.hitPlaysAgain)
     }
 
     @Test

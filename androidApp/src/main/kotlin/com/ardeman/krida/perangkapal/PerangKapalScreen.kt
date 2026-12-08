@@ -780,7 +780,7 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
                 onThrow = { table.throwOff(seat) },
             )
         }
-        if (showRules) RulesSheet { showRules = false }
+        if (showRules) RulesSheet(state.hitPlaysAgain) { showRules = false }
     }
 }
 
@@ -1075,7 +1075,12 @@ private fun ResultCard(table: PerangKapalTable, state: PerangKapalState, onExit:
 }
 
 @Composable
-private fun RulesSheet(onDismiss: () -> Unit) {
+internal fun PerangKapalRulesSheet(hitPlaysAgain: Boolean, onDismiss: () -> Unit) {
+    RulesSheet(hitPlaysAgain, onDismiss)
+}
+
+@Composable
+private fun RulesSheet(hitPlaysAgain: Boolean, onDismiss: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 520.dp).fillMaxWidth()
@@ -1089,10 +1094,11 @@ private fun RulesSheet(onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val fire = if (hitPlaysAgain) R.string.perang_kapal_rule_fire_again else R.string.perang_kapal_rule_fire
                 listOf(
                     R.string.perang_kapal_rule_fleet,
                     R.string.perang_kapal_rule_place,
-                    R.string.perang_kapal_rule_fire,
+                    fire,
                     R.string.perang_kapal_rule_win,
                 ).forEach {
                     Text(stringResource(it), style = Theme.font(16, FontWeight.SemiBold, Theme.ink))

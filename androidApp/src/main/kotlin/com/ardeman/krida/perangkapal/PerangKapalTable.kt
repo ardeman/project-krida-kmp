@@ -11,7 +11,6 @@ import com.ardeman.krida.core.games.PerangKapalGame
 import com.ardeman.krida.core.games.PerangKapalMove
 import com.ardeman.krida.core.games.PerangKapalShip
 import com.ardeman.krida.core.games.PerangKapalState
-import com.ardeman.krida.core.games.StandardRules
 import com.ardeman.krida.core.protocol.Platform
 import com.ardeman.krida.core.protocol.PlayerInfo
 import com.ardeman.krida.core.session.GuestSession
@@ -188,7 +187,7 @@ class PerangKapalHostTable(
             colors: List<Int> = emptyList(),
         ): PerangKapalTable {
             val transport = LocalTransport()
-            val session = HostSession(StandardRules.perangKapal, transport, roomCode = "LOCAL")
+            val session = HostSession(PerangKapalSettings.rules, transport, roomCode = "LOCAL")
             session.addLocalPlayer(you, Platform.ANDROID)
             session.addBot(computer, Platform.ANDROID, PerangKapalBot(level))
             session.start()
@@ -201,7 +200,7 @@ class PerangKapalHostTable(
         /** This phone: two people, passing it for each turn. */
         fun passAndPlay(names: List<String>, colors: List<Int> = emptyList()): PerangKapalTable {
             val transport = LocalTransport()
-            val session = HostSession(StandardRules.perangKapal, transport, roomCode = "LOCAL")
+            val session = HostSession(PerangKapalSettings.rules, transport, roomCode = "LOCAL")
             names.forEach { session.addLocalPlayer(it, Platform.ANDROID) }
             session.start()
             return PerangKapalHostTable(session, mySeat = null, transport = transport).apply { this.colors = colors }

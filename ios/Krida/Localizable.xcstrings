@@ -8932,6 +8932,70 @@
           }
         }
       }
+    },
+    "Hit, go again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hit, go again"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kena, main lagi"
+          }
+        }
+      }
+    },
+    "A hit: you fire again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A hit: you fire again."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kena: kamu menembak lagi."
+          }
+        }
+      }
+    },
+    "A hit: the next player goes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A hit: the next player goes."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kena: giliran pemain berikutnya."
+          }
+        }
+      }
+    },
+    "Hit, go again: a hit lets you fire again until you miss.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hit, go again: a hit lets you fire again until you miss."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kena, main lagi: kena memberi tembakan lagi sampai meleset."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -941,7 +941,6 @@ class MainActivity : ComponentActivity() {
                         onTap = { i -> kapalSeats = LocalSeats.encode(LocalSeats.next(kapalSeatList, i, allowEmpty = false)) },
                     )
                 }
-                Hint(stringResource(R.string.perang_kapal_hint))
             }
             if (!nearby && colorCount > 0 && people == 1 && computers > 0) {
                 LocalColorRow(
@@ -1395,9 +1394,36 @@ private fun GameRoomOptions(game: Any, onPhone: Boolean = false) {
         }
         ular -> SettingRow(stringResource(R.string.play_rules)) { UlarTanggaOptionChips() }
         ludo -> SettingRow(stringResource(R.string.play_rules)) { LudoOptionChips() }
-        kapal -> Hint(stringResource(R.string.perang_kapal_hint))
+        kapal -> SettingRow(stringResource(R.string.play_rules)) { PerangKapalOptionChips() }
         balok -> SettingRow(stringResource(R.string.play_rules)) { BalokOptionChips() }
         else -> SettingRow(stringResource(R.string.play_rules)) { CongklakOptionChips() }
+    }
+}
+
+/** Perang kapal's rule option as a toggle chip, saved as it changes. Same shape as balok. */
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+private fun PerangKapalOptionChips() {
+    val on = PerangKapalSettings.options.hitPlaysAgain
+    var touched by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val shape = RoundedCornerShape(10.dp)
+            Box(
+                Modifier.height(34.dp).clip(shape)
+                    .background(if (on) Theme.chip else Theme.surface)
+                    .border(1.5.dp, if (on) Theme.accent else Theme.line, shape)
+                    .toggleable(value = on, role = Role.Checkbox) {
+                        touched = true
+                        PerangKapalSettings.chooseHitPlaysAgain(it)
+                    }
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(R.string.perang_kapal_option_again), style = Theme.font(13, color = if (on) Theme.accent else Theme.muted), maxLines = 1)
+            }
+        }
+        Hint(stringResource(if (!touched) R.string.perang_kapal_hint else if (on) R.string.perang_kapal_hint_again_on else R.string.perang_kapal_hint_again_off))
     }
 }
 
