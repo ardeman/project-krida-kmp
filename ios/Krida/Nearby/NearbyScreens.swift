@@ -505,6 +505,17 @@ struct RoomLobby: View {
         .overlay(RoundedRectangle(cornerRadius: 14 * s).stroke(me ? Theme.accent : Theme.line, lineWidth: me ? 2 : 1))
     }
 
+    private func addBotChip(plus: Bool, word: Bool) -> some View {
+        HStack(spacing: 4 * s) {
+            if plus { Image(systemName: "plus").font(.system(size: 14 * s, weight: .black)) }
+            if word { Text("Computer").font(Theme.font(14 * s, .black)).lineLimit(1).fixedSize() }
+        }
+        .foregroundStyle(Theme.ink)
+        .padding(.horizontal, word ? 12 * s : 15 * s)
+        .frame(height: 44 * s)
+        .background(Theme.chip, in: Capsule())
+    }
+
     private func emptySeat(_ seat: Int) -> some View {
         let dash = StrokeStyle(lineWidth: 2, dash: [6 * s, 4 * s])
         return HStack(spacing: 10 * s) {
@@ -518,14 +529,13 @@ struct RoomLobby: View {
                     let computers = (1..<room.maxPlayers).map { String(localized: "Computer \($0)", bundle: .app) }
                     room.addBot(name: computers.first { n in !room.players.contains { $0.name == n } } ?? computers[0])
                 } label: {
-                    HStack(spacing: 4 * s) {
-                        Image(systemName: "plus").font(.system(size: 14 * s, weight: .black))
-                        Text("Computer").font(Theme.font(14 * s, .black)).lineLimit(1).fixedSize()
+                    // Two seats per row on a phone leave little room: drop the plus, then the
+                    // word, rather than push the card past the screen edges.
+                    ViewThatFits(in: .horizontal) {
+                        addBotChip(plus: true, word: true)
+                        addBotChip(plus: false, word: true)
+                        addBotChip(plus: true, word: false)
                     }
-                    .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 12 * s)
-                    .frame(height: 44 * s)
-                    .background(Theme.chip, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Add a computer in seat \(seat + 1)"))
