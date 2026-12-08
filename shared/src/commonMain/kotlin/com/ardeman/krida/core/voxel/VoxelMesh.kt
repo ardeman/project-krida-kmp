@@ -53,6 +53,18 @@ class VoxelMesh {
         return vertex(x, y, z, FloatArray(3) { c -> minOf(1f, base[c] * light + glint) })
     }
 
+    /** Adds all of [other] to this mesh. Smooth meshes only join others of the same [rampBase]. */
+    internal fun append(other: VoxelMesh) {
+        require((rampBase == null) == (other.rampBase == null) && (rampBase == null || rampBase.contentEquals(other.rampBase))) {
+            "meshes with different ramp bases"
+        }
+        val base = vertexCount
+        positions.addAll(other.positions)
+        colors.addAll(other.colors)
+        ramp.addAll(other.ramp)
+        for (i in other.indices) indices += base + i
+    }
+
     /** Axis-aligned box from [min] to [max], each face shaded by [shade] (top, x sides, z sides). */
     fun box(min: FloatArray, max: FloatArray, rgb: FloatArray, shade: FloatArray = DEFAULT_SHADE, bottom: Boolean = false) {
         val x0 = min[0]; val y0 = min[1]; val z0 = min[2]

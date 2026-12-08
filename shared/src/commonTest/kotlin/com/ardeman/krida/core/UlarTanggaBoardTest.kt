@@ -100,4 +100,26 @@ class UlarTanggaBoardTest {
             }
         }
     }
+
+    @Test
+    fun snakesAreSmoothClosedMeshesOnePerColour() {
+        val meshes = UlarTanggaBoard.snakeMeshes()
+        assertTrue(meshes.size >= 5)
+        assertEquals(meshes.size, meshes.map { it.rampBase!!.toList() }.toSet().size)
+        val tris = meshes.sumOf { it.indexArray().size / 3 }
+        assertTrue(tris in 10_000..60_000, "$tris snake triangles")
+        for (m in meshes) {
+            val idx = m.indexArray()
+            val edges = HashMap<Long, Int>()
+            for (t in 0 until idx.size / 3) for (e in 0 until 3) {
+                val key = idx[t * 3 + e].toLong() * 1_000_000 + idx[t * 3 + (e + 1) % 3]
+                edges[key] = (edges[key] ?: 0) + 1
+            }
+            for ((key, n) in edges) {
+                assertEquals(1, n)
+                assertTrue(edges.containsKey((key % 1_000_000) * 1_000_000 + key / 1_000_000), "open snake edge")
+            }
+            assertTrue(m.vertexCount <= 65_535)
+        }
+    }
 }

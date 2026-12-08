@@ -28,6 +28,7 @@ object UlarTanggaGlb {
     fun build(): ByteBuffer {
         val glb = GlbWriter()
         glb.node("board", glb.mesh(UlarTanggaBoard.boardMesh()))
+        UlarTanggaBoard.snakeMeshes().forEachIndexed { i, m -> glb.node("snake$i", glb.mesh(m)) }
         glb.node("startPad", glb.mesh(UlarTanggaBoard.startPadMesh(false)))
         glb.node("startPadLeft", glb.mesh(UlarTanggaBoard.startPadMesh(true)))
         repeat(UlarTanggaBoard.PIECES) { glb.node(pieceName(it), glb.mesh(UlarTanggaBoard.pieceMesh(it))) }

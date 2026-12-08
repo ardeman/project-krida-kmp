@@ -116,16 +116,27 @@ internal class SmoothShape(
         var gz = distance(x, y, z + e) - distance(x, y, z - e)
         val len = sqrt(gx * gx + gy * gy + gz * gz).takeIf { it > 1e-6f } ?: 1f
         gx /= len; gy /= len; gz /= len
-        // Same weights as box faces, blended by how much the normal faces each axis.
-        val lit = gx * gx * VoxelMesh.DEFAULT_SHADE[1] +
-            gy * gy * (if (gy > 0f) VoxelMesh.DEFAULT_SHADE[0] else BELOW) +
-            gz * gz * VoxelMesh.DEFAULT_SHADE[2]
-        val light = (lit * tone(x, y, z)).coerceIn(0f, VoxelMesh.RAMP_MAX_LIGHT)
-        val glint = max(0f, gx * hx + gy * hy + gz * hz).pow(SHININESS) * VoxelMesh.RAMP_MAX_GLINT * shine
-        return mesh.rampVertex(x, y, z, light, glint)
+        return bakedVertex(mesh, x, y, z, gx, gy, gz, tone(x, y, z), hx, hy, hz, shine)
     }
 
     companion object {
+        /**
+         * Adds a smooth-mesh vertex at (x, y, z) lit from its unit normal (nx, ny, nz): the box
+         * face weights blended by how much the normal faces each axis, times [tone], plus a
+         * highlight toward unit (hx, hy, hz) scaled by [shine]. Shared with [Tube].
+         */
+        internal fun bakedVertex(
+            mesh: VoxelMesh, x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float,
+            tone: Float, hx: Float, hy: Float, hz: Float, shine: Float,
+        ): Int {
+            val lit = nx * nx * VoxelMesh.DEFAULT_SHADE[1] +
+                ny * ny * (if (ny > 0f) VoxelMesh.DEFAULT_SHADE[0] else BELOW) +
+                nz * nz * VoxelMesh.DEFAULT_SHADE[2]
+            val light = (lit * tone).coerceIn(0f, VoxelMesh.RAMP_MAX_LIGHT)
+            val glint = max(0f, nx * hx + ny * hy + nz * hz).pow(SHININESS) * VoxelMesh.RAMP_MAX_GLINT * shine
+            return mesh.rampVertex(x, y, z, light, glint)
+        }
+
         /** Cube edges as corner pairs; corner bits are x, y, z. */
         private val EDGES = arrayOf(
             0 to 1, 2 to 3, 4 to 5, 6 to 7,

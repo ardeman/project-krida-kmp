@@ -1,8 +1,12 @@
 package com.ardeman.krida.core.games
 
+import com.ardeman.krida.core.voxel.Sdf
+import com.ardeman.krida.core.voxel.SmoothShape
+import com.ardeman.krida.core.voxel.Tube
 import com.ardeman.krida.core.voxel.VoxelMesh
 import kotlin.math.PI
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -308,10 +312,123 @@ object UlarTanggaBoard {
         }
 
         UlarTanggaGame.LADDERS.forEach { (foot, top) -> ladder(mesh, center(foot), center(top)) }
-        UlarTanggaGame.SNAKES.keys.sorted().forEachIndexed { i, head ->
-            snake(mesh, SnakeCurve(center(head), center(UlarTanggaGame.SNAKES.getValue(head))), SNAKE_COLORS[i % SNAKE_COLORS.size])
-        }
         return mesh
+    }
+
+    /**
+     * The snakes, smooth: a tapering glossy tube ([Tube]) with raised bands in the second
+     * colour, a round head, eyes and a forked tongue ([SmoothShape]). One mesh per colour (a smooth mesh has one
+     * base colour), each in board coordinates: place them all at the origin. Built once.
+     */
+    fun snakeMeshes(): List<VoxelMesh> = snakes ?: buildSnakes().also { snakes = it }
+
+    private var snakes: List<VoxelMesh>? = null
+
+    private fun buildSnakes(): List<VoxelMesh> {
+        val byColor = LinkedHashMap<List<Float>, VoxelMesh>()
+        fun add(m: VoxelMesh) {
+            val key = m.rampBase!!.toList()
+            val into = byColor[key]
+            if (into == null) byColor[key] = m else into.append(m)
+        }
+        UlarTanggaGame.SNAKES.keys.sorted().forEachIndexed { i, head ->
+            val curve = SnakeCurve(center(head), center(UlarTanggaGame.SNAKES.getValue(head)))
+            smoothSnake(curve, SNAKE_COLORS[i % SNAKE_COLORS.size]).forEach(::add)
+        }
+        return byColor.values.toList()
+    }
+
+    /** A snake's spine: points from head (0) to tail with radius and centre height. */
+    private class Spine(val x: FloatArray, val z: FloatArray, val y: FloatArray, val r: FloatArray, val t: FloatArray)
+
+    private fun spine(curve: SnakeCurve): Spine {
+        val n = max(12, (curve.length / 0.15f).roundToInt())
+        val x = FloatArray(n + 1); val z = FloatArray(n + 1); val y = FloatArray(n + 1)
+        val r = FloatArray(n + 1); val t = FloatArray(n + 1)
+        for (i in 0..n) {
+            t[i] = i.toFloat() / n
+            val c = curve.at(t[i])
+            x[i] = c[0]; z[i] = c[1]
+            r[i] = 0.27f - 0.19f * t[i]
+            // Resting on the board, a little sunk so it reads as heavy.
+            y[i] = TOP + r[i] * 0.8f
+        }
+        return Spine(x, z, y, r, t)
+    }
+
+    private fun smoothSnake(curve: SnakeCurve, colors: Pair<FloatArray, FloatArray>): List<VoxelMesh> {
+        val (bodyColor, bandColor) = colors
+        val s = spine(curve)
+        val last = s.x.size - 1
+
+        // Head frame: forward away from the body, side across it.
+        val h = curve.at(0f)
+        val back = curve.at(0.06f)
+        var fx = h[0] - back[0]
+        var fz = h[1] - back[1]
+        val fl = sqrt(fx * fx + fz * fz).coerceAtLeast(1e-4f)
+        fx /= fl; fz /= fl
+        val sx = -fz
+        val sz = fx
+        val hx = h[0] + fx * 0.15f
+        val hz = h[1] + fz * 0.15f
+        val headY = TOP + 0.22f
+        fun head(px: Float, py: Float, pz: Float): Float {
+            val lx = px - hx; val lz = pz - hz
+            // Into the head's own frame: f along its nose, s across.
+            val f = lx * fx + lz * fz
+            val c = lx * sx + lz * sz
+            return Sdf.ellipsoid(f, py - headY, c, 0.5f, 0.3f, 0.42f)
+        }
+
+        val headLo = floatArrayOf(hx - 0.6f, TOP - 0.1f, hz - 0.6f)
+        val headHi = floatArrayOf(hx + 0.6f, TOP + 0.55f, hz + 0.6f)
+        val headMesh = SmoothShape(headLo, headHi, 0.06f, distance = ::head, base = bodyColor).mesh()
+        val body = Tube.mesh(s.x, s.y, s.z, s.r, bodyColor).apply { append(headMesh) }
+
+        // Bands: every other 0.7 of length in the second colour, a little proud of the body in
+        // the middle and flush at both ends, so they sink softly into it. The neck stays plain.
+        val band = VoxelMesh().apply { rampBase = bandColor.copyOf() }
+        var i = 0
+        while (i < last) {
+            val start = i
+            val stripe = ((s.t[i] * curve.length) / 0.7f).toInt() % 2 == 1
+            while (i < last && (((s.t[i] * curve.length) / 0.7f).toInt() % 2 == 1) == stripe) i++
+            if (!stripe || s.t[start] <= 0.08f || i - start < 2) continue
+            val idx = (start..i).toList()
+            val r = FloatArray(idx.size) { k ->
+                val edge = minOf(k, idx.size - 1 - k)
+                s.r[idx[k]] * if (edge == 0) 0.98f else 1.08f
+            }
+            band.append(Tube.mesh(
+                FloatArray(idx.size) { s.x[idx[it]] }, FloatArray(idx.size) { s.y[idx[it]] },
+                FloatArray(idx.size) { s.z[idx[it]] }, r, bandColor,
+            ))
+        }
+
+        // Eyes on top of the head, pupils looking forward, a forked tongue in front.
+        val eyes = ArrayList<FloatArray>()
+        for (side in listOf(-1f, 1f)) eyes += floatArrayOf(hx + fx * 0.16f + sx * side * 0.22f, headY + 0.22f, hz + fz * 0.16f + sz * side * 0.22f)
+        fun near(p: FloatArray, r: Float) = Pair(floatArrayOf(p[0] - r, p[1] - r, p[2] - r), floatArrayOf(p[0] + r, p[1] + r, p[2] + r))
+        val white = eyes.map { e ->
+            val (a, b) = near(e, 0.13f)
+            SmoothShape(a, b, 0.04f, distance = { x, y, z -> Sdf.sphere(x - e[0], y, z - e[2], e[1], 0.11f) }, base = WHITE).mesh()
+        }
+        val pupils = eyes.map { e ->
+            val p = floatArrayOf(e[0] + fx * 0.06f, e[1] + 0.05f, e[2] + fz * 0.06f)
+            val (a, b) = near(p, 0.07f)
+            SmoothShape(a, b, 0.03f, distance = { x, y, z -> Sdf.sphere(x - p[0], y, z - p[2], p[1], 0.055f) }, base = BLACK).mesh()
+        }
+        val tongueRoot = floatArrayOf(hx + fx * 0.48f, TOP + 0.06f, hz + fz * 0.48f)
+        val tongueFork = floatArrayOf(hx + fx * 0.72f, TOP + 0.05f, hz + fz * 0.72f)
+        val tips = listOf(-1f, 1f).map { side -> floatArrayOf(tongueFork[0] + fx * 0.12f + sx * side * 0.08f, TOP + 0.05f, tongueFork[2] + fz * 0.12f + sz * side * 0.08f) }
+        fun stick(a: FloatArray, b: FloatArray, r: Float) =
+            Tube.mesh(floatArrayOf(a[0], b[0]), floatArrayOf(a[1], b[1]), floatArrayOf(a[2], b[2]), floatArrayOf(r, r), TONGUE)
+        val tongue = stick(tongueRoot, tongueFork, 0.035f).apply {
+            tips.forEach { append(stick(tongueFork, it, 0.03f)) }
+        }
+
+        return listOf(body, band) + white + pupils + tongue
     }
 
     /** [n] in 3×5 voxel-pixel digits, its top-left corner at ([x], [z]). */
@@ -361,53 +478,6 @@ object UlarTanggaBoard {
                 k += 0.12f
             }
             r += 0.6f
-        }
-    }
-
-    private fun snake(mesh: VoxelMesh, curve: SnakeCurve, colors: Pair<FloatArray, FloatArray>) {
-        val (body, stripe) = colors
-        val n = max(8, (curve.length / 0.15f).roundToInt())
-        // From the tail up, so the head's bigger cubes are drawn over the neck.
-        for (i in n downTo 1) {
-            val t = i.toFloat() / n
-            val c = curve.at(t)
-            val size = 0.62f - 0.42f * t
-            val rgb = if (((t * curve.length) / 0.7f).toInt() % 2 == 0) body else stripe
-            val q = 1f + ((i * 7) % 3 - 1) * 0.03f
-            mesh.box(
-                floatArrayOf(c[0] - size / 2, TOP, c[1] - size / 2),
-                floatArrayOf(c[0] + size / 2, TOP + size * 0.8f, c[1] + size / 2),
-                floatArrayOf(rgb[0] * q, rgb[1] * q, rgb[2] * q),
-            )
-        }
-        // The head looks away from the body.
-        val h = curve.at(0f)
-        val back = curve.at(0.06f)
-        var fx = h[0] - back[0]
-        var fz = h[1] - back[1]
-        val fl = sqrt(fx * fx + fz * fz).coerceAtLeast(1e-4f)
-        fx /= fl; fz /= fl
-        val sx = -fz
-        val sz = fx
-        val hs = 0.46f
-        val hx = h[0] + fx * 0.15f
-        val hz = h[1] + fz * 0.15f
-        mesh.box(floatArrayOf(hx - hs, TOP, hz - hs), floatArrayOf(hx + hs, TOP + 0.56f, hz + hs), body)
-        for (side in listOf(-1f, 1f)) {
-            val ex = hx + fx * 0.18f + sx * side * 0.24f
-            val ez = hz + fz * 0.18f + sz * side * 0.24f
-            mesh.box(floatArrayOf(ex - 0.12f, TOP + 0.56f, ez - 0.12f), floatArrayOf(ex + 0.12f, TOP + 0.66f, ez + 0.12f), WHITE)
-            mesh.box(floatArrayOf(ex - 0.06f + fx * 0.04f, TOP + 0.66f, ez - 0.06f + fz * 0.04f), floatArrayOf(ex + 0.06f + fx * 0.04f, TOP + 0.7f, ez + 0.06f + fz * 0.04f), BLACK)
-        }
-        for (k in 0..2) {
-            val tx = hx + fx * (hs + 0.08f + k * 0.12f) + if (k == 2) sx * 0.08f else 0f
-            val tz = hz + fz * (hs + 0.08f + k * 0.12f) + if (k == 2) sz * 0.08f else 0f
-            mesh.box(floatArrayOf(tx - 0.05f, TOP, tz - 0.05f), floatArrayOf(tx + 0.05f, TOP + 0.08f, tz + 0.05f), TONGUE)
-            if (k == 2) {
-                val ox = tx - sx * 0.16f
-                val oz = tz - sz * 0.16f
-                mesh.box(floatArrayOf(ox - 0.05f, TOP, oz - 0.05f), floatArrayOf(ox + 0.05f, TOP + 0.08f, oz + 0.05f), TONGUE)
-            }
         }
     }
 

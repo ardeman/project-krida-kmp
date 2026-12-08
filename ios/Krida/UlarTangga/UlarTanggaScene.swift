@@ -58,6 +58,8 @@ final class UlarTanggaScene {
         palette.add(board.dieMesh())
         palette.add(board.startPadMesh(landscape: false))
         palette.add(board.startPadMesh(landscape: true))
+        let snakes = board.snakeMeshes()
+        for snake in snakes { palette.add(snake) }
         let (descriptors, material) = palette.finish()
         let resources = descriptors.map { try! MeshResource.generate(from: [$0]) }
 
@@ -76,6 +78,10 @@ final class UlarTanggaScene {
         padLeft.isEnabled = false
         anchor.addChild(padNear)
         anchor.addChild(padLeft)
+        // Smooth snakes, one mesh per colour, in board coordinates.
+        for i in 0..<snakes.count {
+            anchor.addChild(ModelEntity(mesh: resources[5 + pieces + i], materials: [material]))
+        }
         positions = Array(repeating: .zero, count: pieces)
         motions = Array(repeating: nil, count: pieces)
         seatColors = Array(0..<pieces)
