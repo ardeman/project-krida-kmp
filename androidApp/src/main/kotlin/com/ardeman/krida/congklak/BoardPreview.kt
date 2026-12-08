@@ -122,7 +122,8 @@ fun BoardPreview(modifier: Modifier = Modifier, onReady: () -> Unit = {}) = Voxe
  * A game's voxel scene as a still picture for the menu: [create] builds the renderer on a
  * [TextureView], which is drawn once, snapshotted (cached under [key]) and shown as an image.
  * With [widthPerHeight] the view is that many heights wide and cropped to its left end;
- * without, it fills the box.
+ * without, it fills the box. Pictures are cropped, never stretched: the ones shipped in the
+ * build were made at one phone's card shape, so other cards keep the left end and trim the rest.
  */
 @Composable
 fun VoxelPreview(
@@ -151,7 +152,7 @@ fun VoxelPreview(
 
         if (hit != null) {
             LaunchedEffect(size) { onReady() }
-            Image(hit.asImageBitmap(), contentDescription = null, modifier = fill, contentScale = ContentScale.FillBounds)
+            Image(hit.asImageBitmap(), contentDescription = null, modifier = fill, contentScale = ContentScale.Crop, alignment = Alignment.CenterStart)
             return@BoxWithConstraints
         }
         Box(Modifier.fillMaxSize()) {
@@ -159,7 +160,7 @@ fun VoxelPreview(
                 Snapshot(key, size, fill, onReady, create) { shot -> hold = shot }
             }
             hold?.let { picture ->
-                Image(picture.asImageBitmap(), contentDescription = null, modifier = fill, contentScale = ContentScale.FillBounds)
+                Image(picture.asImageBitmap(), contentDescription = null, modifier = fill, contentScale = ContentScale.Crop, alignment = Alignment.CenterStart)
             }
         }
     }
@@ -179,7 +180,7 @@ private fun Snapshot(
     val shown = image
     if (shown != null) {
         LaunchedEffect(Unit) { onReady() }
-        Image(shown.asImageBitmap(), contentDescription = null, modifier = fill, contentScale = ContentScale.FillBounds)
+        Image(shown.asImageBitmap(), contentDescription = null, modifier = fill, contentScale = ContentScale.Crop, alignment = Alignment.CenterStart)
         return
     }
 
