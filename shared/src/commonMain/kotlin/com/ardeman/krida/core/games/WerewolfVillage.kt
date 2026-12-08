@@ -247,10 +247,10 @@ object WerewolfVillage {
             mesh.append(Solid.roundedBox(min, max, round, rgb, segments, SmoothShape.FRONT_HIGHLIGHT, VILLAGER_SHINE))
         }
         part(floatArrayOf(-0.36f, -0.06f, -0.3f), floatArrayOf(0.36f, 0.12f, 0.46f), 0.08f, SOIL)
-        // A slab with a well-rounded top, and a cross set into its face.
+        // A slab with a well-rounded top and a plain name plate set into its face; no religious
+        // sign (owner, 2026-12-08).
         part(floatArrayOf(-0.24f, 0.04f, -0.2f), floatArrayOf(0.24f, 0.84f, -0.06f), 0.065f, STONE, 3)
-        part(floatArrayOf(-0.03f, 0.3f, -0.09f), floatArrayOf(0.03f, 0.62f, -0.035f), 0.02f, STONE_DARK, 1)
-        part(floatArrayOf(-0.12f, 0.48f, -0.09f), floatArrayOf(0.12f, 0.54f, -0.035f), 0.02f, STONE_DARK, 1)
+        part(floatArrayOf(-0.14f, 0.4f, -0.09f), floatArrayOf(0.14f, 0.62f, -0.035f), 0.02f, STONE_DARK, 1)
         return mesh
     }
 

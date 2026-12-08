@@ -61,7 +61,8 @@ in the same commit as the code.
   spend far more triangles on flat faces. A smooth mesh may now join pieces of several base
   colours. The felt table and the dashed end markers stay boxy. Werewolf villagers and
   graves are smooth too (2026-12-08): rounded-block chibis with a turned straw hat (~4–5k
-  triangles each) and a rounded gravestone. The clearing, huts, pines, campfire and the
+  triangles each) and a rounded gravestone with a plain name plate, no cross or other
+  religious sign (owner, 2026-12-08). The clearing, huts, pines, campfire and the
   floating icons (badge, bubble, Zzz, moon) stay boxy. Other pieces wait for the owner.
 - **Colour choice is the four logo colours** (owner, 2026-12-07): Merah, Biru, Hijau, Kuning,
   even when the game has only two seats. A two-player game still uses two of them. Werewolf
