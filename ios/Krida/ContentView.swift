@@ -232,6 +232,7 @@ struct ContentView: View {
             }
         }
         .onAppear { if ProcessInfo.processInfo.arguments.contains("-openGaple") { game = .gaple; startGaple() } }
+        .onAppear { if ProcessInfo.processInfo.arguments.contains("-openBalok") { game = .balok; startBalok() } }
         .onAppear {
             if ProcessInfo.processInfo.arguments.contains("-openNearby") {
                 place = .nearby

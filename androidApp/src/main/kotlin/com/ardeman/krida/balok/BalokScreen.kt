@@ -70,6 +70,7 @@ import com.ardeman.krida.ads.Ads
 import com.ardeman.krida.congklak.VoxelPreview
 import com.ardeman.krida.core.games.BalokGame
 import com.ardeman.krida.core.games.BalokMove
+import com.ardeman.krida.core.games.BalokShatter
 import com.ardeman.krida.core.games.BalokState
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.ui.CircleIconButton
@@ -182,11 +183,21 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
         loading = false
     }
 
-    LaunchedEffect(burst) {
-        val clearing = burst ?: return@LaunchedEffect
+    LaunchedEffect(burst, renderer) {
+        val clearing = burst
+        if (clearing == null) {
+            renderer?.stopShatter()
+            return@LaunchedEffect
+        }
         Sounds.play(Sounds.Effect.Hit)
-        delay(520)
+        renderer?.playShatter(
+            clearing.lastRows,
+            clearing.lastCols,
+            table.colorOf(clearing.lastSeat ?: clearing.turn),
+        )
+        delay((BalokShatter.DURATION * 1000f).toLong())
         if (lifetime.active && burst === clearing) {
+            renderer?.stopShatter()
             display = clearing.board
             burst = null
         }
@@ -629,24 +640,19 @@ private fun Ghost(cells: Set<Int>, color: Color) {
     }
 }
 
+/** Gold line flash and floating +8. The cubes themselves shatter in Filament. */
 @Composable
 private fun Burst(state: BalokState, color: Color) {
     val clock = remember { Animatable(0f) }
     LaunchedEffect(state) {
         clock.snapTo(0f)
-        clock.animateTo(1f, tween(520, easing = LinearEasing))
+        clock.animateTo(1f, tween((BalokShatter.DURATION * 1000f).toInt(), easing = LinearEasing))
     }
     val t = clock.value
-    // Hold together for a flash, then the four corners fly apart.
     val fly = ((t - 0.12f) / 0.88f).coerceIn(0f, 1f)
     val travel = fly * fly
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val step = maxWidth / BalokGame.SIZE
-        val shard = step * 0.40f
-        val cracked = buildSet {
-            for (row in state.lastRows) for (col in 0 until BalokGame.SIZE) add(row * BalokGame.SIZE + col)
-            for (col in state.lastCols) for (row in 0 until BalokGame.SIZE) add(row * BalokGame.SIZE + col)
-        }
         for (row in state.lastRows) {
             Box(
                 Modifier.offset(0.dp, step * row).size(maxWidth, step)
@@ -666,34 +672,6 @@ private fun Burst(state: BalokState, color: Color) {
                     }
                     .background(GOLD),
             )
-        }
-        for (cell in cracked) {
-            val row = cell / BalokGame.SIZE
-            val col = cell % BalokGame.SIZE
-            for (corner in 0 until 4) {
-                val qx = corner % 2
-                val qy = corner / 2
-                val dirX = if (qx == 0) -1f else 1f
-                val dirY = if (qy == 0) -1f else 1f
-                val kick = ((cell * 13 + corner * 5) % 5 - 2) * 0.14f
-                Box(
-                    Modifier
-                        .offset(step * col + step * (0.06f + qx * 0.48f), step * row + step * (0.06f + qy * 0.48f))
-                        .size(shard)
-                        .graphicsLayer {
-                            val px = step.toPx()
-                            translationX = (dirX * 0.95f + kick) * travel * px
-                            translationY = (dirY * 0.95f - kick) * travel * px
-                            rotationZ = travel * dirX * dirY * 48f
-                            val pop = 1f + kotlin.math.sin(fly * Math.PI.toFloat()) * 0.16f
-                            val scale = pop * (1f - fly * 0.4f)
-                            scaleX = scale
-                            scaleY = scale
-                            alpha = 1f - fly
-                        }
-                        .background(color, RoundedCornerShape(2.dp)),
-                )
-            }
         }
         val label = "+${BalokGame.LINE}"
         val fade = if (t < 0.62f) 1f else ((1f - t) / 0.38f).coerceIn(0f, 1f)

@@ -5,6 +5,7 @@ import UIKit
 
 /// The wood board looked at straight down, so an 8×8 overlay lines up with the cells.
 /// Same geometry as Android's `BalokRenderer`. Meshes are built once per process.
+/// Line clears drive `BalokShatter` onto shard entities.
 @MainActor
 final class BalokScene {
     let view: ARView
@@ -12,11 +13,14 @@ final class BalokScene {
     private let camera = PerspectiveCamera()
     /// One white block per cell. The seat colour is a tint, so the board is 64 blocks, not 256.
     private var blocks: [ModelEntity] = []
+    private var shards: [ModelEntity] = []
     private var shown: [Int] = []
     /// Pawn colour per session seat. Empty means the seat index is the colour.
     var colors: [Int] = []
     private let material: UnlitMaterial
+    private let shatter = BalokShatter()
     private var frameWatch: Cancellable?
+    private var shatterWatch: Cancellable?
 
     /// Built on the first board and kept, so opening the game after the menu card skips the mesh work.
     private static let assets: (board: MeshResource, block: MeshResource, material: UnlitMaterial) = {
@@ -53,6 +57,7 @@ final class BalokScene {
             blocks.append(entity)
             anchor.addChild(entity)
         }
+        // Shards are built on the first clear so opening the board stays light.
 
         let distance: Float = 24
         let half = board.fitHalf()
@@ -64,6 +69,8 @@ final class BalokScene {
 
     func destroy() {
         frameWatch = nil
+        shatterWatch = nil
+        shatter.stop()
         view.scene.anchors.removeAll()
     }
 
@@ -131,6 +138,73 @@ final class BalokScene {
             tinted.color.tint = Self.tint(paint(seat))
             entity.model?.materials = [tinted]
             entity.isEnabled = true
+        }
+    }
+
+    /// Starts the 3D line blast. Board cells for those lines should already be empty.
+    func playShatter(rows: [Int], cols: [Int], seatColor: Int) {
+        ensureShards()
+        var tinted = material
+        tinted.color.tint = Self.tint(paint(seatColor))
+        for entity in shards {
+            entity.model?.materials = [tinted]
+        }
+        shatter.play(rows: rows.map { KotlinInt(int: Int32($0)) }, cols: cols.map { KotlinInt(int: Int32($0)) })
+        placeShards()
+        shatterWatch?.cancel()
+        shatterWatch = view.scene.subscribe(to: SceneEvents.Update.self) { [weak self] event in
+            self?.stepShatter(Float(event.deltaTime))
+        }
+    }
+
+    private func ensureShards() {
+        let need = Int(BalokShatter.companion.MAX_SHARDS)
+        guard shards.count < need else { return }
+        let mesh = Self.assets.block
+        shards.reserveCapacity(need)
+        while shards.count < need {
+            let entity = ModelEntity(mesh: mesh, materials: [material])
+            entity.isEnabled = false
+            shards.append(entity)
+            anchor.addChild(entity)
+        }
+    }
+
+    func stopShatter() {
+        shatterWatch = nil
+        if shatter.active {
+            shatter.stop()
+            placeShards()
+        } else {
+            for entity in shards where entity.isEnabled { entity.isEnabled = false }
+        }
+    }
+
+    var shattering: Bool { shatter.active }
+
+    private func stepShatter(_ dt: Float) {
+        guard shatter.active else {
+            shatterWatch = nil
+            return
+        }
+        if shatter.step(dt: dt) {
+            shatterWatch = nil
+            placeShards()
+            return
+        }
+        placeShards()
+    }
+
+    private func placeShards() {
+        for i in 0..<shards.count {
+            let on = shatter.visible(shard: Int32(i))
+            shards[i].isEnabled = on
+            guard on else { continue }
+            let m = shatter.matrix(shard: Int32(i))
+            func col(_ c: Int32) -> SIMD4<Float> {
+                SIMD4(m.get(index: c * 4), m.get(index: c * 4 + 1), m.get(index: c * 4 + 2), m.get(index: c * 4 + 3))
+            }
+            shards[i].transform = Transform(matrix: float4x4(col(0), col(1), col(2), col(3)))
         }
     }
 

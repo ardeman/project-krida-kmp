@@ -7,7 +7,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 - **Balok** (8×8 block puzzle): shared rules, the this-phone screen, and nearby / online
   rooms are in on Android and iOS (2026-12-07, [mockups/balok.md](mockups/balok.md)).
-  The relay allows `balok` rooms of 2–4. The owner still needs to play both builds on a phone.
+  The relay allows `balok` rooms of 2–4. Line clear is a 3D shatter on the voxel board
+  (shared `BalokShatter`, Filament / RealityKit; gold flash + **+8** stay overlay). iOS
+  Simulator demo (`-openBalok -demoBalokShatter`) saw the blast 2026-12-10; same demo
+  launched on the physical iPhone 17 (install + `-demoBalokShatter`). Open: confirm the
+  clear on that phone, and Android on the Pixel.
 - **Portrait optional** (decision 2026-11-30, mockup approved): Android + iOS 2026-11-30 —
   free rotation, congklak/gaple lock landscape (+ stage turn fallback), tall menu/rooms and
   Ludo HUD ([mockups/portrait.md](mockups/portrait.md)). Ular tangga / perang kapal /

@@ -6,6 +6,7 @@ import com.ardeman.krida.core.games.BalokGame
 import com.ardeman.krida.core.games.BalokMove
 import com.ardeman.krida.core.games.BalokOptions
 import com.ardeman.krida.core.games.BalokRules
+import com.ardeman.krida.core.games.BalokShatter
 import com.ardeman.krida.core.games.BalokState
 import com.ardeman.krida.core.games.LobbyOptions
 import kotlin.random.Random
@@ -14,7 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import assertTrue
+import kotlin.test.assertTrue
 
 class BalokTest {
     private val game = BalokGame
@@ -206,5 +207,33 @@ class BalokTest {
             assertTrue(kotlin.math.abs(pos[v * 3]) < h && kotlin.math.abs(pos[v * 3 + 2]) < h)
             assertTrue(pos[v * 3 + 1] >= 0f && pos[v * 3 + 1] <= BalokBoard.BLOCK + 1e-4f)
         }
+    }
+
+    @Test
+    fun shatterCoversARowAndColumnOnce() {
+        val shatter = BalokShatter()
+        shatter.play(rows = listOf(2), cols = listOf(5))
+        assertTrue(shatter.active)
+        // 8 + 8 − 1 at the cross.
+        assertEquals(15 * BalokShatter.SHARDS_PER_CELL, shatter.shardCount)
+        assertTrue(shatter.visible(0))
+        val start = shatter.matrix(0).copyOf()
+        // Past the short hold, shards begin to fly.
+        assertFalse(shatter.step(0.22f))
+        assertTrue(shatter.active)
+        val mid = shatter.matrix(0)
+        assertTrue(start.indices.any { start[it] != mid[it] }, "shards move")
+        assertTrue(shatter.step(BalokShatter.DURATION))
+        assertFalse(shatter.active)
+        assertEquals(0, shatter.shardCount)
+        assertFalse(shatter.visible(0))
+    }
+
+    @Test
+    fun shatterIgnoresEmptyLines() {
+        val shatter = BalokShatter()
+        shatter.play(rows = emptyList(), cols = emptyList())
+        assertFalse(shatter.active)
+        assertEquals(0, shatter.shardCount)
     }
 }

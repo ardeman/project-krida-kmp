@@ -21,9 +21,10 @@ is voxel wood on the usual backdrop. This SVG is the layout only.
 - **Clear:** a full row or a full column disappears. Several can clear from one placement.
   The player who placed scores 1 for each cell of the piece, plus 8 for each line cleared.
 - **Clear animation** (both phones, the same burst, about half a second):
-  1. The finished line flashes gold and swells.
-  2. Each block in it cracks into four small cubes that fly outward and fade. A row and a
-     column together burst on the cross.
+  1. The finished line flashes gold and swells (2D overlay).
+  2. Each block cracks into four small cubes on the voxel board (shared `BalokShatter`,
+     Filament / RealityKit) that fly outward, lift, spin and fade. A row and a column
+     together burst on the cross.
   3. **+8** per line floats in the placer's colour and adds onto their score.
   4. The cells are empty holes again, then the turn passes.
   Status during the burst: **Line!** / **Baris!** A short wood crack plays with it. No

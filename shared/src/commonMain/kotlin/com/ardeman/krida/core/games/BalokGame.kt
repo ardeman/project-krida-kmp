@@ -86,6 +86,36 @@ object BalokGame : GameRules<BalokState, BalokMove> {
         )
     }
 
+    /**
+     * Simulator / screenshot helper: board after a row+column clear, with [lastRows] /
+     * [lastCols] set so the UI can play the shatter. Not used in real play.
+     */
+    fun demoLineClear(): BalokState {
+        val board = MutableList(CELLS) { -1 }
+        // A few leftover blocks off the cleared cross (row 3, column 5).
+        board[0 * SIZE + 0] = 1
+        board[0 * SIZE + 1] = 1
+        board[1 * SIZE + 0] = 1
+        board[6 * SIZE + 6] = 2
+        board[6 * SIZE + 7] = 2
+        board[7 * SIZE + 6] = 2
+        board[0 * SIZE + 7] = 1
+        board[4 * SIZE + 0] = 3
+        return BalokState(
+            board = board,
+            tray = listOf(0, 1, 2),
+            turn = 0,
+            scores = listOf(LINE * 2 + 1, 0),
+            out = listOf(false, false),
+            lastSeat = 0,
+            lastRows = listOf(3),
+            lastCols = listOf(5),
+            lastGain = LINE * 2 + 1,
+            lastCells = listOf(3 * SIZE + 5),
+            opening = false,
+        )
+    }
+
     override fun currentTurn(state: BalokState): Int = state.turn
 
     override fun isFinished(state: BalokState): Boolean = state.finished

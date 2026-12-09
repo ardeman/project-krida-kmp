@@ -131,6 +131,41 @@ struct BalokView: View {
     private func finishLoading() {
         guard loading else { return }
         withAnimation(.easeOut(duration: 0.25)) { loading = false }
+        if ProcessInfo.processInfo.arguments.contains("-demoBalokShatter") {
+            Task { await playDemoShatter() }
+        }
+    }
+
+    /// Simulator / screenshot helper: show a filled cross, then the 3D shatter. Not for real play.
+    private func playDemoShatter() async {
+        try? await Task.sleep(for: .milliseconds(350))
+        guard !Task.isCancelled, let scene else { return }
+        let next = game.demoLineClear()
+        let size = Int(game.SIZE)
+        var filled = balokInts(next.board)
+        let seat = next.lastSeat?.intValue ?? 0
+        for row in balokInts(next.lastRows) {
+            for col in 0..<size { filled[row * size + col] = seat }
+        }
+        for col in balokInts(next.lastCols) {
+            for row in 0..<size { filled[row * size + col] = seat }
+        }
+        state = next
+        display = filled
+        scene.show(filled)
+        try? await Task.sleep(for: .milliseconds(550))
+        guard !Task.isCancelled else { return }
+        var holes = filled
+        for row in balokInts(next.lastRows) {
+            for col in 0..<size { holes[row * size + col] = -1 }
+        }
+        for col in balokInts(next.lastCols) {
+            for row in 0..<size { holes[row * size + col] = -1 }
+        }
+        display = holes
+        burstStart = Date()
+        // `playBurst` owns shatter + cleanup once `burst` is set.
+        burst = next
     }
 
     private var screen: some View {
@@ -172,24 +207,26 @@ struct BalokView: View {
                 BalokDragLift(point: dragPoint, piece: piece, cell: step > 1 ? step : 14 * s)
                     .allowsHitTesting(false)
             }
-            DiceOffGate(opening: state.opening, rounds: state.openingRolls, onVisible: { diceCoverUp = $0 }) { waiting in
-                let seat = Int(state.turn)
-                let rolls = state.openingRolls
-                let thrown = diceOffLastThrow(rolls)?.seat
-                let nameOf: (Int) -> String = { s in
-                    s == table.mySeat ? String(localized: "You", bundle: .app) : table.name(s)
+            if !ProcessInfo.processInfo.arguments.contains("-demoBalokShatter") {
+                DiceOffGate(opening: state.opening, rounds: state.openingRolls, onVisible: { diceCoverUp = $0 }) { waiting in
+                    let seat = Int(state.turn)
+                    let rolls = state.openingRolls
+                    let thrown = diceOffLastThrow(rolls)?.seat
+                    let nameOf: (Int) -> String = { s in
+                        s == table.mySeat ? String(localized: "You", bundle: .app) : table.name(s)
+                    }
+                    DiceOffCover(
+                        face: diceOffFace(rolls),
+                        tie: rolls.count > 1,
+                        yours: table.isLocal(seat),
+                        name: nameOf(seat),
+                        enabled: burst == nil,
+                        onThrow: { _ = table.place(seat: seat, slot: 0, row: 0, col: 0) },
+                        rolledName: thrown.map(nameOf) ?? "",
+                        waiting: waiting,
+                        spin: diceOffSpin(rolls)
+                    )
                 }
-                DiceOffCover(
-                    face: diceOffFace(rolls),
-                    tie: rolls.count > 1,
-                    yours: table.isLocal(seat),
-                    name: nameOf(seat),
-                    enabled: burst == nil,
-                    onThrow: { _ = table.place(seat: seat, slot: 0, row: 0, col: 0) },
-                    rolledName: thrown.map(nameOf) ?? "",
-                    waiting: waiting,
-                    spin: diceOffSpin(rolls)
-                )
             }
             if state.finished && burst == nil { result }
             if showRules { rules }
@@ -222,6 +259,8 @@ struct BalokView: View {
     private func bind() {
         scene?.show(display)
         table.onUpdate = { update in
+            // Demo launch owns the board; ignore the live table so dice-off cannot clobber it.
+            if ProcessInfo.processInfo.arguments.contains("-demoBalokShatter") { return }
             let next = update.state
             let previous = knownOut
             let now = balokBools(next.out)
@@ -263,10 +302,21 @@ struct BalokView: View {
     }
 
     private func playBurst() async {
-        guard let clearing = burst else { return }
+        guard let clearing = burst else {
+            scene?.stopShatter()
+            return
+        }
         Sounds.shared.play(.hit)
-        try? await Task.sleep(for: .milliseconds(520))
+        let seat = clearing.lastSeat?.intValue ?? Int(clearing.turn)
+        scene?.playShatter(
+            rows: balokInts(clearing.lastRows),
+            cols: balokInts(clearing.lastCols),
+            seatColor: table.colorOf(seat)
+        )
+        let ms = Int(BalokShatter.companion.DURATION * 1000)
+        try? await Task.sleep(for: .milliseconds(ms))
         guard !Task.isCancelled, burst != nil else { return }
+        scene?.stopShatter()
         display = balokInts(clearing.board)
         burst = nil
     }
@@ -278,6 +328,7 @@ struct BalokView: View {
     }
 
     private func stepBot() async {
+        if ProcessInfo.processInfo.arguments.contains("-demoBalokShatter") { return }
         guard !loading, !state.finished, burst == nil, table.botSeats.contains(Int(state.turn)) else { return }
         if diceCoverUp && !state.opening { return }
         try? await Task.sleep(for: .milliseconds(state.opening ? 1500 : 420))
@@ -451,18 +502,17 @@ struct BalokView: View {
         }
     }
 
+    /// Gold line flash and floating +8. The cubes themselves shatter in RealityKit.
     private func burstOverlay(_ burst: BalokState, step: CGFloat, width: CGFloat, height: CGFloat) -> some View {
         let rows = balokInts(burst.lastRows)
         let cols = balokInts(burst.lastCols)
         let size = Int(game.SIZE)
-        var cells = Set<Int>()
-        for row in rows { for col in 0..<size { cells.insert(row * size + col) } }
-        for col in cols { for row in 0..<size { cells.insert(row * size + col) } }
         let seat = burst.lastSeat?.intValue ?? Int(burst.turn)
         let color = pawnColor(table.colorOf(seat))
         let started = burstStart
+        let duration = Double(BalokShatter.companion.DURATION)
         return TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
-            let t = min(1, context.date.timeIntervalSince(started) / 0.52)
+            let t = min(1, context.date.timeIntervalSince(started) / duration)
             let fly = max(0, min(1, (t - 0.12) / 0.88))
             let travel = fly * fly
             let fade = t < 0.62 ? 1 : (1 - t) / 0.38
@@ -492,28 +542,6 @@ struct BalokView: View {
                         .shadow(color: .black.opacity(0.35), radius: 0, y: 1)
                         .opacity(fade)
                         .offset(x: step * CGFloat(col), y: step * CGFloat(size / 2) - step * travel * 0.7)
-                }
-                ForEach(Array(cells), id: \.self) { cell in
-                    let row = cell / size
-                    let col = cell % size
-                    ForEach(0..<4, id: \.self) { corner in
-                        let qx = corner % 2
-                        let qy = corner / 2
-                        let dirX: CGFloat = qx == 0 ? -1 : 1
-                        let dirY: CGFloat = qy == 0 ? -1 : 1
-                        let kick = CGFloat((cell * 13 + corner * 5) % 5 - 2) * 0.14
-                        let pop = 1 + sin(fly * .pi) * 0.16
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(color)
-                            .frame(width: step * 0.40, height: step * 0.40)
-                            .rotationEffect(.degrees(travel * Double(dirX * dirY) * 48))
-                            .scaleEffect(pop * (1 - fly * 0.4))
-                            .opacity(1 - fly)
-                            .offset(
-                                x: step * CGFloat(col) + step * (0.06 + CGFloat(qx) * 0.48) + (dirX * 0.95 + kick) * travel * step,
-                                y: step * CGFloat(row) + step * (0.06 + CGFloat(qy) * 0.48) + (dirY * 0.95 - kick) * travel * step
-                            )
-                    }
                 }
             }
         }

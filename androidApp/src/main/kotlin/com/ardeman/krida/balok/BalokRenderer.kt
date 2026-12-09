@@ -4,6 +4,7 @@ import android.view.TextureView
 import com.ardeman.krida.congklak.GlbWriter
 import com.ardeman.krida.core.games.BalokBoard
 import com.ardeman.krida.core.games.BalokGame
+import com.ardeman.krida.core.games.BalokShatter
 import com.ardeman.krida.ui.VoxelStage
 import com.google.android.filament.Camera
 import com.google.android.filament.MaterialInstance
@@ -11,23 +12,29 @@ import com.google.android.filament.MaterialInstance
 object BalokGlb {
     const val BOARD = "board"
     fun block(cell: Int) = "b$cell"
+    fun shard(index: Int) = "s$index"
 
     fun build(): java.nio.ByteBuffer {
         val glb = GlbWriter()
         glb.node(BOARD, glb.mesh(BalokBoard.boardMesh()))
         val block = glb.mesh(BalokBoard.blockMesh())
         for (cell in 0 until BalokGame.CELLS) glb.node(block(cell), block)
+        // Same mesh, smaller via the shatter matrices. Enough for a full-board clear.
+        for (i in 0 until BalokShatter.MAX_SHARDS) glb.node(shard(i), block)
         return glb.build()
     }
 }
 
 /**
  * The wood board and one white block per cell, tinted with the seat colour. Looked at straight
- * down so an 8×8 overlay on the view lines up with the cells. Main thread only.
+ * down so an 8×8 overlay on the view lines up with the cells. Line clears drive [BalokShatter]
+ * onto the shard nodes. Main thread only.
  */
 class BalokRenderer(textureView: TextureView) : VoxelStage(textureView, BalokGlb.build()) {
     private val blocks = IntArray(BalokGame.CELLS) { cell -> entity(BalokGlb.block(cell)) }
+    private val shards = IntArray(BalokShatter.MAX_SHARDS) { i -> entity(BalokGlb.shard(i)) }
     private val paints: List<MaterialInstance>
+    private val shatter = BalokShatter()
     private var shown: List<Int>? = null
     /** Menu-card window in world units: centre x, centre z, half width, half height. Null fits the whole board. */
     private var focus: FloatArray? = null
@@ -47,6 +54,7 @@ class BalokRenderer(textureView: TextureView) : VoxelStage(textureView, BalokGlb
             }
         }
         blocks.forEach { show(it, false) }
+        shards.forEach { show(it, false) }
     }
 
     /**
@@ -79,6 +87,30 @@ class BalokRenderer(textureView: TextureView) : VoxelStage(textureView, BalokGlb
         invalidate()
     }
 
+    /**
+     * Starts the 3D line blast for [rows] and [cols], tinted with the placer's [seatColor]
+     * (pawn colour index). The board cells should already be empty so the shards stand alone.
+     */
+    fun playShatter(rows: List<Int>, cols: List<Int>, seatColor: Int) {
+        val paint = paints.getOrElse(seatColor.coerceIn(0, paints.lastIndex)) { paints[0] }
+        val rm = engine.renderableManager
+        for (entity in shards) {
+            rm.setMaterialInstanceAt(rm.getInstance(entity), 0, paint)
+        }
+        shatter.play(rows, cols)
+        placeShards()
+        invalidate()
+    }
+
+    fun stopShatter() {
+        if (!shatter.active) return
+        shatter.stop()
+        placeShards()
+        invalidate()
+    }
+
+    val shattering: Boolean get() = shatter.active
+
     /** Menu card: frame [cells] so they fill the view, the way the other boards zoom a corner. */
     fun focus(cells: List<Int>) {
         if (cells.isEmpty()) return
@@ -94,6 +126,21 @@ class BalokRenderer(textureView: TextureView) : VoxelStage(textureView, BalokGlb
         val pad = 0.9f
         focus = floatArrayOf((minX + maxX) / 2f, (minZ + maxZ) / 2f, (maxX - minX) / 2f + pad, (maxZ - minZ) / 2f + pad)
         if (width > 1) onResize()
+    }
+
+    override fun step(dt: Float): Boolean {
+        if (!shatter.active) return false
+        shatter.step(dt)
+        placeShards()
+        return shatter.active
+    }
+
+    private fun placeShards() {
+        for (i in 0 until BalokShatter.MAX_SHARDS) {
+            val on = shatter.visible(i)
+            show(shards[i], on)
+            if (on) setTransform(shards[i], shatter.matrix(i))
+        }
     }
 
     override fun onDestroy() {
