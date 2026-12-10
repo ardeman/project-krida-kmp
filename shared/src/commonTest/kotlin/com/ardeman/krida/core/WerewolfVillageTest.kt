@@ -40,6 +40,19 @@ class WerewolfVillageTest {
     }
 
     @Test
+    fun seatLabelAnchorSitsAboveHome() {
+        val n = 5
+        for (seat in 0 until n) {
+            val home = WerewolfVillage.seatPos(seat, n)
+            val label = WerewolfVillage.seatLabelAnchor(seat, n)
+            assertEquals(home[0], label[0])
+            assertEquals(home[2], label[2])
+            assertEquals(WerewolfVillage.LABEL_HEAD_Y, label[1])
+            assertTrue(label[1] > home[1])
+        }
+    }
+
+    @Test
     fun meshesHaveVertices() {
         assertTrue(WerewolfVillage.groundMesh().vertexCount > 0)
         assertTrue(WerewolfVillage.flameMesh().vertexCount > 0)
@@ -83,6 +96,9 @@ class WerewolfVillageTest {
         a.applyState(state(WerewolfPhase.NIGHT), 0, -1)
         val dead = listOf(true, true, false, true, true)
         a.applyState(state(WerewolfPhase.DISCUSS, alive = dead), 0, -1)
+        // Pending death: body stays until the sink beat (no snap-to-grave before dawn).
+        assertTrue(a.visible(NODE_VILLAGER, 2))
+        assertFalse(a.visible(NODE_GRAVE, 2))
         a.playBeat(WerewolfVillageAnimator.BEAT_DAWN, listOf(2))
         assertTrue(a.beating)
         assertTrue(a.visible(NODE_VILLAGER, 2))
@@ -91,6 +107,12 @@ class WerewolfVillageTest {
         assertFalse(a.visible(NODE_VILLAGER, 2))
         assertTrue(a.visible(NODE_GRAVE, 2))
         assertEquals(1f, a.matrix(NODE_GRAVE, 2)[5], 0.01f)
+        // A later dawn with the same seat must not revive the corpse for a second sink.
+        a.playBeat(WerewolfVillageAnimator.BEAT_DAWN, listOf(2))
+        assertTrue(a.beating)
+        assertFalse(a.visible(NODE_VILLAGER, 2))
+        assertTrue(a.visible(NODE_GRAVE, 2))
+        run(a, WerewolfVillage.BEAT_SECONDS + 0.1f)
     }
 
     @Test

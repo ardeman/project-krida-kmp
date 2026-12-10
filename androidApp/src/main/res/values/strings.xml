@@ -541,7 +541,7 @@
     <string name="werewolf_claim_bubble">%1$s: %2$s</string>
     <string name="werewolf_waiting_others">Waiting for others…</string>
     <string name="werewolf_your_action">Your action</string>
-    <string name="werewolf_tap_hint">Tap a name below to choose.</string>
+    <string name="werewolf_tap_hint">Tap a name on the board to choose.</string>
     <string name="werewolf_dawn_deaths">Dawn · %1$s eliminated</string>
     <string name="werewolf_peaceful_night">Peaceful night</string>
     <string name="werewolf_pick_victim">Pick a victim</string>

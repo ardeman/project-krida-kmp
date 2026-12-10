@@ -67,6 +67,11 @@ class WerewolfRenderer(textureView: TextureView) : VoxelStage(textureView, Werew
 
     var onBeatEnded: (() -> Unit)? = null
 
+    /** Screen pixels (origin top-left) for each seat's HUD nameplate anchor. */
+    var onLabelsProjected: ((List<FloatArray>) -> Unit)? = null
+
+    private var labelSeatCount = 0
+
     init {
         for (seat in 0 until seats) {
             perSeat[NODE_VILLAGER][seat] = entity(WerewolfVillage.villagerName(seat))
@@ -86,9 +91,26 @@ class WerewolfRenderer(textureView: TextureView) : VoxelStage(textureView, Werew
 
     /** Syncs the village to the public board; [focusSeat] gets a ground ring. */
     fun applyBoard(state: WerewolfState, me: Int, focusSeat: Int?) {
+        labelSeatCount = state.players.coerceIn(2, seats)
         animator.applyState(state, me, focusSeat ?: -1)
         place()
+        projectLabels()
         invalidate()
+    }
+
+    /** World seat heads → screen pixels for the Compose nameplate overlay. */
+    fun projectLabels() {
+        val n = labelSeatCount
+        if (n < 2) {
+            onLabelsProjected?.invoke(emptyList())
+            return
+        }
+        onLabelsProjected?.invoke(
+            List(n) { seat ->
+                val a = WerewolfVillage.seatLabelAnchor(seat, n)
+                project(a[0], a[1], a[2]).let { floatArrayOf(it[0], it[1]) }
+            },
+        )
     }
 
     /** A claim chip: the speaker hops with a bubble, everyone turns to look. */
@@ -146,6 +168,7 @@ class WerewolfRenderer(textureView: TextureView) : VoxelStage(textureView, Werew
         // Narrow panels keep the whole ring: widen the vertical FOV so the ring's width fits.
         val fov = WerewolfVillage.CAMERA_VERTICAL_FOV_DEGREES.toDouble() * if (aspect < 1.25) 1.25 / aspect else 1.0
         camera.setProjection(fov.coerceAtMost(70.0), aspect, 0.5, 80.0, Camera.Fov.VERTICAL)
+        projectLabels()
     }
 
     private companion object {

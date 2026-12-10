@@ -62,6 +62,8 @@ class WerewolfVillageAnimator {
     private var beat = -1
     private var beatElapsed = 0f
     private val sinks = BooleanArray(SEATS)
+    /** Finished a sink beat (or loaded already dead): stay a grave; do not revive for a later dawn. */
+    private val graved = BooleanArray(SEATS)
 
     private var time = 0f
     private val yaw = FloatArray(SEATS)
@@ -82,7 +84,16 @@ class WerewolfVillageAnimator {
     fun applyState(state: WerewolfState, mySeat: Int, focusSeat: Int) {
         seatCount = state.players.coerceIn(2, SEATS)
         for (i in 0 until SEATS) {
-            alive[i] = state.alive.getOrElse(i) { false }
+            val nowAlive = state.alive.getOrElse(i) { false }
+            if (nowAlive) {
+                alive[i] = true
+                graved[i] = false
+            } else if (alive[i]) {
+                // Newly dead: keep the body until a dawn/lynch sink beat (avoids snap→re-sink).
+                alive[i] = false
+            } else {
+                alive[i] = false
+            }
             votes[i] = state.votes.getOrNull(i)?.takeIf { it in 0 until seatCount } ?: -1
         }
         sheriff = state.sheriff ?: -1
@@ -98,6 +109,8 @@ class WerewolfVillageAnimator {
                 val home = WerewolfVillage.seatPos(i, seatCount)
                 yaw[i] = if (night) sleepYaw(home[0], home[2]) else restYaw(i)
                 lie[i] = if (night && alive[i]) 1f else 0f
+                // Mid-match join / preview: already-dead seats are graves, not pending bodies.
+                if (!alive[i]) graved[i] = true
             }
         }
         compute()
@@ -117,7 +130,9 @@ class WerewolfVillageAnimator {
         beat = kind
         beatElapsed = 0f
         sinks.fill(false)
-        for (s in sinkSeats) if (s in 0 until SEATS) sinks[s] = true
+        for (s in sinkSeats) {
+            if (s in 0 until SEATS && !graved[s]) sinks[s] = true
+        }
         compute()
     }
 
@@ -133,7 +148,10 @@ class WerewolfVillageAnimator {
         beat = -1
         beatElapsed = 0f
         for (i in 0 until SEATS) {
-            if (sinks[i]) lie[i] = 1f
+            if (sinks[i]) {
+                lie[i] = 1f
+                graved[i] = true
+            }
             sinks[i] = false
         }
     }
@@ -178,7 +196,8 @@ class WerewolfVillageAnimator {
             if (i >= seatCount) continue
             val home = WerewolfVillage.seatPos(i, seatCount)
             val sinking = beat >= 0 && sinks[i]
-            val living = alive[i] || sinking
+            // Pending death: still draw the body until the sink beat; graved stays a stone.
+            val living = alive[i] || sinking || (!graved[i] && !alive[i])
 
             if (!living) {
                 put(NODE_GRAVE, i, home[0], 0f, home[2], graveYaw(home), 0f, 1f, 1f, 1f)

@@ -410,10 +410,14 @@ in the same commit as the code.
 - **Village board (owner 2026-12-03, `1A 2A 3A 4A`):** centre panel is a persistent
   code-drawn voxel villager ring (alive/dead, Kepala desa badge, vote / self highlight).
   Night / Dawn / Lynch and a short town/wolves **win pose** are ~2 s motions on that cast —
-  not separate cutscenes. Seat tiles stay. Skip once → auto-skip later beats that match
-  for that player; phase timer does not wait. Mockup:
+  not separate cutscenes. Skip once → auto-skip later beats that match for that player;
+  phase timer does not wait. Mockup:
   [mockups/werewolf-village.md](mockups/werewolf-village.md). Android + iOS built
   2026-12-03; device checks open.
+- **Board seat indicators (owner 2026-12-10):** remove the left/tall seat strip; float
+  compact near-full nameplates above each villager (avatar / #, name, link dots, own role,
+  Kepala desa, Voted, Eliminated). Tap your chip for the role card. Shared
+  `WerewolfVillage.seatLabelAnchor`; Filament / RealityKit project to native overlays.
 - **Village v2 (owner 2026-12-07, "build it now", no storyboard):** clearing with campfire,
   huts and pines; chibis with eyes, arms and four headwear styles. Villagers sleep at night
   (Zzz, stars, moon, glowing eyes in the trees, never tied to a seat), turn to whoever

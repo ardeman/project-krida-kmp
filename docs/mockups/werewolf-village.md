@@ -4,7 +4,8 @@ Approved by the owner 2026-12-03 (`1A 2A 3A 4A`). Open [the storyboard](werewolf
 Each panel is 874 × 402. English on the SVG; ship EN + ID when built.
 
 The centre panel is a live **voxel village ring** for the whole match. Phase moments are
-short motions on that same cast — not separate cutscenes. Seat column + chrome stay.
+short motions on that same cast — not separate cutscenes. Chrome stays; the old seat
+column is gone — compact nameplates sit above each figure (owner, 2026-12-10).
 Parent UI: [werewolf.md](werewolf.md).
 
 ## Idea
@@ -23,16 +24,17 @@ This replaces the “cutscene strip” idea: one cast, one camera, continuous bo
 ## Layout
 
 ```
-[ seats ]     [ village ring + phase label ]     [ chrome ]
+[ chrome ]    [ village ring + nameplates + phase label ]    [ chrome ]
               [ claim chips / actions under or over ring ]
 ```
 
-- Landscape: ring in the centre column (today’s phase card slot).
-- Tall / portrait: ring under the header seats, above bottom controls (same tall HUD
-  pattern as 2026-12-03).
+- Landscape: ring in the centre column (today’s phase card slot); left rail is back + title only.
+- Tall / portrait: ring under the header (no seat strip), above bottom controls.
 - Fixed wide camera — no gameplay zoom.
 - Phase actions, claim chips and timers stay native UI on top of / below the ring; they are
-  not voxel props.
+  not voxel props. Seat nameplates are native overlays projected from
+  `WerewolfVillage.seatLabelAnchor` (not 3D text). Night / vote / hunter picks use those
+  nameplates (no bottom seat chip row); claim-target chips in the claim sheet stay.
 
 ## Motions (v1)
 
@@ -55,7 +57,8 @@ the fire dims. Scenery: campfire, huts, pines, stars, moon, glowing eyes in the 
 Code: `WerewolfVillage` (meshes, camera) and `WerewolfVillageAnimator` (all motion).
 
 **Out of scope v1:** night-action FX (peek / protect / poison), lip-sync, unique role meshes
-(beyond tint + Kepala desa badge), free camera, replacing seat tiles with 3D-only UI.
+(beyond tint + Kepala desa badge), free camera. Seat-strip → board nameplates shipped
+2026-12-10 (native overlays, not 3D text).
 
 ## Skip & timing
 

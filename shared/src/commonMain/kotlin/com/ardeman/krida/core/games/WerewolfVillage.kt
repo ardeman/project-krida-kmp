@@ -105,6 +105,17 @@ object WerewolfVillage {
         return floatArrayOf(cos(angle) * r, 0f, sin(angle) * r)
     }
 
+    /**
+     * World point just above a standing villager's head for HUD nameplates.
+     * Static home slot (no idle bob / sink) so overlays do not bounce every frame.
+     */
+    const val LABEL_HEAD_Y = 1.45f
+
+    fun seatLabelAnchor(seat: Int, count: Int): FloatArray {
+        val p = seatPos(seat, count)
+        return floatArrayOf(p[0], LABEL_HEAD_Y, p[2])
+    }
+
     /** Voxel disc: rows of boxes [step] deep, clipped to [radius]. */
     private fun VoxelMesh.disc(radius: Float, y0: Float, y1: Float, rgb: FloatArray, step: Float = 0.4f, bottom: Boolean = false) {
         var z = -radius

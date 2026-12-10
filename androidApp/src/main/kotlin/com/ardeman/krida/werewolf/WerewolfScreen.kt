@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -63,6 +64,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.ardeman.krida.R
@@ -119,6 +123,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
     var roleShown by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<Int?>(null) }
     var village by remember { mutableStateOf<WerewolfRenderer?>(null) }
+    var labelPoints by remember { mutableStateOf<List<FloatArray>>(emptyList()) }
     var beating by remember { mutableStateOf(false) }
     var autoSkipBeats by remember { mutableStateOf(false) }
     var playedBeats by remember { mutableStateOf(setOf<String>()) }
@@ -136,12 +141,13 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
 
     // Phase calls once per phase/day (not on every bot nightDone update).
     var announcedKey by remember { mutableStateOf<String?>(null) }
+    var dawnAudioPlayed by remember { mutableStateOf(setOf<String>()) }
     val audioKey = werewolfAudioKey(state)
     LaunchedEffect(audioKey, lifetime.active) {
         if (!lifetime.active) return@LaunchedEffect
         if (audioKey == announcedKey) return@LaunchedEffect
         announcedKey = audioKey
-        announceWerewolfPhase(state, me)
+        announceWerewolfPhase(state, me, dawnAudioPlayed) { dawnAudioPlayed = it }
     }
 
     val focusSeat = when {
@@ -158,6 +164,9 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
         val next = nextVillageBeat(state, playedBeats) ?: return@LaunchedEffect
         playedBeats = playedBeats + next.key
         if (autoSkipBeats) {
+            // Settle graves without playing the motion (pending deaths must not stay standing).
+            r.playBeat(next.kind, next.sinks)
+            r.skipBeat()
             if (next.kind == WerewolfBeat.WinTown || next.kind == WerewolfBeat.WinWolves) {
                 winBeatDone = true
             }
@@ -302,22 +311,11 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
     val cutoutRight = WindowInsets.displayCutout.getRight(density, layoutDirection)
     val islandRailGap = if (tall || (cutoutLeft == 0 && cutoutRight == 0)) 0.dp else 72.dp
     val youLabel = stringResource(R.string.bot_you)
-    @Composable
-    fun SeatGrid(modifier: Modifier) {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            state.alive.indices.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    pair.forEach { seat ->
-                        SeatTile(
-                            table, state, seat,
-                            modifier = Modifier.weight(1f),
-                            onShowMyRole = { showRole = true },
-                        )
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-        }
+    fun bindVillage(renderer: WerewolfRenderer?) {
+        village?.onLabelsProjected = null
+        village = renderer
+        renderer?.onLabelsProjected = { labelPoints = it }
+        renderer?.projectLabels()
     }
     @Composable
     fun SideRail(modifier: Modifier = Modifier, endAligned: Boolean) {
@@ -378,13 +376,6 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                         CircleIconButton(R.drawable.ic_help, stringResource(R.string.congklak_rules_title), { showRules = true })
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                SeatGrid(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 160.dp)
-                        .verticalScroll(rememberScrollState()),
-                )
                 if (table.canEmote) {
                     Spacer(Modifier.height(8.dp))
                     EmoteHud(
@@ -400,10 +391,13 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                     onPick = { picking = it },
                     onAction = { table.play(it) },
                     village = village,
-                    onVillage = { village = it },
+                    onVillage = ::bindVillage,
+                    labelPoints = labelPoints,
+                    onShowMyRole = { showRole = true },
                     beating = beating,
                     onSkipBeat = ::skipVillageBeat,
-                    dawnBeat = beating && state.phase == WerewolfPhase.DISCUSS,
+                    dawnBeat = beating && state.phase != WerewolfPhase.NIGHT &&
+                        state.phase != WerewolfPhase.VOTE && state.phase != WerewolfPhase.FINISHED,
                     tall = true,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
@@ -415,17 +409,16 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                 Column(
                     Modifier
                         .padding(start = if (cutoutLeft >= cutoutRight) islandRailGap else 0.dp)
-                        .width(136.dp)
+                        .width(64.dp)
                         .fillMaxHeight(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     CircleIconButton(R.drawable.ic_chevron_left, stringResource(R.string.congklak_back_to_menu), ::requestExit)
-                    Text(stringResource(R.string.werewolf_title), style = Theme.font(16, FontWeight.Black, Theme.ink), maxLines = 1)
-                    SeatGrid(Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                    Text(stringResource(R.string.werewolf_title), style = Theme.font(14, FontWeight.Black, Theme.ink), maxLines = 2)
                 }
                 Spacer(Modifier.weight(1f))
                 Column(
-                    Modifier.widthIn(min = 220.dp, max = 340.dp).fillMaxHeight(),
+                    Modifier.widthIn(min = 260.dp, max = 420.dp).fillMaxHeight(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     PhasePanel(
@@ -433,10 +426,13 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                         onPick = { picking = it },
                         onAction = { table.play(it) },
                         village = village,
-                        onVillage = { village = it },
+                        onVillage = ::bindVillage,
+                        labelPoints = labelPoints,
+                        onShowMyRole = { showRole = true },
                         beating = beating,
                         onSkipBeat = ::skipVillageBeat,
-                        dawnBeat = beating && state.phase == WerewolfPhase.DISCUSS,
+                        dawnBeat = beating && state.phase != WerewolfPhase.NIGHT &&
+                            state.phase != WerewolfPhase.VOTE && state.phase != WerewolfPhase.FINISHED,
                         tall = false,
                     )
                 }
@@ -476,6 +472,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                 roleShown = false
                 showRole = false
                 announcedKey = null
+                dawnAudioPlayed = emptySet()
                 playedBeats = emptySet()
                 winBeatDone = false
                 autoSkipBeats = false
@@ -508,13 +505,25 @@ private fun seatTint(seat: Int): Color {
     return Color(colors[seat % colors.size])
 }
 
+/** Places the chip so its bottom centre sits at pixel ([x], [y]), nudged up by [lift]. */
+private fun Modifier.anchoredAbove(x: Int, y: Int, lift: Dp = 4.dp) = layout { measurable, constraints ->
+    val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+    layout(p.width, p.height) {
+        p.place(IntOffset(x - p.width / 2, y - p.height - lift.roundToPx()))
+    }
+}
+
+/** Compact seat chip for the village overlay (same data as the old left-rail tile). */
 @Composable
-private fun SeatTile(
+private fun SeatNameplate(
     table: WerewolfTable,
     state: WerewolfState,
     seat: Int,
     modifier: Modifier = Modifier,
-    onShowMyRole: (() -> Unit)? = null,
+    selectable: Boolean = false,
+    selected: Boolean = false,
+    dimmed: Boolean = false,
+    onTap: (() -> Unit)? = null,
 ) {
     val alive = state.alive.getOrElse(seat) { false }
     val me = seat == table.mySeat
@@ -523,84 +532,135 @@ private fun SeatTile(
     val voting = state.phase == WerewolfPhase.VOTE || state.phase == WerewolfPhase.SHERIFF_ELECT
     val voted = voting && alive && state.votes.getOrNull(seat) != null
     val myRole = if (me) state.roles.getOrNull(seat).orEmpty() else ""
-    val ink = if (alive) Theme.ink else Theme.muted
+    val night = state.phase == WerewolfPhase.NIGHT
+    val ink = when {
+        !alive -> if (night) Color(0xFFB7A593) else Theme.muted
+        night -> Color(0xFFF6EADC)
+        else -> Theme.ink
+    }
     val face = when {
-        !alive -> Color(0xFF2A3344)
-        voted -> Theme.chip
-        acting -> Theme.chip
-        else -> Theme.surface
+        !alive -> Color(0xFF2A3344).copy(alpha = 0.88f)
+        selected -> Theme.accent.copy(alpha = if (night) 0.55f else 0.85f)
+        selectable -> if (night) Color.White.copy(alpha = 0.28f) else Theme.chip
+        voted -> if (night) Color.White.copy(alpha = 0.28f) else Theme.chip
+        acting -> if (night) Color.White.copy(alpha = 0.28f) else Theme.chip
+        night -> Color(0xFF243044).copy(alpha = 0.92f)
+        else -> Theme.surface.copy(alpha = 0.94f)
+    }
+    val line = when {
+        selected || selectable -> Theme.accent
+        voted -> Theme.accent
+        acting && alive -> Theme.accent
+        night -> Color.White.copy(alpha = 0.4f)
+        else -> Theme.line
     }
     val number = (seat + 1).toString()
     val tint = seatTint(seat)
+    val bot = seat in table.botSeats
+    val avatar = table.players.avatarOf(seat)
+    val shape = RoundedCornerShape(10.dp)
     Column(
-        modifier.clip(RoundedCornerShape(12.dp))
+        modifier
+            .widthIn(max = 88.dp)
+            .clip(shape)
             .background(face)
-            .border(
-                if ((acting || voted) && alive) 2.dp else 1.5.dp,
-                when {
-                    voted -> Theme.accent
-                    acting -> Theme.accent
-                    else -> Theme.line
-                },
-                RoundedCornerShape(12.dp),
-            )
-            .then(
-                if (me && myRole.isNotEmpty() && onShowMyRole != null) {
-                    Modifier.clickable(role = Role.Button, onClick = onShowMyRole)
-                } else Modifier,
-            )
-            .padding(6.dp)
-            .then(modifier),
+            .border(if (selected || selectable || ((acting || voted) && alive)) 2.dp else 1.dp, line, shape)
+            .then(if (onTap != null) Modifier.clickable(role = Role.Button, onClick = onTap) else Modifier)
+            .padding(horizontal = 5.dp, vertical = 4.dp)
+            .alpha(when {
+                dimmed -> 0.45f
+                alive -> 1f
+                else -> 0.72f
+            }),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {
-        val bot = seat in table.botSeats
-        val avatar = table.players.avatarOf(seat)
-        Box(contentAlignment = Alignment.Center) {
-            when {
-                bot -> BotFace(avatar, 26.dp)
-                avatar != null -> SeatAvatar(avatar, if (alive) tint else Theme.border, 26.dp)
-                else -> Box(
-                    Modifier
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .background(if (alive) tint else Theme.border),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(number, style = Theme.font(13, FontWeight.Black, Color(0xFFFFF6E8).copy(alpha = if (alive) 1f else 0.5f)))
+        Box(contentAlignment = Alignment.TopEnd) {
+            Box(contentAlignment = Alignment.BottomEnd) {
+                when {
+                    bot -> BotFace(avatar, 22.dp)
+                    avatar != null -> SeatAvatar(avatar, if (alive) tint else Theme.border, 22.dp)
+                    else -> Box(
+                        Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(if (alive) tint else Theme.border),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            number,
+                            style = Theme.font(11, FontWeight.Black, Color(0xFFFFF6E8).copy(alpha = if (alive) 1f else 0.5f)),
+                        )
+                    }
+                }
+                if (bot || avatar != null) {
+                    Text(
+                        number,
+                        style = Theme.font(8, FontWeight.Black, Color.White),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(tint)
+                            .padding(horizontal = 2.dp),
+                    )
                 }
             }
-            if (bot || avatar != null) {
-                Text(
-                    number,
-                    style = Theme.font(9, FontWeight.Black, Color.White),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(tint)
-                        .padding(horizontal = 3.dp),
-                )
+            if (sheriff && alive) {
+                Text("★", style = Theme.font(9, FontWeight.Black, Theme.gold), modifier = Modifier.align(Alignment.TopEnd))
             }
         }
         Text(
             if (me) stringResource(R.string.bot_you) else table.name(seat),
-            style = Theme.font(11, FontWeight.Bold, ink),
+            style = Theme.font(10, FontWeight.Bold, ink),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         if (table.canEmote) {
-            LinkDots(table.linkBySeat[seat] ?: 0, modifier = Modifier.padding(top = 2.dp))
+            LinkDots(table.linkBySeat[seat] ?: 0)
         }
         if (myRole.isNotEmpty() && !WerewolfGame.isFinished(state)) {
-            Text(roleLabel(myRole), style = Theme.font(9, FontWeight.Bold, Theme.accent), maxLines = 1)
-        }
-        if (sheriff && alive) {
-            Text(stringResource(R.string.werewolf_sheriff), style = Theme.font(9, FontWeight.Bold, Theme.accent))
+            Text(roleLabel(myRole), style = Theme.font(8, FontWeight.Bold, Theme.accent), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (voted) {
-            Text(stringResource(R.string.werewolf_voted), style = Theme.font(9, FontWeight.Bold, Theme.accent))
+            Text(stringResource(R.string.werewolf_voted), style = Theme.font(8, FontWeight.Bold, Theme.accent), maxLines = 1)
         }
         if (!alive) {
-            Text(stringResource(R.string.werewolf_dead), style = Theme.font(9, FontWeight.Bold, Theme.muted))
+            Text(stringResource(R.string.werewolf_dead), style = Theme.font(8, FontWeight.Bold, Theme.muted), maxLines = 1)
         }
+    }
+}
+
+
+/** Living seats the local player may tap on the board right now, or null when not picking. */
+private fun boardPickSeats(state: WerewolfState, me: Int): Set<Int>? {
+    if (me !in WerewolfGame.actingSeats(state)) return null
+    val living = state.living().toSet()
+    return when (state.phase) {
+        WerewolfPhase.NIGHT -> when (state.roles.getOrNull(me).orEmpty()) {
+            WerewolfRole.WITCH -> {
+                // Heal buttons first; poison uses the board once heal is decided (or already spent).
+                if (!state.witchPoisonLeft) null
+                else if (state.witchHealLeft && state.witchHeal == null) null
+                else living - me
+            }
+            WerewolfRole.DOCTOR -> living
+            WerewolfRole.WEREWOLF, WerewolfRole.SEER -> living - me
+            else -> null
+        }
+        WerewolfPhase.VOTE, WerewolfPhase.SHERIFF_ELECT, WerewolfPhase.HUNTER, WerewolfPhase.SUCCESSOR ->
+            living - me
+        else -> null
+    }
+}
+
+/** Applies the same move the old bottom TargetGrid used for [seat]. */
+private fun boardPickMove(state: WerewolfState, me: Int, seat: Int): WerewolfMove? {
+    if (seat !in (boardPickSeats(state, me) ?: return null)) return null
+    return when (state.phase) {
+        WerewolfPhase.NIGHT -> when (state.roles.getOrNull(me).orEmpty()) {
+            WerewolfRole.WITCH -> WerewolfMove(target = seat, done = true)
+            else -> WerewolfMove(target = seat)
+        }
+        else -> WerewolfMove(target = seat)
     }
 }
 
@@ -614,6 +674,8 @@ private fun PhasePanel(
     onAction: (WerewolfMove) -> Unit,
     village: WerewolfRenderer?,
     onVillage: (WerewolfRenderer?) -> Unit,
+    labelPoints: List<FloatArray>,
+    onShowMyRole: () -> Unit,
     beating: Boolean,
     onSkipBeat: () -> Unit,
     dawnBeat: Boolean,
@@ -693,6 +755,29 @@ private fun PhasePanel(
                         if (village === own) onVillage(null)
                     },
                 )
+                val pickSeats = if (beating) null else boardPickSeats(state, me)
+                labelPoints.forEachIndexed { seat, xy ->
+                    if (seat < state.players) {
+                        val canPick = pickSeats?.contains(seat) == true
+                        SeatNameplate(
+                            table, state, seat,
+                            modifier = Modifier.anchoredAbove(xy[0].toInt(), xy[1].toInt()),
+                            selectable = canPick,
+                            selected = picking == seat,
+                            dimmed = pickSeats != null && !canPick,
+                            onTap = {
+                                when {
+                                    canPick -> {
+                                        Sounds.play(Sounds.Effect.Tap)
+                                        onPick(seat)
+                                        boardPickMove(state, me, seat)?.let(onAction)
+                                    }
+                                    seat == me -> onShowMyRole()
+                                }
+                            },
+                        )
+                    }
+                }
             }
             // Kept in layout during beats (hidden) so the village never changes size mid-beat.
             Box {
@@ -820,9 +905,6 @@ private fun nightActions(
         WerewolfRole.WEREWOLF, WerewolfRole.SEER, WerewolfRole.DOCTOR -> {
             Text(promptForRole(role), style = Theme.font(13, FontWeight.Bold, ink))
             Text(stringResource(R.string.werewolf_tap_hint), style = Theme.font(12, FontWeight.Bold, muted))
-            TargetGrid(table, state, me, picking, onPick, allowSelf = role == WerewolfRole.DOCTOR, ink = ink, chip = chip, line = line) { target ->
-                onAction(WerewolfMove(target = target))
-            }
             SecondaryButton(stringResource(R.string.werewolf_skip), { onAction(WerewolfMove(target = -1, done = true)) }, tint = muted)
         }
         else -> Text(stringResource(R.string.werewolf_waiting_others), style = Theme.font(13, FontWeight.Bold, muted))
@@ -843,19 +925,17 @@ private fun WitchPanel(
     line: Color,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (state.witchHealLeft) {
-            SecondaryButton(stringResource(R.string.werewolf_heal), { onAction(WerewolfMove(witchHeal = true)) }, tint = muted)
-            SecondaryButton(stringResource(R.string.werewolf_skip_heal), { onAction(WerewolfMove(witchHeal = false)) }, tint = muted)
-        }
-        if (state.witchPoisonLeft) {
-            Text(stringResource(R.string.werewolf_poison_someone), style = Theme.font(12, FontWeight.Bold, ink))
-            Text(stringResource(R.string.werewolf_tap_hint), style = Theme.font(12, FontWeight.Bold, muted))
-            TargetGrid(table, state, me, picking, onPick, allowSelf = false, ink = ink, chip = chip, line = line) { target ->
-                onAction(WerewolfMove(target = target, done = true))
+        when {
+            state.witchHealLeft && state.witchHeal == null -> {
+                SecondaryButton(stringResource(R.string.werewolf_heal), { onAction(WerewolfMove(witchHeal = true)) }, tint = muted)
+                SecondaryButton(stringResource(R.string.werewolf_skip_heal), { onAction(WerewolfMove(witchHeal = false)) }, tint = muted)
             }
-            SecondaryButton(stringResource(R.string.werewolf_skip_poison), { onAction(WerewolfMove(target = -1, done = true)) }, tint = muted)
-        } else {
-            SecondaryButton(stringResource(R.string.werewolf_skip), { onAction(WerewolfMove(done = true)) }, tint = muted)
+            state.witchPoisonLeft -> {
+                Text(stringResource(R.string.werewolf_poison_someone), style = Theme.font(12, FontWeight.Bold, ink))
+                Text(stringResource(R.string.werewolf_tap_hint), style = Theme.font(12, FontWeight.Bold, muted))
+                SecondaryButton(stringResource(R.string.werewolf_skip_poison), { onAction(WerewolfMove(target = -1, done = true)) }, tint = muted)
+            }
+            else -> SecondaryButton(stringResource(R.string.werewolf_skip), { onAction(WerewolfMove(done = true)) }, tint = muted)
         }
     }
 }
@@ -896,61 +976,8 @@ private fun voteActions(
     }
     Text(stringResource(prompt), style = Theme.font(13, FontWeight.Bold, ink))
     Text(stringResource(R.string.werewolf_tap_hint), style = Theme.font(12, FontWeight.Bold, muted))
-    TargetGrid(table, state, me, picking, onPick, allowSelf = false, ink = ink, chip = chip, line = line) { target ->
-        onAction(WerewolfMove(target = target))
-    }
     if (abstain) {
         SecondaryButton(stringResource(R.string.werewolf_abstain), { onAction(WerewolfMove(target = -1)) }, tint = muted)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TargetGrid(
-    table: WerewolfTable,
-    state: WerewolfState,
-    me: Int,
-    picking: Int?,
-    onPick: (Int) -> Unit,
-    allowSelf: Boolean = false,
-    ink: Color,
-    chip: Color,
-    line: Color,
-    onChoose: (Int) -> Unit,
-) {
-    val youLabel = stringResource(R.string.bot_you)
-    val living = state.living().filter { allowSelf || it != me }
-    // Face + short label; full “Computer N” truncates in these chips.
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        living.forEach { seat ->
-            val selected = picking == seat
-            Row(
-                Modifier
-                    .heightIn(min = 36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (selected) Theme.accent else chip)
-                    .border(1.5.dp, if (selected) Theme.accent else line, RoundedCornerShape(10.dp))
-                    .clickable(role = Role.Button) {
-                        Sounds.play(Sounds.Effect.Tap)
-                        onPick(seat)
-                        onChoose(seat)
-                    }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                SeatChipFace(table, seat)
-                Text(
-                    seatChipLabel(table, seat, me, youLabel),
-                    style = Theme.font(12, FontWeight.Bold, if (selected) Color.White else ink),
-                    maxLines = 1,
-                )
-            }
-        }
     }
 }
 
@@ -1085,6 +1112,10 @@ private fun nextVillageBeat(state: WerewolfState, played: Set<String>): VillageB
     val lynchSeats = state.lastDeaths.filterIndexed { i, _ ->
         state.lastDeathCauses.getOrNull(i) == "lynch"
     }
+    // Night / poison / hunter sinks only — lynch has its own walk-to-fire beat.
+    val dawnSeats = state.lastDeaths.filterIndexed { i, _ ->
+        state.lastDeathCauses.getOrNull(i) != "lynch"
+    }
     if (lynchSeats.isNotEmpty()) {
         val key = "lynch-$deathSig"
         if (key !in played) return VillageBeatWant(key, WerewolfBeat.Lynch, lynchSeats)
@@ -1094,9 +1125,10 @@ private fun nextVillageBeat(state: WerewolfState, played: Set<String>): VillageB
             val key = "night-${state.day}"
             if (key !in played) return VillageBeatWant(key, WerewolfBeat.Night, emptyList())
         }
-        WerewolfPhase.DISCUSS -> {
+        // Reveal at first post-night step (hunter / election / discuss), not only after election.
+        WerewolfPhase.DISCUSS, WerewolfPhase.SHERIFF_ELECT, WerewolfPhase.HUNTER, WerewolfPhase.SUCCESSOR -> {
             val key = "dawn-${state.day}-$deathSig"
-            if (key !in played) return VillageBeatWant(key, WerewolfBeat.Dawn, state.lastDeaths)
+            if (key !in played) return VillageBeatWant(key, WerewolfBeat.Dawn, dawnSeats)
         }
     }
     return null
@@ -1121,28 +1153,48 @@ private fun werewolfAudioKey(state: WerewolfState): String {
 }
 
 /** Night / dawn / day / vote calls with transition SFX; spaced so lines don’t overlap. */
-private suspend fun announceWerewolfPhase(state: WerewolfState, me: Int) {
+private suspend fun announceWerewolfPhase(
+    state: WerewolfState,
+    me: Int,
+    dawnAudioPlayed: Set<String>,
+    onDawnAudioPlayed: (Set<String>) -> Unit,
+) {
+    val deaths = state.lastDeaths.sorted().joinToString(",")
+    val dawnKey = "dawn-${state.day}-$deaths"
+    val nightReveal = state.lastDeaths.isEmpty() ||
+        state.lastDeaths.indices.any { state.lastDeathCauses.getOrNull(it) != "lynch" }
+    suspend fun playDawnReveal() {
+        if (dawnKey in dawnAudioPlayed || !nightReveal) return
+        onDawnAudioPlayed(dawnAudioPlayed + dawnKey)
+        Sounds.play(Sounds.Effect.Dawn)
+        delay(350L)
+        if (state.lastDeaths.isEmpty()) Sounds.say(Sounds.Line.Peaceful)
+        else Sounds.say(Sounds.Line.Dawn)
+        // Narrative dawn / peaceful lines run ~3.5–4.1 s.
+        delay(4_300L)
+        if (me in state.lastDeaths && state.lastDeathCauses.getOrNull(state.lastDeaths.indexOf(me)) != "lynch") {
+            Sounds.say(Sounds.Line.YouDied)
+            delay(1_800L)
+        }
+    }
     when (state.phase) {
         WerewolfPhase.NIGHT -> {
             Sounds.play(Sounds.Effect.Night)
             delay(350L)
             Sounds.say(Sounds.Line.Night)
         }
-        WerewolfPhase.DISCUSS -> {
-            Sounds.play(Sounds.Effect.Dawn)
-            delay(350L)
-            if (state.lastDeaths.isEmpty()) Sounds.say(Sounds.Line.Peaceful)
-            else Sounds.say(Sounds.Line.Dawn)
-            // Narrative dawn / peaceful lines run ~3.5–4.1 s.
-            delay(4_300L)
-            if (me in state.lastDeaths) {
-                Sounds.say(Sounds.Line.YouDied)
-                delay(1_800L)
+        WerewolfPhase.HUNTER, WerewolfPhase.SHERIFF_ELECT, WerewolfPhase.SUCCESSOR -> {
+            playDawnReveal()
+            when (state.phase) {
+                WerewolfPhase.SHERIFF_ELECT -> Sounds.say(Sounds.Line.Election)
+                else -> Unit
             }
+        }
+        WerewolfPhase.DISCUSS -> {
+            playDawnReveal()
             Sounds.say(Sounds.Line.Day)
         }
         WerewolfPhase.VOTE -> Sounds.say(Sounds.Line.Vote)
-        WerewolfPhase.SHERIFF_ELECT -> Sounds.say(Sounds.Line.Election)
         WerewolfPhase.FINISHED -> {
             val town = state.winnerSide == "town"
             val won = (town && state.teamOf(me) == "town") || (!town && state.teamOf(me) == "wolves")

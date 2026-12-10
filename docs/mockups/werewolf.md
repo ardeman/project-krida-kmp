@@ -28,10 +28,12 @@ role (wolves also see fellow wolves) via `PrivateStateRules`.
 
 ## Game screen
 
-- **Left:** back, title, seat tiles (two a row, scroll if needed for 8) with alive/dead,
-  Kepala desa badge, Account avatar when signed in.
-- **Centre:** phase panel (role reveal, night actions, dawn deaths, election, discuss, vote,
-  result). Soft village / night atmosphere (code-drawn, no large assets).
+- **Left:** back, title (and short phase/day on iOS landscape). No seat strip — player
+  indicators float above each villager on the ring.
+- **Centre:** phase panel with the village ring; role reveal, night actions, dawn deaths,
+  election, discuss, vote, result under the ring. Compact nameplates above each figure
+  (avatar / seat #, name, link dots, own role, Kepala desa star, Voted, Eliminated); tap
+  your chip to re-open the role card.
 - **Right:** sound, rules help, emote (nearby/online), phase countdown / autopilot.
 - **Discussion:** claim chips (preset bilingual lines + optional seat target), not free
   text or voice. Emotes remain for quick reactions.

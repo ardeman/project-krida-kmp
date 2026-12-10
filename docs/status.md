@@ -1,7 +1,7 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-12-07.
+file in the same commit when an item is done or a new one comes up. Last updated 2026-12-10.
 
 ## Next
 
@@ -43,6 +43,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   and night (sleepers, Zzz, moon, stars, eyes). Open: Android look on a device (Filament
   path only built), claim-turn and lynch-walk seen on a phone.
   Menu card is the baked village (`card-preview-werewolf`), like the other games.
+  **Board seat indicators** (2026-12-10): seat strip removed; compact nameplates above each
+  villager on Android + iOS. Night/vote/hunter picks tap those nameplates (bottom chip row
+  gone). Open: confirm on phone that peeks/votes via board chips feel right at 5–8 seats.
+  **Dawn / death once** (2026-12-10): pending bodies until dawn/lynch beat; dawn plays on
+  first post-night step (hunter/election/discuss) so election does not re-kill; dawn VO once.
 - **What’s New after update:** once-per-marketing-version home card done 2026-11-16
   (Android + iOS; dismiss stores seen marketing version).
 - **Seat link dots (all linked games):** 4-dot quality cue under each seat tile (decisions,

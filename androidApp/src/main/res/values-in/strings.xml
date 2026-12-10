@@ -528,7 +528,7 @@
     <string name="werewolf_claim_bubble">%1$s: %2$s</string>
     <string name="werewolf_waiting_others">Menunggu yang lain…</string>
     <string name="werewolf_your_action">Giliranmu</string>
-    <string name="werewolf_tap_hint">Ketuk nama di bawah untuk memilih.</string>
+    <string name="werewolf_tap_hint">Ketuk nama di papan untuk memilih.</string>
     <string name="werewolf_dawn_deaths">Fajar · %1$s gugur</string>
     <string name="werewolf_peaceful_night">Malam damai</string>
     <string name="werewolf_pick_victim">Pilih korban</string>

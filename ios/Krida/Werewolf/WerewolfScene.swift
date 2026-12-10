@@ -37,6 +37,10 @@ final class WerewolfScene {
 
     var beating: Bool { animator.beating }
     var onBeatEnded: (() -> Void)?
+    /// Screen points for each seat's HUD nameplate (view coordinates).
+    var onLabelsProjected: (([CGPoint]) -> Void)?
+    private(set) var labelPoints: [CGPoint] = []
+    private var labelSeatCount = 0
 
     init() {
         view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
@@ -101,12 +105,30 @@ final class WerewolfScene {
     func destroy() {
         updates = nil
         onBeatEnded = nil
+        onLabelsProjected = nil
     }
 
     /// Syncs the village to the public board; `focusSeat` gets a ground ring.
     func applyBoard(state: WerewolfState, me: Int, focusSeat: Int?) {
+        labelSeatCount = min(max(Int(state.players), 2), Int(village.MAX_SEATS))
         animator.applyState(state: state, mySeat: Int32(me), focusSeat: Int32(focusSeat ?? -1))
         place()
+        projectLabels()
+    }
+
+    /// Static home head anchors → view points for SwiftUI nameplates.
+    func projectLabels() {
+        let n = labelSeatCount
+        guard n >= 2, view.bounds.width > 0, view.bounds.height > 0 else {
+            labelPoints = []
+            onLabelsProjected?(labelPoints)
+            return
+        }
+        labelPoints = (0..<n).map { seat in
+            let a = Self.vec(village.seatLabelAnchor(seat: Int32(seat), count: Int32(n)))
+            return view.project(a) ?? .zero
+        }
+        onLabelsProjected?(labelPoints)
     }
 
     /// A claim chip: the speaker hops with a bubble, everyone turns to look.
@@ -167,6 +189,9 @@ final class WerewolfScene {
         }
         if abs(camera.camera.fieldOfViewInDegrees - fov) > 0.1 {
             camera.camera.fieldOfViewInDegrees = fov
+            projectLabels()
+        } else if labelPoints.count != labelSeatCount {
+            projectLabels()
         }
     }
 

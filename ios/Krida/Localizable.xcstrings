@@ -7941,18 +7941,18 @@
         }
       }
     },
-    "Tap a name below to choose.": {
+    "Tap a name on the board to choose.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap a name below to choose."
+            "value": "Tap a name on the board to choose."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ketuk nama di bawah untuk memilih."
+            "value": "Ketuk nama di papan untuk memilih."
           }
         }
       }
