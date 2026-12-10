@@ -514,7 +514,10 @@
     <string name="werewolf_role_blurb_witch">Sekali tiap permainan: sembuhkan korban malam ini, dan/atau racuni seseorang.</string>
     <string name="werewolf_role_blurb_villager">Tanpa aksi malam. Bertahan dan voting bersama desa.</string>
     <string name="werewolf_seer_result">Kamu mengintip %1$s: %2$s</string>
-    <string name="werewolf_discuss_hint">Pakai klaim (dan reaksi), lalu voting saat waktu habis.</string>
+    <string name="werewolf_discuss_hint">Pakai klaim dan reaksi. Ketuk Siap jika diskusinya sudah cukup — voting dibuka lebih awal jika semua yang hidup siap, atau saat waktu habis.</string>
+    <string name="werewolf_discuss_ready">Siap</string>
+    <string name="werewolf_discuss_ready_progress">Siap %1$d / %2$d</string>
+    <string name="werewolf_discuss_you_ready">Kamu siap</string>
     <string name="werewolf_claims_title">Klaim</string>
     <string name="werewolf_claim_pick_target">Siapa?</string>
     <string name="werewolf_claim_suspect">Aku curiga %1$s</string>
@@ -563,7 +566,7 @@
     <string name="werewolf_rule_wolves">Serigala memilih satu korban tiap malam (mayoritas; seri acak). Mereka saling melihat.</string>
     <string name="werewolf_rule_town">Peramal mengintip satu kursi; Dokter melindungi satu; Penyihir bisa menyembuhkan atau meracuni masing-masing sekali; Pemburu menembak saat gugur.</string>
     <string name="werewolf_rule_sheriff">Kepala desa dipilih saat kosong. Suara hukuman bernilai ganda. Saat Kepala desa gugur, ia menunjuk pengganti.</string>
-    <string name="werewolf_rule_win">Aksi malam, kematian fajar, diskusi (klaim dan reaksi), lalu voting hukuman. Timer menyelesaikan aksi yang tidak dipakai.</string>
+    <string name="werewolf_rule_win">Aksi malam, kematian fajar, diskusi (klaim, reaksi, Siap untuk akhiri lebih awal), lalu voting hukuman. Timer menyelesaikan aksi yang tidak dipakai.</string>
     <string name="werewolf_role_werewolf">Serigala</string>
     <string name="werewolf_role_villager">Penduduk</string>
     <string name="werewolf_role_seer">Peramal</string>

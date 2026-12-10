@@ -404,7 +404,9 @@ in the same commit as the code.
 - **Day talk:** structured **claim chips**, not free text or voice (owner, 2026-11-16).
   Discussion phase: pick a preset claim and often a target seat (e.g. “I suspect …”,
   “I am Seer …”, “I protected …”). Host fans out like emotes; bilingual catalog; cooldown.
-  Emotes stay for quick reactions. No free-text chat, no voice.
+  Emotes stay for quick reactions. No free-text chat, no voice. Living players can tap
+  **Ready** (`WerewolfMove.done`); when every living seat is ready, discussion ends early
+  and the lynch vote opens (owner, 2026-12-10). The discuss timer still advances otherwise.
 - **Bots:** easy / normal / hard for night actions and votes; mid-game hand-off to bot;
   quick match may fill empty seats with computers (final count 5–8).
 - **Timers:** night 45 s, discuss 60 s, election / vote / hunter / successor 20 s

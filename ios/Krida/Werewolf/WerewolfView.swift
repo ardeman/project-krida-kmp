@@ -87,7 +87,10 @@ final class WerewolfGameModel: ObservableObject {
 
     private func syncPhaseTimer() {
         let hostFlag = table.isHost ? "h" : "g"
-        let actors = game.actingSeats(state: ruleState).map(\.intValue).sorted()
+        // Discuss keeps one wall clock; ready marks shrink actingSeats and must not reset it.
+        let actors: [Int] = state.phase == WerewolfPhase.shared.DISCUSS
+            ? []
+            : game.actingSeats(state: ruleState).map(\.intValue).sorted()
         let key = "\(state.phase)-\(state.day)-\(hostFlag)-\(actors)"
         guard key != phaseKey else { return }
         phaseKey = key
@@ -190,6 +193,12 @@ final class WerewolfGameModel: ObservableObject {
     func abstain() {
         guard acting else { return }
         _ = submit(makeMove(target: -1))
+    }
+
+    func markDiscussReady() {
+        guard state.phase == WerewolfPhase.shared.DISCUSS, alive else { return }
+        guard !state.isDiscussReady(seat: Int32(me)) else { return }
+        _ = submit(makeMove(done: true))
     }
 
     func confirmTarget() {
@@ -343,10 +352,11 @@ private struct WerewolfBoardView: View {
     @State private var village = WerewolfVillageHolder()
     @State private var labelPoints: [CGPoint] = []
     @State private var beating = false
+    /// Seats whose Eliminated nameplate is held until their dawn/lynch beat ends.
+    @State private var beatingSinks: Set<Int> = []
     @State private var autoSkipBeats = false
     @State private var playedBeats: Set<String> = []
     @State private var winBeatDone = false
-    @State private var actionHeight: CGFloat = 0
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
     @Environment(\.tallWindow) private var tall
@@ -487,12 +497,15 @@ private struct WerewolfBoardView: View {
             // Settle graves without the motion (pending deaths must not stay standing).
             scene.playBeat(next.kind, sinkSeats: next.sinks)
             scene.skipBeat()
+            beatingSinks = []
             if next.kind == .winTown || next.kind == .winWolves { winBeatDone = true }
             return
         }
+        beatingSinks = (next.kind == .dawn || next.kind == .lynch) ? Set(next.sinks) : []
         beating = true
         scene.onBeatEnded = {
             beating = false
+            beatingSinks = []
             if next.kind == .winTown || next.kind == .winWolves { winBeatDone = true }
         }
         scene.playBeat(next.kind, sinkSeats: next.sinks)
@@ -503,6 +516,11 @@ private struct WerewolfBoardView: View {
         autoSkipBeats = true
         village.scene.skipBeat()
         beating = false
+        beatingSinks = []
+    }
+
+    private var holdEliminated: Set<Int> {
+        deathBadgeHold(state: state, played: playedBeats, beating: beating, beatingSinks: beatingSinks)
     }
 
     private var atmosphere: some View {
@@ -590,8 +608,16 @@ private struct WerewolfBoardView: View {
     }
 
     /// Compact chip above a villager; same data as the old left-rail seat tile.
-    private func seatNameplate(_ seat: Int, selectable: Bool, selected: Bool, dimmed: Bool) -> some View {
+    private func seatNameplate(
+        _ seat: Int,
+        selectable: Bool,
+        selected: Bool,
+        dimmed: Bool,
+        showEliminated: Bool
+    ) -> some View {
         let alive = state.alive.indices.contains(seat) && state.alive[seat].boolValue
+        // Keep the plate looking “living” until the sink beat finishes (matches the 3D body).
+        let lookAlive = alive || !showEliminated
         let sheriff = state.sheriff?.intValue == seat
         let voted = seatHasVoted(seat)
         let acting = WerewolfGame.shared.actingSeats(state: state).contains { $0.intValue == seat }
@@ -599,22 +625,22 @@ private struct WerewolfBoardView: View {
         let avatar = table.players.avatar(of: seat)
         let shape = RoundedRectangle(cornerRadius: 10 * s)
         let number = "\(seat + 1)"
-        let rim = selected || selectable || voted || (acting && alive)
+        let rim = selected || selectable || voted || (acting && lookAlive)
         return VStack(spacing: 1 * s) {
             ZStack(alignment: .topTrailing) {
                 ZStack(alignment: .bottomTrailing) {
                     if bot {
                         BotFace(avatar: avatar, size: 22)
-                            .opacity(alive ? 1 : 0.35)
+                            .opacity(lookAlive ? 1 : 0.35)
                     } else if let avatar {
                         AvatarBadge(avatar: avatar, size: 22)
-                            .opacity(alive ? 1 : 0.35)
+                            .opacity(lookAlive ? 1 : 0.35)
                     } else {
                         Text(number)
                             .font(Theme.font(11 * s, .black))
-                            .foregroundStyle(Color(hex: 0xFFF6E8).opacity(alive ? 1 : 0.5))
+                            .foregroundStyle(Color(hex: 0xFFF6E8).opacity(lookAlive ? 1 : 0.5))
                             .frame(width: 22 * s, height: 22 * s)
-                            .background(seatTint(seat).opacity(alive ? 1 : 0.45), in: Circle())
+                            .background(seatTint(seat).opacity(lookAlive ? 1 : 0.45), in: Circle())
                             .overlay(Circle().stroke(boardLine, lineWidth: 1))
                     }
                     if bot || avatar != nil {
@@ -625,7 +651,7 @@ private struct WerewolfBoardView: View {
                             .background(seatTint(seat), in: Capsule())
                     }
                 }
-                if sheriff && alive {
+                if sheriff && lookAlive {
                     Image(systemName: "star.fill")
                         .font(.system(size: 9 * s))
                         .foregroundStyle(Theme.gold)
@@ -639,8 +665,9 @@ private struct WerewolfBoardView: View {
             if table.canEmote {
                 LinkDots(bars: table.linkBySeat[seat] ?? 0, s: s)
             }
-            if seat == table.mySeat, !model.myRole.isEmpty, !model.finished {
-                Text(roleName(model.myRole))
+            // Own role, or a seat the Seer just peeked — under the name, not in the action strip.
+            if let role = knownRole(on: seat), !model.finished {
+                Text(roleName(role))
                     .font(Theme.font(8 * s, .bold))
                     .foregroundStyle(Theme.accent)
                     .lineLimit(1)
@@ -651,7 +678,7 @@ private struct WerewolfBoardView: View {
                     .font(Theme.font(8 * s, .semibold))
                     .foregroundStyle(Theme.accent)
             }
-            if !alive {
+            if showEliminated {
                 Text(String(localized: "Eliminated", bundle: .app))
                     .font(Theme.font(8 * s, .semibold))
                     .foregroundStyle(boardMuted)
@@ -662,7 +689,7 @@ private struct WerewolfBoardView: View {
         .frame(maxWidth: 88 * s)
         .background(
             (selected ? Theme.accent.opacity(0.55) : (selectable || voted || acting ? boardChip : boardSurface))
-                .opacity(dimmed ? 0.45 : (alive ? 0.94 : 0.72)),
+                .opacity(dimmed ? 0.45 : (lookAlive ? 0.94 : 0.72)),
             in: shape
         )
         .overlay(shape.stroke(rim ? Theme.accent : boardLine, lineWidth: rim ? 2 : 1))
@@ -717,15 +744,18 @@ private struct WerewolfBoardView: View {
                             if seat < Int(state.players) {
                                 let picks = boardPickSeats
                                 let canPick = picks?.contains(seat) == true
-                                // Chip centre sits above the projected head so the bottom clears the figure.
+                                // Bottom of the chip at the head so a peek role under the name grows upward.
                                 seatNameplate(
                                     seat,
                                     selectable: canPick,
                                     selected: model.selectedTarget == seat,
-                                    dimmed: picks != nil && !canPick
+                                    dimmed: picks != nil && !canPick,
+                                    showEliminated: !(state.alive.indices.contains(seat) && state.alive[seat].boolValue)
+                                        && !holdEliminated.contains(seat)
                                 )
                                 .fixedSize()
-                                .position(x: point.x, y: point.y - 28 * s)
+                                .frame(width: 0, height: 0, alignment: .bottom)
+                                .position(x: point.x, y: point.y - 4 * s)
                             }
                         }
                     }
@@ -746,10 +776,9 @@ private struct WerewolfBoardView: View {
                         dawnBanner
                         actionArea
                     }
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionHeight = $0 }
                 }
-                // Size to the content (up to actionMax) so short phases leave the village the room.
-                .frame(height: min(max(actionHeight, 1), actionMax))
+                // Fixed band so short phases do not grow the village (FOV would zoom in/out).
+                .frame(height: actionMax)
                 .opacity(beating ? 0 : 1)
                 .allowsHitTesting(!beating)
             }
@@ -804,10 +833,26 @@ private struct WerewolfBoardView: View {
         if !model.alive {
             Text(String(localized: "You died", bundle: .app)).font(Theme.font(16 * s, .black))
         } else if state.phase == WerewolfPhase.shared.DISCUSS {
-            Text(String(localized: "Use a claim chip (and emotes), then vote when time ends.", bundle: .app))
+            let living = (0..<Int(state.players)).filter {
+                state.alive.indices.contains($0) && state.alive[$0].boolValue
+            }
+            let readyCount = living.filter { state.isDiscussReady(seat: Int32($0)) }.count
+            Text(String(localized: "Use claim chips and emotes. Tap Ready when you are done talking — vote opens early if everyone living is ready, or when time ends.", bundle: .app))
                 .font(Theme.font(14 * s, .semibold))
                 .foregroundStyle(boardMuted)
                 .multilineTextAlignment(.center)
+            Text(String(localized: "Ready \(readyCount) / \(living.count)", bundle: .app))
+                .font(Theme.font(12 * s, .bold))
+                .foregroundStyle(boardMuted)
+            if model.alive {
+                if state.isDiscussReady(seat: Int32(model.me)) {
+                    Text(String(localized: "You're ready", bundle: .app))
+                        .font(Theme.font(14 * s, .bold))
+                } else {
+                    Button(String(localized: "Ready", bundle: .app)) { model.markDiscussReady() }
+                        .buttonStyle(PrimaryButtonStyle(height: 44))
+                }
+            }
             if table.canClaim, model.alive {
                 ClaimChipsView(table: table, me: model.me, ink: boardInk, muted: boardMuted, chip: boardChip, line: boardLine, s: s)
             }
@@ -851,15 +896,6 @@ private struct WerewolfBoardView: View {
                     boardSecondary(String(localized: "Pass tonight", bundle: .app)) { model.skipNight() }
                 }
             }
-        }
-        if let peek = seerPeekText {
-            Text(peek)
-                .font(Theme.font(13 * s, .bold))
-                .foregroundStyle(boardInk)
-                .padding(.horizontal, 10 * s)
-                .padding(.vertical, 6 * s)
-                .background(boardChip, in: Capsule())
-                .multilineTextAlignment(.center)
         }
     }
 
@@ -1031,6 +1067,8 @@ private struct WerewolfBoardView: View {
             // Theme.surface + Theme.ink (not boardInk): finished/day ink is dark and vanishes on a dark card.
             .foregroundStyle(Theme.ink)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
+            // Same inset as HostLeaveConfirm / Ludo — maxWidth alone fills a portrait phone.
+            .padding(.horizontal, 24 * s)
         }
     }
 
@@ -1057,6 +1095,7 @@ private struct WerewolfBoardView: View {
                             winBeatDone = false
                             autoSkipBeats = false
                             beating = false
+                            beatingSinks = []
                             ads.afterGame(then: model.restart)
                         } label: {
                             Text("Play again").frame(maxWidth: .infinity)
@@ -1075,6 +1114,8 @@ private struct WerewolfBoardView: View {
             .frame(maxWidth: 420 * s)
             .foregroundStyle(Theme.ink)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
+            .overlay(RoundedRectangle(cornerRadius: 20 * s).stroke(Theme.line, lineWidth: 1.5))
+            .padding(.horizontal, 24 * s)
         }
     }
 
@@ -1118,11 +1159,14 @@ private struct WerewolfBoardView: View {
 
     private var phaseBody: String? { nil }
 
-    private var seerPeekText: String? {
-        guard model.myRole == WerewolfRole.shared.SEER,
-              let t = state.seerPeekTarget,
-              let role = state.seerPeekRole, !role.isEmpty else { return nil }
-        return "\(table.name(t.intValue)): \(roleName(role))"
+    /// Role shown under a nameplate: own card, or a seat this Seer has peeked.
+    private func knownRole(on seat: Int) -> String? {
+        if seat == table.mySeat, !model.myRole.isEmpty { return model.myRole }
+        if state.seerPeekTarget?.intValue == seat,
+           let role = state.seerPeekRole, !role.isEmpty {
+            return role
+        }
+        return nil
     }
 }
 
@@ -1141,6 +1185,22 @@ private struct VillageBeatWant {
     let key: String
     let kind: WerewolfBeat
     let sinks: [Int]
+}
+
+/// Seats that died this reveal but whose dawn/lynch beat has not finished — keep Eliminated
+/// off the nameplate until the motion (and its VO) has played.
+private func deathBadgeHold(
+    state: WerewolfState,
+    played: Set<String>,
+    beating: Bool,
+    beatingSinks: Set<Int>
+) -> Set<Int> {
+    if beating { return beatingSinks }
+    guard let next = nextVillageBeat(state: state, played: played) else { return [] }
+    switch next.kind {
+    case .dawn, .lynch: return Set(next.sinks)
+    default: return []
+    }
 }
 
 private func nextVillageBeat(state: WerewolfState, played: Set<String>) -> VillageBeatWant? {
@@ -1226,7 +1286,7 @@ struct WerewolfRulesSheet: View {
                     Text(String(localized: "Werewolves choose one victim each night (majority; random tie). Wolves see each other.", bundle: .app))
                     Text(String(localized: "The Seer peeks one living seat; the Doctor protects one; the Witch may heal or poison once each per game; the Hunter shoots when eliminated.", bundle: .app))
                     Text(String(localized: "Sheriff (Kepala desa) is elected when vacant. Lynch votes count double. When the Sheriff dies, they name a successor.", bundle: .app))
-                    Text(String(localized: "Night actions, dawn deaths, discussion (claim chips and emotes), then a lynch vote. Timers auto-resolve unused actions.", bundle: .app))
+                    Text(String(localized: "Night actions, dawn deaths, discussion (claim chips, emotes, Ready to end early), then a lynch vote. Timers auto-resolve unused actions.", bundle: .app))
                 }
                 .font(Theme.font(14 * s, .semibold))
                 .foregroundStyle(Theme.muted)

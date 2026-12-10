@@ -125,6 +125,8 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
     var village by remember { mutableStateOf<WerewolfRenderer?>(null) }
     var labelPoints by remember { mutableStateOf<List<FloatArray>>(emptyList()) }
     var beating by remember { mutableStateOf(false) }
+    /** Seats whose Eliminated nameplate is held until their dawn/lynch beat ends. */
+    var beatingSinks by remember { mutableStateOf(setOf<Int>()) }
     var autoSkipBeats by remember { mutableStateOf(false) }
     var playedBeats by remember { mutableStateOf(setOf<String>()) }
     var winBeatDone by remember { mutableStateOf(false) }
@@ -167,14 +169,20 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
             // Settle graves without playing the motion (pending deaths must not stay standing).
             r.playBeat(next.kind, next.sinks)
             r.skipBeat()
+            beatingSinks = emptySet()
             if (next.kind == WerewolfBeat.WinTown || next.kind == WerewolfBeat.WinWolves) {
                 winBeatDone = true
             }
             return@LaunchedEffect
         }
+        beatingSinks = when (next.kind) {
+            WerewolfBeat.Dawn, WerewolfBeat.Lynch -> next.sinks.toSet()
+            else -> emptySet()
+        }
         beating = true
         r.onBeatEnded = {
             beating = false
+            beatingSinks = emptySet()
             if (next.kind == WerewolfBeat.WinTown || next.kind == WerewolfBeat.WinWolves) {
                 winBeatDone = true
             }
@@ -209,7 +217,10 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
         autoSkipBeats = true
         r.skipBeat()
         beating = false
+        beatingSinks = emptySet()
     }
+
+    val holdEliminated = deathBadgeHold(state, playedBeats, beating, beatingSinks)
 
     LaunchedEffect(state, table.players, lifetime.active) {
         if (WerewolfGame.isFinished(state) || !lifetime.active) return@LaunchedEffect
@@ -221,7 +232,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
         }
     }
 
-    // Bots are not in actingSeats during discuss — pulse claim chips on a timer.
+    // Discuss claim chips on a timer (ready uses stepBot above).
     LaunchedEffect(state.phase, lifetime.active, table.isHost) {
         if (state.phase != WerewolfPhase.DISCUSS || !table.isHost || !lifetime.active) return@LaunchedEffect
         delay(2_000L)
@@ -396,6 +407,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                     onShowMyRole = { showRole = true },
                     beating = beating,
                     onSkipBeat = ::skipVillageBeat,
+                    holdEliminated = holdEliminated,
                     dawnBeat = beating && state.phase != WerewolfPhase.NIGHT &&
                         state.phase != WerewolfPhase.VOTE && state.phase != WerewolfPhase.FINISHED,
                     tall = true,
@@ -431,6 +443,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                         onShowMyRole = { showRole = true },
                         beating = beating,
                         onSkipBeat = ::skipVillageBeat,
+                        holdEliminated = holdEliminated,
                         dawnBeat = beating && state.phase != WerewolfPhase.NIGHT &&
                             state.phase != WerewolfPhase.VOTE && state.phase != WerewolfPhase.FINISHED,
                         tall = false,
@@ -474,6 +487,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                 announcedKey = null
                 dawnAudioPlayed = emptySet()
                 playedBeats = emptySet()
+                beatingSinks = emptySet()
                 winBeatDone = false
                 autoSkipBeats = false
                 activity?.let { Ads.afterGame(it, table::restart) } ?: table.restart()
@@ -523,9 +537,13 @@ private fun SeatNameplate(
     selectable: Boolean = false,
     selected: Boolean = false,
     dimmed: Boolean = false,
+    /** False while a dawn/lynch beat still hides this death on the HUD. */
+    showEliminated: Boolean = !state.alive.getOrElse(seat) { false },
     onTap: (() -> Unit)? = null,
 ) {
     val alive = state.alive.getOrElse(seat) { false }
+    // Keep the plate looking “living” until the sink beat finishes (matches the 3D body).
+    val lookAlive = alive || !showEliminated
     val me = seat == table.mySeat
     val sheriff = state.sheriff == seat
     val acting = seat in WerewolfGame.actingSeats(state)
@@ -534,12 +552,12 @@ private fun SeatNameplate(
     val myRole = if (me) state.roles.getOrNull(seat).orEmpty() else ""
     val night = state.phase == WerewolfPhase.NIGHT
     val ink = when {
-        !alive -> if (night) Color(0xFFB7A593) else Theme.muted
+        !lookAlive -> if (night) Color(0xFFB7A593) else Theme.muted
         night -> Color(0xFFF6EADC)
         else -> Theme.ink
     }
     val face = when {
-        !alive -> Color(0xFF2A3344).copy(alpha = 0.88f)
+        !lookAlive -> Color(0xFF2A3344).copy(alpha = 0.88f)
         selected -> Theme.accent.copy(alpha = if (night) 0.55f else 0.85f)
         selectable -> if (night) Color.White.copy(alpha = 0.28f) else Theme.chip
         voted -> if (night) Color.White.copy(alpha = 0.28f) else Theme.chip
@@ -550,7 +568,7 @@ private fun SeatNameplate(
     val line = when {
         selected || selectable -> Theme.accent
         voted -> Theme.accent
-        acting && alive -> Theme.accent
+        acting && lookAlive -> Theme.accent
         night -> Color.White.copy(alpha = 0.4f)
         else -> Theme.line
     }
@@ -564,12 +582,12 @@ private fun SeatNameplate(
             .widthIn(max = 88.dp)
             .clip(shape)
             .background(face)
-            .border(if (selected || selectable || ((acting || voted) && alive)) 2.dp else 1.dp, line, shape)
+            .border(if (selected || selectable || ((acting || voted) && lookAlive)) 2.dp else 1.dp, line, shape)
             .then(if (onTap != null) Modifier.clickable(role = Role.Button, onClick = onTap) else Modifier)
             .padding(horizontal = 5.dp, vertical = 4.dp)
             .alpha(when {
                 dimmed -> 0.45f
-                alive -> 1f
+                lookAlive -> 1f
                 else -> 0.72f
             }),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -579,17 +597,17 @@ private fun SeatNameplate(
             Box(contentAlignment = Alignment.BottomEnd) {
                 when {
                     bot -> BotFace(avatar, 22.dp)
-                    avatar != null -> SeatAvatar(avatar, if (alive) tint else Theme.border, 22.dp)
+                    avatar != null -> SeatAvatar(avatar, if (lookAlive) tint else Theme.border, 22.dp)
                     else -> Box(
                         Modifier
                             .size(22.dp)
                             .clip(CircleShape)
-                            .background(if (alive) tint else Theme.border),
+                            .background(if (lookAlive) tint else Theme.border),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             number,
-                            style = Theme.font(11, FontWeight.Black, Color(0xFFFFF6E8).copy(alpha = if (alive) 1f else 0.5f)),
+                            style = Theme.font(11, FontWeight.Black, Color(0xFFFFF6E8).copy(alpha = if (lookAlive) 1f else 0.5f)),
                         )
                     }
                 }
@@ -604,7 +622,7 @@ private fun SeatNameplate(
                     )
                 }
             }
-            if (sheriff && alive) {
+            if (sheriff && lookAlive) {
                 Text("★", style = Theme.font(9, FontWeight.Black, Theme.gold), modifier = Modifier.align(Alignment.TopEnd))
             }
         }
@@ -617,13 +635,19 @@ private fun SeatNameplate(
         if (table.canEmote) {
             LinkDots(table.linkBySeat[seat] ?: 0)
         }
-        if (myRole.isNotEmpty() && !WerewolfGame.isFinished(state)) {
-            Text(roleLabel(myRole), style = Theme.font(8, FontWeight.Bold, Theme.accent), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Own role, or a seat the Seer just peeked — under the name, not in the action strip.
+        val knownRole = when {
+            myRole.isNotEmpty() -> myRole
+            state.seerPeekTarget == seat -> state.seerPeekRole.orEmpty()
+            else -> ""
+        }
+        if (knownRole.isNotEmpty() && !WerewolfGame.isFinished(state)) {
+            Text(roleLabel(knownRole), style = Theme.font(8, FontWeight.Bold, Theme.accent), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (voted) {
             Text(stringResource(R.string.werewolf_voted), style = Theme.font(8, FontWeight.Bold, Theme.accent), maxLines = 1)
         }
-        if (!alive) {
+        if (showEliminated) {
             Text(stringResource(R.string.werewolf_dead), style = Theme.font(8, FontWeight.Bold, Theme.muted), maxLines = 1)
         }
     }
@@ -678,6 +702,7 @@ private fun PhasePanel(
     onShowMyRole: () -> Unit,
     beating: Boolean,
     onSkipBeat: () -> Unit,
+    holdEliminated: Set<Int>,
     dawnBeat: Boolean,
     tall: Boolean,
     modifier: Modifier = Modifier,
@@ -765,6 +790,7 @@ private fun PhasePanel(
                             selectable = canPick,
                             selected = picking == seat,
                             dimmed = pickSeats != null && !canPick,
+                            showEliminated = !state.alive.getOrElse(seat) { false } && seat !in holdEliminated,
                             onTap = {
                                 when {
                                     canPick -> {
@@ -779,25 +805,17 @@ private fun PhasePanel(
                     }
                 }
             }
-            // Kept in layout during beats (hidden) so the village never changes size mid-beat.
+            // Fixed height (and kept during beats) so short phases do not grow the village —
+            // a taller 3D view changes aspect and the FOV looks zoomed in/out.
             Box {
                 Column(
                     Modifier
                         .alpha(if (beating) 0f else 1f)
                         .fillMaxWidth()
-                        .heightIn(max = actionMax)
+                        .height(actionMax)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    state.seerPeekRole?.let { peek ->
-                        val target = state.seerPeekTarget
-                        if (target != null) {
-                            Text(
-                                stringResource(R.string.werewolf_seer_result, seatLabel(target), roleLabel(peek)),
-                                style = Theme.font(13, FontWeight.Bold, ink),
-                            )
-                        }
-                    }
                     if (state.phase != WerewolfPhase.NIGHT) {
                         if (state.lastDeaths.isNotEmpty()) {
                             val names = state.lastDeaths.joinToString { seatLabel(it) }
@@ -861,10 +879,29 @@ private fun ActionArea(
     when (state.phase) {
         WerewolfPhase.FINISHED -> Unit
         WerewolfPhase.DISCUSS -> {
+            val living = state.living()
+            val readyCount = living.count { state.isDiscussReady(it) }
             Text(
                 stringResource(R.string.werewolf_discuss_hint),
                 style = Theme.font(13, FontWeight.Bold, muted),
             )
+            Text(
+                stringResource(R.string.werewolf_discuss_ready_progress, readyCount, living.size),
+                style = Theme.font(12, FontWeight.Bold, muted),
+            )
+            if (me in living) {
+                if (state.isDiscussReady(me)) {
+                    Text(
+                        stringResource(R.string.werewolf_discuss_you_ready),
+                        style = Theme.font(13, FontWeight.Bold, ink),
+                    )
+                } else {
+                    PrimaryButton(
+                        stringResource(R.string.werewolf_discuss_ready),
+                        { onAction(WerewolfMove(done = true)) },
+                    )
+                }
+            }
             if (table.canClaim && state.alive.getOrElse(me) { false }) {
                 ClaimChips(table, me, ink = ink, muted = muted, chip = chip, line = line)
             }
@@ -1033,8 +1070,9 @@ private fun RoleCard(role: String, onDismiss: () -> Unit) {
     ) {
         Column(
             Modifier
+                .padding(horizontal = 24.dp)
                 .widthIn(max = 360.dp)
-                .fillMaxWidth(0.75f)
+                .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
                 .background(Theme.surface)
                 .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
@@ -1062,7 +1100,10 @@ private fun ResultOverlay(table: WerewolfTable, state: WerewolfState, onExit: ()
     }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.widthIn(max = 420.dp).fillMaxWidth(0.75f)
+            Modifier
+                .padding(horizontal = 24.dp)
+                .widthIn(max = 420.dp)
+                .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp)).background(Theme.surface)
                 .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
                 .padding(24.dp),
@@ -1095,6 +1136,24 @@ private fun ResultOverlay(table: WerewolfTable, state: WerewolfState, onExit: ()
 }
 
 private data class VillageBeatWant(val key: String, val kind: WerewolfBeat, val sinks: List<Int>)
+
+/**
+ * Seats that died this reveal but whose dawn/lynch beat has not finished — keep “Eliminated”
+ * off the nameplate until the motion (and its VO) has played.
+ */
+private fun deathBadgeHold(
+    state: WerewolfState,
+    playedBeats: Set<String>,
+    beating: Boolean,
+    beatingSinks: Set<Int>,
+): Set<Int> {
+    if (beating) return beatingSinks
+    val next = nextVillageBeat(state, playedBeats) ?: return emptySet()
+    return when (next.kind) {
+        WerewolfBeat.Dawn, WerewolfBeat.Lynch -> next.sinks.toSet()
+        else -> emptySet()
+    }
+}
 
 /** Next Night / Dawn / Lynch / win motion that has not played yet this match. */
 private fun nextVillageBeat(state: WerewolfState, played: Set<String>): VillageBeatWant? {

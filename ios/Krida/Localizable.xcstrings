@@ -8277,6 +8277,54 @@
         }
       }
     },
+    "Use claim chips and emotes. Tap Ready when you are done talking — vote opens early if everyone living is ready, or when time ends.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use claim chips and emotes. Tap Ready when you are done talking — vote opens early if everyone living is ready, or when time ends."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakai klaim dan reaksi. Ketuk Siap jika diskusinya sudah cukup — voting dibuka lebih awal jika semua yang hidup siap, atau saat waktu habis."
+          }
+        }
+      }
+    },
+    "Ready %lld / %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready %lld / %lld"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siap %lld / %lld"
+          }
+        }
+      }
+    },
+    "You're ready": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're ready"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamu siap"
+          }
+        }
+      }
+    },
     "Claims": {
       "localizations": {
         "en": {
@@ -8401,6 +8449,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aksi malam, kematian fajar, diskusi (klaim dan reaksi), lalu voting hukuman. Timer menyelesaikan aksi yang tidak dipakai."
+          }
+        }
+      }
+    },
+    "Night actions, dawn deaths, discussion (claim chips, emotes, Ready to end early), then a lynch vote. Timers auto-resolve unused actions.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Night actions, dawn deaths, discussion (claim chips, emotes, Ready to end early), then a lynch vote. Timers auto-resolve unused actions."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aksi malam, kematian fajar, diskusi (klaim, reaksi, Siap untuk akhiri lebih awal), lalu voting hukuman. Timer menyelesaikan aksi yang tidak dipakai."
           }
         }
       }

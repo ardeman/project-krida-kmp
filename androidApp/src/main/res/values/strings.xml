@@ -527,7 +527,10 @@
     <string name="werewolf_role_blurb_witch">Once each per game: heal tonight’s victim, and/or poison someone.</string>
     <string name="werewolf_role_blurb_villager">No night action. Survive and vote with the village.</string>
     <string name="werewolf_seer_result">You peeked %1$s: %2$s</string>
-    <string name="werewolf_discuss_hint">Use a claim chip (and emotes), then vote when time ends.</string>
+    <string name="werewolf_discuss_hint">Use claim chips and emotes. Tap Ready when you are done talking — vote opens early if everyone living is ready, or when time ends.</string>
+    <string name="werewolf_discuss_ready">Ready</string>
+    <string name="werewolf_discuss_ready_progress">Ready %1$d / %2$d</string>
+    <string name="werewolf_discuss_you_ready">You\'re ready</string>
     <string name="werewolf_claims_title">Claims</string>
     <string name="werewolf_claim_pick_target">Who?</string>
     <string name="werewolf_claim_suspect">I suspect %1$s</string>
@@ -576,7 +579,7 @@
     <string name="werewolf_rule_wolves">Werewolves choose one victim each night (majority; random tie). Wolves see each other.</string>
     <string name="werewolf_rule_town">The Seer peeks one living seat; the Doctor protects one; the Witch may heal or poison once each per game; the Hunter shoots when eliminated.</string>
     <string name="werewolf_rule_sheriff">Sheriff (Kepala desa) is elected when vacant. Lynch votes count double. When the Sheriff dies, they name a successor.</string>
-    <string name="werewolf_rule_win">Night actions, dawn deaths, discussion (claim chips and emotes), then a lynch vote. Timers auto-resolve unused actions.</string>
+    <string name="werewolf_rule_win">Night actions, dawn deaths, discussion (claim chips, emotes, Ready to end early), then a lynch vote. Timers auto-resolve unused actions.</string>
     <string name="werewolf_role_werewolf">Werewolf</string>
     <string name="werewolf_role_villager">Villager</string>
     <string name="werewolf_role_seer">Seer</string>

@@ -65,6 +65,11 @@ data class WerewolfState(
     val winnerSide: String? = null,
     /** Roles revealed when a seat dies (null while alive). */
     val revealed: List<String?> = emptyList(),
+    /**
+     * Discussion: living seats that are ready to open the lynch vote early. Empty when not
+     * discussing (or older peers). Optional on the wire.
+     */
+    val discussReady: List<Boolean> = emptyList(),
 ) {
     fun living(): List<Int> = alive.indices.filter { alive[it] }
 
@@ -73,12 +78,14 @@ data class WerewolfState(
 
     fun teamOf(seat: Int): String =
         if (roles.getOrNull(seat) == WerewolfRole.WEREWOLF) "wolves" else "town"
+
+    fun isDiscussReady(seat: Int): Boolean = discussReady.getOrElse(seat) { false }
 }
 
 /**
  * Intent for the current phase. [target] is a living seat, or -1 to abstain / skip where
- * allowed. [witchHeal] is only for the witch on night. [advance] ends discussion (host or
- * timeout). [done] locks the witch after heal/poison choices.
+ * allowed. [witchHeal] is only for the witch on night. [advance] ends discussion (host
+ * timer). [done] locks the witch after heal/poison, or marks ready during discussion.
  */
 @Serializable
 data class WerewolfMove(
@@ -148,7 +155,9 @@ object WerewolfGame : GameRules<WerewolfState, WerewolfMove>, PrivateStateRules<
             WerewolfPhase.SUCCESSOR -> listOfNotNull(state.successorFrom)
             WerewolfPhase.SHERIFF_ELECT, WerewolfPhase.VOTE ->
                 state.living().filter { state.votes.getOrNull(it) == null }
-            WerewolfPhase.DISCUSS -> listOf(0) // host advances after the discuss timer
+            // Living seats not yet ready, plus seat 0 so the host timer can [advance].
+            WerewolfPhase.DISCUSS ->
+                (state.living().filter { !state.isDiscussReady(it) } + 0).distinct()
             else -> emptyList()
         }
 
@@ -178,7 +187,11 @@ object WerewolfGame : GameRules<WerewolfState, WerewolfMove>, PrivateStateRules<
                     if (t !in state.living() || t == seat) "bad_target" else null
                 }
             }
-            WerewolfPhase.DISCUSS -> if (move.advance && seat == 0) null else "not_advance"
+            WerewolfPhase.DISCUSS -> when {
+                move.advance && seat == 0 -> null
+                move.done && seat in state.living() && !state.isDiscussReady(seat) -> null
+                else -> "not_advance"
+            }
             else -> "bad_phase"
         }
     }
@@ -190,7 +203,7 @@ object WerewolfGame : GameRules<WerewolfState, WerewolfMove>, PrivateStateRules<
             WerewolfPhase.SUCCESSOR -> applySuccessor(state, move.target!!, random)
             WerewolfPhase.SHERIFF_ELECT -> applyElectVote(state, seat, move.target!!, random)
             WerewolfPhase.VOTE -> applyLynchVote(state, seat, move.target ?: -1, random)
-            WerewolfPhase.DISCUSS -> state.copy(phase = WerewolfPhase.VOTE, votes = List(state.players) { null })
+            WerewolfPhase.DISCUSS -> applyDiscuss(state, seat, move)
             else -> state
         }
 
@@ -391,6 +404,7 @@ object WerewolfGame : GameRules<WerewolfState, WerewolfMove>, PrivateStateRules<
             hunterSeat = null,
             lastDeaths = state.lastDeaths + target,
             lastDeathCauses = state.lastDeathCauses + "hunter",
+            discussReady = List(state.players) { false },
         )
         s = checkWin(s) ?: s
         if (s.winnerSide != null) return s.copy(phase = WerewolfPhase.FINISHED)
@@ -413,17 +427,11 @@ object WerewolfGame : GameRules<WerewolfState, WerewolfMove>, PrivateStateRules<
                 successorFrom = null,
             )
         }
-        return state.copy(
-            phase = WerewolfPhase.DISCUSS,
-            votes = List(state.players) { null },
-            successorFrom = null,
-        )
+        return intoDiscuss(state)
     }
 
-    private fun applySuccessor(state: WerewolfState, target: Int, random: Random): WerewolfState {
-        val s = state.copy(sheriff = target, successorFrom = null, phase = WerewolfPhase.DISCUSS)
-        return s
-    }
+    private fun applySuccessor(state: WerewolfState, target: Int, random: Random): WerewolfState =
+        intoDiscuss(state.copy(sheriff = target, successorFrom = null))
 
     private fun applyElectVote(state: WerewolfState, seat: Int, target: Int, random: Random): WerewolfState {
         val votes = state.votes.toMutableList()
@@ -435,15 +443,35 @@ object WerewolfGame : GameRules<WerewolfState, WerewolfMove>, PrivateStateRules<
             val t = s.votes[v] ?: continue
             counts[t] = (counts[t] ?: 0) + 1
         }
-        val best = counts.values.maxOrNull() ?: return s.copy(phase = WerewolfPhase.DISCUSS, votes = List(s.players) { null })
+        val best = counts.values.maxOrNull() ?: return intoDiscuss(s)
         val tied = counts.filter { it.value == best }.keys.toList()
         val winner = tied[random.nextInt(tied.size)]
-        return s.copy(
-            sheriff = winner,
-            phase = WerewolfPhase.DISCUSS,
-            votes = List(s.players) { null },
-        )
+        return intoDiscuss(s.copy(sheriff = winner))
     }
+
+    /** Host timer or every living seat ready → open the lynch vote. */
+    private fun applyDiscuss(state: WerewolfState, seat: Int, move: WerewolfMove): WerewolfState {
+        if (move.advance && seat == 0) return intoVote(state)
+        val ready = MutableList(state.players) { state.isDiscussReady(it) }
+        ready[seat] = true
+        val next = state.copy(discussReady = ready)
+        return if (next.living().all { next.isDiscussReady(it) }) intoVote(next) else next
+    }
+
+    private fun intoDiscuss(state: WerewolfState): WerewolfState =
+        state.copy(
+            phase = WerewolfPhase.DISCUSS,
+            votes = List(state.players) { null },
+            successorFrom = null,
+            discussReady = List(state.players) { false },
+        )
+
+    private fun intoVote(state: WerewolfState): WerewolfState =
+        state.copy(
+            phase = WerewolfPhase.VOTE,
+            votes = List(state.players) { null },
+            discussReady = emptyList(),
+        )
 
     private fun applyLynchVote(state: WerewolfState, seat: Int, target: Int, random: Random): WerewolfState {
         val votes = state.votes.toMutableList()
@@ -524,7 +552,8 @@ class WerewolfBot(val level: Level = Level.NORMAL) : Bot<WerewolfState, Werewolf
 
     override fun chooseMove(state: WerewolfState, seat: Int, random: Random): WerewolfMove {
         return when (state.phase) {
-            WerewolfPhase.DISCUSS -> WerewolfMove(advance = true)
+            // Mark ready; the host timer still uses advanceDiscuss, not bot steps for seat 0 alone.
+            WerewolfPhase.DISCUSS -> WerewolfMove(done = true)
             WerewolfPhase.HUNTER, WerewolfPhase.SUCCESSOR -> {
                 val opts = state.living().filter { it != seat }
                 WerewolfMove(target = opts.random(random))
@@ -607,7 +636,7 @@ class WerewolfBot(val level: Level = Level.NORMAL) : Bot<WerewolfState, Werewolf
 
     /**
      * Discussion claim for [seat], or null to stay quiet this beat. Host apps call this on a
-     * timer during [WerewolfPhase.DISCUSS] (bots are not in [actingSeats] then).
+     * timer during [WerewolfPhase.DISCUSS] (separate from ready [chooseMove] steps).
      */
     fun chooseClaim(state: WerewolfState, seat: Int, random: Random): Pair<String, Int?>? {
         if (state.phase != WerewolfPhase.DISCUSS) return null

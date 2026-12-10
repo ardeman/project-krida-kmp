@@ -162,6 +162,13 @@ A guest sends `{type:"claim",id,target?}`; claims that need a target require `ta
 living seat other than the sender). The host checks id/target, enforces a 3 s cooldown per
 seat, fills `seat`, and fans out. Older peers drop the unknown type; no protocol bump.
 
+Werewolf `state` may carry `discussReady` (optional boolean list, default empty): during
+`discuss`, which living seats have marked ready to open the lynch vote early. A living seat
+sends `{"done":true}` to mark ready; when every living seat is ready (or the host timer
+sends `{"advance":true}` from seat 0), the phase becomes `vote` and `discussReady` clears.
+Older peers ignore the field and still wait for the timer; the `protocol` version is
+unchanged.
+
 ## BLE framing
 
 BLE writes/notifications are limited by MTU (iOS usually ~185 bytes, Android up to 512).

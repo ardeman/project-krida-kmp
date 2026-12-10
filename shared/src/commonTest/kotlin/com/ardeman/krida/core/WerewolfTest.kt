@@ -127,6 +127,44 @@ class WerewolfTest {
     }
 
     @Test
+    fun discussEndsWhenAllLivingReady() {
+        val roles = listOf(
+            WerewolfRole.WEREWOLF, WerewolfRole.SEER, WerewolfRole.DOCTOR,
+            WerewolfRole.VILLAGER, WerewolfRole.VILLAGER,
+        )
+        var s = base(roles).copy(
+            phase = WerewolfPhase.DISCUSS,
+            sheriff = 1,
+            day = 1,
+            discussReady = List(5) { false },
+        )
+        assertEquals(listOf(0, 1, 2, 3, 4), game.actingSeats(s))
+        s = step(s, 0, WerewolfMove(done = true))
+        assertEquals(WerewolfPhase.DISCUSS, s.phase)
+        assertTrue(s.isDiscussReady(0))
+        for (seat in 1..4) s = step(s, seat, WerewolfMove(done = true))
+        assertEquals(WerewolfPhase.VOTE, s.phase)
+        assertTrue(s.discussReady.isEmpty())
+    }
+
+    @Test
+    fun discussAdvanceStillOpensVote() {
+        val roles = listOf(
+            WerewolfRole.WEREWOLF, WerewolfRole.SEER, WerewolfRole.DOCTOR,
+            WerewolfRole.VILLAGER, WerewolfRole.VILLAGER,
+        )
+        var s = base(roles).copy(
+            phase = WerewolfPhase.DISCUSS,
+            sheriff = 1,
+            day = 1,
+            discussReady = List(5) { false },
+        )
+        s = step(s, 2, WerewolfMove(done = true))
+        s = step(s, 0, WerewolfMove(advance = true))
+        assertEquals(WerewolfPhase.VOTE, s.phase)
+    }
+
+    @Test
     fun hostSessionCapacityEight() {
         val net = LoopbackNetwork()
         val host = HostSession(game, net.host, "WOLF", Random(0))
