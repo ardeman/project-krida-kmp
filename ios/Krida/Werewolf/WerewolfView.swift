@@ -903,21 +903,17 @@ private struct WerewolfBoardView: View {
         }
     }
 
-    /// Tight pick chips: bots are face + seat number (full “Computer N” truncates).
+    /// Tight pick chips: bots are face + seat number (board nameplate has the name).
     private func seatChipLabel(_ seat: Int) -> String {
         if seat == table.mySeat { return seatName(seat) }
         if table.botSeats.contains(seat) { return "\(seat + 1)" }
         return "\(seat + 1) · \(seatName(seat))"
     }
 
-    /// Claim feed labels always include the seat number (bots: “7 · Computer”).
+    /// Claim feed labels always include the seat number (bots keep their picked name).
     private func shortSeatName(_ seat: Int) -> String {
         if seat == table.mySeat { return seatName(seat) }
-        let n = seat + 1
-        if table.botSeats.contains(seat) {
-            return "\(n) · \(String(localized: "Computer", bundle: .app))"
-        }
-        return "\(n) · \(seatName(seat))"
+        return "\(seat + 1) · \(seatName(seat))"
     }
 
     private var rightColumn: some View {

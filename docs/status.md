@@ -27,7 +27,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Phase VO + SFX (Night / Dawn / Day / Vote / Election / win / you died) wired 2026-11-16.
   Host leave confirm (lobby + mid-game, all linked games, Android + iOS) wired 2026-11-16.
   Device checks 2026-11-16: Pixel XL lobby + mid-game Leave room? dialog OK; iOS Simulator
-  vs computers OK (Computer N + BotFace, claim chips/feed with seat numbers, Play again,
+  vs computers OK (BotNames + BotFace, claim chips/feed with seat numbers, Play again,
   Night→Dawn→Election→Discussion). Physical iPhone install + launch OK; host-leave there
   not driven end-to-end (Device Hub kept sticking on the simulator). Pushing relay to
   `main` drops open games — deploy deliberately.

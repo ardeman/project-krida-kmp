@@ -528,8 +528,7 @@ struct RoomLobby: View {
                 Spacer(minLength: 0)
                 Button {
                     Sounds.shared.play(.tap)
-                    let computers = (1..<room.maxPlayers).map { String(localized: "Computer \($0)", bundle: .app) }
-                    room.addBot(name: computers.first { n in !room.players.contains { $0.name == n } } ?? computers[0])
+                    room.addBot(name: ComputerNames.next(avoiding: room.players.map(\.name)))
                 } label: {
                     // Two seats per row on a phone leave little room: drop the plus, then the
                     // word, rather than push the card past the screen edges.

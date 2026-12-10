@@ -170,6 +170,7 @@ import com.ardeman.krida.ulartangga.UlarTanggaTable
 import com.ardeman.krida.core.games.CongklakBot
 import com.ardeman.krida.core.games.CongklakGame
 import com.ardeman.krida.core.games.UlarTanggaGame
+import com.ardeman.krida.core.session.BotNames
 import com.ardeman.krida.core.session.LocalSeat
 import com.ardeman.krida.core.session.LocalSeats
 import com.ardeman.krida.core.session.RoomCode
@@ -392,7 +393,7 @@ class MainActivity : ComponentActivity() {
                         createHost = { code, humans, bots, onReady ->
                             NearbyRoom.host(this@MainActivity, myName, nearbyGame(quickMatchGame),
                                 online = true, code = code, onOnlineReady = onReady, standardRules = true, avatar = myAvatar,
-                            ).also { it.configureQuickMatch(humans, bots, getString(R.string.bot_name)) }
+                            ).also { it.configureQuickMatch(humans, bots) }
                         },
                         onHost = { matchedRoom -> room = matchedRoom; playingQuickMatch = false },
                         onJoin = { code, reservation ->
@@ -401,34 +402,30 @@ class MainActivity : ComponentActivity() {
                         },
                         onComputer = { count ->
                             val you = getString(R.string.bot_you)
-                            val computer = getString(R.string.bot_name)
+                            val bots = BotNames.pick(count - 1, listOf(you))
                             when (quickMatchGame) {
                                 UlarTanggaGame.id -> ularTable = UlarTanggaHostTable.local(List(count) { seat ->
-                                    val name = when {
-                                        seat == 0 -> you
-                                        count <= 2 -> computer
-                                        else -> getString(R.string.ular_computer_n, seat + 1)
-                                    }
-                                    LocalPlayer(name, computer = seat != 0, color = seat)
+                                    LocalPlayer(
+                                        if (seat == 0) you else bots[seat - 1],
+                                        computer = seat != 0,
+                                        color = seat,
+                                    )
                                 })
                                 LudoGame.id -> ludoTable = LudoHostTable.local(List(count) { seat ->
-                                    val name = when {
-                                        seat == 0 -> you
-                                        count <= 2 -> computer
-                                        else -> getString(R.string.ular_computer_n, seat + 1)
-                                    }
-                                    LocalPlayer(name, computer = seat != 0, color = seat)
+                                    LocalPlayer(
+                                        if (seat == 0) you else bots[seat - 1],
+                                        computer = seat != 0,
+                                        color = seat,
+                                    )
                                 })
                                 PerangKapalGame.id -> perangKapalTable = PerangKapalHostTable.vsComputer(
-                                    you, computer, PerangKapalBot.Level.NORMAL, getString(R.string.bot_normal),
+                                    you, bots.first(), PerangKapalBot.Level.NORMAL, getString(R.string.bot_normal),
                                 )
-                                GapleGame.id -> gapleTable = GapleHostTable.vsComputer(you, count - 1) { n ->
-                                    if (count <= 2) computer else getString(R.string.ular_computer_n, n + 1)
-                                }
-                                WerewolfGame.id -> werewolfTable = WerewolfHostTable.vsComputer(you, count) { n ->
-                                    if (count <= 2) computer else getString(R.string.ular_computer_n, n + 1)
-                                }
-                                else -> passAndPlay = HostTable.vsComputer(you, computer, CongklakBot.Level.NORMAL, getString(R.string.bot_normal))
+                                GapleGame.id -> gapleTable = GapleHostTable.vsComputer(you, count - 1) { n -> bots[n - 1] }
+                                WerewolfGame.id -> werewolfTable = WerewolfHostTable.vsComputer(you, count) { n -> bots[n - 1] }
+                                else -> passAndPlay = HostTable.vsComputer(
+                                    you, bots.first(), CongklakBot.Level.NORMAL, getString(R.string.bot_normal),
+                                )
                             }
                             playingQuickMatch = false
                         },
@@ -845,12 +842,10 @@ class MainActivity : ComponentActivity() {
             ?.let { seatColors[it].takeIf { c -> c >= 0 } }
         val colorNames = listOf(R.string.ular_player_red, R.string.ular_player_blue, R.string.ular_player_green, R.string.ular_player_yellow)
             .map { stringResource(it) }
-        val computerN = (1..3).map { stringResource(R.string.ular_computer_n, it) }
         var level by rememberSaveable { mutableStateOf(CongklakBot.Level.NORMAL) }
         var kapalLevel by rememberSaveable { mutableStateOf(PerangKapalBot.Level.NORMAL) }
         val names = listOf(stringResource(R.string.congklak_player_1), stringResource(R.string.congklak_player_2))
         val you = stringResource(R.string.bot_you)
-        val computer = stringResource(R.string.bot_name)
         val levelName = stringResource(levelLabel(level))
         val kapalLevelName = stringResource(levelLabel(kapalLevel))
         val shape = RoundedCornerShape(20.dp)
@@ -1056,34 +1051,46 @@ class MainActivity : ComponentActivity() {
                                         }
                                         if (werewolf || lan) startHost() else withBlePermissions { startHost() }
                                     }
-                                    balok -> balokTable = BalokHostTable.onPhone(
-                                        BalokSettings.seats,
-                                        personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
-                                        computerName = { n -> if (computers == 1) computer else computerN[n - 1] },
-                                        level = BalokSettings.botLevel,
-                                        colors = seatColors,
-                                    )
-                                    werewolf -> werewolfTable = WerewolfHostTable.vsComputer(you, WerewolfSettings.targetSeats) { n ->
-                                        if (n == 1) computer else getString(R.string.ular_computer_n, n)
+                                    balok -> {
+                                        val botNames = BotNames.pick(computers, listOf(you))
+                                        balokTable = BalokHostTable.onPhone(
+                                            BalokSettings.seats,
+                                            personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
+                                            computerName = { n -> botNames[n - 1] },
+                                            level = BalokSettings.botLevel,
+                                            colors = seatColors,
+                                        )
                                     }
-                                    gaple -> gapleTable = GapleHostTable.onPhone(
-                                        seats,
-                                        personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
-                                        computerName = { n -> if (computers == 1) computer else computerN[n - 1] },
-                                        colors = seatColors,
-                                    )
+                                    werewolf -> {
+                                        val botNames = BotNames.pick(WerewolfSettings.targetSeats - 1, listOf(you))
+                                        werewolfTable = WerewolfHostTable.vsComputer(you, WerewolfSettings.targetSeats) { n ->
+                                            botNames[n - 1]
+                                        }
+                                    }
+                                    gaple -> {
+                                        val botNames = BotNames.pick(computers, listOf(you))
+                                        gapleTable = GapleHostTable.onPhone(
+                                            seats,
+                                            personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
+                                            computerName = { n -> botNames[n - 1] },
+                                            colors = seatColors,
+                                        )
+                                    }
                                     kapal -> perangKapalTable = if (computers > 0) {
-                                        PerangKapalHostTable.vsComputer(you, computer, kapalLevel, kapalLevelName, seatColors)
+                                        PerangKapalHostTable.vsComputer(
+                                            you, BotNames.next(listOf(you)), kapalLevel, kapalLevelName, seatColors,
+                                        )
                                     } else {
                                         PerangKapalHostTable.passAndPlay(names, seatColors)
                                     }
                                     multi -> {
+                                        val botNames = BotNames.pick(computers, listOf(you) + colorNames)
                                         var nextComputer = 0
                                         val players = seats.mapIndexedNotNull { i, kind ->
                                             val color = seatColors[i].takeIf { it >= 0 } ?: return@mapIndexedNotNull null
                                             when (kind) {
                                                 LocalSeat.EMPTY -> null
-                                                LocalSeat.COMPUTER -> LocalPlayer(if (computers == 1) computer else computerN[nextComputer++], computer = true, color = color)
+                                                LocalSeat.COMPUTER -> LocalPlayer(botNames[nextComputer++], computer = true, color = color)
                                                 LocalSeat.PERSON -> LocalPlayer(
                                                     if (people == 1) you else colorNames[color],
                                                     computer = false,
@@ -1094,7 +1101,9 @@ class MainActivity : ComponentActivity() {
                                         if (ludo) ludoTable = LudoHostTable.local(players)
                                         else ularTable = UlarTanggaHostTable.local(players)
                                     }
-                                    computers > 0 -> passAndPlay = HostTable.vsComputer(you, computer, level, levelName, seatColors)
+                                    computers > 0 -> passAndPlay = HostTable.vsComputer(
+                                        you, BotNames.next(listOf(you)), level, levelName, seatColors,
+                                    )
                                     else -> passAndPlay = HostTable.passAndPlay(names, seatColors)
                                 }
                             },

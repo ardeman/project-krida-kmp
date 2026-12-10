@@ -95,6 +95,7 @@ import com.ardeman.krida.core.games.UlarTanggaGame
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.core.protocol.PlayerInfo
 import com.ardeman.krida.core.qr.QrCode
+import com.ardeman.krida.core.session.BotNames
 import com.ardeman.krida.core.session.RoomCode
 import com.ardeman.krida.ui.LoadingIndicator
 import com.ardeman.krida.ui.CircleIconButton
@@ -539,7 +540,6 @@ private fun Swatch(
 @Composable
 private fun Seats(room: NearbyRoom, names: List<String>) {
     val ular = room.colorCount > 0
-    val computers = (1 until room.maxPlayers).map { stringResource(R.string.ular_computer_n, it) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         (0 until room.maxPlayers).chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -548,7 +548,7 @@ private fun Seats(room: NearbyRoom, names: List<String>) {
                     val m = Modifier.weight(1f).height(64.dp)
                     when {
                         p == null -> EmptySeat(seat, room.isHost && room.canAddBots, m) {
-                            room.addBot(computers.firstOrNull { name -> room.players.none { it.name == name } } ?: computers.first())
+                            room.addBot(BotNames.next(room.players.map { it.name }))
                         }
                         else -> FilledSeat(room, p, ular, names, m)
                     }

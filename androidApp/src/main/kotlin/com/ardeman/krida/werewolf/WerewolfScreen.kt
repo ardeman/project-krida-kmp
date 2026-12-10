@@ -981,23 +981,21 @@ private fun voteActions(
     }
 }
 
-/** Bots: seat number only (face carries identity). Humans: number · name. */
+/** Bots: seat number only (face + board nameplate carry identity). Humans: number · name. */
 private fun seatChipLabel(table: WerewolfTable, seat: Int, me: Int, youLabel: String): String = when {
     seat == me -> youLabel
     table.players.isBot(seat) -> "${seat + 1}"
     else -> "${seat + 1} · ${table.name(seat)}"
 }
 
-/** Claim feed labels always include the seat number (bots: “7 · Computer”). */
+/** Claim feed labels always include the seat number (bots keep their picked name). */
 private fun shortSeatName(
     table: WerewolfTable,
     seat: Int,
     me: Int,
     youLabel: String,
-    computerLabel: String,
 ): String = when {
     seat == me -> youLabel
-    table.players.isBot(seat) -> "${seat + 1} · $computerLabel"
     else -> "${seat + 1} · ${table.name(seat)}"
 }
 
@@ -1394,7 +1392,6 @@ private fun ClaimFeed(table: WerewolfTable, me: Int, modifier: Modifier = Modifi
         return
     }
     val youLabel = stringResource(R.string.bot_you)
-    val computerLabel = stringResource(R.string.bot_name)
     val scroll = rememberScrollState()
     val newest = table.claims.lastOrNull()?.n
     LaunchedEffect(newest) {
@@ -1406,8 +1403,8 @@ private fun ClaimFeed(table: WerewolfTable, me: Int, modifier: Modifier = Modifi
         horizontalAlignment = Alignment.End,
     ) {
         table.claims.forEach { event ->
-            val speaker = shortSeatName(table, event.seat, me, youLabel, computerLabel)
-            val target = event.target?.let { shortSeatName(table, it, me, youLabel, computerLabel) }
+            val speaker = shortSeatName(table, event.seat, me, youLabel)
+            val target = event.target?.let { shortSeatName(table, it, me, youLabel) }
             val avatar = table.players.avatarOf(event.seat)
             Row(
                 Modifier

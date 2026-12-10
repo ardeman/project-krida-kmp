@@ -93,14 +93,12 @@ final class NearbyRoom: ObservableObject {
     private var quickMatchExpectedHumans = 0
     private var quickMatchHumans = 0
     private var quickMatchBots = 0
-    private var quickMatchBotName = ""
 
-    func configureQuickMatch(humans: Int, bots: Int, botName: String) {
+    func configureQuickMatch(humans: Int, bots: Int) {
         quickMatchTarget = humans + bots
         quickMatchExpectedHumans = humans
         quickMatchHumans = humans
         quickMatchBots = bots
-        quickMatchBotName = botName
         canAddBots = false
         canStart = false
         fillQuickMatchSeats()
@@ -112,10 +110,7 @@ final class NearbyRoom: ObservableObject {
         // Adding a bot synchronously calls onPlayersChanged again.
         quickMatchHumans = 0
         for _ in 0..<max(0, missing) {
-            // Number by upcoming seat (1-based) so "Computer 5" matches the seat chip.
-            let seatNum = players.count + 1
-            let name = quickMatchBots <= 1 ? quickMatchBotName : "\(quickMatchBotName) \(seatNum)"
-            addBotAction?(name)
+            addBotAction?(ComputerNames.next(avoiding: players.map(\.name)))
         }
     }
 

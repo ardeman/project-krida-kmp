@@ -7,8 +7,9 @@ Where things live, and which Android file matches which iOS file. The top-level 
 
 Everything both apps must agree on: game rules (`GameRules<State, Move>` per game), bots, board
 geometry and meshes (`CongklakBoard`, `UlarTanggaBoard`), the protocol (`Message`, codec,
-chunker), sessions (`HostSession`, `GuestSession`, `GuestJoin`), room codes and the QR encoder
-(`QrCode`), and seat helpers (`LocalSeats`). Tests in `shared/src/commonTest/`.
+chunker), sessions (`HostSession`, `GuestSession`, `GuestJoin`), computer display names
+(`BotNames`), room codes and the QR encoder (`QrCode`), and seat helpers (`LocalSeats`).
+Tests in `shared/src/commonTest/`.
 
 If both apps would need the same logic, it goes here, not twice in the apps.
 

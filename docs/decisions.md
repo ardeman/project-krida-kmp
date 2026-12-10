@@ -227,9 +227,11 @@ in the same commit as the code.
   drawn in code (any of 12 shapes with independent background and symbol colours) or the
   Google profile picture; no photo uploads. Plan: step 10d in [online.md](online.md).
   Approved [mockup](mockups/profile.md).
-- **Computer seats** (2026-11-16): every game auto-names computers `Computer N` (localized)
-  from their seat when more than one is present, assigns `Avatar.botMix(seat)` on the wire,
-  and shows a desktop/computer icon on that generated background (not a human shape).
+- **Computer seats** (2026-11-16, names updated 2026-12-10): every game picks a short
+  Indonesian given name from shared `BotNames` (unique in the room; suffix if the pool is
+  exhausted), assigns `Avatar.botMix(seat)` on the wire, and shows a desktop/computer icon
+  on that generated background (not a human shape). Lobby “Computer” / “+ Computer” labels
+  stay as the action name; seated bots use the picked given name.
 - **Host leave confirm** (2026-11-16): when the host of a linked room (nearby or online)
   backs out of the lobby or a mid-game board, show a confirm that leaving closes the room
   for everyone. Guests and local / pass-and-play leave without it.

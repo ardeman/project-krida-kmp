@@ -45,6 +45,7 @@ import com.ardeman.krida.core.games.UlarTanggaGame
 import com.ardeman.krida.core.protocol.Platform
 import com.ardeman.krida.core.protocol.PlayerInfo
 import com.ardeman.krida.core.protocol.RejectReason
+import com.ardeman.krida.core.session.BotNames
 import com.ardeman.krida.core.session.GameRules
 import com.ardeman.krida.core.session.GuestJoin
 import com.ardeman.krida.core.session.GuestSession
@@ -161,16 +162,14 @@ class NearbyRoom private constructor(
     private var quickMatchExpectedHumans = 0
     private var quickMatchHumans = 0
     private var quickMatchBots = 0
-    private var quickMatchBotName = ""
 
-    fun configureQuickMatch(humans: Int, bots: Int, botName: String) {
+    fun configureQuickMatch(humans: Int, bots: Int) {
         quickMatchTarget = humans + bots
         quickMatchExpectedHumans = humans
         canAddBots = false
         canStart = false
         quickMatchHumans = humans
         quickMatchBots = bots
-        quickMatchBotName = botName
         fillQuickMatchSeats()
     }
 
@@ -180,10 +179,7 @@ class NearbyRoom private constructor(
         // Clear before adding: addBot synchronously calls onPlayersChanged again.
         quickMatchHumans = 0
         repeat(missing.coerceAtLeast(0)) {
-            // Number by upcoming seat (1-based) so "Computer 5" matches the seat chip.
-            val seatNum = players.size + 1
-            val name = if (quickMatchBots <= 1) quickMatchBotName else "$quickMatchBotName $seatNum"
-            addBot?.invoke(name)
+            addBot?.invoke(BotNames.next(players.map { it.name }))
         }
     }
 

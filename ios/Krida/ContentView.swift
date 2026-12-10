@@ -128,9 +128,7 @@ struct ContentView: View {
                             game: roomGame(quickMatchGame),
                             online: true, code: code, onOnlineReady: onReady, standardRules: true
                         )
-                        host.configureQuickMatch(
-                            humans: humans, bots: bots,
-                            botName: String(localized: "Computer", bundle: .app))
+                        host.configureQuickMatch(humans: humans, bots: bots)
                         return host
                     },
                     onHost: { matchedRoom in
@@ -142,19 +140,15 @@ struct ContentView: View {
                         playingQuickMatch = false
                     },
                     onComputer: { count in
+                        let you = String(localized: "You", bundle: .app)
+                        let bots = ComputerNames.pick(count - 1, avoiding: [you])
                         if quickMatchGame == UlarTanggaGame.shared.id || quickMatchGame == LudoGame.shared.id {
-                            let you = String(localized: "You", bundle: .app)
-                            let computer = String(localized: "Computer", bundle: .app)
                             let players = (0..<count).map { seat -> LocalPlayer in
-                                let name: String
-                                if seat == 0 {
-                                    name = you
-                                } else if count <= 2 {
-                                    name = computer
-                                } else {
-                                    name = String(localized: "Computer \(seat + 1)", bundle: .app)
-                                }
-                                return LocalPlayer(name: name, computer: seat != 0, color: seat)
+                                LocalPlayer(
+                                    name: seat == 0 ? you : bots[seat - 1],
+                                    computer: seat != 0,
+                                    color: seat
+                                )
                             }
                             if quickMatchGame == LudoGame.shared.id {
                                 ludoTable = LudoHostTable.local(players: players)
@@ -164,20 +158,12 @@ struct ContentView: View {
                         } else if quickMatchGame == PerangKapalGame.shared.id {
                             startPerangKapal(computer: true)
                         } else if quickMatchGame == GapleGame.shared.id {
-                            let computer = String(localized: "Computer", bundle: .app)
-                            gapleTable = GapleHostTable.vsComputer(you: String(localized: "You", bundle: .app), computers: count - 1) { n in
-                                count <= 2
-                                    ? computer
-                                    : String(localized: "Computer \(n + 1)", bundle: .app)
+                            gapleTable = GapleHostTable.vsComputer(you: you, computers: count - 1) { n in
+                                bots[n - 1]
                             }
                         } else if quickMatchGame == WerewolfGame.shared.id {
-                            let you = String(localized: "You", bundle: .app)
-                            let computer = String(localized: "Computer", bundle: .app)
                             werewolfTable = WerewolfHostTable.vsComputer(you: you, players: count) { n in
-                                // n is seat index 1..; label matches the seat chip (Computer 2 for seat 2).
-                                count <= 2
-                                    ? computer
-                                    : String(localized: "Computer \(n + 1)", bundle: .app)
+                                bots[n - 1]
                             }
                         } else {
                             startVsComputer(.normal)
@@ -221,14 +207,12 @@ struct ContentView: View {
             if args.contains("-openPerangKapal") { game = .perangKapal; startPerangKapal(computer: true) }
             if args.contains("-openWerewolf") {
                 game = .werewolf
+                let you = String(localized: "You", bundle: .app)
+                let bots = ComputerNames.pick(4, avoiding: [you])
                 werewolfTable = WerewolfHostTable.vsComputer(
-                    you: String(localized: "You", bundle: .app),
+                    you: you,
                     players: 5,
-                    computerName: { n in
-                        n == 1
-                            ? String(localized: "Computer", bundle: .app)
-                            : String(localized: "Computer \(n)", bundle: .app)
-                    })
+                    computerName: { n in bots[n - 1] })
             }
         }
         .onAppear { if ProcessInfo.processInfo.arguments.contains("-openGaple") { game = .gaple; startGaple() } }
@@ -854,9 +838,9 @@ struct ContentView: View {
         }
         if place == .phone && game == .werewolf {
             let you = String(localized: "You", bundle: .app)
-            let computer = String(localized: "Computer", bundle: .app)
+            let bots = ComputerNames.pick(WerewolfSettings.target - 1, avoiding: [you])
             werewolfTable = WerewolfHostTable.vsComputer(you: you, players: WerewolfSettings.target) { n in
-                n == 1 ? computer : String(localized: "Computer \(n)", bundle: .app)
+                bots[n - 1]
             }
             return
         }
@@ -879,8 +863,9 @@ struct ContentView: View {
         case .hard: String(localized: "Hard", bundle: .app)
         default: String(localized: "Medium", bundle: .app)
         }
+        let you = String(localized: "You", bundle: .app)
         passAndPlay = HostTable.vsComputer(
-            you: String(localized: "You", bundle: .app), computer: String(localized: "Computer", bundle: .app),
+            you: you, computer: ComputerNames.next(avoiding: [you]),
             level: level, levelName: name, colors: phoneColors(congklakSeats, count: 4)
         )
     }
@@ -888,12 +873,14 @@ struct ContentView: View {
     private func localPlayers(_ seats: [LocalSeat]) -> [LocalPlayer] {
         let computers = seats.filter { $0 == .computer }.count
         let people = seats.filter { $0 == .person }.count
+        let you = String(localized: "You", bundle: .app)
         let colorNames = [String(localized: "Red", bundle: .app), String(localized: "Blue", bundle: .app), String(localized: "Green", bundle: .app), String(localized: "Yellow", bundle: .app)]
         let seatColors = LocalSeats.shared.colors(
             seats: seats,
             personColor: Int32(people == 1 ? personColor : -1),
             colorCount: 4,
         ).map(\.intValue)
+        let botNames = ComputerNames.pick(computers, avoiding: [you] + colorNames)
         var nextComputer = 0
         var players: [LocalPlayer] = []
         for (i, kind) in seats.enumerated() {
@@ -901,12 +888,11 @@ struct ContentView: View {
             guard color >= 0 else { continue }
             switch kind {
             case .computer:
+                players.append(LocalPlayer(name: botNames[nextComputer], computer: true, color: color))
                 nextComputer += 1
-                let name = computers == 1 ? String(localized: "Computer", bundle: .app) : String(localized: "Computer \(nextComputer)", bundle: .app)
-                players.append(LocalPlayer(name: name, computer: true, color: color))
             case .person:
                 // A lone person is "You"; people passing the phone go by their pawn colour.
-                let name = people == 1 ? String(localized: "You", bundle: .app) : colorNames[color]
+                let name = people == 1 ? you : colorNames[color]
                 players.append(LocalPlayer(name: name, computer: false, color: color))
             default: break
             }
@@ -929,9 +915,10 @@ struct ContentView: View {
         default: String(localized: "Medium", bundle: .app)
         }
         let colors = phoneColors(kapalSeats, count: 4)
+        let you = String(localized: "You", bundle: .app)
         perangKapalTable = computer
             ? PerangKapalHostTable.vsComputer(
-                you: String(localized: "You", bundle: .app), computer: String(localized: "Computer", bundle: .app),
+                you: you, computer: ComputerNames.next(avoiding: [you]),
                 level: level, levelName: name, colors: colors)
             : PerangKapalHostTable.passAndPlay(
                 names: [String(localized: "Player 1", bundle: .app), String(localized: "Player 2", bundle: .app)],
@@ -942,6 +929,7 @@ struct ContentView: View {
         let seats = balokSeats
         let computers = seats.filter { $0 == .computer }.count
         let people = seats.filter { $0 == .person }.count
+        let you = String(localized: "You", bundle: .app)
         let level: BalokBot.Level = switch balokLevel {
         case 0: .easy
         case 2: .hard
@@ -952,10 +940,11 @@ struct ContentView: View {
             personColor: Int32(people == 1 ? personColor : -1),
             colorCount: 4,
         ).map(\.intValue)
+        let bots = ComputerNames.pick(computers, avoiding: [you])
         balokTable = BalokHostTable.onPhone(
             seats: seats,
-            personName: { n in people == 1 ? String(localized: "You", bundle: .app) : String(localized: "Player \(n)", bundle: .app) },
-            computerName: { n in computers == 1 ? String(localized: "Computer", bundle: .app) : String(localized: "Computer \(n)", bundle: .app) },
+            personName: { n in people == 1 ? you : String(localized: "Player \(n)", bundle: .app) },
+            computerName: { n in bots[n - 1] },
             level: level,
             colors: colors
         )
@@ -965,10 +954,12 @@ struct ContentView: View {
         let seats = gapleSeats
         let computers = seats.filter { $0 == .computer }.count
         let people = seats.filter { $0 == .person }.count
+        let you = String(localized: "You", bundle: .app)
+        let bots = ComputerNames.pick(computers, avoiding: [you])
         gapleTable = GapleHostTable.onPhone(
             seats: seats,
-            personName: { n in people == 1 ? String(localized: "You", bundle: .app) : String(localized: "Player \(n)", bundle: .app) },
-            computerName: { n in computers == 1 ? String(localized: "Computer", bundle: .app) : String(localized: "Computer \(n)", bundle: .app) },
+            personName: { n in people == 1 ? you : String(localized: "Player \(n)", bundle: .app) },
+            computerName: { n in bots[n - 1] },
             colors: phoneColors(seats, count: 4)
         )
     }
