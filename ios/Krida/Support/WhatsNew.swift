@@ -35,11 +35,11 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "Balok: a new 8×8 block puzzle for 2–4 players, on one phone, nearby or online.",
-        "Dice-off: everyone throws a die to decide who goes first.",
-        "Werewolf: a campfire village where villagers sleep, claim, vote and react.",
-        "Congklak can give another turn when your last seed lands in your store; battleship has difficulty levels.",
-        "Sound and settings in one cog menu, and cleaner layouts on phones with a notch or island.",
+        "Game cards show how many people are playing online now and how many times each game has been played.",
+        "Smoother pieces and boards in every game, and blocks shatter in 3D when Balok clears a line.",
+        "Werewolf: name plates on the board, a narrator for each phase, and discussion ends early once everyone is ready.",
+        "Perang kapal: an optional rule to keep firing after a hit.",
+        "Computer players now have Indonesian names.",
     ]
 }
 

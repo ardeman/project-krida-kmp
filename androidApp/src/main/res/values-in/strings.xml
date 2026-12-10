@@ -91,11 +91,11 @@
     <string name="whats_new_title">Yang Baru</string>
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">
-        <item>Balok: teka-teki balok 8×8 baru untuk 2–4 pemain, di satu HP, terdekat, atau online.</item>
-        <item>Lempar dadu di awal untuk menentukan siapa jalan duluan.</item>
-        <item>Werewolf: desa api unggun dengan warga yang tidur, mengklaim, memilih, dan bereaksi.</item>
-        <item>Congklak bisa memberi giliran lagi saat biji terakhir jatuh di lumbungmu; perang kapal kini punya tingkat kesulitan.</item>
-        <item>Suara dan pengaturan dalam satu menu roda gigi, dan tata letak lebih rapi di HP berponi atau ber-island.</item>
+        <item>Kartu permainan menunjukkan berapa orang yang sedang main online dan berapa kali tiap permainan sudah dimainkan.</item>
+        <item>Bidak dan papan lebih halus di semua permainan, dan balok pecah 3D saat Balok menghapus satu baris.</item>
+        <item>Werewolf: papan nama di papan, narator di tiap fase, dan diskusi selesai lebih cepat begitu semua siap.</item>
+        <item>Perang kapal: aturan pilihan untuk terus menembak setelah kena.</item>
+        <item>Pemain komputer kini punya nama Indonesia.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
     <string name="hint">Petunjuk (tonton iklan)</string>

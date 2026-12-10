@@ -252,6 +252,13 @@ Real users will try online play first; don't push for these, ask whether feedbac
   phone before release. AAB `~/Desktop/krida-1.0.9-release.aab` for Play closed testing
   (alpha); iOS build 11 uploaded with altool, App Store **1.0.9** submitted through the ASC
   API (release after approval). Store description adds balok (`docs/store.md`).
+  **1.0.10 / versionCode 11 / iOS build 12** (2026-12-10): players online and games played
+  on the game cards, smoother pieces and boards, balok shatter, werewolf nameplates, narrator
+  and early end of discussion, perang kapal keep-firing rule, Indonesian computer names. AAB
+  `~/Desktop/krida-1.0.10-release.aab` uploaded to Play closed testing (alpha, `11 (1.0.10)`,
+  completed) through the Play Developer API. iOS build 12 uploaded with altool; App Store
+  **1.0.10** prepared through the ASC API. Submit for review only after the owner updates the
+  App Store privacy label for the game counters (see "Game counters privacy" above).
 - Once online play ships, drop the push trigger from the relay deploy workflow (a deploy
   drops open games).
 

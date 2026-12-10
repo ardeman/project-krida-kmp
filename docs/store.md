@@ -126,26 +126,26 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.9`, Android `versionCode` `10` / iOS build `11` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.10`, Android `versionCode` `11` / iOS build `12` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
 
-### What’s New — 1.0.9 (id)
+### What’s New — 1.0.10 (id)
 
-> Balok: teka-teki balok 8×8 baru untuk 2–4 pemain, di satu HP, terdekat, atau online.
-> Lempar dadu di awal untuk menentukan siapa jalan duluan.
-> Werewolf: desa api unggun dengan warga yang tidur, mengklaim, memilih, dan bereaksi.
-> Congklak bisa memberi giliran lagi saat biji terakhir jatuh di lumbungmu; perang kapal kini punya tingkat kesulitan.
-> Suara dan pengaturan dalam satu menu roda gigi, dan tata letak lebih rapi di HP berponi atau ber-island.
+> Kartu permainan menunjukkan berapa orang yang sedang main online dan berapa kali tiap permainan sudah dimainkan.
+> Bidak dan papan lebih halus di semua permainan, dan balok pecah 3D saat Balok menghapus satu baris.
+> Werewolf: papan nama di papan, narator di tiap fase, dan diskusi selesai lebih cepat begitu semua siap.
+> Perang kapal: aturan pilihan untuk terus menembak setelah kena.
+> Pemain komputer kini punya nama Indonesia.
 
-### What’s New — 1.0.9 (en-US)
+### What’s New — 1.0.10 (en-US)
 
-> Balok: a new 8×8 block puzzle for 2–4 players, on one phone, nearby or online.
-> Dice-off: everyone throws a die to decide who goes first.
-> Werewolf: a campfire village where villagers sleep, claim, vote and react.
-> Congklak can give another turn when your last seed lands in your store; battleship has difficulty levels.
-> Sound and settings in one cog menu, and cleaner layouts on phones with a notch or island.
+> Game cards show how many people are playing online now and how many times each game has been played.
+> Smoother pieces and boards in every game, and blocks shatter in 3D when Balok clears a line.
+> Werewolf: name plates on the board, a narrator for each phase, and discussion ends early once everyone is ready.
+> Perang kapal: an optional rule to keep firing after a hit.
+> Computer players now have Indonesian names.
 
 **Graphics:** shipping files in `docs/brand/store/` (Play icon 512×512, feature graphic
 1024×500, phone screenshots). The screenshot editor lives in Pamer Studio at

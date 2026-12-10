@@ -96,11 +96,11 @@
     <string name="whats_new_title">What\'s New</string>
     <string name="whats_new_got_it">Got it</string>
     <string-array name="whats_new_bullets">
-        <item>Balok: a new 8×8 block puzzle for 2–4 players, on one phone, nearby or online.</item>
-        <item>Dice-off: everyone throws a die to decide who goes first.</item>
-        <item>Werewolf: a campfire village where villagers sleep, claim, vote and react.</item>
-        <item>Congklak can give another turn when your last seed lands in your store; battleship has difficulty levels.</item>
-        <item>Sound and settings in one cog menu, and cleaner layouts on phones with a notch or island.</item>
+        <item>Game cards show how many people are playing online now and how many times each game has been played.</item>
+        <item>Smoother pieces and boards in every game, and blocks shatter in 3D when Balok clears a line.</item>
+        <item>Werewolf: name plates on the board, a narrator for each phase, and discussion ends early once everyone is ready.</item>
+        <item>Perang kapal: an optional rule to keep firing after a hit.</item>
+        <item>Computer players now have Indonesian names.</item>
     </string-array>
     <string name="menu_more">More options below</string>
     <string name="hint">Hint (watch an ad)</string>

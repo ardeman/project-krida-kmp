@@ -11,6 +11,24 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.10 (Android build 11 / iOS build 12) — 2026-12-10
+
+### id
+
+- Kartu permainan menunjukkan berapa orang yang sedang main online dan berapa kali tiap permainan sudah dimainkan.
+- Bidak dan papan lebih halus di semua permainan, dan balok pecah 3D saat Balok menghapus satu baris.
+- Werewolf: papan nama di papan, narator di tiap fase, dan diskusi selesai lebih cepat begitu semua siap.
+- Perang kapal: aturan pilihan untuk terus menembak setelah kena.
+- Pemain komputer kini punya nama Indonesia.
+
+### en-US
+
+- Game cards show how many people are playing online now and how many times each game has been played.
+- Smoother pieces and boards in every game, and blocks shatter in 3D when Balok clears a line.
+- Werewolf: name plates on the board, a narrator for each phase, and discussion ends early once everyone is ready.
+- Perang kapal: an optional rule to keep firing after a hit.
+- Computer players now have Indonesian names.
+
 ## 1.0.9 (Android build 10 / iOS build 11) — 2026-12-07
 
 ### id
