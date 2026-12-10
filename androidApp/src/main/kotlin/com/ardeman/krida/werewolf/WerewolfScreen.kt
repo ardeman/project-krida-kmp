@@ -1133,10 +1133,11 @@ private suspend fun announceWerewolfPhase(state: WerewolfState, me: Int) {
             delay(350L)
             if (state.lastDeaths.isEmpty()) Sounds.say(Sounds.Line.Peaceful)
             else Sounds.say(Sounds.Line.Dawn)
-            delay(1_050L)
+            // Narrative dawn / peaceful lines run ~3.5–4.1 s.
+            delay(4_300L)
             if (me in state.lastDeaths) {
                 Sounds.say(Sounds.Line.YouDied)
-                delay(950L)
+                delay(1_800L)
             }
             Sounds.say(Sounds.Line.Day)
         }

@@ -271,11 +271,12 @@ final class WerewolfGameModel: ObservableObject {
                 } else {
                     sounds.say(.dawn)
                 }
-                try await Task.sleep(for: .milliseconds(1050))
+                // Narrative dawn / peaceful lines run ~3.5–4.1 s.
+                try await Task.sleep(for: .milliseconds(4300))
                 guard lifetime.active, announcedAudioKey == key else { return }
                 if state.lastDeaths.contains(where: { $0.intValue == me }) {
                     sounds.say(.youDied)
-                    try await Task.sleep(for: .milliseconds(950))
+                    try await Task.sleep(for: .milliseconds(1800))
                     guard lifetime.active, announcedAudioKey == key else { return }
                 }
                 sounds.say(.day)
