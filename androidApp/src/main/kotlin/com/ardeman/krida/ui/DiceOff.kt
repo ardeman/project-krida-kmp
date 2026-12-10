@@ -155,13 +155,15 @@ fun DiceOffCover(
         throwDie()
     }
     val sink = remember { MutableInteractionSource() }
+    // The dim lets taps through so the header (back, settings, help) still works; the
+    // boards ignore moves while the card is up.
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f))
-            .clickable(sink, null) {},
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)),
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.clip(RoundedCornerShape(20.dp)).background(Theme.surface)
+            Modifier.clickable(sink, null) {}
+                .clip(RoundedCornerShape(20.dp)).background(Theme.surface)
                 .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

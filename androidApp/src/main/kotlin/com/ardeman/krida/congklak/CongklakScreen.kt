@@ -239,7 +239,7 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
         onDispose { lifetime.stop() }
     }
 
-    fun canPlay() = lifetime.active && !animating && !waiting && queue.isEmpty() && !state.finished && !state.opening &&
+    fun canPlay() = lifetime.active && !animating && !waiting && queue.isEmpty() && !state.finished && !state.opening && !diceVisible &&
         (table.mySeat == null || table.mySeat == state.turn)
 
     // Seats on this phone whose timer ran out: the phone picks for them after a short pause

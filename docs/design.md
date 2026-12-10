@@ -169,6 +169,11 @@ button.
 - [ ] iOS sizes use `* s`; colours and fonts only from `Theme`.
 - [ ] All text in EN + ID; no raw error messages shown.
 - [ ] Back button, system back and Cancel agree; every button works.
+- [ ] A card or scrim over a game never traps the player: either its dim lets taps through
+      (iOS `.allowsHitTesting(false)`, Android no `clickable` on the scrim) so the header's
+      back, settings and help still work, or the card has its own way out (Menu, Close,
+      Continue). An iOS `Color` scrim blocks taps even without a gesture. The board ignores
+      moves itself while the card is up (see `DiceOffCover`).
 - [ ] Leaving a game stops its `GameLifetime`, updates, timers, renderer audio callbacks
       and effects/voice; closed tables ignore delayed actions. Check exit during animation,
       a computer's pause and a held die. Menu music/taps continue. The iOS lifetime helper

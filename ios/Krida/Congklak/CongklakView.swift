@@ -66,7 +66,7 @@ final class CongklakGameModel: ObservableObject {
     var turnTotal: Int { Int(Krida.shared.PLAY_TURN_MS / 1000) }
 
     var canPlay: Bool {
-        lifetime.active && !animating && !waiting && queue.isEmpty && !finished && !state.opening && (table.mySeat == nil || table.mySeat == state.turn)
+        lifetime.active && !animating && !waiting && queue.isEmpty && !finished && !state.opening && !diceCoverUp && (table.mySeat == nil || table.mySeat == state.turn)
     }
 
     /// Seat on this phone (pass-and-play or own seat), not a computer.

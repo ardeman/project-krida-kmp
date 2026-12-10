@@ -33,10 +33,11 @@ struct DiceOffCover: View {
 
     var body: some View {
         ZStack {
+            // The dim lets taps through so the header (back, settings, help) still works; the
+            // boards ignore moves while the card is up.
             Color.black.opacity(0.28)
                 .ignoresSafeArea()
-                .contentShape(Rectangle())
-                .onTapGesture {}
+                .allowsHitTesting(false)
             VStack(spacing: 14 * s) {
                 if landed && !rolledName.isEmpty && face > 0 {
                     Text(String(format: String(localized: "%@ rolled %d", bundle: .app), rolledName, face))
