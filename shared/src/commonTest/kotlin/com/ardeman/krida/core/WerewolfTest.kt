@@ -38,6 +38,29 @@ class WerewolfTest {
     }
 
     @Test
+    fun nightCallsSkipRevealedDeadRoles() {
+        val start = game.initialState(8, rng)
+        assertEquals(
+            listOf(WerewolfRole.WEREWOLF, WerewolfRole.SEER, WerewolfRole.DOCTOR, WerewolfRole.WITCH),
+            game.nightCallRoles(start),
+        )
+        assertEquals(
+            listOf(WerewolfRole.WEREWOLF, WerewolfRole.SEER, WerewolfRole.DOCTOR),
+            game.nightCallRoles(game.initialState(5, rng)),
+        )
+        // One of two wolves dead still leaves a wolf to wake; a dead seer is not called.
+        val revealed = MutableList<String?>(8) { null }
+        revealed[0] = WerewolfRole.WEREWOLF
+        revealed[1] = WerewolfRole.SEER
+        assertEquals(
+            listOf(WerewolfRole.WEREWOLF, WerewolfRole.DOCTOR, WerewolfRole.WITCH),
+            game.nightCallRoles(start.copy(revealed = revealed)),
+        )
+        // A guest's view hides roles but still hears the same calls.
+        assertEquals(game.nightCallRoles(start), game.nightCallRoles(game.viewFor(start, 2)))
+    }
+
+    @Test
     fun viewHidesOtherRolesExceptWolves() {
         val roles = listOf(
             WerewolfRole.WEREWOLF, WerewolfRole.WEREWOLF, WerewolfRole.SEER,

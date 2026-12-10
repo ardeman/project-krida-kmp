@@ -143,13 +143,16 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
 
     // Phase calls once per phase/day (not on every bot nightDone update).
     var announcedKey by remember { mutableStateOf<String?>(null) }
+    var announcedPhase by remember { mutableStateOf<String?>(null) }
     var dawnAudioPlayed by remember { mutableStateOf(setOf<String>()) }
     val audioKey = werewolfAudioKey(state)
     LaunchedEffect(audioKey, lifetime.active) {
         if (!lifetime.active) return@LaunchedEffect
         if (audioKey == announcedKey) return@LaunchedEffect
         announcedKey = audioKey
-        announceWerewolfPhase(state, me, dawnAudioPlayed) { dawnAudioPlayed = it }
+        val previous = announcedPhase
+        announcedPhase = state.phase
+        announceWerewolfPhase(state, me, previous, dawnAudioPlayed) { dawnAudioPlayed = it }
     }
 
     val focusSeat = when {
@@ -485,6 +488,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                 roleShown = false
                 showRole = false
                 announcedKey = null
+                announcedPhase = null
                 dawnAudioPlayed = emptySet()
                 playedBeats = emptySet()
                 beatingSinks = emptySet()
@@ -1209,10 +1213,31 @@ private fun werewolfAudioKey(state: WerewolfState): String {
     return "${state.phase}-${state.day}-$deaths-${state.winnerSide}"
 }
 
-/** Night / dawn / day / vote calls with transition SFX; spaced so lines don’t overlap. */
+/** How long each narrator line runs, plus a short breath, so the next line waits for it. */
+private object WerewolfVoice {
+    const val INTRO_MS = 4_900L
+    const val VERDICT_MS = 4_300L
+    const val NIGHT_MS = 5_000L
+    const val WAKE_MS = 4_100L
+    const val NEW_HEAD_MS = 2_500L
+}
+
+private fun wakeLine(role: String): Sounds.Line? = when (role) {
+    WerewolfRole.WEREWOLF -> Sounds.Line.WolvesWake
+    WerewolfRole.SEER -> Sounds.Line.SeerWake
+    WerewolfRole.DOCTOR -> Sounds.Line.DoctorWake
+    WerewolfRole.WITCH -> Sounds.Line.WitchWake
+    else -> null
+}
+
+/**
+ * Night / dawn / day / vote calls with transition SFX; spaced so lines don’t overlap.
+ * [previous] is the phase of the last call, so a vote result or a new head is told once.
+ */
 private suspend fun announceWerewolfPhase(
     state: WerewolfState,
     me: Int,
+    previous: String?,
     dawnAudioPlayed: Set<String>,
     onDawnAudioPlayed: (Set<String>) -> Unit,
 ) {
@@ -1234,21 +1259,39 @@ private suspend fun announceWerewolfPhase(
             delay(1_800L)
         }
     }
+    suspend fun say(line: Sounds.Line, waitMs: Long) {
+        Sounds.say(line)
+        delay(waitMs)
+    }
+    val fromVote = previous == WerewolfPhase.VOTE
+    val lynched = "lynch" in state.lastDeathCauses
     when (state.phase) {
         WerewolfPhase.NIGHT -> {
+            if (previous == null && state.day == 1) {
+                say(Sounds.Line.Intro, WerewolfVoice.INTRO_MS)
+            } else if (fromVote) {
+                say(if (lynched) Sounds.Line.Lynched else Sounds.Line.NoLynch, WerewolfVoice.VERDICT_MS)
+            }
             Sounds.play(Sounds.Effect.Night)
             delay(350L)
-            Sounds.say(Sounds.Line.Night)
-        }
-        WerewolfPhase.HUNTER, WerewolfPhase.SHERIFF_ELECT, WerewolfPhase.SUCCESSOR -> {
-            playDawnReveal()
-            when (state.phase) {
-                WerewolfPhase.SHERIFF_ELECT -> Sounds.say(Sounds.Line.Election)
-                else -> Unit
+            say(Sounds.Line.Night, WerewolfVoice.NIGHT_MS)
+            for (role in WerewolfGame.nightCallRoles(state)) {
+                say(wakeLine(role) ?: continue, WerewolfVoice.WAKE_MS)
             }
+        }
+        WerewolfPhase.HUNTER, WerewolfPhase.SUCCESSOR -> {
+            if (fromVote) say(Sounds.Line.Lynched, WerewolfVoice.VERDICT_MS) else playDawnReveal()
+            Sounds.say(if (state.phase == WerewolfPhase.HUNTER) Sounds.Line.HunterShot else Sounds.Line.Successor)
+        }
+        WerewolfPhase.SHERIFF_ELECT -> {
+            playDawnReveal()
+            Sounds.say(Sounds.Line.Election)
         }
         WerewolfPhase.DISCUSS -> {
             playDawnReveal()
+            if (previous == WerewolfPhase.SHERIFF_ELECT || previous == WerewolfPhase.SUCCESSOR) {
+                say(Sounds.Line.NewHead, WerewolfVoice.NEW_HEAD_MS)
+            }
             Sounds.say(Sounds.Line.Day)
         }
         WerewolfPhase.VOTE -> Sounds.say(Sounds.Line.Vote)

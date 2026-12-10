@@ -1,6 +1,15 @@
 import Shared
 import SwiftUI
 
+/// How long each narrator line runs, plus a short breath, so the next line waits for it.
+enum WerewolfVoice {
+    static let introMs = 4900
+    static let verdictMs = 4300
+    static let nightMs = 5000
+    static let wakeMs = 4100
+    static let newHeadMs = 2500
+}
+
 @MainActor
 final class WerewolfGameModel: ObservableObject {
     @Published private(set) var state: WerewolfState
@@ -18,6 +27,7 @@ final class WerewolfGameModel: ObservableObject {
     private var phaseKey: String?
     /// Phase calls only; must not include acting seats (bots finishing night would re-play “Night!”).
     private var announcedAudioKey: String?
+    private var announcedPhase: String?
     private var dawnAudioPlayed: Set<String> = []
     private var roleShown = false
     @Published private(set) var selectedTarget: Int?
@@ -136,8 +146,10 @@ final class WerewolfGameModel: ObservableObject {
         let key = audioAnnounceKey(state)
         guard key != announcedAudioKey else { return }
         announcedAudioKey = key
+        let previous = announcedPhase
+        announcedPhase = state.phase
         lifetime.cancel("announce")
-        announcePhase(key: key)
+        announcePhase(key: key, previous: previous)
     }
 
     private func resolveTimeouts() {
@@ -248,6 +260,7 @@ final class WerewolfGameModel: ObservableObject {
     func restart() {
         guard lifetime.active, table.canRestart else { return }
         announcedAudioKey = nil
+        announcedPhase = nil
         dawnAudioPlayed = []
         phaseKey = nil
         roleShown = false
@@ -261,6 +274,19 @@ final class WerewolfGameModel: ObservableObject {
         lifetime.stop()
         table.leave()
         sounds.stopGameAudio()
+    }
+
+    /// Wake calls for the night roles still in play.
+    private func nightCalls() -> [Sounds.Line] {
+        game.nightCallRoles(state: state).compactMap { role in
+            switch role {
+            case WerewolfRole.shared.WEREWOLF: .wolvesWake
+            case WerewolfRole.shared.SEER: .seerWake
+            case WerewolfRole.shared.DOCTOR: .doctorWake
+            case WerewolfRole.shared.WITCH: .witchWake
+            default: nil
+            }
+        }
     }
 
     /// Dawn / peaceful VO once per death signature (election must not replay it).
@@ -292,25 +318,52 @@ final class WerewolfGameModel: ObservableObject {
         }
     }
 
+    /// Speaks [line], then waits [ms] so the next line does not cut it off.
+    private func say(_ line: Sounds.Line, thenWait ms: Int, key: String) async throws {
+        sounds.say(line)
+        try await Task.sleep(for: .milliseconds(ms))
+        guard lifetime.active, announcedAudioKey == key else { throw CancellationError() }
+    }
+
     /// Night / dawn / day / vote calls with transition SFX; spaced so lines don’t overlap.
-    private func announcePhase(key: String) {
+    /// [previous] is the phase of the last call, so a vote result or a new head is told once.
+    private func announcePhase(key: String, previous: String?) {
         lifetime.launch("announce") { [self] in
             // Use announcedAudioKey (not phaseKey — that changes when bots act).
+            let fromVote = previous == WerewolfPhase.shared.VOTE
+            let lynched = state.lastDeathCauses.contains("lynch")
             switch state.phase {
             case WerewolfPhase.shared.NIGHT:
+                if previous == nil && state.day == 1 {
+                    try await say(.intro, thenWait: WerewolfVoice.introMs, key: key)
+                } else if fromVote {
+                    try await say(lynched ? .lynched : .noLynch, thenWait: WerewolfVoice.verdictMs, key: key)
+                }
                 sounds.play(.night)
                 try await Task.sleep(for: .milliseconds(350))
                 guard lifetime.active, announcedAudioKey == key else { return }
-                sounds.say(.night)
-            case WerewolfPhase.shared.HUNTER, WerewolfPhase.shared.SHERIFF_ELECT, WerewolfPhase.shared.SUCCESSOR:
+                try await say(.night, thenWait: WerewolfVoice.nightMs, key: key)
+                for line in nightCalls() {
+                    try await say(line, thenWait: WerewolfVoice.wakeMs, key: key)
+                }
+            case WerewolfPhase.shared.HUNTER, WerewolfPhase.shared.SUCCESSOR:
+                if fromVote {
+                    try await say(.lynched, thenWait: WerewolfVoice.verdictMs, key: key)
+                } else {
+                    try await playDawnRevealIfNeeded(announceKey: key)
+                    guard lifetime.active, announcedAudioKey == key else { return }
+                }
+                sounds.say(state.phase == WerewolfPhase.shared.HUNTER ? .hunterShot : .successor)
+            case WerewolfPhase.shared.SHERIFF_ELECT:
                 try await playDawnRevealIfNeeded(announceKey: key)
                 guard lifetime.active, announcedAudioKey == key else { return }
-                if state.phase == WerewolfPhase.shared.SHERIFF_ELECT {
-                    sounds.say(.election)
-                }
+                sounds.say(.election)
             case WerewolfPhase.shared.DISCUSS:
                 try await playDawnRevealIfNeeded(announceKey: key)
                 guard lifetime.active, announcedAudioKey == key else { return }
+                if previous == WerewolfPhase.shared.SHERIFF_ELECT || previous == WerewolfPhase.shared.SUCCESSOR {
+                    try await say(.newHead, thenWait: WerewolfVoice.newHeadMs, key: key)
+                }
                 sounds.say(.day)
             case WerewolfPhase.shared.VOTE:
                 sounds.say(.vote)

@@ -133,6 +133,16 @@ fun DiceOffCover(
     }
     // The next line (a tie, whose throw) and the timer wait until the last throw has landed.
     val settled = face == 0 || landed
+    // Asks this seat to throw: the opening call, or "roll again" once a tie's face was spoken.
+    LaunchedEffect(rounds, waiting && yours && settled) {
+        if (!(waiting && yours && settled)) return@LaunchedEffect
+        if (tie) {
+            delay(900L)
+            Sounds.say(Sounds.Line.RollAgain)
+        } else if (face == 0) {
+            Sounds.say(Sounds.Line.DiceOff)
+        }
+    }
     // Same throw timer as ludo and ular tangga: at 0 the phone throws for this seat.
     val canThrow = enabled && waiting && yours && !sent && settled
     val total = (Krida.ROLL_TURN_MS / 1000L).toInt()

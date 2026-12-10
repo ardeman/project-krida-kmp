@@ -30,6 +30,12 @@ final class Sounds: ObservableObject {
         case night = "vo_night", dawn = "vo_dawn", peaceful = "vo_peaceful", day = "vo_day"
         case vote = "vo_vote", election = "vo_election"
         case townWin = "vo_town_win", wolvesWin = "vo_wolves_win", youDied = "vo_you_died"
+        case intro = "vo_intro", wolvesWake = "vo_wolves_wake", seerWake = "vo_seer_wake"
+        case doctorWake = "vo_doctor_wake", witchWake = "vo_witch_wake"
+        case lynched = "vo_lynched", noLynch = "vo_no_lynch", newHead = "vo_new_head"
+        case hunterShot = "vo_hunter_shot", successor = "vo_successor"
+        case domino = "vo_domino", gapleBlock = "vo_gaple_block"
+        case lineClear = "vo_line_clear", combo = "vo_combo", noRoom = "vo_no_room"
     }
 
     @AppStorage("soundOn") var soundOn = true {

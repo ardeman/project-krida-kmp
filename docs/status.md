@@ -144,7 +144,11 @@ Real users will try online play first; don't push for these, ask whether feedbac
   ("Drag ships onto your ocean"). The same dice-off now opens ludo, congklak, perang kapal
   and balok (2026-12-07); not checked on a device. Die faces 1–6 (Satu!…Enam! / One!…Six!) spoken after each
   throw on ular tangga and ludo (2026-11-14). Perang kapal: miss / hit / sunk SFX + VO,
-  then your/their turn; win/lose at the end (2026-11-14).
+  then your/their turn; win/lose at the end (2026-11-14). New lines 2026-12-10: werewolf intro,
+  night wake calls (wolves, seer, doctor, witch while alive), vote result, new village head,
+  hunter and successor; gaple domino / blocked round, your turn, win/lose; balok line clear,
+  combo, no room, your turn, win/lose; "throw the die" and "roll again" on the congklak,
+  perang kapal and balok dice card.
 - Gameplay camera zoom removed on ular tangga, ludo, gaple and congklak (2026-11-14);
   boards stay on the whole-board / whole-table view.
 - Bilingual: check both languages on the devices.

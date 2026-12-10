@@ -242,6 +242,25 @@ struct BalokView: View {
         .task(id: outSeat) { await clearOut() }
         .task(id: botToken) { await stepBot() }
         .task(id: turnToken) { await turnTimer() }
+        .task(id: "\(myTurn)-\(Int(state.turn))") { await sayYourTurn() }
+        .task(id: "\(state.finished)-\(burst == nil)") { await sayResult() }
+    }
+
+    /// After the shatter, with room for a clear call that is still finishing.
+    private func sayYourTurn() async {
+        guard myTurn else { return }
+        try? await Task.sleep(for: .milliseconds(1200))
+        guard !Task.isCancelled else { return }
+        Sounds.shared.say(.yourTurn)
+    }
+
+    private func sayResult() async {
+        guard state.finished, burst == nil, let winner = state.winner?.intValue else { return }
+        let won = table.isLocal(winner)
+        Sounds.shared.play(won ? .win : .lose)
+        try? await Task.sleep(for: .milliseconds(400))
+        guard !Task.isCancelled else { return }
+        Sounds.shared.say(won ? .win : .lose)
     }
 
     private var burstToken: String {
@@ -307,6 +326,7 @@ struct BalokView: View {
             return
         }
         Sounds.shared.play(.hit)
+        Sounds.shared.say(clearing.lastRows.count + clearing.lastCols.count > 1 ? .combo : .lineClear)
         let seat = clearing.lastSeat?.intValue ?? Int(clearing.turn)
         scene?.playShatter(
             rows: balokInts(clearing.lastRows),
@@ -323,6 +343,7 @@ struct BalokView: View {
 
     private func clearOut() async {
         guard outSeat != nil else { return }
+        Sounds.shared.say(.noRoom)
         try? await Task.sleep(for: .milliseconds(1600))
         outSeat = nil
     }

@@ -190,6 +190,8 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
             return@LaunchedEffect
         }
         Sounds.play(Sounds.Effect.Hit)
+        val lines = clearing.lastRows.size + clearing.lastCols.size
+        Sounds.say(if (lines > 1) Sounds.Line.Combo else Sounds.Line.LineClear)
         renderer?.playShatter(
             clearing.lastRows,
             clearing.lastCols,
@@ -205,6 +207,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
 
     LaunchedEffect(outSeat) {
         if (outSeat == null) return@LaunchedEffect
+        Sounds.say(Sounds.Line.NoRoom)
         delay(1600)
         outSeat = null
     }
@@ -221,6 +224,19 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
 
     // Not while the dice card is still up: the last throw is still landing.
     val myTurn = lifetime.active && burst == null && !state.finished && !state.opening && !diceVisible && table.isLocal(state.turn)
+    // After the shatter, with room for a clear call that is still finishing.
+    LaunchedEffect(myTurn, state.turn) {
+        if (!myTurn) return@LaunchedEffect
+        delay(1_200L)
+        Sounds.say(Sounds.Line.YourTurn)
+    }
+    LaunchedEffect(state.finished, burst) {
+        if (!state.finished || burst != null) return@LaunchedEffect
+        val won = table.isLocal(state.winner ?: return@LaunchedEffect)
+        Sounds.play(if (won) Sounds.Effect.Win else Sounds.Effect.Lose)
+        delay(400L)
+        Sounds.say(if (won) Sounds.Line.Win else Sounds.Line.Lose)
+    }
     val turnTotal = (Krida.PLAY_TURN_MS / 1000L).toInt()
     var turnSeconds by remember { mutableIntStateOf(0) }
     val myTurnNow by rememberUpdatedState(myTurn)

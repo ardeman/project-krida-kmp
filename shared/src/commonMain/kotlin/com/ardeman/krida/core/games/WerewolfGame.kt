@@ -130,6 +130,16 @@ object WerewolfGame : GameRules<WerewolfState, WerewolfMove>, PrivateStateRules<
         return pack
     }
 
+    /**
+     * Night roles the narrator wakes, in call order: dealt and not yet revealed dead. Built from
+     * the public deal, so every phone hears the same calls without knowing who holds a role.
+     */
+    fun nightCallRoles(state: WerewolfState): List<String> {
+        val dealt = dealRoles(state.players)
+        return listOf(WerewolfRole.WEREWOLF, WerewolfRole.SEER, WerewolfRole.DOCTOR, WerewolfRole.WITCH)
+            .filter { role -> dealt.count { it == role } > state.revealed.count { it == role } }
+    }
+
     override fun initialState(players: Int, random: Random): WerewolfState {
         val roles = dealRoles(players).shuffled(random)
         return WerewolfState(

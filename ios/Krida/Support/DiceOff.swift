@@ -66,6 +66,19 @@ struct DiceOffCover: View {
         .task(id: spin) { await tumble() }
         .onChange(of: spin) { _, _ in sent = false }
         .task(id: "\(spin)-\(canThrow)") { await countdown() }
+        .task(id: "\(spin)-\(waiting && yours && settled)") { await callThrow() }
+    }
+
+    /// Asks this seat to throw: the opening call, or "roll again" once a tie's face was spoken.
+    private func callThrow() async {
+        guard waiting, yours, settled else { return }
+        if tie {
+            try? await Task.sleep(for: .milliseconds(900))
+            guard !Task.isCancelled else { return }
+            Sounds.shared.say(.rollAgain)
+        } else if face == 0 {
+            Sounds.shared.say(.diceOff)
+        }
     }
 
     private func throwDie() {

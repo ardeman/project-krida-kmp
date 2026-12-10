@@ -112,6 +112,21 @@ object Sounds {
         TownWin(R.raw.vo_town_win, R.raw.vo_town_win_en),
         WolvesWin(R.raw.vo_wolves_win, R.raw.vo_wolves_win_en),
         YouDied(R.raw.vo_you_died, R.raw.vo_you_died_en),
+        Intro(R.raw.vo_intro, R.raw.vo_intro_en),
+        WolvesWake(R.raw.vo_wolves_wake, R.raw.vo_wolves_wake_en),
+        SeerWake(R.raw.vo_seer_wake, R.raw.vo_seer_wake_en),
+        DoctorWake(R.raw.vo_doctor_wake, R.raw.vo_doctor_wake_en),
+        WitchWake(R.raw.vo_witch_wake, R.raw.vo_witch_wake_en),
+        Lynched(R.raw.vo_lynched, R.raw.vo_lynched_en),
+        NoLynch(R.raw.vo_no_lynch, R.raw.vo_no_lynch_en),
+        NewHead(R.raw.vo_new_head, R.raw.vo_new_head_en),
+        HunterShot(R.raw.vo_hunter_shot, R.raw.vo_hunter_shot_en),
+        Successor(R.raw.vo_successor, R.raw.vo_successor_en),
+        Domino(R.raw.vo_domino, R.raw.vo_domino_en),
+        GapleBlock(R.raw.vo_gaple_block, R.raw.vo_gaple_block_en),
+        LineClear(R.raw.vo_line_clear, R.raw.vo_line_clear_en),
+        Combo(R.raw.vo_combo, R.raw.vo_combo_en),
+        NoRoom(R.raw.vo_no_room, R.raw.vo_no_room_en),
     }
 
     private const val PREFS = "sounds"

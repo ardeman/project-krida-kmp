@@ -108,11 +108,15 @@ import com.ardeman.krida.ui.rememberGameLifetime
 import com.ardeman.krida.ulartangga.pawnColor
 import kotlin.math.hypot
 import kotlin.random.Random
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val BOT_PAUSE_MS = 650L
 private const val SETTLE_MS = 250L
+/** How long "Pas!" and the round-end lines run, so the next line waits for them. */
+private const val PASS_LINE_MS = 900L
+private const val ROUND_LINE_MS = 3_700L
 private const val ROOM = "room"
 /** HUD that may cover the wooden rim; must not shrink the camera free box. */
 private val OVERLAY_HUD = setOf(ROOM, "rollTimer")
@@ -180,6 +184,19 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
         Sounds.stopGameAudio()
     }
     val scope = lifetime.scope
+    val voice = remember { arrayOfNulls<Job>(1) }
+
+    /** Speaks [lines] in order, each followed by its pause, beside the board animation. */
+    fun speak(lines: List<Pair<Sounds.Line, Long>>) {
+        if (lines.isEmpty()) return
+        voice[0]?.cancel()
+        voice[0] = scope.launch {
+            for ((line, pause) in lines) {
+                Sounds.say(line)
+                delay(pause)
+            }
+        }
+    }
 
     fun idle() {
         scope.launch {
@@ -207,15 +224,22 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
                 }
                 val before = state
                 state = next.state
+                val lines = mutableListOf<Pair<Sounds.Line, Long>>()
                 // Seats that couldn't play after this move passed: "Pas!".
-                if (next.fresh && next.state.lastPasses.isNotEmpty()) Sounds.say(Sounds.Line.Pass)
+                if (next.fresh && next.state.lastPasses.isNotEmpty()) lines += Sounds.Line.Pass to PASS_LINE_MS
+                if (next.state.roundOver && !before.roundOver) {
+                    val end = if (next.state.roundEnd == "gaple") Sounds.Line.GapleBlock else Sounds.Line.Domino
+                    lines += end to ROUND_LINE_MS
+                }
                 if (next.state.finished && !before.finished) {
                     // People sharing the phone: the win is somebody's here.
                     val mine = table.passing || next.state.team(me) == next.state.winner?.let(next.state::team)
                     Sounds.play(if (mine) Sounds.Effect.Win else Sounds.Effect.Lose)
+                    lines += (if (mine) Sounds.Line.Win else Sounds.Line.Lose) to 0L
                 } else if (!next.state.roundOver && next.state.turn == me && before.turn != me) {
-                    Sounds.play(Sounds.Effect.Turn)
+                    lines += Sounds.Line.YourTurn to 0L
                 }
+                speak(lines)
             } finally {
                 animating = false
                 drain()

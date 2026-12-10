@@ -34,6 +34,9 @@ final class GapleGameModel: ObservableObject {
 
     private static let botPause: Double = 0.65
     private static let settle: Double = 0.25
+    /// How long "Pas!" and the round-end lines run, so the next line waits for them.
+    private static let passLineMs = 900
+    private static let roundLineMs = 3700
 
     /// Seconds for a turn and for the round card (`Krida.PLAY_TURN_MS`).
     var total: Int { Int(Krida.shared.PLAY_TURN_MS / 1000) }
@@ -86,18 +89,35 @@ final class GapleGameModel: ObservableObject {
             }
             let before = state
             state = next.state
+            var lines: [(Sounds.Line, Int)] = []
             // Seats that couldn't play after this move passed: "Pas!".
-            if next.fresh && !next.state.lastPasses.isEmpty { sounds.say(.pass) }
+            if next.fresh && !next.state.lastPasses.isEmpty { lines.append((.pass, Self.passLineMs)) }
+            if next.state.roundOver && !before.roundOver {
+                lines.append((next.state.roundEnd == "gaple" ? .gapleBlock : .domino, Self.roundLineMs))
+            }
             if next.state.finished && !before.finished {
                 // People sharing the phone: the win is somebody's here.
                 let mine = table.passing || next.state.winner.map { next.state.team(seat: $0.int32Value) == next.state.team(seat: Int32(me)) } ?? false
                 sounds.play(mine ? .win : .lose)
+                lines.append((mine ? .win : .lose, 0))
             } else if !next.state.roundOver && Int(next.state.turn) == me && Int(before.turn) != me {
-                sounds.play(.turn)
+                lines.append((.yourTurn, 0))
             }
+            speak(lines)
             animating = false
             syncEndHighlight()
             drain()
+        }
+    }
+
+    /// Speaks `lines` in order, each followed by its pause, beside the board animation.
+    private func speak(_ lines: [(Sounds.Line, Int)]) {
+        guard !lines.isEmpty else { return }
+        lifetime.launch("voice") { [self] in
+            for (line, pause) in lines {
+                sounds.say(line)
+                try await Task.sleep(for: .milliseconds(pause))
+            }
         }
     }
 
