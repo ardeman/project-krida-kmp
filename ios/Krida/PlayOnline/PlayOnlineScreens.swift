@@ -46,7 +46,8 @@ struct PlayOnlineView: View {
                         onRetry: { attempt += 1 }, createHost: createHost,
                         onHost: onHost, onJoin: onJoin, onComputer: onComputer)
                 .id(attempt)
-                .frame(width: 480 * s)
+                // maxWidth: a fixed 480 overflows portrait phones and clips the detail line.
+                .frame(maxWidth: 480 * s)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -126,6 +127,7 @@ private struct MatchSearch: View {
                 .font(Theme.font(14 * s, .bold))
                 .foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             
             // Solo seat selector
             if offer && !preparing && !failed && humans == 1 && werewolfGame(game) {

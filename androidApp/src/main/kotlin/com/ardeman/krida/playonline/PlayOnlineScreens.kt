@@ -136,7 +136,11 @@ private fun MatchSearch(
         while (!preparing && !failed && (voteSeconds ?: 0) > 0) { delay(1000); voteSeconds = voteSeconds?.minus(1) }
     }
     Column(
-        Modifier.width(480.dp).card().padding(horizontal = 24.dp, vertical = if (offer) 16.dp else 22.dp),
+        Modifier
+            .widthIn(max = 480.dp)
+            .fillMaxWidth()
+            .card()
+            .padding(horizontal = 24.dp, vertical = if (offer) 16.dp else 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(if (offer) 6.dp else 12.dp),
     ) {

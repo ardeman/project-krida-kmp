@@ -813,7 +813,11 @@ fun ConnectingScreen(room: NearbyRoom, onCancel: () -> Unit, onRetry: () -> Unit
     NearbyFrame(gameTitle(room.game), subtitle(room.online, room.lan), room.online, cancel, onCancel) {
         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
             Column(
-                Modifier.width(480.dp).card().padding(horizontal = 24.dp, vertical = 22.dp),
+                Modifier
+                    .widthIn(max = 480.dp)
+                    .fillMaxWidth()
+                    .card()
+                    .padding(horizontal = 24.dp, vertical = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

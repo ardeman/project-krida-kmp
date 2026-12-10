@@ -855,7 +855,7 @@ struct ConnectingScreen: View {
             }
             .padding(.horizontal, 24 * s)
             .padding(.vertical, 22 * s)
-            .frame(width: 480 * s)
+            .frame(maxWidth: 480 * s)
             .nearbyCard(s)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
