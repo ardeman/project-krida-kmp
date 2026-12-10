@@ -170,10 +170,6 @@ Real users will try online play first; don't push for these, ask whether feedbac
   button and status line → TesBareng (closed-testing sign-up). Swap Play href to public URL when live.
 - Play: create the app, upload the AAB to closed testing, the `hapus_iklan` product. Enter
   Data safety from `docs/store.md` (AdMob + online relay rows) when uploading.
-- **Game counters privacy (2026-12-10):** before releasing a build with the "played" counter,
-  add the game-counter rows from `docs/store.md` to the Play Data safety form (App activity
-  → App interactions) and the App Store privacy label (Product Interaction: add Analytics).
-  The privacy pages already describe it.
 - Check the card counters on a phone: "2–4 players · N online" on one line and "N played"
   beside the tagline, in both languages and on the narrowest card.
 - Play app signing SHA-256 added to `web/public/.well-known/assetlinks.json` (2026-11-14;
@@ -265,8 +261,9 @@ Real users will try online play first; don't push for these, ask whether feedbac
   and early end of discussion, perang kapal keep-firing rule, Indonesian computer names. AAB
   `~/Desktop/krida-1.0.10-release.aab` uploaded to Play closed testing (alpha, `11 (1.0.10)`,
   completed) through the Play Developer API. iOS build 12 uploaded with altool; App Store
-  **1.0.10** prepared through the ASC API. Submit for review only after the owner updates the
-  App Store privacy label for the game counters (see "Game counters privacy" above).
+  **1.0.10** submitted for review through the ASC API (2026-12-10). Game counters privacy:
+  Play Data safety App interactions gained the App functionality purpose (sent for review
+  with 1.0.10); the App Store label already covered it (Product Interaction, not linked).
 - Once online play ships, drop the push trigger from the relay deploy workflow (a deploy
   drops open games).
 
