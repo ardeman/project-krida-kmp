@@ -162,6 +162,12 @@ Real users will try online play first; don't push for these, ask whether feedbac
   button and status line → TesBareng (closed-testing sign-up). Swap Play href to public URL when live.
 - Play: create the app, upload the AAB to closed testing, the `hapus_iklan` product. Enter
   Data safety from `docs/store.md` (AdMob + online relay rows) when uploading.
+- **Game counters privacy (2026-12-10):** before releasing a build with the "played" counter,
+  add the game-counter rows from `docs/store.md` to the Play Data safety form (App activity
+  → App interactions) and the App Store privacy label (Product Interaction: add Analytics).
+  The privacy pages already describe it.
+- Check the card counters on a phone: "2–4 players · N online" on one line and "N played"
+  beside the tagline, in both languages and on the narrowest card.
 - Play app signing SHA-256 added to `web/public/.well-known/assetlinks.json` (2026-11-14;
   keep upload + debug fingerprints too). Live after the next web deploy.
 - App Store version **1.0** (build **1**): rejected 2026-11-14 for guideline **2.1**

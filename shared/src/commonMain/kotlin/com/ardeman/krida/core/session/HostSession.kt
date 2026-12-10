@@ -229,6 +229,7 @@ class HostSession<S, M>(
         lastMove = null
         seq = 1
         broadcastState()
+        GamesPlayed.started(rules.id)
     }
 
     /** New game with the same seats, once the current one is finished. [seq] keeps rising. */
@@ -240,6 +241,7 @@ class HostSession<S, M>(
         lastMove = null
         seq++
         broadcastState()
+        GamesPlayed.started(rules.id)
     }
 
     /** A local player's move. Returns null when applied, otherwise an [InvalidReason] / rules reason. */

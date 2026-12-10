@@ -5445,6 +5445,23 @@
         }
       }
     },
+    "%@ played": {
+      "comment": "Games of this kind played on every phone so far, shortened, e.g. \"1.2k played\".",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ played"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dimainkan"
+          }
+        }
+      }
+    },
     "%@ · %lld online": {
       "comment": "A game card's player range and the people in its online rooms now, e.g. \"2–4 players · 12 online\".",
       "localizations": {

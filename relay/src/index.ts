@@ -93,6 +93,13 @@ export default {
         headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=30" },
       });
     }
+    if (url.pathname === "/v1/played" && request.method === "POST") {
+      const body = await request.text();
+      if (body.length > 1024) return new Response("too large\n", { status: 413 });
+      return env.STATS.get(env.STATS.idFromName("global")).fetch(new Request("https://internal/played", {
+        method: "POST", body, headers: { "CF-Connecting-IP": request.headers.get("CF-Connecting-IP") ?? "" },
+      }));
+    }
 
     const matchRoomsMatch = url.pathname.match(/^\/v1\/match\/([^/]+)\/(\d+)$/);
     if (matchRoomsMatch) {

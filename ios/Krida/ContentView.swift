@@ -1472,6 +1472,7 @@ private struct GameCard: View {
         }
         .task {
             while !Task.isCancelled {
+                GamesPlayedSender.shared.send()
                 await PlayersOnline.shared.refresh()
                 guard (try? await Task.sleep(for: .seconds(60))) != nil else { return }
             }
@@ -1533,6 +1534,7 @@ private struct GameCardFace: View {
     let onReady: () -> Void
     @Environment(\.uiScale) private var s
     @ObservedObject private var online = PlayersOnline.shared
+    @ObservedObject private var language = Language.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10 * s) {
@@ -1557,10 +1559,17 @@ private struct GameCardFace: View {
             }
             .frame(maxWidth: .infinity, minHeight: 80 * s, maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: 14 * s))
-            Text(game.tagline)
-                .font(Theme.font(13 * s, .semibold))
-                .foregroundStyle(Color(hex: 0xF3DDBE))
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .lastTextBaseline, spacing: 10 * s) {
+                Text(game.tagline)
+                    .font(Theme.font(13 * s, .semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let played = online.played[game.id], played > 0 {
+                    let count = GamesPlayed.shared.compact(count: played, indonesian: language.code == .id)
+                    Text("\(count) played").font(Theme.font(13 * s, .bold)).lineLimit(1).fixedSize()
+                }
+            }
+            .foregroundStyle(Color(hex: 0xF3DDBE))
         }
         .padding(.leading, 16 * s)
         .padding(.trailing, 16 * s)

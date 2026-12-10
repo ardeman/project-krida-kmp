@@ -230,6 +230,11 @@ when the room ends or after a short idle period — not a lasting player profile
 | Location → Approximate location (from IP) | Yes | No | Required | App functionality | The relay sees the phone's IP while the WebSocket is open |
 | App activity → Other user-generated content | Yes | No | Required | App functionality | Seat names chosen in the lobby; no free-text chat |
 | App activity → Other actions | Yes | No | Required | App functionality | Room codes, matchmaking, game moves and lobby status forwarded by the relay |
+| App activity → App interactions | Yes | No | Required | App functionality; Analytics | Game counters (2026-12-10): the hosting phone sends how many games it started per game, with no identifier; the relay keeps one total per game and shows it on the game cards |
+
+Game counters are new as of 2026-12-10: update the Play Data safety form and the App Store
+privacy label (below) before the first release that includes them. The rows are the agent's
+reading of the forms, not checked with a store.
 
 With an **optional account** add, as collected, not shared, **Optional**, for App
 functionality and Account management: Personal info → Name (the display name from Apple or
@@ -282,6 +287,7 @@ for that purpose):
 | Identifiers → Device ID | Third-Party Advertising, Analytics | AdMob |
 | Usage Data → Product Interaction | Third-Party Advertising, Analytics | AdMob |
 | Usage Data → Product Interaction | App Functionality | Online play (moves, lobby, matchmaking) |
+| Usage Data → Product Interaction | App Functionality, Analytics | Game counters: games started per game, no identifier (2026-12-10) |
 | Usage Data → Other User Content | App Functionality | Seat names in online lobbies |
 | Diagnostics → Crash Data, Performance Data | Analytics | AdMob |
 | Usage Data → Advertising Data | Third-Party Advertising, Analytics | AdMob |

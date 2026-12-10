@@ -36,6 +36,8 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
           delete the account from the app at any time.</li>
         <li>Online play goes through a relay that only forwards game traffic while a room is open; it does not keep
           a history of games.</li>
+        <li>To show how often each game is played, the app sends the number of games it started, per game, with
+          nothing that identifies you or your device.</li>
         <li>Ads in Krida are provided by Google AdMob, which collects some device data as described below.</li>
         <li>Payments are processed by Google Play or the App Store; we never see your payment details.</li>
       </ul>
@@ -43,7 +45,8 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
       <h2>Data stored on your device</h2>
       <p>
         Settings (such as sound and music), the status of the <i>Remove ads</i> purchase, and — if you leave a
-        running online or nearby game — a short rejoin token for that room are stored on your own device and are
+        running online or nearby game — a short rejoin token for that room, and the number of games started but not
+        yet sent to the game counters, are stored on your own device and are
         not sent to us as a profile. This data is deleted when you uninstall the app, or when you forget the room
         from the menu.
       </p>
@@ -78,6 +81,17 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         Cloudflare processes the connection as part of running the Workers platform under
         <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's Privacy Policy</a>. Krida does not use
         Cloudflare Analytics or other Cloudflare products that would build a player profile from this traffic.
+      </p>
+
+      <h2>Game counters</h2>
+      <p>
+        The game cards in the app show how many people are in each game's online rooms right now and how many times
+        each game has been played. For the online number, the relay counts the people connected to open rooms. For
+        the played number, the phone that starts a game (on one phone, nearby, or online) adds one to that game's
+        count and sends the counts to the relay, also later if the phone was offline. Only the game name and a number
+        are sent; no account, name, device ID, or location. The relay keeps a single running total per game, not
+        who played or when. While sending, the relay sees your IP address, which it uses only to limit how much one
+        address can add and does not store.
       </p>
 
       <h2>Ads (Google AdMob)</h2>

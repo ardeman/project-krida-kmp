@@ -32,5 +32,16 @@ guest.close(1000);
 await expect(before + 1, "guest left");
 host.close(1000);
 await expect(before, "room closed");
+
+const ludo = async () => (await (await fetch(`${http}/v1/stats`)).json()).played?.ludo ?? 0;
+const playedBefore = await ludo();
+const post = (body) => fetch(`${http}/v1/played`, { method: "POST", body: JSON.stringify(body) });
+if ((await post({ games: { ludo: 3 } })).status !== 200) throw new Error("played: not accepted");
+if (await ludo() !== playedBefore + 3) throw new Error("played: total did not rise by 3");
+console.log("ok: played counted");
+for (const bad of [{ games: { chess: 1 } }, { games: { ludo: 0 } }, { games: { ludo: 51 } }, { games: {} }, {}]) {
+  if ((await post(bad)).status !== 400) throw new Error(`played: accepted ${JSON.stringify(bad)}`);
+}
+console.log("ok: bad played refused");
 console.log("stats smoke passed");
 process.exit(0);

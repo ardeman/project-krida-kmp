@@ -1,9 +1,15 @@
 /**
- * Players online per game, for the counter on the home game cards. One Durable Object
- * ("global") holds the number of people connected to each room; rooms report on every join
- * and leave, and again every few minutes while their sockets talk. A room that stops
- * reporting (it hibernated with nobody talking) drops out after [STALE_MS]. Served as
- * `GET /v1/stats`, documented under "Players online" in docs/protocol.md.
+ * Players online and games played per game, for the counters on the home game cards. One
+ * Durable Object ("global") holds both.
+ *
+ * Online: the number of people connected to each room; rooms report on every join and leave,
+ * and again every few minutes while their sockets talk. A room that stops reporting (it
+ * hibernated with nobody talking) drops out after [STALE_MS].
+ *
+ * Played: a running total per game. The hosting phone sends the games it started, also
+ * offline ones once it is back online; only the game id and a count, nothing about the
+ * player. Served as `GET /v1/stats` and `POST /v1/played`, documented under "Players online
+ * and games played" in docs/protocol.md.
  */
 
 /** A room counts this long after its last report. */
@@ -11,20 +17,33 @@ const STALE_MS = 10 * 60_000;
 /** How often a busy room reports again, well inside [STALE_MS]. */
 export const STATS_REFRESH_MS = 2 * 60_000;
 
+/** Games that can be counted; anything else is refused. */
+const GAMES = new Set(["congklak", "ular_tangga", "ludo", "perang_kapal", "gaple", "werewolf", "balok"]);
+/** Most games one request may add per game. */
+export const PLAYED_MAX_PER_GAME = 50;
+/** Most games one address may add per [PLAYED_WINDOW_MS], so the totals are hard to inflate. */
+const PLAYED_PER_ADDRESS = 200;
+const PLAYED_WINDOW_MS = 60 * 60_000;
+
 type Entry = { game: string; players: number; at: number };
 
 export class Stats implements DurableObject {
+  /** Games added per address in the current window; in memory, a rough limit is enough. */
+  private added = new Map<string, { count: number; since: number }>();
+
   constructor(private ctx: DurableObjectState) {}
 
   async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
-    // Internal route, called by rooms; the /v1 router never exposes it.
+    // Internal routes, called by rooms and by the Worker; the /v1 router never exposes them.
     if (path === "/room") {
       const { code, game, players } = (await request.json()) as { code: string; game: string; players: number };
       if (players > 0) await this.ctx.storage.put<Entry>(`room:${code}`, { game, players, at: Date.now() });
       else await this.ctx.storage.delete(`room:${code}`);
       return Response.json({ ok: true });
     }
+    if (path === "/played") return this.played(request);
+
     const now = Date.now();
     const games: Record<string, number> = {};
     const stale: string[] = [];
@@ -34,6 +53,38 @@ export class Stats implements DurableObject {
     }
     // storage.delete takes at most 128 keys at once.
     for (let i = 0; i < stale.length; i += 128) await this.ctx.storage.delete(stale.slice(i, i + 128));
-    return Response.json({ games });
+    const played: Record<string, number> = {};
+    for (const [key, n] of await this.ctx.storage.list<number>({ prefix: "played:" })) {
+      if (n > 0) played[key.slice("played:".length)] = n;
+    }
+    return Response.json({ games, played });
+  }
+
+  private async played(request: Request): Promise<Response> {
+    const body = (await request.json().catch(() => null)) as { games?: unknown } | null;
+    const games = body?.games;
+    if (!games || typeof games !== "object" || Array.isArray(games)) return new Response("bad request\n", { status: 400 });
+    const entries = Object.entries(games as Record<string, unknown>);
+    if (!entries.length || entries.some(([game, n]) =>
+      !GAMES.has(game) || !Number.isInteger(n) || (n as number) < 1 || (n as number) > PLAYED_MAX_PER_GAME)) {
+      return new Response("bad request\n", { status: 400 });
+    }
+    const total = entries.reduce((sum, [, n]) => sum + (n as number), 0);
+    const address = request.headers.get("CF-Connecting-IP") ?? "";
+    const now = Date.now();
+    let window = this.added.get(address);
+    if (!window || now - window.since > PLAYED_WINDOW_MS) window = { count: 0, since: now };
+    if (window.count + total > PLAYED_PER_ADDRESS) return new Response("too many\n", { status: 429 });
+    window.count += total;
+    this.added.set(address, window);
+    if (this.added.size > 10_000) {
+      for (const [key, w] of this.added) if (now - w.since > PLAYED_WINDOW_MS) this.added.delete(key);
+    }
+
+    const keys = entries.map(([game]) => `played:${game}`);
+    const current = await this.ctx.storage.get<number>(keys);
+    await this.ctx.storage.put(Object.fromEntries(entries.map(([game, n]) =>
+      [`played:${game}`, (current.get(`played:${game}`) ?? 0) + (n as number)])));
+    return Response.json({ ok: true });
   }
 }

@@ -207,6 +207,8 @@ import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.Theme
 import kotlinx.coroutines.delay
+import com.ardeman.krida.online.GamesPlayedSender
+import com.ardeman.krida.core.session.GamesPlayed
 import com.ardeman.krida.online.PlayersOnline
 
 /**
@@ -310,6 +312,7 @@ class MainActivity : ComponentActivity() {
         BalokSettings.init(this)
         LastRoom.init(this)
         Account.init(this)
+        GamesPlayedSender.init(this)
         AppUpdate.bind(appUpdateLauncher)
         // Language and theme changes recreate this activity with its original launch intent.
         // Apply a room link only on the initial launch so leaving it is not undone later.
@@ -1658,6 +1661,7 @@ private fun GameCard(game: Game, onGame: (Game) -> Unit, modifier: Modifier, onR
     }
     LaunchedEffect(Unit) {
         while (true) {
+            GamesPlayedSender.send()
             PlayersOnline.refresh()
             delay(60_000)
         }
@@ -1752,7 +1756,15 @@ private fun GameCardFace(game: Game, onReady: () -> Unit, modifier: Modifier = M
                 Game.WEREWOLF -> WerewolfPreview(preview, onReady = onReady)
                 Game.BALOK -> BalokPreview(preview, onReady = onReady)
             }
-            Text(stringResource(game.tagline), style = Theme.font(13, FontWeight.SemiBold, cream), modifier = Modifier.padding(end = 6.dp))
+            Row(Modifier.padding(end = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+                Text(stringResource(game.tagline), style = Theme.font(13, FontWeight.SemiBold, cream), modifier = Modifier.weight(1f))
+                val played = PlayersOnline.played[game.id] ?: 0
+                if (played > 0) {
+                    val language = LocalContext.current.resources.configuration.locales[0].language
+                    val count = GamesPlayed.compact(played, indonesian = language == "in" || language == "id")
+                    Text(stringResource(R.string.card_played, count), style = Theme.font(13, FontWeight.Bold, cream), maxLines = 1)
+                }
+            }
         }
     }
 }

@@ -169,6 +169,7 @@
     <string name="ular_rule_first_ends">Yang pertama sampai 100 menang dan permainan selesai.</string>
     <string name="ular_card_players">2–4 pemain</string>
     <string name="card_players_online">%1$s · %2$d online</string>
+    <string name="card_played">%1$s dimainkan</string>
     <string name="ular_card_tagline">Naiki tangga, hindari ular.</string>
     <!-- Ludo -->
     <string name="ludo_title">Ludo</string>

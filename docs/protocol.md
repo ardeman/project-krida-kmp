@@ -358,17 +358,29 @@ lobbies cannot provide new reservations. The authoritative room rechecks eligibi
 serializes reservations with manual admissions. Public hosts keep their settings and
 manual Start; matching into an existing room does not elect another host.
 
-## Players online
+## Players online and games played
 
-`GET https://krida-relay.ardeman.com/v1/stats` returns the people connected to online rooms
-per game id, for the counter on the home game cards:
+`GET https://krida-relay.ardeman.com/v1/stats` returns, per game id, the people connected to
+online rooms (`games`) and the games played on every phone so far (`played`), for the
+counters on the home game cards:
 
 ```json
-{ "games": { "congklak": 4, "ludo": 3 } }
+{ "games": { "congklak": 4, "ludo": 3 }, "played": { "congklak": 1250, "ludo": 980 } }
 ```
 
-A game with nobody online is left out. Each room counts its open host and guest sockets
-(computer seats are not counted) and reports to one internal stats Durable Object on every
+A game with nobody online, or never played, is left out. `played` is optional: an older
+relay does not send it.
+
+`POST /v1/played` with `{ "games": { "ludo": 2 } }` adds games played. The phone whose
+`HostSession` starts or restarts a game (this phone, nearby or online) counts it, so a game
+with several phones counts once. Counts wait on the phone until the relay answers 200, so
+offline games are sent later. Each count must be a whole number from 1 to 50 and each id a
+known game; anything else gets 400 and the phone drops that batch. One address may add 200
+games an hour (429 after that; the phone keeps the counts). The body carries nothing else:
+no account, device or seat.
+
+For the online counts, each room counts its open host and guest sockets (computer seats are
+not counted) and reports to one internal stats Durable Object on every
 join and leave, and again at most every 2 minutes while its sockets send messages. A room
 that has not reported for 10 minutes no longer counts. The answer is cached for 30 seconds.
 Clients must treat a missing game or a failed request as zero.

@@ -247,6 +247,11 @@ in the same commit as the code.
   player range, e.g. "2–4 players · 12 online". Only online rooms count: nearby, this-phone
   and computer games never reach the relay. Hidden when nobody is online. The app asks the
   relay every minute while the cards are shown.
+- **Games played on the game cards** (owner, 2026-12-10): each card's tagline line ends with
+  how many times that game was played on every phone, shortened ("1.2k played", "1,2 rb
+  dimainkan"); hidden at zero. One game started (or restarted) counts once, by the hosting
+  phone, in every mode including this phone and computer games. Phones send only the game id
+  and a count, queued while offline. The privacy pages and store privacy answers say so.
 - Relay deploys on push to `main` touching `relay/`; drop the push trigger once online play
   ships, because a deploy drops open games.
 
