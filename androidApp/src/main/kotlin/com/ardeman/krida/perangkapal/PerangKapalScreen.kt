@@ -247,8 +247,10 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
     }
 
     fun fleet() = state.fleets.getOrElse(viewer) { emptyList() }
-    fun canPlace() = lifetime.active && cover == null && state.placing && !state.opening && !state.finished &&
-        table.isLocal(viewer) && !state.ready.getOrElse(viewer) { true }
+    // Wait until the dice card is gone — opening flips false as the last throw arrives,
+    // while that die is still tumbling; place-ships VO must not talk over it.
+    fun canPlace() = lifetime.active && cover == null && !diceVisible && state.placing && !state.opening &&
+        !state.finished && table.isLocal(viewer) && !state.ready.getOrElse(viewer) { true }
     fun canFire() = lifetime.active && cover == null && !state.placing && !state.finished &&
         viewer == state.turn && table.isLocal(viewer)
     val canPlace = canPlace()
@@ -538,7 +540,9 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
         val statusYours = stringResource(R.string.gaple_your_turn)
         val statusPlacing = stringResource(R.string.perang_kapal_status_placing)
         val statusReady = stringResource(R.string.perang_kapal_ready)
+        // Dice-off still owns the table; don't label seats as placing yet.
         fun status(seat: Int) = when {
+            state.opening || diceVisible -> ""
             state.placing && !state.finished -> if (!on(seat)) statusReady else if (seat in table.botSeats) statusThinking else statusPlacing
             !on(seat) -> statusWaiting
             seat in table.botSeats -> statusThinking
@@ -651,7 +655,7 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
                     } else if (notice != null) {
                         Text(notice, style = Theme.font(13, FontWeight.Bold, Theme.error), textAlign = TextAlign.Center)
                     } else {
-                        ShotLine(state, canPlace, canFire)
+                        ShotLine(state, canPlace, canFire, quiet = state.opening || diceVisible)
                     }
                 }
             }
@@ -1022,9 +1026,9 @@ private suspend fun announce(
 
 /** Under the board: what to do while placing, how the last shot went, or whose turn it is. */
 @Composable
-private fun ShotLine(state: PerangKapalState, canPlace: Boolean, canFire: Boolean) {
+private fun ShotLine(state: PerangKapalState, canPlace: Boolean, canFire: Boolean, quiet: Boolean = false) {
     val text = when {
-        state.finished -> null
+        state.finished || quiet -> null
         state.placing -> stringResource(if (canPlace) R.string.perang_kapal_place_hint else R.string.perang_kapal_waiting_ready)
         state.lastHit == true && state.lastSunk != null ->
             stringResource(R.string.perang_kapal_sunk, stringResource(shipName(state.lastSunk!!)))

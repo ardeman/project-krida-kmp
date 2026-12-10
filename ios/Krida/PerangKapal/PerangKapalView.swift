@@ -83,7 +83,10 @@ final class PerangKapalGameModel: ObservableObject {
     var placedKinds: Set<Int> { Set(myFleet.map { Int($0.kind) }) }
 
     var canPlace: Bool {
-        lifetime.active && cover == nil && state.placing && !state.opening && !state.finished && table.isLocal(viewer) && !isReady(viewer)
+        // Wait until the dice card is gone — opening flips false as the last throw arrives,
+        // while that die is still tumbling; place-ships VO must not talk over it.
+        lifetime.active && cover == nil && !diceCoverUp && state.placing && !state.opening && !state.finished &&
+            table.isLocal(viewer) && !isReady(viewer)
     }
     var canReady: Bool { canPlace && game.fleetComplete(fleet: myFleet) }
     var canFire: Bool {
@@ -297,6 +300,8 @@ final class PerangKapalGameModel: ObservableObject {
 
     func noteDiceCover(_ up: Bool) {
         diceCoverUp = up
+        // Placement VO / timer arm when the card finally drops after the last tumble.
+        syncPlaceTimer()
         scheduleBot()
     }
 
@@ -723,6 +728,8 @@ private struct PerangKapalBoardView: View {
         let st = model.state
         let on = model.acting(seat)
         let bot = table.botSeats.contains(seat)
+        // Dice-off still owns the table; don't label seats as placing yet.
+        if st.opening || model.diceCoverUp { return "" }
         if st.placing && !st.finished {
             if !on { return String(localized: "Ready", bundle: .app) }
             return bot ? String(localized: "thinking…", bundle: .app) : String(localized: "placing ships", bundle: .app)
@@ -736,6 +743,7 @@ private struct PerangKapalBoardView: View {
     private var shotLine: String {
         let st = model.state
         if st.finished { return "" }
+        if st.opening || model.diceCoverUp { return "" }
         if st.placing {
             return model.canPlace
                 ? String(localized: "Drag ships onto your ocean · tap one to turn it", bundle: .app)

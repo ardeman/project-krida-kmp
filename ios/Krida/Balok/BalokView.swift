@@ -385,6 +385,8 @@ struct BalokView: View {
                 CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
             }
         }
+        // Settings menu is an overlay; without this the seat row paints over it (timer on the music row).
+        .zIndex(1)
     }
 
     /// Portrait: two tiles a row under the header, the timer under each person. Same as Ludo.
