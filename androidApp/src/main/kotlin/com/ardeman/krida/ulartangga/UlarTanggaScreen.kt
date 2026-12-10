@@ -101,6 +101,7 @@ import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
+import com.ardeman.krida.ui.GameMusic
 import com.ardeman.krida.ui.rememberGameLifetime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -163,6 +164,7 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
     val startOnLeft = remember { mutableStateOf(!tall) }
     val activity = LocalActivity.current
     val queue = remember { ArrayDeque<UlarTanggaUpdate>() }
+    GameMusic(Sounds.Music.UlarTangga)
     val lifetime = rememberGameLifetime(table) {
         table.onUpdate = null
         queue.clear()

@@ -469,6 +469,7 @@ private struct UlarTanggaBoardView: View {
             .onChange(of: geo.size) { _, new in size = new }
         }
         .background(Theme.backdropGradient.ignoresSafeArea())
+        .gameMusic(.ularTangga)
         .onGameRemoval { model.stop() }
         .onChange(of: boxes) { _, _ in relayout() }
         .onChange(of: size) { _, _ in relayout() }

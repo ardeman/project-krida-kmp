@@ -5,8 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.net.Uri
+import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.media.SoundPool
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -75,6 +78,20 @@ object Sounds {
         // Werewolf: night howl / dawn chime under the phase call.
         Night(R.raw.sfx_night, 0.75f),
         Dawn(R.raw.sfx_dawn, 0.7f),
+        // Werewolf board moments.
+        Vote(R.raw.sfx_vote, 0.6f),
+        Fire(R.raw.sfx_fire, 0.8f),
+        Fall(R.raw.sfx_fall, 0.8f),
+        Shot(R.raw.sfx_shot, 0.85f),
+        Bell(R.raw.sfx_bell, 0.8f),
+        Peek(R.raw.sfx_peek, 0.7f),
+        // Balok: a block set down, a full line breaking, no room left.
+        Place(R.raw.sfx_place, 0.5f),
+        Shatter(R.raw.sfx_shatter, 0.9f),
+        Out(R.raw.sfx_out, 0.8f),
+        // Gaple: a tile onto the line, the tiles shuffled for a round.
+        Domino(R.raw.sfx_domino, 0.6f),
+        Shuffle(R.raw.sfx_shuffle, 0.7f),
     }
 
     /** Each line in Indonesian and in English; [english] picks which one is spoken. */
@@ -129,14 +146,67 @@ object Sounds {
         NoRoom(R.raw.vo_no_room, R.raw.vo_no_room_en),
     }
 
+    /** Background loops: the menu's gamelan, one per game, and werewolf's moods. */
+    enum class Music(val res: Int) {
+        Menu(R.raw.bgm),
+        Congklak(R.raw.bgm_congklak),
+        Gaple(R.raw.bgm_gaple),
+        Ludo(R.raw.bgm_ludo),
+        UlarTangga(R.raw.bgm_ular_tangga),
+        PerangKapal(R.raw.bgm_perang_kapal),
+        Balok(R.raw.bgm_balok),
+        WerewolfNight(R.raw.bgm_werewolf_night),
+        WerewolfDay(R.raw.bgm_werewolf_day),
+        WerewolfVote(R.raw.bgm_werewolf_vote),
+    }
+
     private const val PREFS = "sounds"
     private const val MUSIC_VOLUME = 0.35f
+    /** Music level under a voice line, as a share of [MUSIC_VOLUME]. */
+    private const val DUCK = 0.35f
+    private const val FADE_SECONDS = 1.2f
+    private const val DUCK_SECONDS = 0.25f
+    private const val TICK_MS = 50L
 
     private lateinit var context: Context
     private var pool: SoundPool? = null
     private val ids = mutableMapOf<Any, Int>()
     private val idsEn = mutableMapOf<Line, Int>()
+    private val lineMs = mutableMapOf<Int, Long>()
+    private var track = Music.Menu
     private var music: MediaPlayer? = null
+    private var musicTrack: Music? = null
+    /** Fade of [music] (0 → 1 after a switch) and of the track it replaced (1 → 0). */
+    private var level = 1f
+    private var oldMusic: MediaPlayer? = null
+    private var oldLevel = 0f
+    private var duckLevel = 1f
+    private var duckTarget = 1f
+    private var ticking = false
+    private val main = Handler(Looper.getMainLooper())
+    private val unduck = Runnable {
+        duckTarget = 1f
+        tick()
+    }
+    private val ticker = object : Runnable {
+        override fun run() {
+            val step = TICK_MS / 1000f
+            level = (level + step / FADE_SECONDS).coerceAtMost(1f)
+            oldLevel = (oldLevel - step / FADE_SECONDS).coerceAtLeast(0f)
+            duckLevel = if (duckLevel < duckTarget) {
+                (duckLevel + step / DUCK_SECONDS).coerceAtMost(duckTarget)
+            } else {
+                (duckLevel - step / DUCK_SECONDS).coerceAtLeast(duckTarget)
+            }
+            if (oldLevel <= 0f) {
+                oldMusic?.release()
+                oldMusic = null
+            }
+            applyMusicVolume()
+            ticking = level < 1f || oldMusic != null || duckLevel != duckTarget
+            if (ticking) main.postDelayed(this, TICK_MS)
+        }
+    }
     private var lineStream = 0
     private val gameStreams = mutableListOf<Int>()
     private var active = false
@@ -188,6 +258,41 @@ object Sounds {
         val id = (if (english) idsEn[line] else ids[line]) ?: return
         if (lineStream != 0) pool.stop(lineStream)
         lineStream = pool.play(id, 1f, 1f, 2, 0, 1f)
+        // The music steps back while the narrator talks.
+        duckTarget = DUCK
+        main.removeCallbacks(unduck)
+        main.postDelayed(unduck, lengthMs(if (english) line.resEn else line.res))
+        tick()
+    }
+
+    /** Picks the loop for the screen or moment; the old one fades out as the new one fades in. */
+    fun setMusic(next: Music) {
+        if (track == next) return
+        track = next
+        updateMusic()
+    }
+
+    private fun lengthMs(res: Int): Long = lineMs.getOrPut(res) {
+        runCatching {
+            MediaMetadataRetriever().run {
+                context.resources.openRawResourceFd(res).use { setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+                val ms = extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong()
+                release()
+                ms
+            }
+        }.getOrNull() ?: 2_000L
+    }
+
+    private fun tick() {
+        if (ticking) return
+        ticking = true
+        main.post(ticker)
+    }
+
+    private fun applyMusicVolume() {
+        val base = MUSIC_VOLUME * duckLevel
+        music?.setVolume(base * level, base * level)
+        oldMusic?.setVolume(base * oldLevel, base * oldLevel)
     }
 
     /** Speak the face that just landed (1…6) on ular tangga / ludo. */
@@ -211,6 +316,9 @@ object Sounds {
         gameStreams.clear()
         if (lineStream != 0) pool?.stop(lineStream)
         lineStream = 0
+        main.removeCallbacks(unduck)
+        duckTarget = 1f
+        tick()
     }
 
     fun toggleSound() {
@@ -235,14 +343,32 @@ object Sounds {
 
     private fun updateMusic() {
         if (active && musicOn) {
-            val player = music ?: MediaPlayer.create(context, R.raw.bgm)?.apply {
-                isLooping = true
-                setVolume(MUSIC_VOLUME, MUSIC_VOLUME)
-            }?.also { music = it }
-            if (player != null && !player.isPlaying) player.start()
+            if (musicTrack != track) {
+                val previous = music
+                val fresh = MediaPlayer.create(context, track.res)?.apply { isLooping = true }
+                music = fresh
+                musicTrack = track
+                oldMusic?.release()
+                if (previous != null && previous.isPlaying) {
+                    // Crossfade: the old loop keeps playing down while the new one comes up.
+                    oldMusic = previous
+                    oldLevel = level
+                    level = 0f
+                } else {
+                    previous?.release()
+                    oldMusic = null
+                    level = 1f
+                }
+                applyMusicVolume()
+                tick()
+            }
+            music?.let { if (!it.isPlaying) it.start() }
         } else {
             music?.release()
             music = null
+            musicTrack = null
+            oldMusic?.release()
+            oldMusic = null
         }
     }
 }

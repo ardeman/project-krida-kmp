@@ -666,6 +666,7 @@ private struct PerangKapalBoardView: View {
         }
         .ignoresSafeArea()
         .background(Theme.backdropGradient)
+        .gameMusic(.perangKapal)
         .onGameRemoval { model.stop() }
         .onChange(of: boxes) { _, _ in relayout() }
         .onChange(of: size) { _, _ in relayout() }

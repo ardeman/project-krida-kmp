@@ -91,6 +91,7 @@ import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.TurnTimer
 import com.ardeman.krida.ui.gameInsets
+import com.ardeman.krida.ui.GameMusic
 import com.ardeman.krida.ui.rememberGameLifetime
 import kotlin.random.Random
 import kotlinx.coroutines.delay
@@ -118,6 +119,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
         Sounds.stopGameAudio()
     }
     var state by remember { mutableStateOf(table.latest) }
+    GameMusic(werewolfMusic(state.phase))
     var showRules by remember { mutableStateOf(false) }
     var showRole by remember { mutableStateOf(false) }
     var roleShown by remember { mutableStateOf(false) }
@@ -182,6 +184,10 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
             WerewolfBeat.Dawn, WerewolfBeat.Lynch -> next.sinks.toSet()
             else -> emptySet()
         }
+        when {
+            next.kind == WerewolfBeat.Lynch -> Sounds.play(Sounds.Effect.Fire)
+            next.kind == WerewolfBeat.Dawn && next.sinks.isNotEmpty() -> Sounds.play(Sounds.Effect.Fall)
+        }
         beating = true
         r.onBeatEnded = {
             beating = false
@@ -207,6 +213,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
     DisposableEffect(table) {
         table.onUpdate = { update ->
             if (lifetime.active) {
+                playBoardEffects(state, update.state)
                 state = update.state
                 picking = null
             }
@@ -1213,6 +1220,24 @@ private fun werewolfAudioKey(state: WerewolfState): String {
     return "${state.phase}-${state.day}-$deaths-${state.winnerSide}"
 }
 
+/** Night is quiet and tense, both ballots pulse, and the rest of the day is lighter. */
+private fun werewolfMusic(phase: String): Sounds.Music = when (phase) {
+    WerewolfPhase.NIGHT -> Sounds.Music.WerewolfNight
+    WerewolfPhase.VOTE, WerewolfPhase.SHERIFF_ELECT -> Sounds.Music.WerewolfVote
+    else -> Sounds.Music.WerewolfDay
+}
+
+/** A ballot for each new vote, and a shimmer when this seer's peek comes back. */
+private fun playBoardEffects(before: WerewolfState, after: WerewolfState) {
+    val voting = after.phase == WerewolfPhase.VOTE || after.phase == WerewolfPhase.SHERIFF_ELECT
+    if (voting && before.phase == after.phase && after.votes.count { it != null } > before.votes.count { it != null }) {
+        Sounds.play(Sounds.Effect.Vote)
+    }
+    if (after.seerPeekTarget != null && after.seerPeekTarget != before.seerPeekTarget) {
+        Sounds.play(Sounds.Effect.Peek)
+    }
+}
+
 /** How long each narrator line runs, plus a short breath, so the next line waits for it. */
 private object WerewolfVoice {
     const val INTRO_MS = 4_900L
@@ -1220,6 +1245,9 @@ private object WerewolfVoice {
     const val NIGHT_MS = 5_000L
     const val WAKE_MS = 4_100L
     const val NEW_HEAD_MS = 2_500L
+    /** Lead-in for an effect that plays before a line. */
+    const val SHOT_MS = 900L
+    const val BELL_MS = 700L
 }
 
 private fun wakeLine(role: String): Sounds.Line? = when (role) {
@@ -1265,6 +1293,10 @@ private suspend fun announceWerewolfPhase(
     }
     val fromVote = previous == WerewolfPhase.VOTE
     val lynched = "lynch" in state.lastDeathCauses
+    if (previous == WerewolfPhase.HUNTER && "hunter" in state.lastDeathCauses) {
+        Sounds.play(Sounds.Effect.Shot)
+        delay(WerewolfVoice.SHOT_MS)
+    }
     when (state.phase) {
         WerewolfPhase.NIGHT -> {
             if (previous == null && state.day == 1) {
@@ -1290,6 +1322,8 @@ private suspend fun announceWerewolfPhase(
         WerewolfPhase.DISCUSS -> {
             playDawnReveal()
             if (previous == WerewolfPhase.SHERIFF_ELECT || previous == WerewolfPhase.SUCCESSOR) {
+                Sounds.play(Sounds.Effect.Bell)
+                delay(WerewolfVoice.BELL_MS)
                 say(Sounds.Line.NewHead, WerewolfVoice.NEW_HEAD_MS)
             }
             Sounds.say(Sounds.Line.Day)

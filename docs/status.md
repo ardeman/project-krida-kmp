@@ -148,7 +148,11 @@ Real users will try online play first; don't push for these, ask whether feedbac
   night wake calls (wolves, seer, doctor, witch while alive), vote result, new village head,
   hunter and successor; gaple domino / blocked round, your turn, win/lose; balok line clear,
   combo, no room, your turn, win/lose; "throw the die" and "roll again" on the congklak,
-  perang kapal and balok dice card.
+  perang kapal and balok dice card. New SFX the same day: werewolf vote, lynch fire, dawn fall,
+  hunter shot, village-head bell, seer peek; balok place / shatter / out; gaple domino clack and
+  round shuffle; die clack on the dice card. Music per game and werewolf night / day / vote
+  loops with crossfade and a dip under voice lines (2026-12-10); check the store download size
+  stays under 15 MB with the extra ~5 MB of audio.
 - Gameplay camera zoom removed on ular tangga, ludo, gaple and congklak (2026-11-14);
   boards stay on the whole-board / whole-table view.
 - Bilingual: check both languages on the devices.

@@ -104,6 +104,7 @@ import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
+import com.ardeman.krida.ui.GameMusic
 import com.ardeman.krida.ui.rememberGameLifetime
 import com.ardeman.krida.ulartangga.pawnColor
 import kotlin.math.hypot
@@ -176,6 +177,7 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
     var picking by remember { mutableStateOf<GapleTile?>(null) }
     val queue = remember { ArrayDeque<GapleUpdate>() }
     val me = table.mySeat
+    GameMusic(Sounds.Music.Gaple)
     val lifetime = rememberGameLifetime(table) {
         table.onUpdate = null
         queue.clear()
@@ -218,11 +220,12 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
                 if (r != null) {
                     r.applyState(next.state, me, animate = next.fresh)
                     if (next.fresh) {
-                        Sounds.play(Sounds.Effect.Step)
+                        Sounds.play(Sounds.Effect.Domino)
                         delay((GapleRenderer.FLIGHT_SECONDS * 1000).toLong() + SETTLE_MS)
                     }
                 }
                 val before = state
+                if (next.state.round > before.round) Sounds.play(Sounds.Effect.Shuffle)
                 state = next.state
                 val lines = mutableListOf<Pair<Sounds.Line, Long>>()
                 // Seats that couldn't play after this move passed: "Pas!".

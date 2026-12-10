@@ -84,10 +84,11 @@ final class GapleGameModel: ObservableObject {
         lifetime.launch("animation") { [self] in
             renderer.apply(next.state, viewer: me, animate: next.fresh)
             if next.fresh {
-                sounds.play(.step)
+                sounds.play(.domino)
                 try await Task.sleep(for: .seconds(GapleRenderer.flightSeconds + Self.settle))
             }
             let before = state
+            if next.state.round > before.round { sounds.play(.shuffle) }
             state = next.state
             var lines: [(Sounds.Line, Int)] = []
             // Seats that couldn't play after this move passed: "Pas!".
@@ -434,6 +435,7 @@ private struct GapleBoardView: View {
         }
         .ignoresSafeArea()
         .background(Theme.backdropGradient)
+        .gameMusic(.gaple)
         .onGameRemoval { model.stop() }
         .onChange(of: boxes) { _, _ in relayout() }
         .onChange(of: size) { _, _ in relayout() }

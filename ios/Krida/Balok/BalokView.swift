@@ -232,6 +232,7 @@ struct BalokView: View {
             if showRules { rules }
         }
         .onAppear { bind() }
+        .gameMusic(.balok)
         .onGameRemoval {
             table.leave()
             scene?.destroy()
@@ -286,6 +287,7 @@ struct BalokView: View {
             let newly = now.indices.filter { now[$0] && !(previous.indices.contains($0) && previous[$0]) }
             knownOut = now
             if let seat = newly.last { outSeat = seat }
+            if update.fresh && !next.opening && !next.lastCells.isEmpty { Sounds.shared.play(.place) }
             if update.fresh && (!next.lastRows.isEmpty || !next.lastCols.isEmpty) {
                 var pre = display
                 if let seat = next.lastSeat?.intValue {
@@ -325,7 +327,7 @@ struct BalokView: View {
             scene?.stopShatter()
             return
         }
-        Sounds.shared.play(.hit)
+        Sounds.shared.play(.shatter)
         Sounds.shared.say(clearing.lastRows.count + clearing.lastCols.count > 1 ? .combo : .lineClear)
         let seat = clearing.lastSeat?.intValue ?? Int(clearing.turn)
         scene?.playShatter(
@@ -343,6 +345,7 @@ struct BalokView: View {
 
     private func clearOut() async {
         guard outSeat != nil else { return }
+        Sounds.shared.play(.out)
         Sounds.shared.say(.noRoom)
         try? await Task.sleep(for: .milliseconds(1600))
         outSeat = nil
@@ -383,7 +386,6 @@ struct BalokView: View {
         let move = BalokMove(slot: Int32(slot), row: Int32(row), col: Int32(col))
         guard game.validate(state: state, seat: state.turn, move: move) == nil else { return }
         auto = false
-        Sounds.shared.play(.tap)
         _ = table.place(seat: Int(state.turn), slot: slot, row: row, col: col)
     }
 

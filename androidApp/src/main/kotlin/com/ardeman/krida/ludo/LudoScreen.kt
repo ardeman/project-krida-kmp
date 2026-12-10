@@ -91,6 +91,7 @@ import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
+import com.ardeman.krida.ui.GameMusic
 import com.ardeman.krida.ui.rememberGameLifetime
 import com.ardeman.krida.ulartangga.pawnColor
 import kotlin.math.hypot
@@ -154,6 +155,7 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
     var renderer by remember { mutableStateOf<LudoRenderer?>(null) }
     val pendingToss = remember { arrayOfNulls<LudoRenderer.Toss>(1) }
     val queue = remember { ArrayDeque<LudoUpdate>() }
+    GameMusic(Sounds.Music.Ludo)
     val lifetime = rememberGameLifetime(table) {
         table.onUpdate = null
         queue.clear()

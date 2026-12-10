@@ -10,4 +10,11 @@ extension View {
             action()
         }
     }
+
+    /// Plays `track` while the board is up and goes back to the menu loop when it leaves.
+    func gameMusic(_ track: Sounds.Music) -> some View {
+        onAppear { Sounds.shared.setMusic(track) }
+            .onChange(of: track) { _, next in Sounds.shared.setMusic(next) }
+            .onGameRemoval { Sounds.shared.setMusic(.menu) }
+    }
 }

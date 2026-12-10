@@ -110,6 +110,7 @@ import com.ardeman.krida.ui.DiceOffGate
 import com.ardeman.krida.ui.lastDiceThrow
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
+import com.ardeman.krida.ui.GameMusic
 import com.ardeman.krida.ui.rememberGameLifetime
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -164,6 +165,7 @@ fun PerangKapalPreview(modifier: Modifier = Modifier, onReady: () -> Unit = {}) 
 
 @Composable
 private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () -> Unit, loading: () -> Boolean) {
+    GameMusic(Sounds.Music.PerangKapal)
     val lifetime = rememberGameLifetime(table) {
         table.leave()
         Sounds.stopGameAudio()

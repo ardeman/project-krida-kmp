@@ -16,6 +16,10 @@ final class Sounds: ObservableObject {
         case die = "sfx_die", step = "sfx_step"
         case miss = "sfx_miss", hit = "sfx_hit", sunk = "sfx_sunk"
         case night = "sfx_night", dawn = "sfx_dawn"
+        case vote = "sfx_vote", fire = "sfx_fire", fall = "sfx_fall", shot = "sfx_shot"
+        case bell = "sfx_bell", peek = "sfx_peek"
+        case place = "sfx_place", shatter = "sfx_shatter", out = "sfx_out"
+        case domino = "sfx_domino", shuffle = "sfx_shuffle"
     }
 
     enum Line: String, CaseIterable {
@@ -38,6 +42,20 @@ final class Sounds: ObservableObject {
         case lineClear = "vo_line_clear", combo = "vo_combo", noRoom = "vo_no_room"
     }
 
+    /// Background loops: the menu's gamelan, one per game, and werewolf's moods.
+    enum Music: String {
+        case menu = "bgm", congklak = "bgm_congklak", gaple = "bgm_gaple", ludo = "bgm_ludo"
+        case ularTangga = "bgm_ular_tangga", perangKapal = "bgm_perang_kapal", balok = "bgm_balok"
+        case werewolfNight = "bgm_werewolf_night", werewolfDay = "bgm_werewolf_day"
+        case werewolfVote = "bgm_werewolf_vote"
+    }
+
+    private static let musicVolume: Float = 0.35
+    /// Music level under a voice line, as a share of `musicVolume`.
+    private static let duck: Float = 0.35
+    private static let fadeSeconds = 1.2
+    private static let duckSeconds = 0.25
+
     @AppStorage("soundOn") var soundOn = true {
         willSet { objectWillChange.send() }
     }
@@ -52,20 +70,21 @@ final class Sounds: ObservableObject {
     private var lines: [Line: AVAudioPlayer] = [:]
     private var linesEn: [Line: AVAudioPlayer] = [:]
     private var music: AVAudioPlayer?
+    private var musicTrack: Music?
+    private var track = Music.menu
+    private var ducked = false
+    private var unduck: DispatchWorkItem?
     private var active = false
 
     private init() {
         try? AVAudioSession.sharedInstance().setCategory(.ambient)
         for effect in Effect.allCases {
-            effects[effect] = (0..<(effect == .sow || effect == .step || effect == .die ? 4 : 2)).compactMap { _ in Self.player(effect.rawValue) }
+            effects[effect] = (0..<(effect == .sow || effect == .step || effect == .die || effect == .domino || effect == .vote ? 4 : 2)).compactMap { _ in Self.player(effect.rawValue) }
         }
         for line in Line.allCases {
             lines[line] = Self.player(line.rawValue)
             linesEn[line] = Self.player(line.rawValue + "_en")
         }
-        music = Self.player("bgm")
-        music?.numberOfLoops = -1
-        music?.volume = 0.35
     }
 
     private static func player(_ name: String) -> AVAudioPlayer? {
@@ -80,6 +99,8 @@ final class Sounds: ObservableObject {
         .sow: 0.45, .store: 0.6, .tap: 0.4, .die: 0.6, .step: 0.45,
         .miss: 0.7, .hit: 0.85, .sunk: 1,
         .night: 0.75, .dawn: 0.7,
+        .vote: 0.6, .fire: 0.8, .fall: 0.8, .shot: 0.85, .bell: 0.8, .peek: 0.7,
+        .place: 0.5, .shatter: 0.9, .out: 0.8, .domino: 0.6, .shuffle: 0.7,
     ]
 
     func play(_ effect: Effect) {
@@ -95,6 +116,7 @@ final class Sounds: ObservableObject {
             for player in pool { player.stop() }
         }
         for player in Array(lines.values) + Array(linesEn.values) { player.stop() }
+        setDucked(false)
     }
 
     /// A voice line cuts off the one before it, so two never talk over each other.
@@ -104,6 +126,27 @@ final class Sounds: ObservableObject {
         (Array(lines.values) + Array(linesEn.values)).filter(\.isPlaying).forEach { $0.stop() }
         player.currentTime = 0
         player.play()
+        // The music steps back while the narrator talks.
+        setDucked(true)
+        unduck?.cancel()
+        let restore = DispatchWorkItem { [weak self] in self?.setDucked(false) }
+        unduck = restore
+        DispatchQueue.main.asyncAfter(deadline: .now() + player.duration, execute: restore)
+    }
+
+    /// Picks the loop for the screen or moment; the old one fades out as the new one fades in.
+    func setMusic(_ next: Music) {
+        guard next != track else { return }
+        track = next
+        updateMusic()
+    }
+
+    private var musicLevel: Float { Self.musicVolume * (ducked ? Self.duck : 1) }
+
+    private func setDucked(_ value: Bool) {
+        guard ducked != value else { return }
+        ducked = value
+        if musicTrack != nil { music?.setVolume(musicLevel, fadeDuration: Self.duckSeconds) }
     }
 
     /// Speak the face that just landed (1…6) on ular tangga / ludo.
@@ -129,12 +172,29 @@ final class Sounds: ObservableObject {
     }
 
     private func updateMusic() {
-        guard let music else { return }
-        if active && musicOn {
-            if !music.isPlaying { music.play() }
-        } else if music.isPlaying {
-            music.pause()
+        guard active && musicOn else {
+            music?.pause()
+            return
         }
+        if musicTrack != track {
+            let previous = music
+            let fresh = Self.player(track.rawValue)
+            fresh?.numberOfLoops = -1
+            music = fresh
+            musicTrack = track
+            if let previous, previous.isPlaying {
+                // Crossfade: the old loop keeps playing down while the new one comes up.
+                fresh?.volume = 0
+                fresh?.play()
+                fresh?.setVolume(musicLevel, fadeDuration: Self.fadeSeconds)
+                previous.setVolume(0, fadeDuration: Self.fadeSeconds)
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.fadeSeconds + 0.1) { previous.stop() }
+                return
+            }
+            previous?.stop()
+            fresh?.volume = musicLevel
+        }
+        if let music, !music.isPlaying { music.play() }
     }
 }
 

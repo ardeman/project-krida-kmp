@@ -544,6 +544,7 @@ private struct LudoBoardView: View {
         }
         .ignoresSafeArea()
         .background(Theme.backdropGradient)
+        .gameMusic(.ludo)
         .onGameRemoval { model.stop() }
         .onChange(of: boxes) { _, _ in relayout() }
         .onChange(of: size) { _, _ in relayout() }

@@ -1,6 +1,15 @@
 import Shared
 import SwiftUI
 
+/// Night is quiet and tense, both ballots pulse, and the rest of the day is lighter.
+func werewolfMusic(_ phase: String) -> Sounds.Music {
+    switch phase {
+    case WerewolfPhase.shared.NIGHT: .werewolfNight
+    case WerewolfPhase.shared.VOTE, WerewolfPhase.shared.SHERIFF_ELECT: .werewolfVote
+    default: .werewolfDay
+    }
+}
+
 /// How long each narrator line runs, plus a short breath, so the next line waits for it.
 enum WerewolfVoice {
     static let introMs = 4900
@@ -8,6 +17,9 @@ enum WerewolfVoice {
     static let nightMs = 5000
     static let wakeMs = 4100
     static let newHeadMs = 2500
+    /// Lead-in for an effect that plays before a line.
+    static let shotMs = 900
+    static let bellMs = 700
 }
 
 @MainActor
@@ -48,7 +60,9 @@ final class WerewolfGameModel: ObservableObject {
         state = table.latest
         table.onUpdate = { [weak self] update in
             guard let self, self.lifetime.active else { return }
+            let before = self.state
             self.state = update.state
+            self.playBoardEffects(before: before)
             self.syncPhaseTimer()
             self.maybeShowRole()
             if update.fresh { self.scheduleBot() }
@@ -74,6 +88,18 @@ final class WerewolfGameModel: ObservableObject {
             return Int(Krida.shared.WEREWOLF_DISCUSS_MS / 1000)
         default:
             return Int(Krida.shared.WEREWOLF_VOTE_MS / 1000)
+        }
+    }
+
+    /// A ballot for each new vote, and a shimmer when this seer's peek comes back.
+    private func playBoardEffects(before: WerewolfState) {
+        let voting = state.phase == WerewolfPhase.shared.VOTE || state.phase == WerewolfPhase.shared.SHERIFF_ELECT
+        let cast: (WerewolfState) -> Int = { s in s.votes.filter { ($0 as? KotlinInt) != nil }.count }
+        if voting && before.phase == state.phase && cast(state) > cast(before) {
+            sounds.play(.vote)
+        }
+        if let peek = state.seerPeekTarget?.intValue, peek != before.seerPeekTarget?.intValue {
+            sounds.play(.peek)
         }
     }
 
@@ -332,6 +358,11 @@ final class WerewolfGameModel: ObservableObject {
             // Use announcedAudioKey (not phaseKey — that changes when bots act).
             let fromVote = previous == WerewolfPhase.shared.VOTE
             let lynched = state.lastDeathCauses.contains("lynch")
+            if previous == WerewolfPhase.shared.HUNTER && state.lastDeathCauses.contains("hunter") {
+                sounds.play(.shot)
+                try await Task.sleep(for: .milliseconds(WerewolfVoice.shotMs))
+                guard lifetime.active, announcedAudioKey == key else { return }
+            }
             switch state.phase {
             case WerewolfPhase.shared.NIGHT:
                 if previous == nil && state.day == 1 {
@@ -362,6 +393,9 @@ final class WerewolfGameModel: ObservableObject {
                 try await playDawnRevealIfNeeded(announceKey: key)
                 guard lifetime.active, announcedAudioKey == key else { return }
                 if previous == WerewolfPhase.shared.SHERIFF_ELECT || previous == WerewolfPhase.shared.SUCCESSOR {
+                    sounds.play(.bell)
+                    try await Task.sleep(for: .milliseconds(WerewolfVoice.bellMs))
+                    guard lifetime.active, announcedAudioKey == key else { return }
                     try await say(.newHead, thenWait: WerewolfVoice.newHeadMs, key: key)
                 }
                 sounds.say(.day)
@@ -513,6 +547,7 @@ private struct WerewolfBoardView: View {
             guard let claim = table.claims.last else { return }
             village.scene.claim(seat: claim.seat, target: claim.target)
         }
+        .gameMusic(werewolfMusic(state.phase))
         .onGameRemoval {
             village.scene.onLabelsProjected = nil
             village.scene.destroy()
@@ -555,6 +590,11 @@ private struct WerewolfBoardView: View {
             return
         }
         beatingSinks = (next.kind == .dawn || next.kind == .lynch) ? Set(next.sinks) : []
+        if next.kind == .lynch {
+            Sounds.shared.play(.fire)
+        } else if next.kind == .dawn && !next.sinks.isEmpty {
+            Sounds.shared.play(.fall)
+        }
         beating = true
         scene.onBeatEnded = {
             beating = false

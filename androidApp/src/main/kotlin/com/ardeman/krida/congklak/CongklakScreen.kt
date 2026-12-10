@@ -104,6 +104,7 @@ import com.ardeman.krida.ui.PillTopBar
 import com.ardeman.krida.ui.PlayerPill
 import kotlin.math.hypot
 import kotlin.random.Random
+import com.ardeman.krida.ui.GameMusic
 import com.ardeman.krida.ui.rememberGameLifetime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -163,6 +164,7 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
     var renderer by remember { mutableStateOf<BoardRenderer?>(null) }
     val queue = remember { ArrayDeque<CongklakUpdate>() }
     var diceVisible by remember { mutableStateOf(false) }
+    GameMusic(Sounds.Music.Congklak)
     val lifetime = rememberGameLifetime(table) {
         table.onUpdate = null
         queue.clear()

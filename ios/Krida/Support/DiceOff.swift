@@ -133,6 +133,7 @@ struct DiceOffCover: View {
         try? await Task.sleep(for: .seconds(Self.throwSeconds))
         guard !Task.isCancelled else { return }
         landed = true
+        Sounds.shared.play(.die)
         Sounds.shared.sayDie(face)
     }
 }

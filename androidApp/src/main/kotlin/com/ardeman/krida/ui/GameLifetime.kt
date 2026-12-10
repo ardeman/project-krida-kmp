@@ -2,6 +2,7 @@ package com.ardeman.krida.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.CoroutineScope
@@ -29,4 +30,11 @@ fun rememberGameLifetime(key: Any, cleanup: () -> Unit): GameLifetime {
     val lifetime = remember(key) { GameLifetime(parent, cleanup) }
     DisposableEffect(lifetime) { onDispose { lifetime.stop() } }
     return lifetime
+}
+
+/** Plays [track] while the board is up and goes back to the menu loop when it leaves. */
+@Composable
+fun GameMusic(track: Sounds.Music) {
+    LaunchedEffect(track) { Sounds.setMusic(track) }
+    DisposableEffect(Unit) { onDispose { Sounds.setMusic(Sounds.Music.Menu) } }
 }

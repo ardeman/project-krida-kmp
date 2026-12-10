@@ -88,6 +88,7 @@ import com.ardeman.krida.ui.lastDiceThrow
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.TurnTimer
 import com.ardeman.krida.ui.gameInsets
+import com.ardeman.krida.ui.GameMusic
 import com.ardeman.krida.ui.rememberGameLifetime
 import com.ardeman.krida.ulartangga.pawnColor
 import kotlin.random.Random
@@ -114,6 +115,7 @@ fun BalokPreview(modifier: Modifier = Modifier, onReady: () -> Unit = {}) =
 
 @Composable
 fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
+    GameMusic(Sounds.Music.Balok)
     val lifetime = rememberGameLifetime(table) {
         table.leave()
         Sounds.stopGameAudio()
@@ -144,6 +146,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
             knownOut.clear()
             knownOut.addAll(next.out)
             if (newly.isNotEmpty()) outSeat = newly.last()
+            if (update.fresh && !next.opening && next.lastCells.isNotEmpty()) Sounds.play(Sounds.Effect.Place)
             if (update.fresh && (next.lastRows.isNotEmpty() || next.lastCols.isNotEmpty())) {
                 val pre = display.toMutableList()
                 val seat = next.lastSeat
@@ -189,7 +192,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
             renderer?.stopShatter()
             return@LaunchedEffect
         }
-        Sounds.play(Sounds.Effect.Hit)
+        Sounds.play(Sounds.Effect.Shatter)
         val lines = clearing.lastRows.size + clearing.lastCols.size
         Sounds.say(if (lines > 1) Sounds.Line.Combo else Sounds.Line.LineClear)
         renderer?.playShatter(
@@ -207,6 +210,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
 
     LaunchedEffect(outSeat) {
         if (outSeat == null) return@LaunchedEffect
+        Sounds.play(Sounds.Effect.Out)
         Sounds.say(Sounds.Line.NoRoom)
         delay(1600)
         outSeat = null
@@ -268,7 +272,6 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
         val move = BalokMove(slot, row, col)
         if (BalokGame.validate(state, state.turn, move) != null) return
         auto = false
-        Sounds.play(Sounds.Effect.Tap)
         table.place(state.turn, slot, row, col)
     }
 

@@ -129,6 +129,7 @@ fun DiceOffCover(
         thrownAt = now
         delay((THROW_SECONDS * 1000).toLong())
         landed = true
+        Sounds.play(Sounds.Effect.Die)
         Sounds.sayDie(face)
     }
     // The next line (a tie, whose throw) and the timer wait until the last throw has landed.
