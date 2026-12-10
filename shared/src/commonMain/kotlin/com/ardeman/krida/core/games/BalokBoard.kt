@@ -20,8 +20,8 @@ object BalokBoard {
     private val WELL = rgb(0x6B3F24)
     private val HOLE = rgb(0x5A3824)
 
-    /** Seat colours: red, blue, green, yellow. */
-    val SEAT_RGB: List<FloatArray> = listOf(rgb(0xD6453D), rgb(0x2F6FD1), rgb(0x3E9A4F), rgb(0xF0B429))
+    /** Seat colours: red, blue, green, yellow. The pawn hues, softened to sit calmly on the wood. */
+    val SEAT_RGB: List<FloatArray> = listOf(rgb(0xCF6159), rgb(0x5788C7), rgb(0x4EA65D), rgb(0xDFAD49))
 
     private val half = BalokGame.SIZE * CELL / 2f
 
@@ -61,7 +61,7 @@ object BalokBoard {
         val h = CELL / 2f - GAP
         return Solid.roundedBox(
             floatArrayOf(-h, 0f, -h), floatArrayOf(h, BLOCK, h), BLOCK_ROUND, rgb(0xFFFFFF),
-            segments = 3, highlight = SmoothShape.FRONT_HIGHLIGHT, shine = 0.6f,
+            segments = 3, highlight = SmoothShape.FRONT_HIGHLIGHT, shine = 0.35f,
         )
     }
 
