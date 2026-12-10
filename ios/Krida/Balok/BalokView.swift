@@ -232,7 +232,7 @@ struct BalokView: View {
             if showRules { rules }
         }
         .onAppear { bind() }
-        .onDisappear {
+        .onGameRemoval {
             table.leave()
             scene?.destroy()
             Sounds.shared.stopGameAudio()

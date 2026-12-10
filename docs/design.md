@@ -177,7 +177,10 @@ button.
 - [ ] Leaving a game stops its `GameLifetime`, updates, timers, renderer audio callbacks
       and effects/voice; closed tables ignore delayed actions. Check exit during animation,
       a computer's pause and a held die. Menu music/taps continue. The iOS lifetime helper
-      regression check is `./scripts/test-ios-game-lifetime.sh`.
+      regression check is `./scripts/test-ios-game-lifetime.sh`. On iOS the screen-removal
+      cleanup goes in `.onGameRemoval`, not `.onDisappear`: a full-screen ad (Play again, a
+      hint) fires `onDisappear` on the board under it, and stopping then leaves a dead game.
+      `exit()` does the full cleanup itself.
 - [ ] Compose state is in `remember { }` (a bare `mutableStateOf` in a composable resets on
       every recomposition); timers and clients are stopped when the screen goes away.
 

@@ -40,6 +40,9 @@ final class Ads: NSObject, ObservableObject {
     private var skipAds = false
     /// Runs once when the full-screen ad on screen goes away, shown or not.
     private var onClosed: (() -> Void)?
+    /// A full-screen ad is over the app. SwiftUI calls `onDisappear` on the screen underneath,
+    /// so games must not treat that as leaving (see `onGameRemoval`).
+    private(set) var covering = false
 
     private override init() {
         super.init()
@@ -107,6 +110,7 @@ final class Ads: NSObject, ObservableObject {
         then()
         countInterstitialClose = true
         onClosed = { [weak self] in self?.loadInterstitial() }
+        covering = true
         ad.present(from: nil)
     }
 
@@ -129,6 +133,7 @@ final class Ads: NSObject, ObservableObject {
                     self?.loadRewarded()
                     if earned { onReward() }
                 }
+                self.covering = true
                 ad.present(from: nil) { earned = true }
             },
             onSkip: onReward
@@ -215,6 +220,7 @@ final class Ads: NSObject, ObservableObject {
     }
 
     private func closed() {
+        covering = false
         let done = onClosed
         onClosed = nil
         done?()

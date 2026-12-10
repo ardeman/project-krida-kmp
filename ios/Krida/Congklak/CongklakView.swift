@@ -396,7 +396,7 @@ private struct CongklakBoardView: View {
         }
         .ignoresSafeArea()
         .background(Theme.backdropGradient)
-        .onDisappear { model.stop() }
+        .onGameRemoval { model.stop() }
         .onChange(of: table.notice) { _, notice in if notice != nil { model.noticeChanged() } }
         .sheet(isPresented: $showRules) {
             CongklakRulesSheet(tembakAfterStore: model.state.tembakAfterStore, storeEndsTurn: model.state.storeEndsTurn)

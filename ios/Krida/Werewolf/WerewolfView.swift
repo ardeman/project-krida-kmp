@@ -460,7 +460,7 @@ private struct WerewolfBoardView: View {
             guard let claim = table.claims.last else { return }
             village.scene.claim(seat: claim.seat, target: claim.target)
         }
-        .onDisappear {
+        .onGameRemoval {
             village.scene.onLabelsProjected = nil
             village.scene.destroy()
             model.stop()
@@ -531,6 +531,8 @@ private struct WerewolfBoardView: View {
     }
 
     private func exit() {
+        village.scene.onLabelsProjected = nil
+        village.scene.destroy()
         model.stop()
         ads.afterGame(then: onExit)
     }

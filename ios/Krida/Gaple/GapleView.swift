@@ -414,7 +414,7 @@ private struct GapleBoardView: View {
         }
         .ignoresSafeArea()
         .background(Theme.backdropGradient)
-        .onDisappear { model.stop() }
+        .onGameRemoval { model.stop() }
         .onChange(of: boxes) { _, _ in relayout() }
         .onChange(of: size) { _, _ in relayout() }
         .onChange(of: loading) { _, now in model.loading = now }
