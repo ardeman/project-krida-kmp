@@ -1,7 +1,17 @@
 #!/bin/bash
 # Build the debug app and install + launch it on a connected iPhone (cable or Wi-Fi).
-# Usage: ./scripts/install-ios.sh [--no-build]
+# Usage: ./scripts/install-ios.sh [--no-build] [--no-launch]
 set -euo pipefail
+
+BUILD=1
+LAUNCH=1
+for arg in "$@"; do
+    case "$arg" in
+        --no-build) BUILD=0 ;;
+        --no-launch) LAUNCH=0 ;;
+        *) echo "Unknown option: $arg"; exit 1 ;;
+    esac
+done
 
 cd "$(dirname "$0")/.."
 BUNDLE_ID="com.ardeman.krida"
@@ -96,7 +106,7 @@ if ! wait_ready 15; then
 fi
 echo "Ready over $(via_label)"
 
-if [ "${1:-}" != "--no-build" ]; then
+if [ "$BUILD" = 1 ]; then
     # The shared framework build step runs Gradle, which needs JDK 17–21.
     if [ -d /opt/homebrew/opt/openjdk@21 ]; then
         export JAVA_HOME=/opt/homebrew/opt/openjdk@21
@@ -137,7 +147,9 @@ while true; do
     wait_ready 10 || true
 done
 
-xcrun devicectl device process launch --device "$DEVICE" --timeout 60 --terminate-existing "$BUNDLE_ID" \
-    || echo "Installed, but launch failed (is the phone locked?). Open Krida by hand."
+if [ "$LAUNCH" = 1 ]; then
+    xcrun devicectl device process launch --device "$DEVICE" --timeout 60 --terminate-existing "$BUNDLE_ID" \
+        || echo "Installed, but launch failed (is the phone locked?). Open Krida by hand."
+fi
 
 echo "Done."

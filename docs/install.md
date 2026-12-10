@@ -21,6 +21,7 @@ The APK it installs is `androidApp/build/outputs/apk/debug/androidApp-debug.apk`
 ```bash
 ./scripts/install-ios.sh            # build, install and open on the paired iPhone
 ./scripts/install-ios.sh --no-build # reinstall the last build
+./scripts/install-ios.sh --no-launch # install without opening the app
 ```
 
 Needs Xcode, `xcodegen` and `jq`, and an iPhone that has trusted this Mac (plugged in, or on the same Wi-Fi after pairing once over USB). The script picks the first paired physical iPhone that `xcrun devicectl list devices` reports (cable preferred, then Wi-Fi) and ignores simulators.
