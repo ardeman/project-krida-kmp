@@ -358,6 +358,21 @@ lobbies cannot provide new reservations. The authoritative room rechecks eligibi
 serializes reservations with manual admissions. Public hosts keep their settings and
 manual Start; matching into an existing room does not elect another host.
 
+## Players online
+
+`GET https://krida-relay.ardeman.com/v1/stats` returns the people connected to online rooms
+per game id, for the counter on the home game cards:
+
+```json
+{ "games": { "congklak": 4, "ludo": 3 } }
+```
+
+A game with nobody online is left out. Each room counts its open host and guest sockets
+(computer seats are not counted) and reports to one internal stats Durable Object on every
+join and leave, and again at most every 2 minutes while its sockets send messages. A room
+that has not reported for 10 minutes no longer counts. The answer is cached for 30 seconds.
+Clients must treat a missing game or a failed request as zero.
+
 ## Accounts
 
 Optional sign-in, served by the relay over HTTPS (`relay/src/accounts.ts`). JSON bodies; an

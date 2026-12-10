@@ -7,6 +7,8 @@ async function load(file) {
   const source = (await readFile(new URL(`../src/${file}.ts`, import.meta.url), 'utf8'))
     .replace('export { GroupMatchmaker } from "./group-matchmaker";', '')
     .replace('export { Inbox } from "./inbox";', '')
+    .replace('export { Stats } from "./stats";', '')
+    .replace('import { STATS_REFRESH_MS } from "./stats";', 'const STATS_REFRESH_MS = 120_000;')
     // A data: module cannot resolve relative imports; these tests don't touch the account routes.
     .replace('import { cleanUpAccounts, handleAccounts } from "./accounts";', 'const handleAccounts = async () => null; const cleanUpAccounts = async () => {};');
   const code = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
@@ -59,6 +61,7 @@ function fixture(t) {
   const env = {
     ROOMS: { idFromName: code => code, get: code => room(code).worker },
     GROUP_MATCHMAKERS: { idFromName: key => key, get: key => directory(key).worker },
+    STATS: { idFromName: key => key, get: () => ({ fetch: async () => Response.json({ ok: true }) }) },
   };
   function room(code = 'ABCDEF') {
     if (!rooms.has(code)) { const ctx = context(); rooms.set(code, { ctx, worker: new Room(ctx, env) }); }

@@ -242,6 +242,11 @@ in the same commit as the code.
   invite is delivered over a per-account inbox WebSocket while the friend's app shows a
   menu, and lasts 2 minutes. No switch to turn invites off yet. Approved
   [mockup](mockups/invites.md).
+- **Players online on the game cards** (owner, 2026-12-10): each home game card adds the
+  number of people in that game's online rooms (lobby or playing, host and guests) after the
+  player range, e.g. "2–4 players · 12 online". Only online rooms count: nearby, this-phone
+  and computer games never reach the relay. Hidden when nobody is online. The app asks the
+  relay every minute while the cards are shown.
 - Relay deploys on push to `main` touching `relay/`; drop the push trigger once online play
   ships, because a deploy drops open games.
 

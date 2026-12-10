@@ -1,6 +1,8 @@
 export { GroupMatchmaker } from "./group-matchmaker";
 export { Inbox } from "./inbox";
+export { Stats } from "./stats";
 import { cleanUpAccounts, handleAccounts } from "./accounts";
+import { STATS_REFRESH_MS } from "./stats";
 /**
  * Krida online relay: one Durable Object per room forwards bytes between the host phone
  * and up to seven guest sockets (eight players for Werewolf). It knows no game rules; the
@@ -17,6 +19,8 @@ export interface Env {
   GROUP_MATCHMAKERS: DurableObjectNamespace;
   /** One invites inbox per account (src/inbox.ts). */
   INBOXES: DurableObjectNamespace;
+  /** Players online per game (src/stats.ts). */
+  STATS: DurableObjectNamespace;
   /** Accounts (src/accounts.ts). Optional so the relay still serves rooms without them. */
   DB?: D1Database;
   GOOGLE_CLIENT_ID?: string;
@@ -83,6 +87,13 @@ export default {
     const account = await handleAccounts(request, env, url);
     if (account) return account;
 
+    if (url.pathname === "/v1/stats" && request.method === "GET") {
+      const stats = await env.STATS.get(env.STATS.idFromName("global")).fetch(new Request("https://internal/"));
+      return new Response(stats.body, {
+        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=30" },
+      });
+    }
+
     const matchRoomsMatch = url.pathname.match(/^\/v1\/match\/([^/]+)\/(\d+)$/);
     if (matchRoomsMatch) {
       const game = matchRoomsMatch[1];
@@ -136,6 +147,8 @@ interface Bucket {
 export class Room implements DurableObject {
   /** In memory only; resets when the object hibernates, which is fine for a rate limit. */
   private buckets = new Map<WebSocket, Bucket>();
+  /** When the player count last went to the stats object; in memory, like the buckets. */
+  private reportedAt = 0;
 
   constructor(
     private ctx: DurableObjectState,
@@ -225,6 +238,17 @@ export class Room implements DurableObject {
     }));
   }
 
+  /** Tells the stats object how many people are connected, leaving out [except] (closing). */
+  private async report(except?: WebSocket, gone = false): Promise<void> {
+    const room = await this.ctx.storage.get<RoomListing>("listing");
+    if (!room) return;
+    this.reportedAt = Date.now();
+    const players = gone ? 0 : this.hosts(except).length + this.guests(except).length;
+    await this.env.STATS.get(this.env.STATS.idFromName("global")).fetch(new Request("https://internal/room", {
+      method: "POST", body: JSON.stringify({ code: room.code, game: room.game, players }),
+    })).catch(() => undefined);
+  }
+
   private async acceptHost(key: string, url: URL): Promise<Response> {
     const stored = await this.ctx.storage.get<string>("hostKey");
     if (stored !== undefined && stored !== key) return rejectSocket(CLOSE.roomTaken, "room taken");
@@ -257,6 +281,7 @@ export class Room implements DurableObject {
       sendQuietly(guest, frame(KIND_CONNECTED, HOST_PEER));
     }
     await this.publish();
+    await this.report();
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -285,6 +310,7 @@ export class Room implements DurableObject {
     for (const host of hosts) sendQuietly(host, frame(KIND_CONNECTED, id));
     if (hosts.length > 0) sendQuietly(server, frame(KIND_CONNECTED, HOST_PEER));
     await this.endInvites();
+    await this.report();
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -304,6 +330,8 @@ export class Room implements DurableObject {
     if (typeof message === "string") return closeQuietly(ws, CLOSE.badRequest, "binary frames only");
     if (message.byteLength > MAX_MESSAGE) return closeQuietly(ws, CLOSE.tooLarge, "message too large");
     if (!this.allow(ws)) return closeQuietly(ws, CLOSE.rateLimited, "rate limited");
+
+    if (Date.now() - this.reportedAt > STATS_REFRESH_MS) await this.report();
 
     const bytes = new Uint8Array(message);
     if (bytes.length < 2) return;
@@ -376,6 +404,7 @@ export class Room implements DurableObject {
     closeQuietly(ws, 1000, "bye");
     const att = ws.deserializeAttachment() as Attachment | null;
     if (!att) return;
+    await this.report(ws);
 
     if (att.role === "guest") {
       for (const host of this.hosts(ws)) sendQuietly(host, frame(KIND_DISCONNECTED, att.id));
@@ -399,6 +428,7 @@ export class Room implements DurableObject {
     for (const guest of this.guests()) closeQuietly(guest, CLOSE.hostGone, "host gone");
     await this.publish();
     await this.endInvites(true);
+    await this.report(undefined, true);
     await this.ctx.storage.deleteAll();
   }
 

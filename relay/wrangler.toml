@@ -36,6 +36,14 @@ class_name = "Inbox"
 tag = "v4"
 new_sqlite_classes = ["Inbox"]
 
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Stats"
+
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["Stats"]
+
 # Accounts (src/accounts.ts). Without a database_id, wrangler creates the database on the
 # first deploy; the tables are created by the Worker itself. Secrets, set once with
 # `wrangler secret put`: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and for revoking Apple

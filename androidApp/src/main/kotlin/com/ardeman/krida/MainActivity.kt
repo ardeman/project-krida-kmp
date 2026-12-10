@@ -207,6 +207,7 @@ import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.Theme
 import kotlinx.coroutines.delay
+import com.ardeman.krida.online.PlayersOnline
 
 /**
  * Menu: congklak pass-and-play or vs computer on this device, or a nearby room over BLE (host or join),
@@ -1329,14 +1330,14 @@ private fun LocalColorRow(names: List<String>, mine: Int?, computerColors: Set<I
 }
 
 /** The games the left card switches between, until the game list exists. */
-private enum class Game(val title: Int, val players: Int, val tagline: Int, val face: Color, val edge: Color) {
-    CONGKLAK(R.string.congklak_title, R.string.congklak_card_players, R.string.congklak_card_tagline, Theme.wood, Theme.woodShadow),
-    ULAR_TANGGA(R.string.ular_title, R.string.ular_card_players, R.string.ular_card_tagline, Color(0xFF4F8A3B), Color(0xFF3B6A2B)),
-    LUDO(R.string.ludo_title, R.string.ludo_card_players, R.string.ludo_card_tagline, Color(0xFF3D6EB5), Color(0xFF2A5085)),
-    PERANG_KAPAL(R.string.perang_kapal_title, R.string.perang_kapal_card_players, R.string.perang_kapal_card_tagline, Color(0xFF1B4F72), Color(0xFF123A54)),
-    GAPLE(R.string.gaple_title, R.string.gaple_card_players, R.string.gaple_card_tagline, Color(0xFF7B2D3B), Color(0xFF5A1F2B)),
-    WEREWOLF(R.string.werewolf_title, R.string.werewolf_card_players, R.string.werewolf_card_tagline, Color(0xFF1A2332), Color(0xFF0F1520)),
-    BALOK(R.string.balok_title, R.string.balok_card_players, R.string.balok_card_tagline, Theme.wood, Theme.woodShadow),
+private enum class Game(val id: String, val title: Int, val players: Int, val tagline: Int, val face: Color, val edge: Color) {
+    CONGKLAK(CongklakGame.id, R.string.congklak_title, R.string.congklak_card_players, R.string.congklak_card_tagline, Theme.wood, Theme.woodShadow),
+    ULAR_TANGGA(UlarTanggaGame.id, R.string.ular_title, R.string.ular_card_players, R.string.ular_card_tagline, Color(0xFF4F8A3B), Color(0xFF3B6A2B)),
+    LUDO(LudoGame.id, R.string.ludo_title, R.string.ludo_card_players, R.string.ludo_card_tagline, Color(0xFF3D6EB5), Color(0xFF2A5085)),
+    PERANG_KAPAL(PerangKapalGame.id, R.string.perang_kapal_title, R.string.perang_kapal_card_players, R.string.perang_kapal_card_tagline, Color(0xFF1B4F72), Color(0xFF123A54)),
+    GAPLE(GapleGame.id, R.string.gaple_title, R.string.gaple_card_players, R.string.gaple_card_tagline, Color(0xFF7B2D3B), Color(0xFF5A1F2B)),
+    WEREWOLF(WerewolfGame.id, R.string.werewolf_title, R.string.werewolf_card_players, R.string.werewolf_card_tagline, Color(0xFF1A2332), Color(0xFF0F1520)),
+    BALOK(BalokGame.id, R.string.balok_title, R.string.balok_card_players, R.string.balok_card_tagline, Theme.wood, Theme.woodShadow),
 }
 
 private fun nearbyGame(id: String) = when (id) {
@@ -1655,6 +1656,12 @@ private fun GameCard(game: Game, onGame: (Game) -> Unit, modifier: Modifier, onR
     fun step(d: Int) {
         scope.launch { pager.animateScrollToPage(pager.targetPage + d, animationSpec = slide) }
     }
+    LaunchedEffect(Unit) {
+        while (true) {
+            PlayersOnline.refresh()
+            delay(60_000)
+        }
+    }
     val context = LocalContext.current
     var baking by remember { mutableStateOf(Game.entries.first()) }
     var installed by remember { mutableStateOf(PreviewFiles.cardsReady(context)) }
@@ -1719,7 +1726,13 @@ private fun GameCardFace(game: Game, onReady: () -> Unit, modifier: Modifier = M
             // Room on the right for the arrows, which GameCard draws above the pages.
             Column(Modifier.padding(end = 80.dp).heightIn(min = 34.dp), verticalArrangement = Arrangement.Center) {
                 Text(stringResource(game.title), style = Theme.font(20, FontWeight.Black, Color(0xFFFFF6E8)).copy(lineHeight = 22.sp), maxLines = 2)
-                Text(stringResource(game.players), style = Theme.font(13, FontWeight.Bold, cream), maxLines = 1)
+                val online = PlayersOnline.counts[game.id] ?: 0
+                val players = stringResource(game.players)
+                Text(
+                    if (online > 0) stringResource(R.string.card_players_online, players, online) else players,
+                    style = Theme.font(13, FontWeight.Bold, cream),
+                    maxLines = 1,
+                )
             }
             val preview = Modifier.fillMaxWidth().weight(1f).heightIn(min = 80.dp).padding(end = 6.dp).clip(RoundedCornerShape(14.dp))
             when (game) {

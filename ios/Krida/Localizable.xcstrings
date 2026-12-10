@@ -5445,6 +5445,23 @@
         }
       }
     },
+    "%@ · %lld online": {
+      "comment": "A game card's player range and the people in its online rooms now, e.g. \"2–4 players · 12 online\".",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld online"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld online"
+          }
+        }
+      }
+    },
     "%@ · room %@ · %lld of %lld players": {
       "localizations": {
         "en": {

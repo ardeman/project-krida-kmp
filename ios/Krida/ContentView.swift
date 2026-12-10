@@ -1337,6 +1337,18 @@ enum MenuGame: CaseIterable {
         case .balok: "Balok"
         }
     }
+    /// The shared game id, as the relay knows it.
+    var id: String {
+        switch self {
+        case .congklak: CongklakGame.shared.id
+        case .ularTangga: UlarTanggaGame.shared.id
+        case .ludo: LudoGame.shared.id
+        case .perangKapal: PerangKapalGame.shared.id
+        case .gaple: GapleGame.shared.id
+        case .werewolf: WerewolfGame.shared.id
+        case .balok: BalokGame.shared.id
+        }
+    }
     var players: LocalizedStringKey {
         switch self {
         case .congklak, .perangKapal: "2 players"
@@ -1458,6 +1470,12 @@ private struct GameCard: View {
             pos = Self.all.firstIndex(of: game)!
             if baking == nil { onReady() }
         }
+        .task {
+            while !Task.isCancelled {
+                await PlayersOnline.shared.refresh()
+                guard (try? await Task.sleep(for: .seconds(60))) != nil else { return }
+            }
+        }
         // A change from outside: slide the short way to it.
         .onChange(of: game) { _, g in
             let here = Self.game(at: pos)
@@ -1514,13 +1532,14 @@ private struct GameCardFace: View {
     let game: MenuGame
     let onReady: () -> Void
     @Environment(\.uiScale) private var s
+    @ObservedObject private var online = PlayersOnline.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10 * s) {
             // Room on the right for the arrows, which GameCard draws above the faces.
             VStack(alignment: .leading, spacing: 0) {
                 Text(game.title).font(Theme.font(20 * s, .black)).foregroundStyle(Color(hex: 0xFFF6E8)).lineLimit(2)
-                Text(game.players).font(Theme.font(13 * s, .bold)).foregroundStyle(Color(hex: 0xF3DDBE)).lineLimit(1)
+                playersLine.font(Theme.font(13 * s, .bold)).foregroundStyle(Color(hex: 0xF3DDBE)).lineLimit(1)
             }
             .padding(.trailing, 80 * s)
             .frame(minHeight: 34 * s)
@@ -1552,6 +1571,11 @@ private struct GameCardFace: View {
             RoundedRectangle(cornerRadius: 22 * s).fill(game.edge)
                 .overlay(RoundedRectangle(cornerRadius: 22 * s).fill(game.face).padding(.bottom, 6 * s))
         )
+    }
+
+    private var playersLine: Text {
+        let count = online.counts[game.id] ?? 0
+        return count > 0 ? Text("\(Text(game.players)) · \(count) online") : Text(game.players)
     }
 }
 

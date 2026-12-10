@@ -178,6 +178,8 @@
     <string name="ular_rule_last_one">Players who reach 100 leave the board in order; play goes on until one player is left.</string>
     <string name="ular_rule_first_ends">The first player to reach 100 wins and the game ends.</string>
     <string name="ular_card_players">2–4 players</string>
+    <!-- A game card's player range and the people in its online rooms now, e.g. "2–4 players · 12 online". -->
+    <string name="card_players_online">%1$s · %2$d online</string>
     <string name="ular_card_tagline">Climb the ladders, dodge the snakes.</string>
     <!-- Ludo -->
     <string name="ludo_title">Ludo</string>

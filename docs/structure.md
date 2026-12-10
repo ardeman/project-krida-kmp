@@ -65,6 +65,7 @@ A change to one side usually needs the same change in the file on the same row.
 | Invite notifications (iPhone only, APNs) | none (no Firebase) | `Account/Push.swift` |
 | Online create/join setup | `playonline/OnlineRoomScreens.kt` | `PlayOnline/OnlineRoomScreens.swift` |
 | Quick match | `playonline/PlayOnlineScreens.kt`, `QuickMatchClient.kt` | `PlayOnline/PlayOnlineScreens.swift`, `QuickMatchClient.swift` |
+| Players online on the game cards | `online/PlayersOnline.kt` | `PlayOnline/PlayersOnline.swift` |
 | BLE | `ble/BleHostTransport.kt`, `BleGuestTransport.kt` | `Transport/BleHostTransport.swift`, `BleGuestTransport.swift` |
 | LAN | `lan/LanTransport.kt` | `Transport/LanTransport.swift` |
 | Online (WebSocket to the relay) | `online/OnlineTransport.kt` | `Transport/OnlineTransport.swift` |
