@@ -580,6 +580,7 @@ private struct PerangKapalBoardView: View {
     @StateObject private var model: PerangKapalGameModel
     @ObservedObject private var ads = Ads.shared
     @State private var showRules = false
+    @State private var finale = FinaleClock()
     @State private var confirmingLeave = false
     @State private var size: CGSize = .zero
     @State private var boxes: [String: CGRect] = [:]
@@ -642,7 +643,9 @@ private struct PerangKapalBoardView: View {
                         spin: diceOffSpin(rolls)
                     )
                 }
-                if model.state.finished { gameOver }
+                if model.state.finished {
+                    WinFinaleGate(clock: finale, entries: finaleEntries) { gameOver }
+                }
                 if confirmingLeave {
                     HostLeaveConfirm(
                         onCancel: { confirmingLeave = false },
@@ -657,6 +660,7 @@ private struct PerangKapalBoardView: View {
                     .offset(x: model.viewFrame.minX, y: model.viewFrame.minY)
                     .allowsHitTesting(false)
             }
+            .finalePush(finale)
             .coordinateSpace(name: Self.space)
             .onAppear {
                 model.scene.whenDrawn(onDrawn)
@@ -993,6 +997,14 @@ private struct PerangKapalBoardView: View {
     /// Two people on one phone: hides the board while it changes hands.
     private func passCover(_ seat: Int) -> some View {
         PassCover(name: table.name(seat), color: pawnColor(table.colorOf(seat)), onContinue: model.continuePass)
+    }
+
+    private var finaleEntries: [FinaleEntry] {
+        let st = model.state
+        guard let winner = st.winner?.intValue else { return [] }
+        return ([winner] + st.fleets.indices.filter { $0 != winner }).map { seat in
+            FinaleEntry(name: table.name(seat), color: pawnColor(table.colorOf(seat)), me: seat == table.mySeat)
+        }
     }
 
     private var gameOver: some View {

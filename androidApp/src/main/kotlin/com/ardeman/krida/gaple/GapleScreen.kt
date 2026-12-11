@@ -106,6 +106,10 @@ import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.GameMusic
+import com.ardeman.krida.ui.FinaleEntry
+import com.ardeman.krida.ui.WinFinaleGate
+import com.ardeman.krida.ui.finalePush
+import com.ardeman.krida.ui.rememberFinaleClock
 import com.ardeman.krida.ui.rememberGameLifetime
 import com.ardeman.krida.ulartangga.pawnColor
 import kotlin.math.hypot
@@ -413,7 +417,8 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
 
     var viewOrigin by remember { mutableStateOf(floatArrayOf(0f, 0f)) }
 
-    Box(Modifier.fillMaxSize().background(Theme.backdropBrush)) {
+    val finale = rememberFinaleClock()
+    Box(Modifier.fillMaxSize().background(Theme.backdropBrush).finalePush(finale)) {
         key(turned) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -610,11 +615,31 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
             onExit = ::requestExit,
             onNext = ::deal,
         )
-        if (settled && state.finished) ResultCard(
-            table, state,
-            onExit = ::requestExit,
-            onRestart = { activity?.let { Ads.afterGame(it, table::restart) } ?: table.restart() },
-        )
+        if (settled && state.finished) {
+            val winner = state.winner
+            val me = table.you
+            val entries = scoreRows(state)
+                .sortedWith(compareByDescending<ScoreRow> { winner != null && winner in it.seats }.thenByDescending { it.total })
+                .map { row ->
+                    FinaleEntry(
+                        row.seats.joinToString(" & ") { table.name(it) },
+                        pawnColor(table.colorOf(row.seats.first())),
+                        me >= 0 && me in row.seats,
+                    )
+                }
+            val banner = when {
+                winner == null || !state.partners -> null
+                me >= 0 && state.team(winner) == state.team(me) -> stringResource(R.string.gaple_your_team_wins)
+                else -> stringResource(R.string.gaple_team_wins, if (state.team(winner) == 0) "A" else "B")
+            }
+            WinFinaleGate(finale, if (winner == null) emptyList() else entries, banner) {
+                ResultCard(
+                    table, state,
+                    onExit = ::requestExit,
+                    onRestart = { activity?.let { Ads.afterGame(it, table::restart) } ?: table.restart() },
+                )
+            }
+        }
         if (confirmingLeave) {
             HostLeaveConfirm(
                 onCancel = { confirmingLeave = false },

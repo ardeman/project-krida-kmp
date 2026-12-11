@@ -332,6 +332,7 @@ private struct CongklakBoardView: View {
     @ObservedObject private var table: CongklakTable
     @StateObject private var model: CongklakGameModel
     @State private var showRules = false
+    @State private var finale = FinaleClock()
     @State private var confirmingLeave = false
     @ObservedObject private var ads = Ads.shared
     @Environment(\.uiScale) private var s
@@ -380,7 +381,9 @@ private struct CongklakBoardView: View {
                         spin: diceOffSpin(rolls)
                     )
                 }
-                if model.finished && !model.animating { gameOver }
+                if model.finished && !model.animating {
+                    WinFinaleGate(clock: finale, entries: finaleEntries) { gameOver }
+                }
                 if confirmingLeave {
                     HostLeaveConfirm(
                         onCancel: { confirmingLeave = false },
@@ -388,6 +391,7 @@ private struct CongklakBoardView: View {
                     )
                 }
             }
+            .finalePush(finale)
             .onAppear {
                 model.board.whenDrawn(onDrawn)
                 DispatchQueue.main.async { layout(geo.size) }
@@ -618,6 +622,17 @@ private struct CongklakBoardView: View {
     }
 
     // MARK: End of game
+
+    private var finaleEntries: [FinaleEntry] {
+        guard let winner = model.game.winner(state: model.state)?.intValue, winner >= 0 else { return [] }
+        return [winner, 1 - winner].map { seat in
+            FinaleEntry(
+                name: displayName(seat),
+                color: pawnColor(table.colorOf(seat)),
+                me: table.mySeat.map { Int($0) == seat } ?? false
+            )
+        }
+    }
 
     private var gameOver: some View {
         let winner = model.game.winner(state: model.state)?.intValue

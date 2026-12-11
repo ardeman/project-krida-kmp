@@ -356,6 +356,7 @@ private struct GapleBoardView: View {
     @StateObject private var model: GapleGameModel
     @ObservedObject private var ads = Ads.shared
     @State private var showRules = false
+    @State private var finale = FinaleClock()
     @State private var confirmingLeave = false
     @State private var size: CGSize = .zero
     @State private var boxes: [String: CGRect] = [:]
@@ -411,7 +412,9 @@ private struct GapleBoardView: View {
                     PassCover(name: table.name(next), color: pawnColor(table.colorOf(next)), onContinue: model.continuePass)
                 }
                 if model.roundCard { roundCard }
-                if model.settled && state.finished { resultCard }
+                if model.settled && state.finished {
+                    WinFinaleGate(clock: finale, entries: finaleEntries, banner: finaleBanner) { resultCard }
+                }
                 if confirmingLeave {
                     HostLeaveConfirm(
                         onCancel: { confirmingLeave = false },
@@ -426,6 +429,7 @@ private struct GapleBoardView: View {
                     .offset(x: model.viewFrame.minX, y: model.viewFrame.minY)
                     .allowsHitTesting(false)
             }
+            .finalePush(finale)
             .coordinateSpace(name: Self.space)
             .onAppear {
                 model.renderer.whenDrawn(onDrawn)
@@ -737,6 +741,33 @@ private struct GapleBoardView: View {
             Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
                 .buttonStyle(SecondaryButtonStyle(height: 44, tint: Theme.muted))
         }
+    }
+
+    private var finaleEntries: [FinaleEntry] {
+        guard let winner = state.winner?.intValue else { return [] }
+        let me = table.you
+        return scoreRows(state)
+            .sorted { a, b in
+                let aw = a.seats.contains(winner), bw = b.seats.contains(winner)
+                if aw != bw { return aw }
+                return a.total > b.total
+            }
+            .map { row in
+                FinaleEntry(
+                    name: row.seats.map { table.name($0) }.joined(separator: " & "),
+                    color: pawnColor(table.colorOf(row.seats[0])),
+                    me: me >= 0 && row.seats.contains(me)
+                )
+            }
+    }
+
+    private var finaleBanner: String? {
+        guard let winner = state.winner?.intValue, state.partners else { return nil }
+        let me = table.you
+        if me >= 0, state.team(seat: Int32(winner)) == state.team(seat: Int32(me)) {
+            return String(localized: "Your team wins!", bundle: .app)
+        }
+        return String(localized: "Team \(teamLetter(winner)) wins", bundle: .app)
     }
 
     private var resultCard: some View {

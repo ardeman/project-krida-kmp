@@ -102,6 +102,10 @@ import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.GameMusic
+import com.ardeman.krida.ui.FinaleEntry
+import com.ardeman.krida.ui.WinFinaleGate
+import com.ardeman.krida.ui.finalePush
+import com.ardeman.krida.ui.rememberFinaleClock
 import com.ardeman.krida.ui.rememberGameLifetime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -422,7 +426,8 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
     val rollLabel = stringResource(R.string.ular_roll)
     val dieLabel = die?.toString() ?: ""
 
-    Box(Modifier.fillMaxSize().background(Theme.backdropBrush)) {
+    val finale = rememberFinaleClock()
+    Box(Modifier.fillMaxSize().background(Theme.backdropBrush).finalePush(finale)) {
         key(turned) { AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
@@ -655,11 +660,16 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
         }
 
         AnimatedVisibility(state.finished && !animating, enter = fadeIn(), exit = fadeOut()) {
-            GameOver(
-                table, state,
-                onExit = ::requestExit,
-                onRestart = { activity?.let { Ads.afterGame(it, table::restart) } ?: table.restart() },
-            )
+            val entries = UlarTanggaGame.ranking(state).map { seat ->
+                FinaleEntry(table.name(seat), seatColor(state, seat), seat == table.mySeat)
+            }
+            WinFinaleGate(finale, entries) {
+                GameOver(
+                    table, state,
+                    onExit = ::requestExit,
+                    onRestart = { activity?.let { Ads.afterGame(it, table::restart) } ?: table.restart() },
+                )
+            }
         }
         if (confirmingLeave) {
             HostLeaveConfirm(

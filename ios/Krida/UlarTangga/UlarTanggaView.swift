@@ -402,6 +402,7 @@ private struct UlarTanggaBoardView: View {
     @StateObject private var model: UlarTanggaGameModel
     @ObservedObject private var ads = Ads.shared
     @State private var showRules = false
+    @State private var finale = FinaleClock()
     @State private var confirmingLeave = false
     @State private var size: CGSize = .zero
     /// HUD boxes the board stays clear of, and "room" for where it may go, in `space`.
@@ -452,7 +453,9 @@ private struct UlarTanggaBoardView: View {
                     .frame(width: geo.size.width, height: geo.size.height)
                     .allowsHitTesting(false)
                 hud
-                if model.state.finished && !model.animating { gameOver }
+                if model.state.finished && !model.animating {
+                    WinFinaleGate(clock: finale, entries: finaleEntries) { gameOver }
+                }
                 if confirmingLeave {
                     HostLeaveConfirm(
                         onCancel: { confirmingLeave = false },
@@ -461,6 +464,7 @@ private struct UlarTanggaBoardView: View {
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            .finalePush(finale)
             .coordinateSpace(name: Self.space)
             .onAppear {
                 model.scene.whenDrawn(onDrawn)
@@ -787,6 +791,13 @@ private struct UlarTanggaBoardView: View {
     }
 
     // MARK: End of game
+
+    private var finaleEntries: [FinaleEntry] {
+        let st = model.state
+        return UlarTanggaGame.shared.ranking(state: st).map(\.intValue).map { seat in
+            FinaleEntry(name: displayName(seat), color: pawnColor(Int(st.color(seat: Int32(seat)))), me: table.mySeat == seat)
+        }
+    }
 
     private var gameOver: some View {
         let st = model.state

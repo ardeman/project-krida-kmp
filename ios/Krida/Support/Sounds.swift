@@ -20,6 +20,7 @@ final class Sounds: ObservableObject {
         case bell = "sfx_bell", peek = "sfx_peek"
         case place = "sfx_place", shatter = "sfx_shatter", out = "sfx_out"
         case domino = "sfx_domino", shuffle = "sfx_shuffle"
+        case gong = "sfx_gong", kendang = "sfx_kendang", flourish = "sfx_flourish"
     }
 
     enum Line: String, CaseIterable {
@@ -101,6 +102,7 @@ final class Sounds: ObservableObject {
         .night: 0.75, .dawn: 0.7,
         .vote: 0.6, .fire: 0.8, .fall: 0.8, .shot: 0.85, .bell: 0.8, .peek: 0.7,
         .place: 0.5, .shatter: 0.9, .out: 0.8, .domino: 0.6, .shuffle: 0.7,
+        .gong: 1, .kendang: 0.9, .flourish: 0.9,
     ]
 
     func play(_ effect: Effect) {

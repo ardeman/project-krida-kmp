@@ -1,6 +1,30 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "You · Champion": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "You · Champion" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Kamu · Juara" } }
+      }
+    },
+    "%@ · Champion": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%@ · Champion" } },
+        "id": { "stringUnit": { "state": "translated", "value": "%@ · Juara" } }
+      }
+    },
+    "Town": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Town" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Desa" } }
+      }
+    },
+    "Wolves": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Wolves" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Serigala" } }
+      }
+    },
     "Balok: a new 8×8 block puzzle for 2–4 players, on one phone, nearby or online.": {
       "localizations": {
         "en": {

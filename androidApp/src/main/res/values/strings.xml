@@ -612,4 +612,11 @@
     <string name="balok_hint_again_on">Clear a line: you play again.</string>
     <string name="balok_hint_again_off">Clear a line: the next player goes.</string>
     <string name="balok_rule_out">If none of your pieces fit, you are out. The biggest score wins. A tie goes to the last player still in.</string>
+    <!-- Win finale -->
+    <string name="finale_you_win">You win!</string>
+    <string name="finale_wins">%1$s wins!</string>
+    <string name="finale_champion_you">You · Champion</string>
+    <string name="finale_champion">%1$s · Champion</string>
+    <string name="finale_team_town">Town</string>
+    <string name="finale_team_wolves">Wolves</string>
 </resources>

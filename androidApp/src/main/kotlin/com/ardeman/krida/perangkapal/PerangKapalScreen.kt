@@ -113,6 +113,10 @@ import com.ardeman.krida.ui.lastDiceThrow
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.GameMusic
+import com.ardeman.krida.ui.FinaleEntry
+import com.ardeman.krida.ui.WinFinaleGate
+import com.ardeman.krida.ui.finalePush
+import com.ardeman.krida.ui.rememberFinaleClock
 import com.ardeman.krida.ui.rememberGameLifetime
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -434,7 +438,8 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
     var viewOrigin by remember { mutableStateOf(floatArrayOf(0f, 0f)) }
     val slop = with(LocalDensity.current) { 10.dp.toPx() }
 
-    Box(Modifier.fillMaxSize().background(Theme.backdropBrush)) {
+    val finale = rememberFinaleClock()
+    Box(Modifier.fillMaxSize().background(Theme.backdropBrush).finalePush(finale)) {
         key(turned) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -758,14 +763,23 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
                 }
             }
         }
-        if (state.finished) ResultCard(
-            table, state,
-            onExit = ::requestExit,
-            onRestart = {
-                selectedKind = 0
-                activity?.let { Ads.afterGame(it, table::restart) } ?: table.restart()
-            },
-        )
+        if (state.finished) {
+            val winner = state.winner
+            val entries = if (winner == null) emptyList() else
+                (listOf(winner) + state.fleets.indices.filter { it != winner }).map { seat ->
+                    FinaleEntry(table.name(seat), pawnColor(table.colorOf(seat)), seat == table.mySeat)
+                }
+            WinFinaleGate(finale, entries) {
+                ResultCard(
+                    table, state,
+                    onExit = ::requestExit,
+                    onRestart = {
+                        selectedKind = 0
+                        activity?.let { Ads.afterGame(it, table::restart) } ?: table.restart()
+                    },
+                )
+            }
+        }
         if (confirmingLeave) {
             HostLeaveConfirm(
                 onCancel = { confirmingLeave = false },

@@ -93,6 +93,10 @@ import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.GameMusic
+import com.ardeman.krida.ui.FinaleEntry
+import com.ardeman.krida.ui.WinFinaleGate
+import com.ardeman.krida.ui.finalePush
+import com.ardeman.krida.ui.rememberFinaleClock
 import com.ardeman.krida.ui.rememberGameLifetime
 import com.ardeman.krida.ulartangga.pawnColor
 import kotlin.math.hypot
@@ -457,7 +461,8 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
     var viewOrigin by remember { mutableStateOf(floatArrayOf(0f, 0f)) }
     var dieSpot by remember { mutableStateOf<FloatArray?>(null) }
 
-    Box(Modifier.fillMaxSize().background(Theme.backdropBrush)) {
+    val finale = rememberFinaleClock()
+    Box(Modifier.fillMaxSize().background(Theme.backdropBrush).finalePush(finale)) {
         key(turned) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -708,11 +713,18 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
             )
         }
 
-        if (state.finished) ResultCard(
-            table, state,
-            onExit = ::requestExit,
-            onRestart = { activity?.let { Ads.afterGame(it, table::restart) } ?: table.restart() },
-        )
+        if (state.finished) {
+            val entries = LudoGame.ranking(state).map { seat ->
+                FinaleEntry(table.name(seat), pawnColor(state.color(seat)), seat == table.mySeat)
+            }
+            WinFinaleGate(finale, entries) {
+                ResultCard(
+                    table, state,
+                    onExit = ::requestExit,
+                    onRestart = { activity?.let { Ads.afterGame(it, table::restart) } ?: table.restart() },
+                )
+            }
+        }
         if (confirmingLeave) {
             HostLeaveConfirm(
                 onCancel = { confirmingLeave = false },

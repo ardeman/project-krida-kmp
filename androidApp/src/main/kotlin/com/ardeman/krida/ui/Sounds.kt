@@ -92,6 +92,10 @@ object Sounds {
         // Gaple: a tile onto the line, the tiles shuffled for a round.
         Domino(R.raw.sfx_domino, 0.6f),
         Shuffle(R.raw.sfx_shuffle, 0.7f),
+        // Win finale: gong on the banner, kendang while the board breaks, gamelan for the trophy.
+        Gong(R.raw.sfx_gong, 1f),
+        Kendang(R.raw.sfx_kendang, 0.9f),
+        Flourish(R.raw.sfx_flourish, 0.9f),
     }
 
     /** Each line in Indonesian and in English; [english] picks which one is spoken. */

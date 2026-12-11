@@ -105,6 +105,10 @@ import com.ardeman.krida.ui.PlayerPill
 import kotlin.math.hypot
 import kotlin.random.Random
 import com.ardeman.krida.ui.GameMusic
+import com.ardeman.krida.ui.FinaleEntry
+import com.ardeman.krida.ui.WinFinaleGate
+import com.ardeman.krida.ui.finalePush
+import com.ardeman.krida.ui.rememberFinaleClock
 import com.ardeman.krida.ui.rememberGameLifetime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -357,7 +361,8 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
         else -> statusTheirs
     }
 
-    Box(Modifier.fillMaxSize().background(Theme.backdropBrush)) {
+    val finale = rememberFinaleClock()
+    Box(Modifier.fillMaxSize().background(Theme.backdropBrush).finalePush(finale)) {
         // Folding or unfolding can turn the stage: build the view again for the new kind.
         key(turned) { AndroidView(
             modifier = Modifier.fillMaxSize(),
@@ -496,11 +501,17 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
         AnimatedVisibility(finished && !animating, enter = fadeIn(), exit = fadeOut()) {
             // Interstitials only where nobody waits on this device: local games, or leaving to the menu.
             val local = table.mySeat == null || table.botLevel != null
-            GameOver(
-                table, seats, state,
-                onExit = ::requestExit,
-                onRestart = { if (local && activity != null) Ads.afterGame(activity, table::restart) else table.restart() },
-            )
+            val winner = CongklakGame.winner(state) ?: -1
+            val entries = if (winner < 0) emptyList() else listOf(winner, 1 - winner).map { seat ->
+                FinaleEntry(seats.name(seat), pawnColor(table.colorOf(seat)), seat == table.mySeat)
+            }
+            WinFinaleGate(finale, entries) {
+                GameOver(
+                    table, seats, state,
+                    onExit = ::requestExit,
+                    onRestart = { if (local && activity != null) Ads.afterGame(activity, table::restart) else table.restart() },
+                )
+            }
         }
     }
 

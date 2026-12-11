@@ -444,6 +444,7 @@ private struct WerewolfBoardView: View {
     @State private var autoSkipBeats = false
     @State private var playedBeats: Set<String> = []
     @State private var winBeatDone = false
+    @State private var finale = FinaleClock()
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
     @Environment(\.tallWindow) private var tall
@@ -524,7 +525,9 @@ private struct WerewolfBoardView: View {
             .gameHudSafePadding(tall: tall, scale: s, horizontal: 24 * s, vertical: 14 * s, geometry: sideInsets)
             notices
             if model.showRole { roleCard }
-            if model.finished, winBeatDone { resultCard }
+            if model.finished, winBeatDone {
+                WinFinaleGate(clock: finale, entries: finaleEntries, banner: finaleBanner) { resultCard }
+            }
             if confirmingLeave {
                 HostLeaveConfirm(
                     onCancel: { confirmingLeave = false },
@@ -535,6 +538,7 @@ private struct WerewolfBoardView: View {
         // Edge to edge, then one island inset from gameHudSafePadding (same as Ludo); without
         // this the stage's inset and the HUD's stack into a wide empty band.
         .ignoresSafeArea()
+        .finalePush(finale)
         .foregroundStyle(boardInk)
         .onAppear {
             village.scene.onLabelsProjected = { labelPoints = $0 }
@@ -1158,6 +1162,22 @@ private struct WerewolfBoardView: View {
             // Same inset as HostLeaveConfirm / Ludo — maxWidth alone fills a portrait phone.
             .padding(.horizontal, 24 * s)
         }
+    }
+
+    private var finaleEntries: [FinaleEntry] {
+        guard let winner = state.winnerSide else { return [] }
+        let town = winner == "town"
+        return [FinaleEntry(
+            name: town ? String(localized: "Town", bundle: .app) : String(localized: "Wolves", bundle: .app),
+            color: town ? Color(hex: 0x3E9B4F) : Color(hex: 0xC0392B),
+            me: state.teamOf(seat: Int32(model.me)) == winner
+        )]
+    }
+
+    private var finaleBanner: String {
+        state.winnerSide == "town"
+            ? String(localized: "Town wins", bundle: .app)
+            : String(localized: "Wolves win", bundle: .app)
     }
 
     private var resultCard: some View {

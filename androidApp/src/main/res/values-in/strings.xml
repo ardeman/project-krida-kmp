@@ -596,4 +596,11 @@
     <string name="balok_hint_again_on">Hapus satu garis: kamu main lagi.</string>
     <string name="balok_hint_again_off">Hapus satu garis: giliran pemain berikutnya.</string>
     <string name="balok_rule_out">Tidak ada yang muat, kamu gugur. Skor terbesar menang. Seri jatuh ke pemain terakhir yang masih main.</string>
+    <!-- Win finale -->
+    <string name="finale_you_win">Kamu menang!</string>
+    <string name="finale_wins">%1$s menang!</string>
+    <string name="finale_champion_you">Kamu · Juara</string>
+    <string name="finale_champion">%1$s · Juara</string>
+    <string name="finale_team_town">Desa</string>
+    <string name="finale_team_wolves">Serigala</string>
 </resources>

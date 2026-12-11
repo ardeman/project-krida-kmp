@@ -96,6 +96,10 @@ import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.TurnTimer
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.GameMusic
+import com.ardeman.krida.ui.FinaleEntry
+import com.ardeman.krida.ui.WinFinaleGate
+import com.ardeman.krida.ui.finalePush
+import com.ardeman.krida.ui.rememberFinaleClock
 import com.ardeman.krida.ui.rememberGameLifetime
 import kotlin.random.Random
 import kotlinx.coroutines.delay
@@ -384,7 +388,8 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
             StatusLine(table, state, modifier = Modifier.fillMaxWidth())
         }
     }
-    Box(Modifier.fillMaxSize().background(Theme.backdropBrush)) {
+    val finale = rememberFinaleClock()
+    Box(Modifier.fillMaxSize().background(Theme.backdropBrush).finalePush(finale)) {
         val hudPad = Modifier.fillMaxSize().windowInsetsPadding(gameInsets).padding(horizontal = 24.dp, vertical = 14.dp)
         if (tall) {
             Column(hudPad) {
@@ -495,7 +500,24 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
             RoleCard(myRole) { showRole = false }
         }
         if (WerewolfGame.isFinished(state) && winBeatDone) {
-            ResultOverlay(table, state, onExit = ::requestExit, onRestart = {
+            val town = state.winnerSide == "town"
+            val mine = state.teamOf(table.mySeat) == state.winnerSide
+            val entries = if (state.winnerSide == null) emptyList() else listOf(
+                FinaleEntry(
+                    stringResource(if (town) R.string.finale_team_town else R.string.finale_team_wolves),
+                    if (town) TownColor else WolvesColor,
+                    mine,
+                ),
+            )
+            val banner = stringResource(
+                when {
+                    town && mine -> R.string.werewolf_town_wins_you
+                    !town && mine -> R.string.werewolf_wolves_win_you
+                    town -> R.string.werewolf_town_wins
+                    else -> R.string.werewolf_wolves_win
+                },
+            )
+            WinFinaleGate(finale, entries, banner) { ResultOverlay(table, state, onExit = ::requestExit, onRestart = {
                 roleShown = false
                 showRole = false
                 announcedKey = null
@@ -506,7 +528,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                 winBeatDone = false
                 autoSkipBeats = false
                 activity?.let { Ads.afterGame(it, table::restart) } ?: table.restart()
-            })
+            }) }
         }
         if (confirmingLeave) {
             HostLeaveConfirm(
@@ -1126,6 +1148,10 @@ private fun RoleCard(role: String, onDismiss: () -> Unit) {
         }
     }
 }
+
+/** Trophy band for the winning side in the finale. */
+private val TownColor = Color(0xFF3E9B4F)
+private val WolvesColor = Color(0xFFC0392B)
 
 @Composable
 private fun ResultOverlay(table: WerewolfTable, state: WerewolfState, onExit: () -> Unit, onRestart: () -> Unit) {

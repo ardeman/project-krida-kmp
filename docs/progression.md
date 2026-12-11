@@ -45,10 +45,13 @@ rules and prize scheme for Indonesia and the store policies.
 
 ### 1. Juice (no economy)
 
-Approved mockup (2026-12-12): [mockups/celebration.md](mockups/celebration.md). Next: Android.
+Approved mockup (2026-12-12): [mockups/celebration.md](mockups/celebration.md). Next: the
+result card (So close, stats, new best, count-up).
 
-- [ ] Win celebration: voxel confetti burst, seat highlight, score count-up, short fanfare
-      (reuse the Balok shatter approach in Filament / RealityKit).
+- [x] Win finale in all seven games, Android and iOS (2026-12-12): hit-stop, push-in, banner,
+      gong shockwave, voxel fireworks, board breaks into a trophy or podium. Shared
+      `WinFinale`; see the mockup's "Implementation" notes for what differs from the plan.
+- [ ] Result card: "So close!", stats per game, "new best!", score count-up, local history.
 - [ ] Loss / draw ending that still feels good: "Nyaris!" line, stats for the game.
 - [ ] Small feedback everywhere: haptics on captures, sixes, line clears; pit/token bounce.
 - [ ] Respect reduced motion (system setting) and the existing game-lifetime cleanup.

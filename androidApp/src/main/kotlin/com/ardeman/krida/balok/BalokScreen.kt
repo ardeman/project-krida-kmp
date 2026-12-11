@@ -90,6 +90,10 @@ import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.TurnTimer
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.GameMusic
+import com.ardeman.krida.ui.FinaleEntry
+import com.ardeman.krida.ui.WinFinaleGate
+import com.ardeman.krida.ui.finalePush
+import com.ardeman.krida.ui.rememberFinaleClock
 import com.ardeman.krida.ui.rememberGameLifetime
 import com.ardeman.krida.ulartangga.pawnColor
 import kotlin.random.Random
@@ -316,7 +320,8 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
 
     val tall = LocalTallWindow.current
     val turned = LocalStageTurned.current
-    val pad = Modifier.fillMaxSize().background(Theme.backdropBrush).windowInsetsPadding(gameInsets)
+    val finale = rememberFinaleClock()
+    val pad = Modifier.fillMaxSize().finalePush(finale).background(Theme.backdropBrush).windowInsetsPadding(gameInsets)
         .padding(horizontal = 24.dp, vertical = 14.dp)
 
     @Composable
@@ -436,9 +441,14 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
     }
 
     if (state.finished && burst == null) {
-        ResultCard(table, state, onExit = ::exit, onRestart = {
-            activity?.let { Ads.afterGame(it, table::restart) } ?: table.restart()
-        })
+        val entries = balokRanking(state).map { seat ->
+            FinaleEntry(table.name(seat), pawnColor(table.colorOf(seat)), seat == table.mySeat)
+        }
+        WinFinaleGate(finale, entries, insidePush = false) {
+            ResultCard(table, state, onExit = ::exit, onRestart = {
+                activity?.let { Ads.afterGame(it, table::restart) } ?: table.restart()
+            })
+        }
     }
     DiceOffGate(state.opening, state.openingRolls, onVisible = { diceVisible = it }) { waiting ->
         val seat = state.turn
@@ -722,11 +732,13 @@ private fun Burst(state: BalokState, color: Color) {
     }
 }
 
+private fun balokRanking(state: BalokState): List<Int> = state.scores.indices.sortedWith(
+    compareByDescending<Int> { state.scores[it] }.thenBy { if (it == state.winner) 0 else 1 },
+)
+
 @Composable
 private fun ResultCard(table: BalokTable, state: BalokState, onExit: () -> Unit, onRestart: () -> Unit) {
-    val ranking = state.scores.indices.sortedWith(
-        compareByDescending<Int> { state.scores[it] }.thenBy { if (it == state.winner) 0 else 1 },
-    )
+    val ranking = balokRanking(state)
     val you = table.mySeat
     val winner = state.winner
     val title = when {

@@ -94,6 +94,25 @@ The existing card per game (title, ranking, To menu / Play again), with:
 | Ayu · Champion | Ayu · Juara |
 | Village wins! / Wolves win! | Warga menang! / Serigala menang! (reuse the werewolf strings) |
 
+## Implementation (2026-12-12)
+
+The finale is in on Android (`ui/WinFinale.kt`, Filament) and iOS (`Support/WinFinale.swift`,
+RealityKit), driven by shared `core/games/WinFinale.kt`. Each game wraps its result card in
+`WinFinaleGate` and puts `finalePush` on its screen. Differences from the plan above:
+
+- No slow-motion replay of the last move: the whole screen freezes, flashes and pushes in.
+- The board does not break itself: the app backdrop fades over it while voxel rubble
+  breaks out where it sits. Podium pawns drop in by height rather than hopping one by one.
+- Haptics are one-shots (iOS notification / impact generators, Android
+  `performHapticFeedback`), not Core Haptics or `VibrationEffect` patterns. The Pixel XL
+  plays the full fireworks.
+- Werewolf shows one team trophy ("Town · Champion" / "Desa · Juara"), not the winners' names.
+- A draw (congklak) or a game without a winner goes straight to the card.
+- Debug builds on iOS: `-demoWinFinale <places>` plays it over a sample board and
+  `-finaleHold <seconds>` freezes it, for screenshots.
+
+Still open from this mockup: the result card section and the small feedback during play.
+
 ## Later
 
 - Game-specific finales (seeds pour into the winner's store, dominoes fall in a chain,

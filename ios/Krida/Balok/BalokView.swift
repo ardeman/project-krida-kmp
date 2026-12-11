@@ -82,6 +82,7 @@ struct BalokView: View {
     @State private var pendingRow: Int?
     @State private var pendingCol: Int?
     @State private var showRules = false
+    @State private var finale = FinaleClock()
     @State private var auto = false
     @State private var seconds = 0
     /// Built after the loading screen has painted. Nil until then.
@@ -201,6 +202,7 @@ struct BalokView: View {
             .padding(.horizontal, 24 * s)
             .padding(.vertical, 14 * s)
             .gameHudSafePadding(tall: tall, scale: s, horizontal: 24 * s, vertical: 14 * s, geometry: sideInsets)
+            .finalePush(finale)
             if let dragPoint, let dragSlot {
                 let piece = balokInts(state.tray).indices.contains(dragSlot) ? balokInts(state.tray)[dragSlot] : -1
                 let step = boardFrame.width / CGFloat(game.SIZE)
@@ -228,7 +230,9 @@ struct BalokView: View {
                     )
                 }
             }
-            if state.finished && burst == nil { result }
+            if state.finished && burst == nil {
+                WinFinaleGate(clock: finale, entries: finaleEntries, insidePush: false) { result }
+            }
             if showRules { rules }
         }
         .onAppear { bind() }
@@ -662,6 +666,17 @@ struct BalokView: View {
         let board = balokInts(state.board)
         guard cells.allSatisfy({ board.indices.contains($0) && board[$0] < 0 }) else { return nil }
         return (Set(cells), row, col)
+    }
+
+    private var finaleEntries: [FinaleEntry] {
+        let scores = balokInts(state.scores)
+        let winner = state.winner?.intValue
+        return scores.indices.sorted { a, b in
+            if scores[a] != scores[b] { return scores[a] > scores[b] }
+            return a == winner && b != winner
+        }.map { seat in
+            FinaleEntry(name: table.name(seat), color: pawnColor(table.colorOf(seat)), me: seat == table.mySeat)
+        }
     }
 
     private var result: some View {

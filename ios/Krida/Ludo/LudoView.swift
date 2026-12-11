@@ -483,6 +483,7 @@ private struct LudoBoardView: View {
     @ObservedObject private var ads = Ads.shared
     @State private var showRules = false
     @State private var confirmingLeave = false
+    @State private var finale = FinaleClock()
     @State private var size: CGSize = .zero
     @State private var boxes: [String: CGRect] = [:]
     @GestureState private var dieDown = false
@@ -526,7 +527,9 @@ private struct LudoBoardView: View {
                     .onTapGesture(coordinateSpace: .named(Self.space)) { model.tapToken(at: $0) }
                     .allowsHitTesting(model.canPick)
                 hud
-                if model.state.finished && !model.animating { gameOver }
+                if model.state.finished && !model.animating {
+                    WinFinaleGate(clock: finale, entries: finaleEntries) { gameOver }
+                }
                 if confirmingLeave {
                     HostLeaveConfirm(
                         onCancel: { confirmingLeave = false },
@@ -535,6 +538,7 @@ private struct LudoBoardView: View {
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            .finalePush(finale)
             .coordinateSpace(name: Self.space)
             .onAppear {
                 model.scene.whenDrawn(onDrawn)
@@ -830,6 +834,13 @@ private struct LudoBoardView: View {
             live: on,
             linkBars: table.canEmote ? (table.linkBySeat[seat] ?? 0) : nil
         )
+    }
+
+    private var finaleEntries: [FinaleEntry] {
+        let st = model.state
+        return LudoGame.shared.ranking(state: st).map(\.intValue).map { seat in
+            FinaleEntry(name: table.name(seat), color: pawnColor(Int(st.color(seat: Int32(seat)))), me: seat == table.mySeat)
+        }
     }
 
     private var gameOver: some View {

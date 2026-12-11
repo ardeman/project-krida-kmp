@@ -77,7 +77,9 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            if let table = passAndPlay {
+            if let places = FinaleDemo.places {
+                FinaleDemo(places: places).onAppear { menuReady = true }
+            } else if let table = passAndPlay {
                 CongklakView(table: table) { passAndPlay = nil }
                     .id(ObjectIdentifier(table))
             } else if let table = ularTable {
