@@ -92,6 +92,9 @@ import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
+import com.ardeman.krida.core.games.ResultFeel
+import com.ardeman.krida.ui.ResultPanel
+import com.ardeman.krida.ui.rememberGameNote
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.TurnTimer
 import com.ardeman.krida.ui.gameInsets
@@ -1156,46 +1159,41 @@ private val WolvesColor = Color(0xFFC0392B)
 @Composable
 private fun ResultOverlay(table: WerewolfTable, state: WerewolfState, onExit: () -> Unit, onRestart: () -> Unit) {
     val town = state.winnerSide == "town"
+    val won = ResultFeel.werewolfMine(state, table.mySeat)
     val title = when {
-        town && state.teamOf(table.mySeat) == "town" -> stringResource(R.string.werewolf_town_wins_you)
-        !town && state.teamOf(table.mySeat) == "wolves" -> stringResource(R.string.werewolf_wolves_win_you)
+        town && won -> stringResource(R.string.werewolf_town_wins_you)
+        !town && won -> stringResource(R.string.werewolf_wolves_win_you)
         town -> stringResource(R.string.werewolf_town_wins)
         else -> stringResource(R.string.werewolf_wolves_win)
     }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier
-                .padding(horizontal = 24.dp)
-                .widthIn(max = 420.dp)
-                .fillMaxWidth()
-                .clay(RoundedCornerShape(20.dp))
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(title, style = Theme.font(22, FontWeight.Black, Theme.ink), textAlign = TextAlign.Center)
-            state.alive.indices.filter { !state.alive[it] }.forEach { seat ->
-                val revealed = state.revealed.getOrNull(seat)?.let { roleLabel(it) } ?: "?"
+    val detail = stringResource(R.string.result_werewolf_detail, state.day)
+    val note = rememberGameNote(
+        "werewolf", table.mySeat, if (won) 1 else 2, null, won, state.winnerSide ?: "",
+    )
+    ResultPanel(title = title, won = won, detail = detail, note = note, content = {
+        state.alive.indices.filter { !state.alive[it] }.forEach { seat ->
+            val revealed = state.revealed.getOrNull(seat)?.let { roleLabel(it) } ?: "?"
+            Text(
+                "${table.name(seat)} · $revealed",
+                style = Theme.font(14, FontWeight.Bold, Theme.muted),
+                textAlign = TextAlign.Center,
+            )
+        }
+    }, buttons = {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            SecondaryButton(stringResource(R.string.congklak_to_menu), onExit, Modifier.weight(1f), tint = Theme.muted)
+            if (table.canRestart) {
+                PrimaryButton(stringResource(R.string.congklak_play_again), onRestart, Modifier.weight(1f))
+            } else {
                 Text(
-                    "${table.name(seat)} · $revealed",
+                    stringResource(R.string.congklak_wait_host),
                     style = Theme.font(14, FontWeight.Bold, Theme.muted),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                SecondaryButton(stringResource(R.string.congklak_to_menu), onExit, Modifier.weight(1f), tint = Theme.muted)
-                if (table.canRestart) {
-                    PrimaryButton(stringResource(R.string.congklak_play_again), onRestart, Modifier.weight(1f))
-                } else {
-                    Text(
-                        stringResource(R.string.congklak_wait_host),
-                        style = Theme.font(14, FontWeight.Bold, Theme.muted),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
         }
-    }
+    })
 }
 
 private data class VillageBeatWant(val key: String, val kind: WerewolfBeat, val sinks: List<Int>)

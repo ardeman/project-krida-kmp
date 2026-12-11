@@ -111,7 +111,12 @@ RealityKit), driven by shared `core/games/WinFinale.kt`. Each game wraps its res
 - Debug builds on iOS: `-demoWinFinale <places>` plays it over a sample board and
   `-finaleHold <seconds>` freezes it, for screenshots.
 
-Still open from this mockup: the result card section and the small feedback during play.
+Result card (2026-12-12): in on Android and iOS. Stats use what the final state already
+holds (no cumulative capture / roll counters yet — congklak is seeds ± margin, balok /
+gaple points, ludo homes, ular square, perang ships + hit rate, werewolf day). Soft
+confetti and count-up skip when reduce-motion is on.
+
+Still open from this mockup: the small feedback during play (Getar + bounce).
 
 ## Later
 

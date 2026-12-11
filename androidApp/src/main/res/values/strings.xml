@@ -619,4 +619,21 @@
     <string name="finale_champion">%1$s · Champion</string>
     <string name="finale_team_town">Town</string>
     <string name="finale_team_wolves">Wolves</string>
+    <!-- Result card -->
+    <string name="result_so_close">So close!</string>
+    <string name="result_new_best">new best!</string>
+    <string name="result_best_place">Best: %1$s · keep going</string>
+    <string name="result_wins_so_far">%1$d wins so far</string>
+    <string name="result_place_1">1st</string>
+    <string name="result_place_2">2nd</string>
+    <string name="result_place_3">3rd</string>
+    <string name="result_place_n">%1$dth</string>
+    <string name="result_congklak_detail">%1$d seeds · %2$d ahead</string>
+    <string name="result_congklak_behind">%1$d seeds · %2$d behind</string>
+    <string name="result_ludo_detail">%1$d home</string>
+    <string name="result_ular_detail">square %1$d</string>
+    <string name="result_balok_detail">%1$d points</string>
+    <string name="result_gaple_detail">%1$d points</string>
+    <string name="result_perang_detail">%1$d ships · %2$d%% hits</string>
+    <string name="result_werewolf_detail">Day %1$d</string>
 </resources>

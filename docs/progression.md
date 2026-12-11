@@ -45,16 +45,21 @@ rules and prize scheme for Indonesia and the store policies.
 
 ### 1. Juice (no economy)
 
-Approved mockup (2026-12-12): [mockups/celebration.md](mockups/celebration.md). Next: the
-result card (So close, stats, new best, count-up).
+Approved mockup (2026-12-12): [mockups/celebration.md](mockups/celebration.md). Next: in-play
+haptics and the Getar setting.
 
 - [x] Win finale in all seven games, Android and iOS (2026-12-12): hit-stop, push-in, banner,
       gong shockwave, voxel fireworks, board breaks into a trophy or podium. Shared
       `WinFinale`; see the mockup's "Implementation" notes for what differs from the plan.
-- [ ] Result card: "So close!", stats per game, "new best!", score count-up, local history.
-- [ ] Loss / draw ending that still feels good: "Nyaris!" line, stats for the game.
-- [ ] Small feedback everywhere: haptics on captures, sixes, line clears; pit/token bounce.
-- [ ] Respect reduced motion (system setting) and the existing game-lifetime cleanup.
+- [x] Result card (2026-12-12): "So close!" / Nyaris, detail stats, "new best!", score
+      count-up, mine-row highlight, soft confetti, local win/best history. Shared
+      `ResultFeel`; `GameRecords` / `ResultPanel` on each platform.
+- [x] Loss / draw ending: "Nyaris!" when within the game's margin; draw still uses the equal
+      icon (congklak).
+- [ ] Small feedback everywhere: haptics on captures, sixes, line clears; pit/token bounce;
+      Getar / Vibration switch next to sound.
+- [x] Reduce motion on the finale and the card count-up / confetti (Android animator scale /
+      iOS `accessibilityReduceMotion`).
 
 ### 2. Profile, stars and missions
 

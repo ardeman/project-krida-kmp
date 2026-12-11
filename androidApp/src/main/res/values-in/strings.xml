@@ -603,4 +603,21 @@
     <string name="finale_champion">%1$s · Juara</string>
     <string name="finale_team_town">Desa</string>
     <string name="finale_team_wolves">Serigala</string>
+    <!-- Result card -->
+    <string name="result_so_close">Nyaris!</string>
+    <string name="result_new_best">rekor baru!</string>
+    <string name="result_best_place">Terbaik: %1$s · terus coba</string>
+    <string name="result_wins_so_far">Sudah %1$d kali menang</string>
+    <string name="result_place_1">ke-1</string>
+    <string name="result_place_2">ke-2</string>
+    <string name="result_place_3">ke-3</string>
+    <string name="result_place_n">ke-%1$d</string>
+    <string name="result_congklak_detail">%1$d biji · unggul %2$d</string>
+    <string name="result_congklak_behind">%1$d biji · kalah %2$d</string>
+    <string name="result_ludo_detail">%1$d di rumah</string>
+    <string name="result_ular_detail">kotak %1$d</string>
+    <string name="result_balok_detail">%1$d poin</string>
+    <string name="result_gaple_detail">%1$d poin</string>
+    <string name="result_perang_detail">%1$d kapal · %2$d%% kena</string>
+    <string name="result_werewolf_detail">Hari %1$d</string>
 </resources>

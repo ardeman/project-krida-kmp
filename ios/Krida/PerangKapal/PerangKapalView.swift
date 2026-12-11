@@ -1008,37 +1008,45 @@ private struct PerangKapalBoardView: View {
     }
 
     private var gameOver: some View {
-        let winner = model.state.winner?.intValue
-        let title: String = if let winner, table.mySeat == winner {
+        let st = model.state
+        let winner = st.winner?.intValue
+        let you = table.mySeat
+        let won = you != nil && winner == you
+        let soClose = ResultFeel.shared.perangSoClose(state: st, mySeat: you.map { KotlinInt(value: Int32($0)) })
+        let title: String = if won {
             String(localized: "You win!", bundle: .app)
+        } else if soClose {
+            String(localized: "So close!", bundle: .app)
         } else if let winner {
             String(localized: "\(table.name(winner)) wins", bundle: .app)
         } else {
             String(localized: "Perang kapal", bundle: .app)
         }
-        return ZStack {
-            Color.black.opacity(0.28).ignoresSafeArea()
-            VStack(spacing: 12 * s) {
-                Text(title).font(Theme.font(22 * s, .black))
-                Text("Fleet sunk")
-                    .font(Theme.font(14 * s, .bold))
-                    .foregroundStyle(Theme.muted)
-                HStack(spacing: 10 * s) {
-                    Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
-                        .buttonStyle(SecondaryButtonStyle(height: 48, tint: Theme.muted))
-                    if table.canRestart {
-                        Button { ads.afterGame(then: model.restart) } label: { Text("Play again").frame(maxWidth: .infinity) }
-                            .buttonStyle(PrimaryButtonStyle(height: 48))
-                    }
+        let focus = you ?? winner
+        let detail = focus.map {
+            String(
+                format: String(localized: "%d ships · %d%% hits", bundle: .app),
+                Int(ResultFeel.shared.perangShipsLeft(state: st, seat: Int32($0))),
+                Int(ResultFeel.shared.perangHitRate(state: st, seat: Int32($0)))
+            )
+        }
+        let note = GameRecords.finish(
+            gameId: "perang_kapal", mySeat: you,
+            place: won ? 1 : (you != nil ? 2 : nil),
+            score: you.map { Int(ResultFeel.shared.perangHitRate(state: st, seat: Int32($0))) },
+            won: won
+        )
+        return ResultPanel(title: title, won: won, detail: detail, note: note) {
+            Text("Fleet sunk").font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.muted)
+        } buttons: {
+            HStack(spacing: 10 * s) {
+                Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
+                    .buttonStyle(SecondaryButtonStyle(height: 48, tint: Theme.muted))
+                if table.canRestart {
+                    Button { ads.afterGame(then: model.restart) } label: { Text("Play again").frame(maxWidth: .infinity) }
+                        .buttonStyle(PrimaryButtonStyle(height: 48))
                 }
             }
-            .padding(24 * s)
-            .frame(maxWidth: 480 * s)
-            .clay(RoundedRectangle(cornerRadius: 20 * s))
-            .padding(.horizontal, 24 * s)
-            .foregroundStyle(Theme.ink)
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isModal)
         }
         .transition(.opacity)
     }

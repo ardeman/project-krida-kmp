@@ -687,38 +687,43 @@ struct BalokView: View {
             return a == winner && b != winner
         }
         let you = table.mySeat
+        let won = you != nil && winner == you
+        let soClose = ResultFeel.shared.balokSoClose(state: state, mySeat: you.map { KotlinInt(value: Int32($0)) })
         let title: String = {
-            if let you, winner == you { return String(localized: "You win!", bundle: .app) }
+            if won { return String(localized: "You win!", bundle: .app) }
+            if soClose { return String(localized: "So close!", bundle: .app) }
             if let winner { return String(format: String(localized: "%@ wins!", bundle: .app), table.name(winner)) }
             return "Balok"
         }()
-        return ZStack {
-            Color.black.opacity(0.28).ignoresSafeArea()
-            VStack(spacing: 12 * s) {
-                Text(title).font(Theme.font(22 * s, .black)).foregroundStyle(Theme.ink)
-                Text("Biggest score wins.").font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.muted)
-                ForEach(Array(ranking.enumerated()), id: \.offset) { index, seat in
-                    HStack(spacing: 10 * s) {
-                        Text("\(index + 1). \(seat == you ? String(localized: "You", bundle: .app) : table.name(seat))")
-                            .font(Theme.font(16 * s, .bold)).foregroundStyle(Theme.ink)
-                        Spacer(minLength: 0)
-                        Text("\(scores[seat])").font(Theme.font(16 * s, .black)).foregroundStyle(Theme.ink)
-                    }
-                }
+        let focus = you ?? ranking.first
+        let score = focus.map { Int(ResultFeel.shared.balokScore(state: state, seat: Int32($0))) }
+        let detail = score.map { String(format: String(localized: "%d points", bundle: .app), $0) }
+        let note = GameRecords.finish(
+            gameId: "balok", mySeat: you,
+            place: you.flatMap { ResultFeel.shared.balokPlace(state: state, seat: Int32($0)).map { Int($0.intValue) } },
+            score: you.map { Int(ResultFeel.shared.balokScore(state: state, seat: Int32($0))) },
+            won: won
+        )
+        return ResultPanel(title: title, won: won, detail: detail, note: note) {
+            ForEach(Array(ranking.enumerated()), id: \.offset) { index, seat in
                 HStack(spacing: 10 * s) {
-                    Button("Menu", action: exit).buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
-                    if table.canRestart {
-                        Button("Play again") {
-                            Ads.shared.afterGame { table.restart() }
-                        }
-                        .buttonStyle(PrimaryButtonStyle())
+                    Text("\(index + 1). \(seat == you ? String(localized: "You", bundle: .app) : table.name(seat))")
+                        .font(Theme.font(16 * s, .bold)).foregroundStyle(Theme.ink)
+                    Spacer(minLength: 0)
+                    CountUp(target: scores[seat]).font(Theme.font(16 * s, .black)).foregroundStyle(Theme.ink)
+                }
+                .resultMine(seat == you)
+            }
+        } buttons: {
+            HStack(spacing: 10 * s) {
+                Button("Menu", action: exit).buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
+                if table.canRestart {
+                    Button("Play again") {
+                        Ads.shared.afterGame { table.restart() }
                     }
+                    .buttonStyle(PrimaryButtonStyle())
                 }
             }
-            .padding(24 * s)
-            .frame(maxWidth: 480 * s)
-            .clay(RoundedRectangle(cornerRadius: 20 * s))
-            .padding(.horizontal, 28 * s)
         }
     }
 

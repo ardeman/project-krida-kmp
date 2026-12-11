@@ -1,6 +1,90 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "So close!": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "So close!" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Nyaris!" } }
+      }
+    },
+    "new best!": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "new best!" } },
+        "id": { "stringUnit": { "state": "translated", "value": "rekor baru!" } }
+      }
+    },
+    "Best: %@ · keep going": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Best: %@ · keep going" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Terbaik: %@ · terus coba" } }
+      }
+    },
+    "%d wins so far": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%d wins so far" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Sudah %d kali menang" } }
+      }
+    },
+    "1st": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "1st" } },
+        "id": { "stringUnit": { "state": "translated", "value": "ke-1" } }
+      }
+    },
+    "2nd": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "2nd" } },
+        "id": { "stringUnit": { "state": "translated", "value": "ke-2" } }
+      }
+    },
+    "3rd": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "3rd" } },
+        "id": { "stringUnit": { "state": "translated", "value": "ke-3" } }
+      }
+    },
+    "%dth": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%dth" } },
+        "id": { "stringUnit": { "state": "translated", "value": "ke-%d" } }
+      }
+    },
+    "%d seeds · %d ahead": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%d seeds · %d ahead" } },
+        "id": { "stringUnit": { "state": "translated", "value": "%d biji · unggul %d" } }
+      }
+    },
+    "%d seeds · %d behind": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%d seeds · %d behind" } },
+        "id": { "stringUnit": { "state": "translated", "value": "%d biji · kalah %d" } }
+      }
+    },
+    "%d home": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%d home" } },
+        "id": { "stringUnit": { "state": "translated", "value": "%d di rumah" } }
+      }
+    },
+    "square %d": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "square %d" } },
+        "id": { "stringUnit": { "state": "translated", "value": "kotak %d" } }
+      }
+    },
+    "%d points": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%d points" } },
+        "id": { "stringUnit": { "state": "translated", "value": "%d poin" } }
+      }
+    },
+    "%d ships · %d%% hits": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%d ships · %d%% hits" } },
+        "id": { "stringUnit": { "state": "translated", "value": "%d kapal · %d%% kena" } }
+      }
+    },
     "You · Champion": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "You · Champion" } },

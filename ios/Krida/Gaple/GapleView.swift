@@ -771,14 +771,22 @@ private struct GapleBoardView: View {
     }
 
     private var resultCard: some View {
-        let me = table.you
+        let meOpt = table.you >= 0 ? table.you : nil
         let winner = state.winner?.intValue
-        let title: String = if let winner, state.partners, me >= 0, state.team(seat: Int32(winner)) == state.team(seat: Int32(me)) {
+        let won: Bool = {
+            guard let winner, let meOpt else { return false }
+            if state.partners { return state.team(seat: Int32(winner)) == state.team(seat: Int32(meOpt)) }
+            return winner == meOpt
+        }()
+        let soClose = ResultFeel.shared.gapleSoClose(state: state, mySeat: meOpt.map { KotlinInt(value: Int32($0)) })
+        let title: String = if let winner, won, state.partners {
             String(localized: "Your team wins!", bundle: .app)
+        } else if won {
+            String(localized: "You win!", bundle: .app)
+        } else if soClose {
+            String(localized: "So close!", bundle: .app)
         } else if let winner, state.partners {
             String(localized: "Team \(teamLetter(winner)) wins", bundle: .app)
-        } else if let winner, winner == me {
-            String(localized: "You win!", bundle: .app)
         } else if let winner {
             String(localized: "\(table.name(winner)) wins", bundle: .app)
         } else {
@@ -786,20 +794,26 @@ private struct GapleBoardView: View {
         }
         let reason: String? = if state.roundEnd == "gaple" {
             String(localized: "Gaple! Nobody can play", bundle: .app)
-        } else if let winner, winner == me {
+        } else if let winner, let meOpt, winner == meOpt {
             String(localized: "Domino! You went out", bundle: .app)
         } else if let winner {
             String(localized: "Domino! \(table.name(winner)) went out", bundle: .app)
         } else {
             nil
         }
-        return cardFrame {
-            Text(title).font(Theme.font(22 * s, .black))
-            if let reason {
-                Text(verbatim: reason).font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.center)
-            }
+        let focus = meOpt ?? winner
+        let points = focus.map { Int(ResultFeel.shared.gapleScore(state: state, seat: Int32($0))) }
+        let detail = [reason, points.map { String(format: String(localized: "%d points", bundle: .app), $0) }]
+            .compactMap { $0 }.joined(separator: " · ")
+        let note = GameRecords.finish(
+            gameId: "gaple", mySeat: meOpt,
+            place: meOpt.flatMap { ResultFeel.shared.gaplePlace(state: state, seat: Int32($0)).map { Int($0.intValue) } },
+            score: meOpt.map { Int(ResultFeel.shared.gapleScore(state: state, seat: Int32($0))) },
+            won: won
+        )
+        return ResultPanel(title: title, won: won, detail: detail.isEmpty ? nil : detail, note: note) {
             scoreTable(scoreRows(state).sorted { $0.total > $1.total })
+        } buttons: {
             HStack(spacing: 10 * s) {
                 Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
                     .buttonStyle(SecondaryButtonStyle(height: 48, tint: Theme.muted))

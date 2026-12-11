@@ -110,6 +110,9 @@ import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.ui.DiceOffCover
 import com.ardeman.krida.ui.DiceOffGate
 import com.ardeman.krida.ui.lastDiceThrow
+import com.ardeman.krida.core.games.ResultFeel
+import com.ardeman.krida.ui.ResultPanel
+import com.ardeman.krida.ui.rememberGameNote
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.GameMusic
@@ -1068,29 +1071,40 @@ private fun shipName(kind: Int) = when (kind) {
 private fun ResultCard(table: PerangKapalTable, state: PerangKapalState, onExit: () -> Unit, onRestart: () -> Unit) {
     val you = table.mySeat
     val winner = state.winner
+    val won = you != null && winner == you
+    val soClose = ResultFeel.perangSoClose(state, you)
     val title = when {
-        you != null && winner == you -> stringResource(R.string.perang_kapal_you_win)
+        won -> stringResource(R.string.perang_kapal_you_win)
+        soClose -> stringResource(R.string.result_so_close)
         winner != null -> stringResource(R.string.perang_kapal_wins, table.name(winner))
         else -> stringResource(R.string.perang_kapal_title)
     }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier.widthIn(max = 480.dp).fillMaxWidth(0.7f)
-                .clay(RoundedCornerShape(20.dp))
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(title, style = Theme.font(22, FontWeight.Black, Theme.ink))
-            Text(stringResource(R.string.perang_kapal_fleet_sunk), style = Theme.font(14, FontWeight.Bold, Theme.muted))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                SecondaryButton(stringResource(R.string.congklak_to_menu), onExit, Modifier.weight(1f), tint = Theme.muted)
-                if (table.canRestart) {
-                    PrimaryButton(stringResource(R.string.congklak_play_again), onRestart, Modifier.weight(1f))
-                }
+    val focus = you ?: winner
+    val detail = focus?.let {
+        stringResource(
+            R.string.result_perang_detail,
+            ResultFeel.perangShipsLeft(state, it),
+            ResultFeel.perangHitRate(state, it),
+        )
+    }
+    val note = rememberGameNote(
+        "perang_kapal", you, when {
+            won -> 1
+            you != null -> 2
+            else -> null
+        },
+        you?.let { ResultFeel.perangHitRate(state, it) }, won, state,
+    )
+    ResultPanel(title = title, won = won, detail = detail, note = note, content = {
+        Text(stringResource(R.string.perang_kapal_fleet_sunk), style = Theme.font(14, FontWeight.Bold, Theme.muted))
+    }, buttons = {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            SecondaryButton(stringResource(R.string.congklak_to_menu), onExit, Modifier.weight(1f), tint = Theme.muted)
+            if (table.canRestart) {
+                PrimaryButton(stringResource(R.string.congklak_play_again), onRestart, Modifier.weight(1f))
             }
         }
-    }
+    })
 }
 
 @Composable

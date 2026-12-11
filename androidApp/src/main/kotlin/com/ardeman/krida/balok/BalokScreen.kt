@@ -73,8 +73,13 @@ import com.ardeman.krida.core.games.BalokMove
 import com.ardeman.krida.core.games.BalokShatter
 import com.ardeman.krida.core.games.BalokState
 import com.ardeman.krida.core.protocol.Krida
+import com.ardeman.krida.core.games.ResultFeel
 import com.ardeman.krida.ui.CircleIconButton
+import com.ardeman.krida.ui.ResultPanel
 import com.ardeman.krida.ui.clay
+import com.ardeman.krida.ui.countUp
+import com.ardeman.krida.ui.rememberGameNote
+import com.ardeman.krida.ui.resultMine
 import com.ardeman.krida.ui.LoadingScreen
 import com.ardeman.krida.ui.LocalStageTurned
 import com.ardeman.krida.ui.LocalTallWindow
@@ -741,42 +746,43 @@ private fun ResultCard(table: BalokTable, state: BalokState, onExit: () -> Unit,
     val ranking = balokRanking(state)
     val you = table.mySeat
     val winner = state.winner
+    val won = you != null && winner == you
+    val soClose = ResultFeel.balokSoClose(state, you)
     val title = when {
-        you != null && winner == you -> stringResource(R.string.congklak_you_win)
+        won -> stringResource(R.string.congklak_you_win)
+        soClose -> stringResource(R.string.result_so_close)
         winner != null -> stringResource(R.string.congklak_wins, table.name(winner))
         else -> stringResource(R.string.balok_title)
     }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier.widthIn(max = 480.dp).fillMaxWidth(0.72f)
-                .clay(RoundedCornerShape(20.dp))
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            androidx.compose.material3.Text(title, style = Theme.font(22, FontWeight.Black, Theme.ink))
-            androidx.compose.material3.Text(stringResource(R.string.balok_result), style = Theme.font(14, FontWeight.Bold, Theme.muted))
-            ranking.forEachIndexed { index, seat ->
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    SeatAvatar(table.players.avatarOf(seat), pawnColor(table.colorOf(seat)), 18.dp, bot = seat in table.botSeats)
-                    androidx.compose.material3.Text(
-                        "${index + 1}. ${if (seat == you) stringResource(R.string.bot_you) else table.name(seat)}",
-                        style = Theme.font(16, FontWeight.Bold, Theme.ink),
-                        modifier = Modifier.weight(1f),
-                    )
-                    androidx.compose.material3.Text(state.scores[seat].toString(), style = Theme.font(16, FontWeight.Black, Theme.ink))
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SecondaryButton(stringResource(R.string.congklak_to_menu), onExit, Modifier.weight(1f), tint = Theme.muted)
-                if (table.canRestart) PrimaryButton(stringResource(R.string.congklak_play_again), onRestart, Modifier.weight(1f))
+    val focus = you ?: ranking.firstOrNull()
+    val score = focus?.let { ResultFeel.balokScore(state, it) }
+    val detail = score?.let { stringResource(R.string.result_balok_detail, it) }
+    val note = rememberGameNote(
+        "balok", you, you?.let { ResultFeel.balokPlace(state, it) },
+        you?.let { ResultFeel.balokScore(state, it) }, won, state,
+    )
+    ResultPanel(title = title, won = won, detail = detail, note = note, content = {
+        ranking.forEachIndexed { index, seat ->
+            Row(
+                Modifier.fillMaxWidth().resultMine(seat == you).padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SeatAvatar(table.players.avatarOf(seat), pawnColor(table.colorOf(seat)), 18.dp, bot = seat in table.botSeats)
+                androidx.compose.material3.Text(
+                    "${index + 1}. ${if (seat == you) stringResource(R.string.bot_you) else table.name(seat)}",
+                    style = Theme.font(16, FontWeight.Bold, Theme.ink),
+                    modifier = Modifier.weight(1f),
+                )
+                androidx.compose.material3.Text(countUp(state.scores[seat]).toString(), style = Theme.font(16, FontWeight.Black, Theme.ink))
             }
         }
-    }
+    }, buttons = {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SecondaryButton(stringResource(R.string.congklak_to_menu), onExit, Modifier.weight(1f), tint = Theme.muted)
+            if (table.canRestart) PrimaryButton(stringResource(R.string.congklak_play_again), onRestart, Modifier.weight(1f))
+        }
+    })
 }
 
 @Composable

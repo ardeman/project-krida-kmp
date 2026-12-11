@@ -99,6 +99,10 @@ import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.PlayerSeat
+import com.ardeman.krida.core.games.ResultFeel
+import com.ardeman.krida.ui.ResultPanel
+import com.ardeman.krida.ui.rememberGameNote
+import com.ardeman.krida.ui.resultMine
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.GameMusic
@@ -750,60 +754,55 @@ private fun displayName(table: UlarTanggaTable, seat: Int) =
 private fun GameOver(table: UlarTanggaTable, state: UlarTanggaState, onExit: () -> Unit, onRestart: () -> Unit) {
     val ranking = UlarTanggaGame.ranking(state)
     val winner = ranking.first()
-    Box(
-        Modifier.fillMaxSize().background(Theme.ink.copy(alpha = 0.45f)).pointerInput(Unit) { detectTapGestures { } },
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            Modifier.width(380.dp)
-                .shadow(25.dp, RoundedCornerShape(28.dp), spotColor = Theme.ink)
-                .background(Theme.surface, RoundedCornerShape(28.dp))
-                .padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 20.dp)
-                .semantics { isTraversalGroup = true },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_trophy), contentDescription = null, tint = Color(0xFFC98A1B), modifier = Modifier.size(34.dp))
-            Text(
-                if (winner == table.mySeat) stringResource(R.string.congklak_you_win) else stringResource(R.string.congklak_wins, table.name(winner)),
-                style = Theme.font(24, FontWeight.Black, Theme.ink),
-            )
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ranking.forEachIndexed { i, seat ->
-                    Row(
-                        Modifier.fillMaxWidth().background(if (i == 0) Theme.highlight else Theme.surfaceSoft, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text("${i + 1}", style = Theme.font(16, FontWeight.Black, Theme.muted), modifier = Modifier.width(18.dp))
-                        val avatar = table.players.avatarOf(seat)
-                        val bot = seat in table.botSeats
-                        SeatAvatar(
-                            avatar, seatColor(state, seat),
-                            if (avatar != null || bot) 22.dp else 14.dp,
-                            bot = bot,
-                        )
-                        Text(displayName(table, seat), style = Theme.font(16, color = Theme.ink), maxLines = 1, modifier = Modifier.weight(1f))
-                        val square = state.positions[seat]
-                        Text(if (square == 0) stringResource(R.string.ular_start) else square.toString(), style = Theme.font(15, FontWeight.Bold, Theme.muted))
-                    }
-                }
-            }
-            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SecondaryButton(stringResource(R.string.congklak_to_menu), onExit, Modifier.weight(1f), height = 48.dp, tint = Theme.ink)
-                if (table.canRestart) {
-                    PrimaryButton(stringResource(R.string.congklak_play_again), onRestart, Modifier.weight(1f), height = 48.dp)
-                } else {
-                    Text(
-                        stringResource(R.string.congklak_wait_host),
-                        style = Theme.font(14, FontWeight.Bold, Theme.muted),
-                        modifier = Modifier.weight(1f),
+    val me = table.mySeat
+    val won = me != null && winner == me
+    val soClose = ResultFeel.ularSoClose(state, me)
+    val title = when {
+        won -> stringResource(R.string.congklak_you_win)
+        soClose -> stringResource(R.string.result_so_close)
+        else -> stringResource(R.string.congklak_wins, table.name(winner))
+    }
+    val focus = me ?: winner
+    val detail = stringResource(R.string.result_ular_detail, ResultFeel.ularSquare(state, focus))
+    val note = rememberGameNote("ular_tangga", me, me?.let { ResultFeel.ularPlace(state, it) }, null, won, state)
+    ResultPanel(title = title, won = won, detail = detail, note = note, content = {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ranking.forEachIndexed { i, seat ->
+                Row(
+                    Modifier.fillMaxWidth().resultMine(seat == me)
+                        .background(if (i == 0 && seat != me) Theme.highlight else Color.Transparent, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text("${i + 1}", style = Theme.font(16, FontWeight.Black, Theme.muted), modifier = Modifier.width(18.dp))
+                    val avatar = table.players.avatarOf(seat)
+                    val bot = seat in table.botSeats
+                    SeatAvatar(
+                        avatar, seatColor(state, seat),
+                        if (avatar != null || bot) 22.dp else 14.dp,
+                        bot = bot,
                     )
+                    Text(displayName(table, seat), style = Theme.font(16, color = Theme.ink), maxLines = 1, modifier = Modifier.weight(1f))
+                    val square = state.positions[seat]
+                    Text(if (square == 0) stringResource(R.string.ular_start) else square.toString(), style = Theme.font(15, FontWeight.Bold, Theme.muted))
                 }
             }
         }
-    }
+    }, buttons = {
+        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SecondaryButton(stringResource(R.string.congklak_to_menu), onExit, Modifier.weight(1f), height = 48.dp, tint = Theme.ink)
+            if (table.canRestart) {
+                PrimaryButton(stringResource(R.string.congklak_play_again), onRestart, Modifier.weight(1f), height = 48.dp)
+            } else {
+                Text(
+                    stringResource(R.string.congklak_wait_host),
+                    style = Theme.font(14, FontWeight.Bold, Theme.muted),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    })
 }
 
 /** Voice for whose turn it is; pass-and-play gets the chime only. */

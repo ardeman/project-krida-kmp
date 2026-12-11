@@ -90,6 +90,10 @@ import com.ardeman.krida.ui.SoundToggles
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.PlayerSeat
+import com.ardeman.krida.core.games.ResultFeel
+import com.ardeman.krida.ui.ResultPanel
+import com.ardeman.krida.ui.rememberGameNote
+import com.ardeman.krida.ui.resultMine
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.GameMusic
@@ -805,38 +809,48 @@ private fun PlayerTile(table: LudoTable, state: LudoState, seat: Int, on: Boolea
 private fun ResultCard(table: LudoTable, state: LudoState, onExit: () -> Unit, onRestart: () -> Unit) {
     val ranking = LudoGame.ranking(state)
     val you = table.mySeat
+    val won = you != null && ranking.firstOrNull() == you
+    val soClose = ResultFeel.ludoSoClose(state, you)
     val title = when {
-        you != null && ranking.firstOrNull() == you -> stringResource(R.string.ludo_you_win)
+        won -> stringResource(R.string.ludo_you_win)
+        soClose -> stringResource(R.string.result_so_close)
         ranking.isNotEmpty() -> stringResource(R.string.ludo_wins, table.name(ranking[0]))
         else -> stringResource(R.string.ludo_title)
     }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier.widthIn(max = 480.dp).fillMaxWidth(0.7f)
-                .clay(RoundedCornerShape(20.dp))
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(title, style = Theme.font(22, FontWeight.Black, Theme.ink))
-            Text(stringResource(R.string.ludo_all_home), style = Theme.font(14, FontWeight.Bold, Theme.muted))
-            ranking.forEachIndexed { i, seat ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    SeatAvatar(
-                        table.players.avatarOf(seat), pawnColor(state.color(seat)), 18.dp,
-                        bot = seat in table.botSeats,
-                    )
-                    Text("${i + 1}. ${if (seat == you) stringResource(R.string.bot_you) else table.name(seat)}", style = Theme.font(16, FontWeight.Bold, Theme.ink))
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                SecondaryButton(stringResource(R.string.congklak_to_menu), onExit, Modifier.weight(1f), tint = Theme.muted)
-                if (table.canRestart) {
-                    PrimaryButton(stringResource(R.string.congklak_play_again), onRestart, Modifier.weight(1f))
-                }
+    val focus = you ?: ranking.firstOrNull()
+    val home = focus?.let { ResultFeel.ludoHome(state, it) }
+    val detail = home?.let { stringResource(R.string.result_ludo_detail, it) }
+    val note = rememberGameNote("ludo", you, you?.let { ResultFeel.ludoPlace(state, it) }, null, won, state)
+    ResultPanel(title = title, won = won, detail = detail, note = note, content = {
+        ranking.forEachIndexed { i, seat ->
+            Row(
+                Modifier.fillMaxWidth().resultMine(seat == you).padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SeatAvatar(
+                    table.players.avatarOf(seat), pawnColor(state.color(seat)), 18.dp,
+                    bot = seat in table.botSeats,
+                )
+                Text(
+                    "${i + 1}. ${if (seat == you) stringResource(R.string.bot_you) else table.name(seat)}",
+                    style = Theme.font(16, FontWeight.Bold, Theme.ink),
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    stringResource(R.string.result_ludo_detail, ResultFeel.ludoHome(state, seat)),
+                    style = Theme.font(14, FontWeight.Bold, Theme.muted),
+                )
             }
         }
-    }
+    }, buttons = {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            SecondaryButton(stringResource(R.string.congklak_to_menu), onExit, Modifier.weight(1f), tint = Theme.muted)
+            if (table.canRestart) {
+                PrimaryButton(stringResource(R.string.congklak_play_again), onRestart, Modifier.weight(1f))
+            }
+        }
+    })
 }
 
 @Composable

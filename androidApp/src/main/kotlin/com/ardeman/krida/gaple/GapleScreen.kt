@@ -103,6 +103,9 @@ import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.PassCover
 import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.PlayerSeat
+import com.ardeman.krida.core.games.ResultFeel
+import com.ardeman.krida.ui.ResultPanel
+import com.ardeman.krida.ui.rememberGameNote
 import com.ardeman.krida.ui.Theme
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.GameMusic
@@ -821,29 +824,44 @@ private fun RoundCard(
 @Composable
 private fun ResultCard(table: GapleTable, state: GapleState, onExit: () -> Unit, onRestart: () -> Unit) {
     val winner = state.winner
-    val me = table.you
+    val me = table.you.takeIf { it >= 0 }
+    val won = when {
+        winner == null || me == null -> false
+        state.partners -> state.team(winner) == state.team(me)
+        else -> winner == me
+    }
+    val soClose = ResultFeel.gapleSoClose(state, me)
     val title = when {
         winner == null -> stringResource(R.string.gaple_title)
-        state.partners && me >= 0 && state.team(winner) == state.team(me) -> stringResource(R.string.gaple_your_team_wins)
+        won && state.partners -> stringResource(R.string.gaple_your_team_wins)
+        won -> stringResource(R.string.ludo_you_win)
+        soClose -> stringResource(R.string.result_so_close)
         state.partners -> stringResource(R.string.gaple_team_wins, if (state.team(winner) == 0) "A" else "B")
-        winner == me -> stringResource(R.string.ludo_you_win)
         else -> stringResource(R.string.ludo_wins, table.name(winner))
     }
     val reason = when {
         state.roundEnd == "gaple" -> stringResource(R.string.gaple_gaple)
-        winner == me -> stringResource(R.string.gaple_domino_you)
+        me != null && winner == me -> stringResource(R.string.gaple_domino_you)
         winner != null -> stringResource(R.string.gaple_domino, table.name(winner))
         else -> null
     }
-    CardFrame {
-        Text(title, style = Theme.font(22, FontWeight.Black, Theme.ink))
-        reason?.let { Text(it, style = Theme.font(13, FontWeight.Bold, Theme.muted)) }
+    val focus = me ?: winner
+    val detail = listOfNotNull(
+        reason,
+        focus?.let { stringResource(R.string.result_gaple_detail, ResultFeel.gapleScore(state, it)) },
+    ).joinToString(" · ").ifBlank { null }
+    val note = rememberGameNote(
+        "gaple", me, me?.let { ResultFeel.gaplePlace(state, it) },
+        me?.let { ResultFeel.gapleScore(state, it) }, won, state,
+    )
+    ResultPanel(title = title, won = won, detail = detail, note = note, content = {
         ScoreTable(table, state, scoreRows(state).sortedByDescending { it.total })
+    }, buttons = {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             SecondaryButton(stringResource(R.string.congklak_to_menu), onExit, Modifier.weight(1f), tint = Theme.muted)
             if (table.isHost) PrimaryButton(stringResource(R.string.congklak_play_again), onRestart, Modifier.weight(1f))
         }
-    }
+    })
 }
 
 @Composable

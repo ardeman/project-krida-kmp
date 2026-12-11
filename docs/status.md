@@ -6,11 +6,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
 ## Next
 
 - **Progression and Krida Plus** (owner, 2026-12-12): phased plan in
-  [progression.md](progression.md). Phase 1 win finale is in on Android and iOS
-  (2026-12-12; iOS Simulator frames checked with `-demoWinFinale <places> -finaleHold <s>`).
-  Open: check it on the Pixel and the iPhone, then the phase 1 result card and in-play
-  haptics ([mockup](mockups/celebration.md)). Legal check needed before Plus tournament
-  merch prizes go live.
+  [progression.md](progression.md). Phase 1 win finale + result card are in on Android and
+  iOS (2026-12-12). Open: check both on the Pixel and the iPhone, then in-play haptics /
+  Getar ([mockup](mockups/celebration.md)). Legal check needed before Plus tournament merch
+  prizes go live.
 - **Balok** (8×8 block puzzle): shared rules, the this-phone screen, and nearby / online
   rooms are in on Android and iOS (2026-12-07, [mockups/balok.md](mockups/balok.md)).
   The relay allows `balok` rooms of 2–4. Line clear is a 3D shatter on the voxel board

@@ -25,8 +25,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import com.ardeman.krida.core.games.ResultFeel
 import com.ardeman.krida.ui.LocalStageTurned
+import com.ardeman.krida.ui.ResultPanel
+import com.ardeman.krida.ui.countUp
 import com.ardeman.krida.ui.gameInsets
+import com.ardeman.krida.ui.rememberGameNote
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -599,36 +603,45 @@ private fun StoreLabel(count: Int, tag: String, near: Boolean) {
 @Composable
 private fun GameOver(table: CongklakTable, seats: Seats, state: CongklakState, onExit: () -> Unit, onRestart: () -> Unit) {
     val winner = CongklakGame.winner(state)
-    Box(
-        Modifier.fillMaxSize().background(Theme.ink.copy(alpha = 0.45f)).pointerInput(Unit) { detectTapGestures { } },
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            Modifier.width(380.dp)
-                .shadow(25.dp, RoundedCornerShape(28.dp), spotColor = Theme.ink)
-                .background(Theme.surface, RoundedCornerShape(28.dp))
-                .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 20.dp)
-                .semantics { isTraversalGroup = true },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                painterResource(if (winner == null || winner < 0) R.drawable.ic_equal else R.drawable.ic_trophy),
-                contentDescription = null,
-                tint = Color(0xFFC98A1B),
-                modifier = Modifier.size(36.dp),
-            )
-            val title = when {
-                winner == null -> ""
-                winner < 0 -> stringResource(R.string.congklak_draw)
-                winner == table.mySeat -> stringResource(R.string.congklak_you_win)
-                else -> stringResource(R.string.congklak_wins, seats.name(winner))
-            }
-            Text(title, style = Theme.font(26, FontWeight.Black, Theme.ink))
+    val me = table.mySeat
+    val draw = winner == null || winner < 0
+    val won = me != null && winner == me
+    val soClose = ResultFeel.congklakSoClose(state, me)
+    val title = when {
+        draw -> stringResource(R.string.congklak_draw)
+        won -> stringResource(R.string.congklak_you_win)
+        soClose -> stringResource(R.string.result_so_close)
+        winner != null -> stringResource(R.string.congklak_wins, seats.name(winner))
+        else -> ""
+    }
+    val focus = me ?: seats.near
+    val seeds = ResultFeel.congklakSeeds(state, focus)
+    val margin = ResultFeel.congklakMargin(state, focus)
+    val detail = when {
+        draw -> null
+        margin >= 0 -> stringResource(R.string.result_congklak_detail, seeds, margin)
+        else -> stringResource(R.string.result_congklak_behind, seeds, -margin)
+    }
+    val place = when {
+        draw -> null
+        won -> 1
+        me != null -> 2
+        else -> null
+    }
+    val note = rememberGameNote("congklak", me, place, if (me != null) seeds else null, won, state)
+    ResultPanel(
+        title = title,
+        won = won,
+        detail = detail,
+        note = note,
+        draw = draw,
+        content = {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ScoreTile(seats, seats.near, CongklakGame.score(state, seats.near), winner == seats.near)
-                ScoreTile(seats, seats.far, CongklakGame.score(state, seats.far), winner == seats.far)
+                ScoreTile(seats, seats.near, CongklakGame.score(state, seats.near), winner == seats.near, me == seats.near)
+                ScoreTile(seats, seats.far, CongklakGame.score(state, seats.far), winner == seats.far, me == seats.far)
             }
+        },
+        buttons = {
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 SecondaryButton(stringResource(R.string.congklak_to_menu), onExit, Modifier.weight(1f), height = 48.dp, tint = Theme.ink)
                 if (table.canRestart) {
@@ -641,22 +654,23 @@ private fun GameOver(table: CongklakTable, seats: Seats, state: CongklakState, o
                     )
                 }
             }
-        }
-    }
+        },
+    )
 }
 
 @Composable
-private fun RowScope.ScoreTile(seats: Seats, seat: Int, score: Int, won: Boolean) {
+private fun RowScope.ScoreTile(seats: Seats, seat: Int, score: Int, won: Boolean, mine: Boolean) {
     val shape = RoundedCornerShape(16.dp)
+    val shown = countUp(score)
     Column(
         Modifier.weight(1f)
-            .background(if (won) Theme.highlight else Theme.surfaceSoft, shape)
-            .then(if (won) Modifier.border(2.dp, Theme.accent, shape) else Modifier)
+            .background(if (won || mine) Theme.highlight else Theme.surfaceSoft, shape)
+            .then(if (won) Modifier.border(2.dp, Theme.accent, shape) else if (mine) Modifier.border(1.5.dp, Theme.gold.copy(alpha = 0.55f), shape) else Modifier)
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(seats.displayName(seat), style = Theme.font(14, color = Theme.muted), maxLines = 1)
-        Text(score.toString(), style = Theme.font(30, FontWeight.Black, if (won) Theme.ink else Theme.muted))
+        Text(shown.toString(), style = Theme.font(30, FontWeight.Black, if (won || mine) Theme.ink else Theme.muted))
     }
 }
 

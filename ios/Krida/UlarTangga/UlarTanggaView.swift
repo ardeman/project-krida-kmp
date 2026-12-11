@@ -803,53 +803,53 @@ private struct UlarTanggaBoardView: View {
         let st = model.state
         let ranking = UlarTanggaGame.shared.ranking(state: st).map(\.intValue)
         let winner = ranking.first ?? 0
-        let title = table.mySeat == winner ? String(localized: "You win!", bundle: .app) : String(localized: "\(table.name(winner)) wins!", bundle: .app)
-        return ZStack {
-            Theme.ink.opacity(0.45).ignoresSafeArea()
-            VStack(spacing: 10 * s) {
-                Image(systemName: "trophy")
-                    .font(.system(size: 34 * s, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0xC98A1B))
-                    .accessibilityHidden(true)
-                Text(title).font(Theme.font(24 * s, .black))
-                VStack(spacing: 4 * s) {
-                    ForEach(Array(ranking.enumerated()), id: \.offset) { i, seat in
-                        let square = st.positions[seat].intValue
-                        HStack(spacing: 10 * s) {
-                            Text("\(i + 1)").font(Theme.font(16 * s, .black)).foregroundStyle(Theme.muted).frame(width: 18 * s)
-                            let avatar = table.players.avatar(of: seat)
-                            SeatAvatar(avatar: avatar, color: pawnColor(Int(st.color(seat: Int32(seat)))), size: avatar != nil ? 22 : 14)
-                            Text(displayName(seat)).font(Theme.font(16 * s)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                            Text(square == 0 ? String(localized: "Start", bundle: .app) : "\(square)")
-                                .font(Theme.font(15 * s, .bold)).foregroundStyle(Theme.muted)
-                        }
-                        .padding(.horizontal, 12 * s)
-                        .padding(.vertical, 6 * s)
-                        .background(i == 0 ? Theme.highlight : Theme.surfaceSoft, in: RoundedRectangle(cornerRadius: 12 * s))
+        let me = table.mySeat
+        let won = me == winner
+        let soClose = ResultFeel.shared.ularSoClose(state: st, mySeat: me.map { KotlinInt(value: Int32($0)) })
+        let title: String = {
+            if won { return String(localized: "You win!", bundle: .app) }
+            if soClose { return String(localized: "So close!", bundle: .app) }
+            return String(localized: "\(table.name(winner)) wins!", bundle: .app)
+        }()
+        let focus = me ?? winner
+        let detail = String(format: String(localized: "square %d", bundle: .app), Int(ResultFeel.shared.ularSquare(state: st, seat: Int32(focus))))
+        let note = GameRecords.finish(
+            gameId: "ular_tangga", mySeat: me,
+            place: me.flatMap { ResultFeel.shared.ularPlace(state: st, seat: Int32($0)).map { Int($0.intValue) } },
+            score: nil, won: won
+        )
+        return ResultPanel(title: title, won: won, detail: detail, note: note) {
+            VStack(spacing: 4 * s) {
+                ForEach(Array(ranking.enumerated()), id: \.offset) { i, seat in
+                    let square = st.positions[seat].intValue
+                    HStack(spacing: 10 * s) {
+                        Text("\(i + 1)").font(Theme.font(16 * s, .black)).foregroundStyle(Theme.muted).frame(width: 18 * s)
+                        let avatar = table.players.avatar(of: seat)
+                        SeatAvatar(avatar: avatar, color: pawnColor(Int(st.color(seat: Int32(seat)))), size: avatar != nil ? 22 : 14)
+                        Text(displayName(seat)).font(Theme.font(16 * s)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(square == 0 ? String(localized: "Start", bundle: .app) : "\(square)")
+                            .font(Theme.font(15 * s, .bold)).foregroundStyle(Theme.muted)
                     }
+                    .padding(.horizontal, 12 * s)
+                    .padding(.vertical, 6 * s)
+                    .resultMine(seat == me)
+                    .background(i == 0 && seat != me ? Theme.highlight : Theme.surfaceSoft, in: RoundedRectangle(cornerRadius: 12 * s))
                 }
-                HStack(spacing: 10 * s) {
-                    Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
-                        .buttonStyle(SecondaryButtonStyle(height: 48, tint: Theme.ink))
-                    if table.canRestart {
-                        Button { ads.afterGame(then: model.restart) } label: { Text("Play again").frame(maxWidth: .infinity) }
-                            .buttonStyle(PrimaryButtonStyle(height: 48))
-                    } else {
-                        Text("Waiting for the host to start again…")
-                            .font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.muted)
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-                .padding(.top, 4 * s)
             }
-            .padding(.horizontal, 24 * s)
-            .padding(.vertical, 20 * s)
-            .frame(width: 380 * s)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 28 * s))
-            .shadow(color: Theme.ink.opacity(0.35), radius: 25 * s, y: 20 * s)
-            .foregroundStyle(Theme.ink)
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isModal)
+        } buttons: {
+            HStack(spacing: 10 * s) {
+                Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
+                    .buttonStyle(SecondaryButtonStyle(height: 48, tint: Theme.ink))
+                if table.canRestart {
+                    Button { ads.afterGame(then: model.restart) } label: { Text("Play again").frame(maxWidth: .infinity) }
+                        .buttonStyle(PrimaryButtonStyle(height: 48))
+                } else {
+                    Text("Waiting for the host to start again…")
+                        .font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.muted)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.top, 4 * s)
         }
         .transition(.opacity)
     }

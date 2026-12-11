@@ -1182,47 +1182,43 @@ private struct WerewolfBoardView: View {
 
     private var resultCard: some View {
         let town = state.winnerSide == "town"
-        let side = state.teamOf(seat: Int32(model.me))
-        let mine = town ? side == "town" : side == "wolves"
+        let mine = ResultFeel.shared.werewolfMine(state: state, mySeat: Int32(model.me))
         let title = town
             ? String(localized: "Town wins", bundle: .app)
             : String(localized: "Wolves win", bundle: .app)
-        return ZStack {
-            Color.black.opacity(0.35).ignoresSafeArea()
-            VStack(spacing: 12 * s) {
-                Text(title).font(Theme.font(22 * s, .black))
-                Text(mine ? String(localized: "You won", bundle: .app) : String(localized: "You lost", bundle: .app))
-                    .font(Theme.font(15 * s, .bold))
-                    .foregroundStyle(Theme.muted)
-                HStack(spacing: 10 * s) {
-                    Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
-                        .buttonStyle(SecondaryButtonStyle(height: 48, tint: Theme.muted))
-                    if table.canRestart {
-                        Button {
-                            playedBeats = []
-                            winBeatDone = false
-                            autoSkipBeats = false
-                            beating = false
-                            beatingSinks = []
-                            ads.afterGame(then: model.restart)
-                        } label: {
-                            Text("Play again").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(PrimaryButtonStyle(height: 48))
-                    } else {
-                        Text("Waiting for the host to start again…")
-                            .font(Theme.font(14 * s, .bold))
-                            .foregroundStyle(Theme.muted)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
+        let detail = String(format: String(localized: "Day %d", bundle: .app), Int(state.day))
+        let note = GameRecords.finish(
+            gameId: "werewolf", mySeat: model.me,
+            place: mine ? 1 : 2, score: nil, won: mine
+        )
+        return ResultPanel(title: title, won: mine, detail: detail, note: note) {
+            Text(mine ? String(localized: "You won", bundle: .app) : String(localized: "You lost", bundle: .app))
+                .font(Theme.font(15 * s, .bold))
+                .foregroundStyle(Theme.muted)
+        } buttons: {
+            HStack(spacing: 10 * s) {
+                Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
+                    .buttonStyle(SecondaryButtonStyle(height: 48, tint: Theme.muted))
+                if table.canRestart {
+                    Button {
+                        playedBeats = []
+                        winBeatDone = false
+                        autoSkipBeats = false
+                        beating = false
+                        beatingSinks = []
+                        ads.afterGame(then: model.restart)
+                    } label: {
+                        Text("Play again").frame(maxWidth: .infinity)
                     }
+                    .buttonStyle(PrimaryButtonStyle(height: 48))
+                } else {
+                    Text("Waiting for the host to start again…")
+                        .font(Theme.font(14 * s, .bold))
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
                 }
             }
-            .padding(24 * s)
-            .frame(maxWidth: 420 * s)
-            .foregroundStyle(Theme.ink)
-            .clay(RoundedRectangle(cornerRadius: 20 * s))
-            .padding(.horizontal, 24 * s)
         }
     }
 

@@ -847,52 +847,54 @@ private struct LudoBoardView: View {
         let st = model.state
         let ranking = LudoGame.shared.ranking(state: st).map(\.intValue)
         let you = table.mySeat
-        let title: String = if let you, ranking.first == you {
+        let won = you != nil && ranking.first == you
+        let soClose = ResultFeel.shared.ludoSoClose(state: st, mySeat: you.map { KotlinInt(value: Int32($0)) })
+        let title: String = if won {
             String(localized: "You win!", bundle: .app)
+        } else if soClose {
+            String(localized: "So close!", bundle: .app)
         } else if let winner = ranking.first {
             String(localized: "\(table.name(winner)) wins", bundle: .app)
         } else {
             String(localized: "Ludo", bundle: .app)
         }
-        return ZStack {
-            Color.black.opacity(0.28).ignoresSafeArea()
-            VStack(spacing: 12 * s) {
-                Text(title).font(Theme.font(22 * s, .black))
-                Text("All four tokens home.")
-                    .font(Theme.font(14 * s, .bold))
-                    .foregroundStyle(Theme.muted)
-                VStack(spacing: 6 * s) {
-                    ForEach(Array(ranking.enumerated()), id: \.offset) { i, seat in
-                        HStack(spacing: 10 * s) {
-                            SeatAvatar(
-                                avatar: table.players.avatar(of: seat),
-                                color: pawnColor(Int(st.color(seat: Int32(seat)))),
-                                size: 18,
-                                bot: table.botSeats.contains(seat)
-                            )
-                            Text("\(i + 1). \(displayName(seat))")
-                                .font(Theme.font(16 * s, .bold))
-                                .lineLimit(1)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
+        let focus = you ?? ranking.first
+        let home = focus.map { Int(ResultFeel.shared.ludoHome(state: st, seat: Int32($0))) }
+        let detail = home.map { String(format: String(localized: "%d home", bundle: .app), $0) }
+        let note = GameRecords.finish(
+            gameId: "ludo", mySeat: you,
+            place: you.flatMap { ResultFeel.shared.ludoPlace(state: st, seat: Int32($0)).map { Int($0.intValue) } },
+            score: nil, won: won
+        )
+        return ResultPanel(title: title, won: won, detail: detail, note: note) {
+            VStack(spacing: 6 * s) {
+                ForEach(Array(ranking.enumerated()), id: \.offset) { i, seat in
+                    HStack(spacing: 10 * s) {
+                        SeatAvatar(
+                            avatar: table.players.avatar(of: seat),
+                            color: pawnColor(Int(st.color(seat: Int32(seat)))),
+                            size: 18,
+                            bot: table.botSeats.contains(seat)
+                        )
+                        Text("\(i + 1). \(displayName(seat))")
+                            .font(Theme.font(16 * s, .bold))
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(String(format: String(localized: "%d home", bundle: .app), Int(ResultFeel.shared.ludoHome(state: st, seat: Int32(seat)))))
+                            .font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.muted)
                     }
-                }
-                HStack(spacing: 10 * s) {
-                    Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
-                        .buttonStyle(SecondaryButtonStyle(height: 48, tint: Theme.muted))
-                    if table.canRestart {
-                        Button { ads.afterGame(then: model.restart) } label: { Text("Play again").frame(maxWidth: .infinity) }
-                            .buttonStyle(PrimaryButtonStyle(height: 48))
-                    }
+                    .resultMine(seat == you)
                 }
             }
-            .padding(24 * s)
-            .frame(maxWidth: 480 * s)
-            .clay(RoundedRectangle(cornerRadius: 20 * s))
-            .padding(.horizontal, 24 * s)
-            .foregroundStyle(Theme.ink)
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isModal)
+        } buttons: {
+            HStack(spacing: 10 * s) {
+                Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
+                    .buttonStyle(SecondaryButtonStyle(height: 48, tint: Theme.muted))
+                if table.canRestart {
+                    Button { ads.afterGame(then: model.restart) } label: { Text("Play again").frame(maxWidth: .infinity) }
+                        .buttonStyle(PrimaryButtonStyle(height: 48))
+                }
+            }
         }
         .transition(.opacity)
     }

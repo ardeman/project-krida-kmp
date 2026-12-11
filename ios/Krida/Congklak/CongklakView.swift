@@ -636,64 +636,64 @@ private struct CongklakBoardView: View {
 
     private var gameOver: some View {
         let winner = model.game.winner(state: model.state)?.intValue
-        return ZStack {
-            Theme.ink.opacity(0.45).ignoresSafeArea()
-            VStack(spacing: 12 * s) {
-                Image(systemName: winner == nil || winner! < 0 ? "equal.circle" : "trophy")
-                    .font(.system(size: 36 * s, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0xC98A1B))
-                    .accessibilityHidden(true)
-                Text(resultTitle(winner)).font(Theme.font(26 * s, .black))
-                HStack(spacing: 10 * s) {
-                    scoreTile(nearSeat, winner: winner)
-                    scoreTile(farSeat, winner: winner)
-                }
-                HStack(spacing: 10 * s) {
-                    Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
-                        .buttonStyle(SecondaryButtonStyle(height: 48, tint: Theme.ink))
-                    if table.canRestart {
-                        Button(action: restart) { Text("Play again").frame(maxWidth: .infinity) }
-                            .buttonStyle(PrimaryButtonStyle(height: 48))
-                    } else {
-                        Text("Waiting for the host to start again…")
-                            .font(Theme.font(14 * s, .bold))
-                            .foregroundStyle(Theme.muted)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-                .padding(.top, 4 * s)
+        let me = table.mySeat.map(Int.init)
+        let draw = winner == nil || (winner ?? 0) < 0
+        let won = me != nil && winner == me
+        let soClose = ResultFeel.shared.congklakSoClose(state: model.state, mySeat: me.map { KotlinInt(value: Int32($0)) })
+        let title: String = {
+            if draw { return String(localized: "Draw!", bundle: .app) }
+            if won { return String(localized: "You win!", bundle: .app) }
+            if soClose { return String(localized: "So close!", bundle: .app) }
+            if let winner { return String(localized: "\(name(winner)) wins!", bundle: .app) }
+            return ""
+        }()
+        let focus = me ?? nearSeat
+        let seeds = Int(ResultFeel.shared.congklakSeeds(state: model.state, seat: Int32(focus)))
+        let margin = Int(ResultFeel.shared.congklakMargin(state: model.state, seat: Int32(focus)))
+        let detail: String? = {
+            if draw { return nil }
+            if margin >= 0 {
+                return String(format: String(localized: "%d seeds · %d ahead", bundle: .app), seeds, margin)
             }
-            .padding(.horizontal, 24 * s)
-            .padding(.top, 22 * s)
-            .padding(.bottom, 20 * s)
-            .frame(width: 380 * s)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 28 * s))
-            .shadow(color: Theme.ink.opacity(0.35), radius: 25 * s, y: 20 * s)
-            .foregroundStyle(Theme.ink)
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isModal)
+            return String(format: String(localized: "%d seeds · %d behind", bundle: .app), seeds, -margin)
+        }()
+        let place: Int? = draw ? nil : (won ? 1 : (me != nil ? 2 : nil))
+        let note = GameRecords.finish(gameId: "congklak", mySeat: me, place: place, score: me != nil ? seeds : nil, won: won)
+        return ResultPanel(title: title, won: won, detail: detail, note: note, draw: draw) {
+            HStack(spacing: 10 * s) {
+                scoreTile(nearSeat, winner: winner, mine: me == nearSeat)
+                scoreTile(farSeat, winner: winner, mine: me == farSeat)
+            }
+        } buttons: {
+            HStack(spacing: 10 * s) {
+                Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
+                    .buttonStyle(SecondaryButtonStyle(height: 48, tint: Theme.ink))
+                if table.canRestart {
+                    Button(action: restart) { Text("Play again").frame(maxWidth: .infinity) }
+                        .buttonStyle(PrimaryButtonStyle(height: 48))
+                } else {
+                    Text("Waiting for the host to start again…")
+                        .font(Theme.font(14 * s, .bold))
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.top, 4 * s)
         }
         .transition(.opacity)
     }
 
-    private func resultTitle(_ winner: Int?) -> String {
-        guard let winner else { return "" }
-        if winner < 0 { return String(localized: "Draw!", bundle: .app) }
-        if table.mySeat.map(Int.init) == winner { return String(localized: "You win!", bundle: .app) }
-        return String(localized: "\(name(winner)) wins!", bundle: .app)
-    }
-
-    private func scoreTile(_ seat: Int, winner: Int?) -> some View {
+    private func scoreTile(_ seat: Int, winner: Int?, mine: Bool) -> some View {
         let won = winner == seat
         return VStack(spacing: 0 * s) {
             Text(displayName(seat)).font(Theme.font(14 * s)).foregroundStyle(Theme.muted).lineLimit(1)
-            Text("\(score(seat))").font(Theme.font(30 * s, .black)).foregroundStyle(won ? Theme.ink : Theme.muted)
+            CountUp(target: score(seat)).font(Theme.font(30 * s, .black)).foregroundStyle(won || mine ? Theme.ink : Theme.muted)
         }
         .padding(.vertical, 8 * s)
         .frame(maxWidth: .infinity)
-        .background(won ? Theme.highlight : Theme.surfaceSoft, in: RoundedRectangle(cornerRadius: 16 * s))
-        .overlay(RoundedRectangle(cornerRadius: 16 * s).stroke(won ? Theme.accent : .clear, lineWidth: 2))
+        .background(won || mine ? Theme.highlight : Theme.surfaceSoft, in: RoundedRectangle(cornerRadius: 16 * s))
+        .overlay(RoundedRectangle(cornerRadius: 16 * s).stroke(won ? Theme.accent : (mine ? Theme.gold.opacity(0.55) : .clear), lineWidth: mine && !won ? 1.5 : 2))
     }
 
     private func score(_ seat: Int) -> Int { Int(model.game.score(state: model.state, seat: Int32(seat))) }
