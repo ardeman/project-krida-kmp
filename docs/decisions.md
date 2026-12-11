@@ -473,6 +473,25 @@ in the same commit as the code.
   they are out and the turn moves on. The host's choice applies to this phone, nearby and online
   rooms and is shown to guests in the lobby. Quick match always plays it off.
 
+## Progression and subscription
+
+- **Plan (owner, 2026-12-12):** animations, free rewards, cosmetics, ranked play, a
+  subscription, tournaments and merch redemption, in phases in [progression.md](progression.md).
+- **No wagering (owner, 2026-12-12):** the game must stay playable for kids, so nothing is
+  staked on a game or won from another player. Stars are the only currency: earned by
+  playing, never sold. No paid currency or gem top-up.
+- **Krida Plus (owner, 2026-12-12):** a subscription that removes ads, helps pay for the
+  server and is required for Plus tournaments. `hapus_iklan` buyers keep ad-free.
+- **Tournaments (owner, 2026-12-12):** a free weekly cup for everyone (cosmetic / star
+  prizes) and Plus tournaments on every game. Plus winners get prize points redeemed on the
+  website for Krida merch only (t-shirts, stickers, souvenirs), never pulsa, vouchers or
+  money. Prizes are fixed by us, official rules shown before entry. The owner accepted the
+  lottery/gambling risk of chance games (ludo, ular tangga, gaple) in Plus tournaments; a
+  legal check comes before Plus prizes go live.
+- **Referral (owner, 2026-12-12, later phase):** the inviter gets a percentage of the
+  invitee's first purchase (`hapus_iklan` or the first paid Plus period), claimed on the web
+  as prize points for merch or a free Plus month. Cash payout only for verified adults (18+).
+
 ## Release
 
 - Store listing text and privacy answers live in [store.md](store.md).

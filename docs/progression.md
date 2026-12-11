@@ -1,0 +1,128 @@
+# Progression, rewards and subscription plan
+
+Make Krida more fun to come back to: livelier animations, free rewards for playing, cosmetics,
+ranked play, a subscription and tournaments with merch prizes. Agreed with the owner
+2026-12-12; the rules below are in [decisions.md](decisions.md) ("Progression and
+subscription"). One phase per session, each with an approved mockup before UI code
+([design.md](design.md)), Android and iOS the same, every string in English and Indonesian.
+
+## Ground rules
+
+- **No wagering, ever.** Nothing is staked on a game, won from another player or lost on a
+  loss.
+- **Bintang / Stars** are the only in-game currency: earned by playing (wins, missions,
+  streaks, achievements, rewarded ads), never sold, never cashed out. Stars buy cosmetics.
+  There is no paid currency and no gem top-up.
+- **Krida Plus subscription** (auto-renewable, Play Billing / StoreKit 2): no ads, free hints,
+  entry to Plus tournaments, a monthly stars bonus and a Plus badge/frame. It helps pay for
+  the relay. Existing `hapus_iklan` buyers keep ad-free and free hints forever; they still
+  need Plus for Plus tournaments.
+- **Tournaments.**
+  - **Free weekly cup** for every signed-in player: prizes are trophies, badges, cosmetics
+    and stars only.
+  - **Plus tournaments** (subscribers only), every game: winners also get **prize points**
+    that are redeemed on the website for Krida merch (t-shirts, stickers, souvenirs).
+  - Prizes are fixed by us and never funded by subscriptions or entries. Prize points are
+    not money, can't be transferred or sold, and only buy merch.
+  - Official rules (EN/ID, in app and on the web) are shown before entry and say Apple and
+    Google are not sponsors (App Store 5.3.1 / 5.3.2).
+- **No random paid boxes**; no paid advantage in any game; cosmetics change looks only.
+- Audience stays General / 13+, not Families. Re-answer the App Store age-rating questions
+  (contests: yes) and the Play IARC form when tournaments ship.
+- Account required for stars sync, Plus and tournaments; guests keep stars on the device.
+- Size budget: all cosmetics are voxel meshes or colours built in code, no textures.
+
+## Risk the owner accepted
+
+Plus tournaments run on every game, including dice and shuffled-tile games (ludo, ular
+tangga, gaple). Paying (the subscription) + chance + a prize of value can read as a lottery or
+gambling, also under Indonesian law (KUHP 303). Mitigations in the plan: merch only (no
+pulsa, vouchers or wallet credit), a free weekly cup open to everyone, fixed prizes, no
+staking, official rules. **Before Plus tournament prizes go live, get a legal check** of the
+rules and prize scheme for Indonesia and the store policies.
+
+## Phases
+
+### 1. Juice (no economy)
+
+- [ ] Win celebration: voxel confetti burst, seat highlight, score count-up, short fanfare
+      (reuse the Balok shatter approach in Filament / RealityKit).
+- [ ] Loss / draw ending that still feels good: "Nyaris!" line, stats for the game.
+- [ ] Small feedback everywhere: haptics on captures, sixes, line clears; pit/token bounce.
+- [ ] Respect reduced motion (system setting) and the existing game-lifetime cleanup.
+
+### 2. Profile, stars and missions
+
+- [ ] Player level from XP (every finished game; more for a win), shown on the home card.
+- [ ] Stars for wins, 3 daily missions ("Win 1 congklak", "Roll 3 sixes"), 7-day login
+      streak, achievements per game. Mission counters come from shared game events, so both
+      platforms count the same.
+- [ ] Rewarded ad: "double stars" once per game (no gap, keeps its gate).
+- [ ] Relay: profile + stars ledger in D1, synced on sign-in; device-only for guests.
+
+### 3. Cosmetics
+
+- [ ] Per-game skins: congklak board wood and seeds, ludo pawns, dice, ular tangga board,
+      domino tiles, ship colours; avatar frames and emote packs.
+- [ ] Shop screen (stars prices) and a locker to equip; some items Plus-only.
+- [ ] Equipped skins shown to other players: optional `cosmetics` field in `lobby`
+      ([protocol.md](protocol.md) compatibility rule); unknown ids fall back to default.
+
+### 4. Ranked play and leaderboards
+
+- [ ] Rating per game for online rooms with only people (quick match and private rooms
+      opted into "Ranked"); computers and nearby games never count.
+- [ ] Weekly and season leaderboards (global and friends), season rewards: frames, titles.
+- [ ] **Result integrity (open design):** the host is a player's phone, so a host could
+      report a fake result. Options: every client reports the end state and the relay accepts
+      only agreeing reports; or the relay replays the moves with the shared rules compiled to
+      JS (relay would then know game rules, which `online.md` avoids today). Decide before
+      ranked or tournaments go live.
+
+### 5. Krida Plus subscription
+
+- [ ] Monthly (and maybe yearly) auto-renewable product on Play and App Store; paywall and
+      "Manage subscription" / "Restore purchases" on both platforms.
+- [ ] Relay verifies and tracks status server side (Play Developer API + RTDN, App Store
+      Server API + server notifications): active, grace period, expired, refunded.
+- [ ] Ads code checks "Plus active or `hapus_iklan` owned"; decide whether `hapus_iklan`
+      stays on sale once Plus exists.
+
+### 6. Tournaments
+
+- [ ] Free weekly cup and Plus tournaments per game: Swiss or bracket rounds over online
+      rooms, timed check-in, a computer never fills a tournament seat.
+- [ ] Fixed prizes listed before entry; prize points credited after results are confirmed.
+- [ ] Official rules page (in app + web, EN/ID), store listing and age-rating updates.
+- [ ] Depends on result integrity (phase 4) and Plus (phase 5).
+
+### 7. Merch redemption on the web
+
+- [ ] Signed-in page on `krida.ardeman.com`: prize point balance, merch catalogue, redeem
+      with a shipping address (Indonesia first).
+- [ ] Orders in D1, fulfilment by hand at first; points refunded if an order is cancelled.
+- [ ] Privacy policy update (shipping address), parent consent for players under 18.
+- [ ] Web stays zero-JS by default; this page is the exception and is kept small.
+
+### 8. Referral
+
+- [ ] Invite link / code per account (`krida.ardeman.com/undang/CODE`); the invitee attaches
+      it when creating an account (Play Install Referrer on Android; code entry or the opened
+      link on iOS). One inviter per account, never changed later.
+- [ ] Reward: a percentage of the invitee's **first purchase**, either `hapus_iklan` or the
+      first paid Plus period (free trials don't count), counted on net store proceeds.
+- [ ] Reward stays pending until the refund window passes; a refund or revoke cancels it.
+- [ ] Claimed on the web as prize points (merch) or a free Plus month (App Store offer codes
+      / Play promo codes; a month can't simply be granted to a subscriber).
+- [ ] Cash payout only for verified adults (18+): ID check (KTP), bank or e-wallet account,
+      minimum payout, tax withholding (PPh) and a referral terms page (EN/ID).
+- [ ] Fraud checks: no self-referral, limits per device and payment, manual review of
+      payouts at first.
+- [ ] Check App Store and Play policies on referral rewards before launch.
+
+## Open questions for the owner
+
+- Plus price (monthly / yearly) and the monthly stars bonus.
+- Prize points per placing, and the merch catalogue with point prices.
+- Whether `hapus_iklan` stays on sale after Plus launches.
+- Referral percentage, pending period, minimum cash payout.
