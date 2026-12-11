@@ -38,7 +38,7 @@ struct PushAskLayer: View {
                 }
                 .padding(.horizontal, 24 * s)
                 .padding(.vertical, 22 * s)
-                .frame(width: 420 * s)
+                .frame(maxWidth: 420 * s)
                 .nearbyCard(s)
                 .foregroundStyle(Theme.ink)
                 .padding(24 * s)

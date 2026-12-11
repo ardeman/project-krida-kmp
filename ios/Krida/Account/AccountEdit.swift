@@ -20,6 +20,7 @@ struct AccountEdit: View {
     let onDone: () -> Void
     @ObservedObject private var account = Account.shared
     @Environment(\.uiScale) private var s
+    @Environment(\.tallWindow) private var tall
 
     @State private var name: String
     @State private var mix: Avatar.Mix
@@ -45,7 +46,9 @@ struct AccountEdit: View {
     private var canSave: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !account.savingProfile }
 
     var body: some View {
-        HStack(spacing: 14 * s) {
+        // Portrait stacks the cards: name on top, the avatar picker taking the rest.
+        let layout = tall ? AnyLayout(VStackLayout(spacing: 14 * s)) : AnyLayout(HStackLayout(spacing: 14 * s))
+        layout {
             editCard
             pickerCard
         }
@@ -91,7 +94,7 @@ struct AccountEdit: View {
         }
         .padding(.horizontal, 20 * s)
         .padding(.vertical, 16 * s)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: tall ? nil : .infinity)
         .nearbyCard(s)
     }
 
