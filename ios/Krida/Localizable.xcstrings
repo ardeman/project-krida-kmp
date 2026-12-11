@@ -5475,6 +5475,36 @@
         "id": { "stringUnit": { "state": "translated", "value": "Pemain komputer kini punya nama Indonesia." } }
       }
     },
+    "Every game has its own music, and werewolf music follows night, day and the vote.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Every game has its own music, and werewolf music follows night, day and the vote." } },
+        "id": { "stringUnit": { "state": "translated", "value": "Setiap permainan punya musik sendiri, dan musik werewolf ikut malam, siang dan voting." } }
+      }
+    },
+    "New sound effects: werewolf votes and shots, balok blocks, gaple dominoes and the dice.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "New sound effects: werewolf votes and shots, balok blocks, gaple dominoes and the dice." } },
+        "id": { "stringUnit": { "state": "translated", "value": "Efek suara baru: voting dan tembakan werewolf, balok, kartu gaple dan dadu." } }
+      }
+    },
+    "More voice lines in Werewolf, Gaple, Balok and the dice throw.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "More voice lines in Werewolf, Gaple, Balok and the dice throw." } },
+        "id": { "stringUnit": { "state": "translated", "value": "Lebih banyak suara narator di Werewolf, Gaple, Balok dan saat lempar dadu." } }
+      }
+    },
+    "Werewolf seats show the name with a small number, like “Budi #3”.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Werewolf seats show the name with a small number, like “Budi #3”." } },
+        "id": { "stringUnit": { "state": "translated", "value": "Kursi werewolf menampilkan nama dengan nomor kecil, misalnya “Budi #3”." } }
+      }
+    },
+    "Softer Balok colours, and small fixes for the dice throw and full-screen ads.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Softer Balok colours, and small fixes for the dice throw and full-screen ads." } },
+        "id": { "stringUnit": { "state": "translated", "value": "Warna Balok lebih lembut, plus perbaikan kecil saat lempar dadu dan iklan layar penuh." } }
+      }
+    },
     "%@ played": {
       "comment": "Games of this kind played on every phone so far, shortened, e.g. \"1.2k played\".",
       "localizations": {

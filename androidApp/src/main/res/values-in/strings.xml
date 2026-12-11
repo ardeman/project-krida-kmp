@@ -91,11 +91,11 @@
     <string name="whats_new_title">Yang Baru</string>
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">
-        <item>Kartu permainan menunjukkan berapa orang yang sedang main online dan berapa kali tiap permainan sudah dimainkan.</item>
-        <item>Bidak dan papan lebih halus di semua permainan, dan balok pecah 3D saat Balok menghapus satu baris.</item>
-        <item>Werewolf: papan nama di papan, narator di tiap fase, dan diskusi selesai lebih cepat begitu semua siap.</item>
-        <item>Perang kapal: aturan pilihan untuk terus menembak setelah kena.</item>
-        <item>Pemain komputer kini punya nama Indonesia.</item>
+        <item>Setiap permainan punya musik sendiri, dan musik werewolf ikut malam, siang dan voting.</item>
+        <item>Efek suara baru: voting dan tembakan werewolf, balok, kartu gaple dan dadu.</item>
+        <item>Lebih banyak suara narator di Werewolf, Gaple, Balok dan saat lempar dadu.</item>
+        <item>Kursi werewolf menampilkan nama dengan nomor kecil, misalnya “Budi #3”.</item>
+        <item>Warna Balok lebih lembut, plus perbaikan kecil saat lempar dadu dan iklan layar penuh.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
     <string name="hint">Petunjuk (tonton iklan)</string>

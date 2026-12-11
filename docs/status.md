@@ -268,8 +268,14 @@ Real users will try online play first; don't push for these, ask whether feedbac
   (release after approval; public within 24 h). Game counters privacy:
   Play Data safety App interactions gained the App functionality purpose (sent for review
   with 1.0.10); the App Store label already covered it (Product Interaction, not linked).
-  **Next, 1.0.11** (owner, 2026-12-11: after 1.0.10 clears review): werewolf seat labels as
-  `name #N` with a muted number (claim feed and pick chips). Not yet bumped or uploaded.
+  **1.0.11 / versionCode 12 / iOS build 13** (2026-12-11): per-game music (werewolf follows
+  night, day and vote), new sound effects, more voice lines, werewolf seat labels as `name #N`,
+  softer balok colours, dice-off header and iOS full-screen ad fixes. AAB
+  `~/Desktop/krida-1.0.11-release.aab` uploaded to Play closed testing (alpha, `12 (1.0.11)`,
+  completed) through the Play Developer API. iOS build 13 uploaded with altool; App Store
+  **1.0.11** submitted for review through the ASC API (waiting for review, release after
+  approval). Sizes grew with the audio (res/raw 1.8 → 7.1 MB; AAB 28.5 MB, IPA 21.5 MB):
+  check the Play and App Store download sizes against the 15 MB budget.
 - Once online play ships, drop the push trigger from the relay deploy workflow (a deploy
   drops open games).
 

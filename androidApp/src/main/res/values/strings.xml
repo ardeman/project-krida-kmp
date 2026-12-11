@@ -96,11 +96,11 @@
     <string name="whats_new_title">What\'s New</string>
     <string name="whats_new_got_it">Got it</string>
     <string-array name="whats_new_bullets">
-        <item>Game cards show how many people are playing online now and how many times each game has been played.</item>
-        <item>Smoother pieces and boards in every game, and blocks shatter in 3D when Balok clears a line.</item>
-        <item>Werewolf: name plates on the board, a narrator for each phase, and discussion ends early once everyone is ready.</item>
-        <item>Perang kapal: an optional rule to keep firing after a hit.</item>
-        <item>Computer players now have Indonesian names.</item>
+        <item>Every game has its own music, and werewolf music follows night, day and the vote.</item>
+        <item>New sound effects: werewolf votes and shots, balok blocks, gaple dominoes and the dice.</item>
+        <item>More voice lines in Werewolf, Gaple, Balok and the dice throw.</item>
+        <item>Werewolf seats show the name with a small number, like “Budi #3”.</item>
+        <item>Softer Balok colours, and small fixes for the dice throw and full-screen ads.</item>
     </string-array>
     <string name="menu_more">More options below</string>
     <string name="hint">Hint (watch an ad)</string>

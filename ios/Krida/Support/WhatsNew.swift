@@ -35,11 +35,11 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "Game cards show how many people are playing online now and how many times each game has been played.",
-        "Smoother pieces and boards in every game, and blocks shatter in 3D when Balok clears a line.",
-        "Werewolf: name plates on the board, a narrator for each phase, and discussion ends early once everyone is ready.",
-        "Perang kapal: an optional rule to keep firing after a hit.",
-        "Computer players now have Indonesian names.",
+        "Every game has its own music, and werewolf music follows night, day and the vote.",
+        "New sound effects: werewolf votes and shots, balok blocks, gaple dominoes and the dice.",
+        "More voice lines in Werewolf, Gaple, Balok and the dice throw.",
+        "Werewolf seats show the name with a small number, like “Budi #3”.",
+        "Softer Balok colours, and small fixes for the dice throw and full-screen ads.",
     ]
 }
 
