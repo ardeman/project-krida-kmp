@@ -264,6 +264,8 @@ Real users will try online play first; don't push for these, ask whether feedbac
   **1.0.10** submitted for review through the ASC API (2026-12-10). Game counters privacy:
   Play Data safety App interactions gained the App functionality purpose (sent for review
   with 1.0.10); the App Store label already covered it (Product Interaction, not linked).
+  **Next, 1.0.11** (owner, 2026-12-11: after 1.0.10 clears review): werewolf seat labels as
+  `name #N` with a muted number (claim feed and pick chips). Not yet bumped or uploaded.
 - Once online play ships, drop the push trigger from the relay deploy workflow (a deploy
   drops open games).
 
