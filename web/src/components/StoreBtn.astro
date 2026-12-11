@@ -1,19 +1,23 @@
 ---
 interface Props {
-  href: string;
+  href?: string;
+  /** Id of a popover to open instead of following a link. */
+  opens?: string;
   label: string;
   top: string;
   platform: string;
   mark: "apple" | "play";
 }
-const { href, label, top, platform, mark } = Astro.props;
+const { href, opens, label, top, platform, mark } = Astro.props;
+const Tag = opens ? "button" : "a";
+const attrs = opens
+  ? { type: "button", popovertarget: opens }
+  : { href, rel: "noopener noreferrer", target: "_blank" };
 ---
 
-<a
+<Tag
   class:list={["store-btn", { "store-btn--play": mark === "play" }]}
-  href={href}
-  rel="noopener noreferrer"
-  target="_blank"
+  {...attrs}
   aria-label={label}
 >
   {
@@ -37,4 +41,4 @@ const { href, label, top, platform, mark } = Astro.props;
     <span class="store-btn__top">{top}</span>
     <span class="store-btn__platform">{platform}</span>
   </span>
-</a>
+</Tag>
