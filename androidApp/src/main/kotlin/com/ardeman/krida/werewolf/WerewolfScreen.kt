@@ -62,6 +62,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -1029,11 +1032,11 @@ private fun voteActions(
     }
 }
 
-/** Bots: seat number only (face + board nameplate carry identity). Humans: number · name. */
+/** Bots: seat number only (face + board nameplate carry identity). Humans: name #number. */
 private fun seatChipLabel(table: WerewolfTable, seat: Int, me: Int, youLabel: String): String = when {
     seat == me -> youLabel
     table.players.isBot(seat) -> "${seat + 1}"
-    else -> "${seat + 1} · ${table.name(seat)}"
+    else -> namedSeat(table, seat)
 }
 
 /** Claim feed labels always include the seat number (bots keep their picked name). */
@@ -1044,7 +1047,32 @@ private fun shortSeatName(
     youLabel: String,
 ): String = when {
     seat == me -> youLabel
-    else -> "${seat + 1} · ${table.name(seat)}"
+    else -> namedSeat(table, seat)
+}
+
+// Private-use marks around a seat tag; stripped from names so a typed "#3" stays plain.
+private const val TAG_OPEN = '\uE000'
+private const val TAG_CLOSE = '\uE001'
+
+/** `name #N`, with the `#N` marked for [seatTagged]. */
+private fun namedSeat(table: WerewolfTable, seat: Int): String {
+    val name = table.name(seat).filterNot { it == TAG_OPEN || it == TAG_CLOSE }
+    return "$name $TAG_OPEN#${seat + 1}$TAG_CLOSE"
+}
+
+/** [text] with the marks dropped and the seat tags [namedSeat] marked in [muted]. */
+private fun seatTagged(text: String, muted: Color): AnnotatedString = buildAnnotatedString {
+    var tagStart = -1
+    text.forEach { c ->
+        when (c) {
+            TAG_OPEN -> tagStart = length
+            TAG_CLOSE -> if (tagStart >= 0) {
+                addStyle(SpanStyle(color = muted), tagStart, length)
+                tagStart = -1
+            }
+            else -> append(c)
+        }
+    }
 }
 
 @Composable
@@ -1483,7 +1511,7 @@ private fun ClaimChips(
                     ) {
                         SeatChipFace(table, seat)
                         Text(
-                            seatChipLabel(table, seat, me, youLabel),
+                            seatTagged(seatChipLabel(table, seat, me, youLabel), muted),
                             style = Theme.font(12, FontWeight.Bold, ink),
                             maxLines = 1,
                         )
@@ -1554,7 +1582,7 @@ private fun ClaimFeed(table: WerewolfTable, me: Int, modifier: Modifier = Modifi
                     avatar != null -> AvatarBadge(avatar, size = 16.dp)
                 }
                 Text(
-                    stringResource(R.string.werewolf_claim_bubble, speaker, claimLine(event.id, target)),
+                    seatTagged(stringResource(R.string.werewolf_claim_bubble, speaker, claimLine(event.id, target)), Theme.muted),
                     style = Theme.font(11, FontWeight.Bold, Theme.ink),
                 )
             }

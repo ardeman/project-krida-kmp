@@ -1034,17 +1034,10 @@ private struct WerewolfBoardView: View {
         }
     }
 
-    /// Tight pick chips: bots are face + seat number (board nameplate has the name).
-    private func seatChipLabel(_ seat: Int) -> String {
-        if seat == table.mySeat { return seatName(seat) }
-        if table.botSeats.contains(seat) { return "\(seat + 1)" }
-        return "\(seat + 1) · \(seatName(seat))"
-    }
-
     /// Claim feed labels always include the seat number (bots keep their picked name).
     private func shortSeatName(_ seat: Int) -> String {
         if seat == table.mySeat { return seatName(seat) }
-        return "\(seat + 1) · \(seatName(seat))"
+        return namedSeat(seatName(seat), seat)
     }
 
     private var rightColumn: some View {
@@ -1096,7 +1089,7 @@ private struct WerewolfBoardView: View {
                                 } else if let avatar {
                                     AvatarBadge(avatar: avatar, size: 16)
                                 }
-                                Text("\(speaker): \(claimLine(event.claimId, target: target))")
+                                Text(seatTagged("\(speaker): \(claimLine(event.claimId, target: target))", muted: boardMuted))
                                     .font(Theme.font(11 * s, .bold))
                                     .foregroundStyle(boardInk)
                                     .multilineTextAlignment(.leading)
@@ -1487,7 +1480,7 @@ private struct ClaimChipsView: View {
             guard table.latest.alive.indices.contains(seat), table.latest.alive[seat].boolValue else { return false }
             return seat != me
         }
-        return SeatChipGrid(table: table, seats: living, ink: ink, chip: chip, line: line, s: s) { seat in
+        return SeatChipGrid(table: table, seats: living, ink: ink, muted: muted, chip: chip, line: line, s: s) { seat in
             table.sendClaim(claimId, target: seat)
             pending = nil
         } label: { seat in
@@ -1496,10 +1489,42 @@ private struct ClaimChipsView: View {
             } else if table.botSeats.contains(seat) {
                 "\(seat + 1)"
             } else {
-                "\(seat + 1) · \(table.name(seat))"
+                namedSeat(table.name(seat), seat)
             }
         }
     }
+}
+
+// Private-use marks around a seat tag; stripped from names so a typed "#3" stays plain.
+private let tagOpen: Character = "\u{E000}"
+private let tagClose: Character = "\u{E001}"
+
+/// `name #N`, with the `#N` marked for `seatTagged`.
+private func namedSeat(_ name: String, _ seat: Int) -> String {
+    let clean = name.filter { $0 != tagOpen && $0 != tagClose }
+    return "\(clean) \(tagOpen)#\(seat + 1)\(tagClose)"
+}
+
+/// `text` with the marks dropped and the seat tags `namedSeat` marked in `muted`.
+private func seatTagged(_ text: String, muted: Color) -> AttributedString {
+    var result = AttributedString()
+    var run = ""
+    for c in text {
+        switch c {
+        case tagOpen:
+            result += AttributedString(run)
+            run = ""
+        case tagClose:
+            var tag = AttributedString(run)
+            tag.foregroundColor = muted
+            result += tag
+            run = ""
+        default:
+            run.append(c)
+        }
+    }
+    result += AttributedString(run)
+    return result
 }
 
 /// Face + short label chips that pack across Claims “Who?”, votes, and night.
@@ -1507,6 +1532,7 @@ private struct SeatChipGrid: View {
     let table: WerewolfTable
     let seats: [Int]
     let ink: Color
+    let muted: Color
     let chip: Color
     let line: Color
     let s: CGFloat
@@ -1524,7 +1550,7 @@ private struct SeatChipGrid: View {
                 } label: {
                     HStack(spacing: 4 * s) {
                         chipFace(seat)
-                        Text(label(seat))
+                        Text(seatTagged(label(seat), muted: muted))
                             .font(Theme.font(12 * s, .bold))
                             .foregroundStyle(ink)
                             .lineLimit(1)
