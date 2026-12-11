@@ -253,6 +253,7 @@ final class CongklakGameModel: ObservableObject {
                 if shot {
                     sounds.play(.capture)
                     sounds.say(.shoot)
+                    Haptics.light()
                 }
                 seeds.settle(pits: update.state.pits)
                 push()

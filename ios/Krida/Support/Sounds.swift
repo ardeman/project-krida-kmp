@@ -64,6 +64,10 @@ final class Sounds: ObservableObject {
         willSet { objectWillChange.send() }
         didSet { updateMusic() }
     }
+    /// In-play and finale vibration (Getar). Independent of sound.
+    @AppStorage("vibrationOn") var vibrationOn = true {
+        willSet { objectWillChange.send() }
+    }
 
     /// A few players per effect so quick seed drops can overlap.
     private var effects: [Effect: [AVAudioPlayer]] = [:]
@@ -274,6 +278,11 @@ struct SoundToggles: View {
                 muted: !sounds.musicOn,
                 slashed: !sounds.musicOn,
             ) { sounds.musicOn.toggle() }
+            SettingsMenuRow(
+                systemImage: "iphone.radiowaves.left.and.right",
+                label: sounds.vibrationOn ? "Turn vibration off" : "Turn vibration on",
+                muted: !sounds.vibrationOn,
+            ) { sounds.vibrationOn.toggle() }
             // Wide boards already lock landscape; skip the flip there.
             if !orientation.forceLandscape {
                 SettingsMenuRow(

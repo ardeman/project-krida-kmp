@@ -27,10 +27,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.ardeman.krida.core.games.ResultFeel
 import com.ardeman.krida.ui.LocalStageTurned
+import com.ardeman.krida.ui.Haptics
 import com.ardeman.krida.ui.ResultPanel
 import com.ardeman.krida.ui.countUp
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.rememberGameNote
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -167,6 +169,7 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
     var showRules by remember { mutableStateOf(false) }
     var hint by remember { mutableStateOf<Int?>(null) } // hole suggested for the current turn
     val activity = LocalActivity.current
+    val hapticView = LocalView.current
     var pitsOnScreen by remember { mutableStateOf<List<FloatArray>>(emptyList()) }
     val turned = LocalStageTurned.current
     var renderer by remember { mutableStateOf<BoardRenderer?>(null) }
@@ -228,6 +231,7 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
                     if (shot) {
                         Sounds.play(Sounds.Effect.Capture)
                         Sounds.say(Sounds.Line.Shoot)
+                        Haptics.light(hapticView)
                     }
                     seeds.settle(update.state.pits); push()
                 }

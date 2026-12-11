@@ -74,6 +74,8 @@ import com.ardeman.krida.core.games.BalokShatter
 import com.ardeman.krida.core.games.BalokState
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.core.games.ResultFeel
+import com.ardeman.krida.ui.Haptics
+import androidx.compose.ui.platform.LocalView
 import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.ResultPanel
 import com.ardeman.krida.ui.clay
@@ -125,6 +127,7 @@ fun BalokPreview(modifier: Modifier = Modifier, onReady: () -> Unit = {}) =
 
 @Composable
 fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
+    val hapticView = LocalView.current
     GameMusic(Sounds.Music.Balok)
     val lifetime = rememberGameLifetime(table) {
         table.leave()
@@ -203,6 +206,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
             return@LaunchedEffect
         }
         Sounds.play(Sounds.Effect.Shatter)
+        Haptics.medium(hapticView)
         val lines = clearing.lastRows.size + clearing.lastCols.size
         Sounds.say(if (lines > 1) Sounds.Line.Combo else Sounds.Line.LineClear)
         renderer?.playShatter(

@@ -225,6 +225,9 @@ object Sounds {
         private set
     var musicOn by mutableStateOf(true)
         private set
+    /** In-play and finale vibration (Getar). Independent of sound. */
+    var vibrationOn by mutableStateOf(true)
+        private set
 
     fun init(app: Context) {
         if (pool != null) return
@@ -232,6 +235,7 @@ object Sounds {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         soundOn = prefs.getBoolean("soundOn", true)
         musicOn = prefs.getBoolean("musicOn", true)
+        vibrationOn = prefs.getBoolean("vibrationOn", true)
         val attributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_GAME)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -333,7 +337,11 @@ object Sounds {
     fun toggleMusic() {
         musicOn = !musicOn
         save("musicOn", musicOn)
-        updateMusic()
+    }
+
+    fun toggleVibration() {
+        vibrationOn = !vibrationOn
+        save("vibrationOn", vibrationOn)
     }
 
     /** Music plays only while the app is in the foreground. */
@@ -435,6 +443,12 @@ fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false, lobby:
                         stringResource(if (Sounds.musicOn) R.string.music_off else R.string.music_on),
                         muted = !Sounds.musicOn,
                         onClick = Sounds::toggleMusic,
+                    )
+                    SettingsMenuRow(
+                        R.drawable.ic_vibrate,
+                        stringResource(if (Sounds.vibrationOn) R.string.vibration_off else R.string.vibration_on),
+                        muted = !Sounds.vibrationOn,
+                        onClick = Sounds::toggleVibration,
                     )
                     // Wide boards already lock landscape; skip the flip there.
                     if (!Orientation.forceLandscape) {

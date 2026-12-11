@@ -332,6 +332,7 @@ struct BalokView: View {
             return
         }
         Sounds.shared.play(.shatter)
+        Haptics.medium()
         Sounds.shared.say(clearing.lastRows.count + clearing.lastCols.count > 1 ? .combo : .lineClear)
         let seat = clearing.lastSeat?.intValue ?? Int(clearing.turn)
         scene?.playShatter(

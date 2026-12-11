@@ -72,6 +72,9 @@
     <string name="sound_off">Matikan suara</string>
     <string name="music_on">Nyalakan musik</string>
     <string name="music_off">Matikan musik</string>
+    <string name="vibration_on">Nyalakan getar</string>
+    <string name="vibration_off">Matikan getar</string>
+    <string name="vibration">Getar</string>
     <string name="rotate_landscape">Putar ke lanskap</string>
     <string name="rotate_portrait">Putar ke potret</string>
     <string name="shop_remove_ads">Hapus iklan</string>

@@ -91,10 +91,12 @@ import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.core.games.ResultFeel
+import com.ardeman.krida.ui.Haptics
 import com.ardeman.krida.ui.ResultPanel
 import com.ardeman.krida.ui.rememberGameNote
 import com.ardeman.krida.ui.resultMine
 import com.ardeman.krida.ui.Theme
+import androidx.compose.ui.platform.LocalView
 import com.ardeman.krida.ui.gameInsets
 import com.ardeman.krida.ui.GameMusic
 import com.ardeman.krida.ui.FinaleEntry
@@ -164,6 +166,7 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
     var renderer by remember { mutableStateOf<LudoRenderer?>(null) }
     val pendingToss = remember { arrayOfNulls<LudoRenderer.Toss>(1) }
     val queue = remember { ArrayDeque<LudoUpdate>() }
+    val hapticView = LocalView.current
     GameMusic(Sounds.Music.Ludo)
     val lifetime = rememberGameLifetime(table) {
         table.onUpdate = null
@@ -210,6 +213,7 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
             val flight = r.throwDie(roll, toss, origin, seat)
             delay((flight * 1000).toLong() + 200L)
             Sounds.sayDie(roll)
+            if (roll == 6) Haptics.light(hapticView)
             placeAll(after)
             r.recallDie(if (table.isLocal(after.turn)) null else playerOrigins[after.turn])
             delay(180L)
@@ -230,6 +234,7 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
             // Small buffer so the last throw frame can mark Landed before we hop (and recall).
             delay((flight * 1000).toLong() + 200L)
             Sounds.sayDie(roll)
+            if (roll == 6) Haptics.light(hapticView)
         }
 
         val pawn = after.lastPawn
@@ -263,6 +268,9 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
             if (after.lastCaptures.isNotEmpty()) {
                 Sounds.play(Sounds.Effect.Capture)
                 Sounds.say(Sounds.Line.Captured)
+                val me = table.mySeat
+                if (me != null && after.lastCaptures.any { it.seat == me }) Haptics.softDouble(hapticView)
+                else Haptics.light(hapticView)
                 delay(400L)
             }
             // Let "Kena!" / "Masuk rumah!" finish before the turn line cuts in.

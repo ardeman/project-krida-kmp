@@ -116,7 +116,11 @@ holds (no cumulative capture / roll counters yet — congklak is seeds ± margin
 gaple points, ludo homes, ular square, perang ships + hit rate, werewolf day). Soft
 confetti and count-up skip when reduce-motion is on.
 
-Still open from this mockup: the small feedback during play (Getar + bounce).
+In-play haptics + Getar toggle (2026-12-12): settings cog next to sound/music; default on.
+Wired on congklak (tembak), ludo (six, capture / being captured), ular tangga (six, ladder /
+snake), balok (line clear). Finale haptics honour the same switch.
+
+Still open from this mockup: pit / token bounce (0.15 s) when seeds or a pawn land.
 
 ## Later
 

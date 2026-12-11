@@ -100,6 +100,8 @@ import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.core.games.ResultFeel
+import com.ardeman.krida.ui.Haptics
+import androidx.compose.ui.platform.LocalView
 import com.ardeman.krida.ui.ResultPanel
 import com.ardeman.krida.ui.rememberGameNote
 import com.ardeman.krida.ui.resultMine
@@ -172,6 +174,7 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
     val startOnLeft = remember { mutableStateOf(!tall) }
     val activity = LocalActivity.current
     val queue = remember { ArrayDeque<UlarTanggaUpdate>() }
+    val hapticView = LocalView.current
     GameMusic(Sounds.Music.UlarTangga)
     val lifetime = rememberGameLifetime(table) {
         table.onUpdate = null
@@ -245,6 +248,7 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
                     val seconds = renderer?.throwDie(roll, toss, origin, seat) ?: 0f
                     delay((seconds * 1000).toLong() + 200)
                     Sounds.sayDie(roll)
+                    if (roll == 6) Haptics.light(hapticView)
                     die = roll
                     val play = UlarTanggaGame.play(state, seat, roll)
                     val r = renderer
@@ -262,6 +266,7 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
                         val seconds = pathLength(path) / JUMP_UNITS_PER_SECOND + 0.2f
                         Sounds.play(if (ladder) Sounds.Effect.Store else Sounds.Effect.Capture)
                         Sounds.say(if (ladder) Sounds.Line.Ladder else Sounds.Line.Snake)
+                        if (ladder) Haptics.light(hapticView) else Haptics.softDouble(hapticView)
                         r?.move(seat, path.drop(1), seconds)
                         delay((seconds * 1000).toLong() + 80)
                     }

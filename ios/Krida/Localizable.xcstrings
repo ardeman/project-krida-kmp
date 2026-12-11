@@ -1,6 +1,24 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Turn vibration on": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Turn vibration on" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Nyalakan getar" } }
+      }
+    },
+    "Turn vibration off": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Turn vibration off" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Matikan getar" } }
+      }
+    },
+    "Vibration": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Vibration" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Getar" } }
+      }
+    },
     "So close!": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "So close!" } },

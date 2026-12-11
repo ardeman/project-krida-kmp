@@ -45,8 +45,8 @@ rules and prize scheme for Indonesia and the store policies.
 
 ### 1. Juice (no economy)
 
-Approved mockup (2026-12-12): [mockups/celebration.md](mockups/celebration.md). Next: in-play
-haptics and the Getar setting.
+Approved mockup (2026-12-12): [mockups/celebration.md](mockups/celebration.md). Phase 1 juice
+is in; next progression phase is stars / XP when you pick it up.
 
 - [x] Win finale in all seven games, Android and iOS (2026-12-12): hit-stop, push-in, banner,
       gong shockwave, voxel fireworks, board breaks into a trophy or podium. Shared
@@ -56,8 +56,9 @@ haptics and the Getar setting.
       `ResultFeel`; `GameRecords` / `ResultPanel` on each platform.
 - [x] Loss / draw ending: "Nyaris!" when within the game's margin; draw still uses the equal
       icon (congklak).
-- [ ] Small feedback everywhere: haptics on captures, sixes, line clears; pit/token bounce;
-      Getar / Vibration switch next to sound.
+- [x] In-play haptics + Getar / Vibration toggle (2026-12-12): capture, six, ladder, snake,
+      line clear; soft-double when your ludo token is captured. Finale uses the same switch.
+      Pit / token bounce still open.
 - [x] Reduce motion on the finale and the card count-up / confetti (Android animator scale /
       iOS `accessibilityReduceMotion`).
 

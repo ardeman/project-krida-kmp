@@ -76,6 +76,9 @@
     <string name="sound_off">Turn sound off</string>
     <string name="music_on">Turn music on</string>
     <string name="music_off">Turn music off</string>
+    <string name="vibration_on">Turn vibration on</string>
+    <string name="vibration_off">Turn vibration off</string>
+    <string name="vibration">Vibration</string>
     <string name="rotate_landscape">Rotate to landscape</string>
     <string name="rotate_portrait">Rotate to portrait</string>
     <string name="shop_remove_ads">Remove ads</string>

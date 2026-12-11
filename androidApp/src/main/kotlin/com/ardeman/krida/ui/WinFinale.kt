@@ -1,8 +1,6 @@
 package com.ardeman.krida.ui
 
-import android.os.Build
 import android.provider.Settings
-import android.view.HapticFeedbackConstants
 import android.view.TextureView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -351,12 +349,7 @@ private fun easeOutBack(x: Float): Float {
 }
 
 private fun haptic(view: android.view.View, strong: Boolean) {
-    val kind = when {
-        !strong -> HapticFeedbackConstants.KEYBOARD_TAP
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> HapticFeedbackConstants.CONFIRM
-        else -> HapticFeedbackConstants.LONG_PRESS
-    }
-    view.performHapticFeedback(kind)
+    if (strong) Haptics.medium(view) else Haptics.light(view)
 }
 
 private object FinaleGlb {

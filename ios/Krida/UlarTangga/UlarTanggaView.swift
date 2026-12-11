@@ -302,6 +302,7 @@ final class UlarTanggaGameModel: ObservableObject {
                 let seconds = scene.throwDie(roll, toss: toss(for: seat), origin: origin, seat: seat)
                 try await Task.sleep(for: .seconds(Double(seconds) + 0.2))
                 sounds.sayDie(roll)
+                if roll == 6 { Haptics.light() }
                 let play = game.play(state: state, seat: Int32(seat), roll: Int32(roll))
                 for square in play.steps {
                     let to = UlarTanggaScene.vec(board.pieceSpot(square: square.int32Value, seat: Int32(seat), shared: false))
@@ -317,6 +318,7 @@ final class UlarTanggaGameModel: ObservableObject {
                     let seconds = Self.length(path) / Self.jumpUnitsPerSecond + 0.2
                     sounds.play(ladder ? .store : .capture)
                     sounds.say(ladder ? .ladder : .snake)
+                    if ladder { Haptics.light() } else { Haptics.softDouble() }
                     scene.move(seat, Array(path.dropFirst()), seconds: seconds)
                     try await Task.sleep(for: .seconds(Double(seconds) + 0.08))
                 }

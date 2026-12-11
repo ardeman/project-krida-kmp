@@ -142,11 +142,7 @@ private final class FinaleDriver: ObservableObject {
     }
 
     private func haptic(strong: Bool) {
-        if strong {
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-        } else {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        }
+        if strong { Haptics.medium() } else { Haptics.light() }
     }
 }
 
