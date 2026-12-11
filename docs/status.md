@@ -263,7 +263,8 @@ Real users will try online play first; don't push for these, ask whether feedbac
   and early end of discussion, perang kapal keep-firing rule, Indonesian computer names. AAB
   `~/Desktop/krida-1.0.10-release.aab` uploaded to Play closed testing (alpha, `11 (1.0.10)`,
   completed) through the Play Developer API. iOS build 12 uploaded with altool; App Store
-  **1.0.10** submitted for review through the ASC API (2026-12-10). Game counters privacy:
+  **1.0.10** submitted for review through the ASC API (2026-12-10), **approved 2026-12-11**
+  (release after approval; public within 24 h). Game counters privacy:
   Play Data safety App interactions gained the App functionality purpose (sent for review
   with 1.0.10); the App Store label already covered it (Product Interaction, not linked).
   **Next, 1.0.11** (owner, 2026-12-11: after 1.0.10 clears review): werewolf seat labels as
