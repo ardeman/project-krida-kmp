@@ -35,8 +35,7 @@ struct OpponentPill: View {
         .padding(.trailing, 16 * s)
         .frame(height: 40 * s)
         .foregroundStyle(on ? .white : Theme.ink)
-        .background(on ? Theme.accent : Theme.surface, in: Capsule())
-        .overlay(Capsule().stroke(on ? .clear : Theme.line, lineWidth: 1.5))
+        .clay(Capsule(), fill: on ? Theme.accent : Theme.surface, size: .control)
         .shadow(color: on ? Theme.gold.opacity(0.6) : .clear, radius: 6 * s)
         .accessibilityElement(children: .combine)
     }
@@ -67,8 +66,8 @@ struct PlayerPill: View {
         .padding(.trailing, 20 * s)
         .frame(height: 46 * s)
         .foregroundStyle(on ? .white : Theme.ink)
-        .background(on ? Theme.accent : Theme.surface, in: Capsule())
-        .overlay(Capsule().stroke(on ? Theme.gold.opacity(0.45) : Theme.line, lineWidth: on ? 4 : 1.5).padding(on ? -2 : 0))
+        .clay(Capsule(), fill: on ? Theme.accent : Theme.surface, size: .control)
+        .overlay { if on { Capsule().stroke(Theme.gold.opacity(0.45), lineWidth: 4).padding(-2) } }
         .animation(.easeOut(duration: 0.2), value: on)
         .accessibilityElement(children: .combine)
     }

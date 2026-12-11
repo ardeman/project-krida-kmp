@@ -60,7 +60,7 @@ struct LanguagePicker: View {
                         .frame(height: 38 * s)
                         .background {
                             if on {
-                                RoundedRectangle(cornerRadius: 10 * s).fill(Theme.raised).shadow(color: .black.opacity(0.12), radius: 1.5)
+                                Color.clear.clay(RoundedRectangle(cornerRadius: 10 * s), fill: Theme.raised, size: .tile)
                             }
                         }
                 }
@@ -71,7 +71,7 @@ struct LanguagePicker: View {
             }
         }
         .padding(3 * s)
-        .background(Theme.track, in: RoundedRectangle(cornerRadius: 12 * s))
+        .clayInset(RoundedRectangle(cornerRadius: 12 * s))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Language"))
     }

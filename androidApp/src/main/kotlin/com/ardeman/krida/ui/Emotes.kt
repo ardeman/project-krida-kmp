@@ -118,9 +118,7 @@ fun EmoteHud(
     Box(modifier) { Box(
         Modifier
             .size(44.dp)
-            .clip(CircleShape)
-            .background(Theme.surface)
-            .border(1.5.dp, Theme.line, CircleShape)
+            .clay(CircleShape, size = Clay.Control)
             .semantics { contentDescription = openLabel }
             .clickable(role = Role.Button) {
                 Sounds.play(Sounds.Effect.Tap)
@@ -130,13 +128,14 @@ fun EmoteHud(
     ) {
         Text("😊", fontSize = 20.sp)
         if (shown.isNotEmpty() || open) {
-            // Right edge 8 dp left of the button.
-            val shift = with(LocalDensity.current) { (44.dp + 8.dp).roundToPx() }
+            // Right edge 8 dp left of the button; the column's margin keeps the clay shadows whole.
+            val shift = with(LocalDensity.current) { (44.dp + 8.dp - ClayMargin).roundToPx() }
+            val margin = with(LocalDensity.current) { ClayMargin.roundToPx() }
             Popup(
                 alignment = if (opensUp) Alignment.BottomEnd else Alignment.TopEnd,
-                offset = IntOffset(-shift, 0),
+                offset = IntOffset(-shift, if (opensUp) margin else -margin),
             ) {
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(ClayMargin), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (e in shown) {
                         key(e.n) { EmoteBubble(name = playerName(e.seat), id = e.id) }
                     }
@@ -160,9 +159,7 @@ private fun EmoteBubble(name: String, id: String) {
     Column(
         Modifier
             .widthIn(max = 220.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(Theme.surface)
-            .border(1.5.dp, Theme.line, RoundedCornerShape(14.dp))
+            .clay(RoundedCornerShape(14.dp), size = Clay.Control)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -184,9 +181,7 @@ private fun EmotePicker(onPick: (String) -> Unit) {
     FlowRow(
         Modifier
             .requiredWidth(220.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Theme.surface)
-            .border(1.5.dp, Theme.line, RoundedCornerShape(16.dp))
+            .clay(RoundedCornerShape(16.dp), size = Clay.Control)
             .padding(10.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),

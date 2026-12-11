@@ -387,10 +387,9 @@ struct ContentView: View {
                         .font(.system(size: 18 * s, weight: .bold))
                         .foregroundStyle(Theme.ink)
                         .frame(width: 44 * s, height: 44 * s)
-                        .background(Theme.surface, in: Circle())
                 }
             }
-            .overlay(Circle().stroke(Theme.line, lineWidth: 1.5))
+            .clay(Circle(), size: .control)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Account"))
@@ -545,8 +544,7 @@ struct ContentView: View {
                     .font(.system(size: 15 * s, weight: .bold))
                     .foregroundStyle(Theme.accent)
                     .frame(width: 32 * s, height: 32 * s)
-                    .background(Theme.surface, in: Circle())
-                    .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                    .clay(Circle(), size: .tile)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("More options below"))
@@ -596,8 +594,7 @@ struct ContentView: View {
         .padding(.trailing, 14 * s)
         .padding(.vertical, 12 * s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
-        .overlay(RoundedRectangle(cornerRadius: 20 * s).stroke(Theme.accent, lineWidth: 1.5))
+        .clay(RoundedRectangle(cornerRadius: 20 * s), border: Theme.accent)
     }
 
     private var playCard: some View {
@@ -759,8 +756,7 @@ struct ContentView: View {
         .padding(.trailing, 14 * s)
         .padding(.vertical, 14 * s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
-        .overlay(RoundedRectangle(cornerRadius: 20 * s).stroke(Theme.line, lineWidth: 1.5))
+        .clay(RoundedRectangle(cornerRadius: 20 * s))
     }
 
     private func detail(_ text: LocalizedStringKey) -> some View {
@@ -1067,8 +1063,7 @@ private struct RemoveAdsButton: View {
                 .padding(.horizontal, (lines > 1 ? 10 : 14) * s)
                 .frame(width: lines > 1 ? 72 * s : nil)
                 .frame(height: (lines > 1 ? 52 : 50) * s)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14 * s))
-                .overlay(RoundedRectangle(cornerRadius: 14 * s).stroke(Theme.accent, lineWidth: 1.5))
+                .clay(RoundedRectangle(cornerRadius: 14 * s), size: .control, border: Theme.accent)
             }
             .buttonStyle(.plain)
         }
@@ -1138,8 +1133,7 @@ private struct LocalColorRow: View {
         .padding(.leading, 12 * s)
         .padding(.trailing, 10 * s)
         .padding(.vertical, 4 * s)
-        .background(Theme.surfaceSoft, in: RoundedRectangle(cornerRadius: 14 * s))
-        .overlay(RoundedRectangle(cornerRadius: 14 * s).stroke(Theme.line, lineWidth: 1))
+        .clay(RoundedRectangle(cornerRadius: 14 * s), fill: Theme.surfaceSoft, size: .tile)
     }
 
     private func inkOn(_ color: Color) -> Color {
@@ -1192,9 +1186,8 @@ private struct SeatTiles: View {
             .padding(.horizontal, 4 * s)
             .frame(maxWidth: .infinity)
             .frame(height: 60 * s)
-            .background(empty ? .clear : Theme.surfaceSoft, in: shape)
-            .overlay {
-                if empty { shape.stroke(Theme.line, style: dash) } else { shape.stroke(Theme.line, lineWidth: 1) }
+            .background {
+                if empty { shape.stroke(Theme.line, style: dash) } else { Color.clear.clay(shape, fill: Theme.surfaceSoft, size: .tile) }
             }
             .contentShape(shape)
         }
@@ -1293,7 +1286,7 @@ struct Segmented<T: Hashable>: View {
             ForEach(options.indices, id: \.self) { i in option(options[i]) }
         }
         .padding(3 * s)
-        .background(Theme.track, in: RoundedRectangle(cornerRadius: 12 * s))
+        .clayInset(RoundedRectangle(cornerRadius: 12 * s))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(label))
     }
@@ -1313,8 +1306,9 @@ struct Segmented<T: Hashable>: View {
             .padding(.horizontal, 6 * s)
             .frame(maxWidth: .infinity)
             .frame(height: 38 * s)
-            .background(on ? Theme.raised : .clear, in: RoundedRectangle(cornerRadius: 10 * s))
-            .shadow(color: on ? Theme.ink.opacity(0.18) : .clear, radius: 1.5, y: 1)
+            .background {
+                if on { Color.clear.clay(RoundedRectangle(cornerRadius: 10 * s), fill: Theme.raised, size: .tile) }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1603,8 +1597,7 @@ private struct PerangKapalOptionChips: View {
                         .lineLimit(1)
                         .padding(.horizontal, 12 * s)
                         .frame(height: 34 * s)
-                        .background(hitPlaysAgain ? Theme.chip : Theme.surface, in: RoundedRectangle(cornerRadius: 10 * s))
-                        .overlay(RoundedRectangle(cornerRadius: 10 * s).stroke(hitPlaysAgain ? Theme.accent : Theme.line, lineWidth: 1.5))
+                        .clayChip(RoundedRectangle(cornerRadius: 10 * s), on: hitPlaysAgain)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(hitPlaysAgain ? .isSelected : [])
@@ -1634,8 +1627,7 @@ private struct BalokOptionChips: View {
                         .lineLimit(1)
                         .padding(.horizontal, 12 * s)
                         .frame(height: 34 * s)
-                        .background(clearPlaysAgain ? Theme.chip : Theme.surface, in: RoundedRectangle(cornerRadius: 10 * s))
-                        .overlay(RoundedRectangle(cornerRadius: 10 * s).stroke(clearPlaysAgain ? Theme.accent : Theme.line, lineWidth: 1.5))
+                        .clayChip(RoundedRectangle(cornerRadius: 10 * s), on: clearPlaysAgain)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(clearPlaysAgain ? .isSelected : [])
@@ -1686,8 +1678,7 @@ private struct CongklakOptionChips: View {
                 .lineLimit(1)
                 .padding(.horizontal, 12 * s)
                 .frame(height: 34 * s)
-                .background(on.wrappedValue ? Theme.chip : Theme.surface, in: RoundedRectangle(cornerRadius: 10 * s))
-                .overlay(RoundedRectangle(cornerRadius: 10 * s).stroke(on.wrappedValue ? Theme.accent : Theme.line, lineWidth: 1.5))
+                .clayChip(RoundedRectangle(cornerRadius: 10 * s), on: on.wrappedValue)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on.wrappedValue ? .isSelected : [])
@@ -1733,8 +1724,7 @@ private struct UlarTanggaOptionChips: View {
                 .lineLimit(1)
                 .padding(.horizontal, 12 * s)
                 .frame(height: 34 * s)
-                .background(on.wrappedValue ? Theme.chip : Theme.surface, in: RoundedRectangle(cornerRadius: 10 * s))
-                .overlay(RoundedRectangle(cornerRadius: 10 * s).stroke(on.wrappedValue ? Theme.accent : Theme.line, lineWidth: 1.5))
+                .clayChip(RoundedRectangle(cornerRadius: 10 * s), on: on.wrappedValue)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on.wrappedValue ? .isSelected : [])
@@ -1792,8 +1782,7 @@ private struct LudoOptionChips: View {
                 .lineLimit(1)
                 .padding(.horizontal, 12 * s)
                 .frame(height: 34 * s)
-                .background(on.wrappedValue ? Theme.chip : Theme.surface, in: RoundedRectangle(cornerRadius: 10 * s))
-                .overlay(RoundedRectangle(cornerRadius: 10 * s).stroke(on.wrappedValue ? Theme.accent : Theme.line, lineWidth: 1.5))
+                .clayChip(RoundedRectangle(cornerRadius: 10 * s), on: on.wrappedValue)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on.wrappedValue ? .isSelected : [])

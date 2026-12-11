@@ -102,9 +102,7 @@ private fun Pill(
         modifier
             .then(if (glow) Modifier.shadow(10.dp, CircleShape, ambientColor = Theme.gold, spotColor = Theme.gold) else Modifier)
             .height(height)
-            .clip(CircleShape)
-            .background(if (on) Theme.accent else Theme.surface)
-            .then(if (on) Modifier else Modifier.border(1.5.dp, Theme.line, CircleShape))
+            .clay(CircleShape, if (on) Theme.accent else Theme.surface, Clay.Control)
             .padding(start = 6.dp, end = endPadding)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,

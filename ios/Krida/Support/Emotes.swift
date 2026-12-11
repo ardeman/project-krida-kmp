@@ -69,8 +69,7 @@ struct EmoteHud: View {
                 Text("😊")
                     .font(.system(size: 20 * s))
                     .frame(width: 44 * s, height: 44 * s)
-                    .background(Theme.surface, in: Circle())
-                    .overlay(Circle().stroke(Theme.line, lineWidth: 1.5))
+                    .clay(Circle(), size: .control)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Send a reaction", bundle: .app))
@@ -137,8 +136,7 @@ private struct EmoteBubble: View {
         }
         .padding(.horizontal, 12 * s)
         .padding(.vertical, 8 * s)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14 * s, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14 * s, style: .continuous).stroke(Theme.line, lineWidth: 1.5))
+        .clay(RoundedRectangle(cornerRadius: 14 * s, style: .continuous), size: .control)
     }
 }
 
@@ -173,7 +171,6 @@ private struct EmotePicker: View {
         .padding(10 * s)
         // Fixed width so a trailing HUD column end-aligns it left onto the board.
         .frame(width: 220 * s, alignment: .trailing)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16 * s, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16 * s, style: .continuous).stroke(Theme.line, lineWidth: 1.5))
+        .clay(RoundedRectangle(cornerRadius: 16 * s, style: .continuous), size: .control)
     }
 }

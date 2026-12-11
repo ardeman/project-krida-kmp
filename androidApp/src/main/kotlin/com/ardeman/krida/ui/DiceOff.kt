@@ -174,8 +174,7 @@ fun DiceOffCover(
     ) {
         Column(
             Modifier.clickable(sink, null) {}
-                .clip(RoundedCornerShape(20.dp)).background(Theme.surface)
-                .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
+                .clay(RoundedCornerShape(20.dp))
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),

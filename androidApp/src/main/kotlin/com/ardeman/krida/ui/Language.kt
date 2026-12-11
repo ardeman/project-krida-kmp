@@ -81,7 +81,7 @@ fun LanguagePicker(modifier: Modifier = Modifier) {
     val now = Language.current(activity)
     val label = stringResource(R.string.language)
     Row(
-        modifier.background(Theme.track, RoundedCornerShape(12.dp)).padding(3.dp).semantics { contentDescription = label },
+        modifier.clayInset(RoundedCornerShape(12.dp)).padding(3.dp).semantics { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         listOf(
@@ -93,9 +93,7 @@ fun LanguagePicker(modifier: Modifier = Modifier) {
             val spoken = stringResource(name)
             Box(
                 Modifier.height(38.dp)
-                    .then(if (on) Modifier.shadow(1.5.dp, shape) else Modifier)
-                    .clip(shape)
-                    .background(if (on) Theme.raised else Color.Transparent)
+                    .then(if (on) Modifier.clay(shape, Theme.raised, Clay.Tile) else Modifier.clip(shape))
                     .clickable(role = Role.Tab) { Sounds.play(Sounds.Effect.Tap); Language.set(activity, lang) }
                     .semantics { selected = on; contentDescription = spoken }
                     .padding(horizontal = 12.dp),

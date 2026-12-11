@@ -60,8 +60,7 @@ struct DiceOffCover: View {
                 TurnTimer(seconds: seconds, total: total, auto: false, size: 36, onResume: {})
             }
             .padding(24 * s)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
-            .overlay(RoundedRectangle(cornerRadius: 20 * s).stroke(Theme.line, lineWidth: 1.5))
+            .clay(RoundedRectangle(cornerRadius: 20 * s))
         }
         .task(id: spin) { await tumble() }
         .onChange(of: spin) { _, _ in sent = false }

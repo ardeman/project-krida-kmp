@@ -11,8 +11,7 @@ private let okGreen = Color(light: 0x3F7D2E, dark: 0x8BC77A)
 
 extension View {
     func nearbyCard(_ s: CGFloat) -> some View {
-        background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
-            .overlay(RoundedRectangle(cornerRadius: 20 * s).stroke(Theme.line, lineWidth: 1.5))
+        clay(RoundedRectangle(cornerRadius: 20 * s))
     }
 }
 
@@ -503,8 +502,8 @@ struct RoomLobby: View {
         .padding(.leading, 12 * s)
         .padding(.trailing, p.bot && room.isHost ? 4 * s : 12 * s)
         .frame(maxHeight: .infinity)
-        .background(me ? Theme.highlight : Theme.surfaceSoft, in: RoundedRectangle(cornerRadius: 14 * s))
-        .overlay(RoundedRectangle(cornerRadius: 14 * s).stroke(me ? Theme.accent : Theme.line, lineWidth: me ? 2 : 1))
+        .clay(RoundedRectangle(cornerRadius: 14 * s), fill: me ? Theme.highlight : Theme.surfaceSoft, size: .tile,
+              border: me ? Theme.accent : nil, borderWidth: 2)
     }
 
     private func addBotChip(plus: Bool, word: Bool) -> some View {
@@ -692,8 +691,8 @@ struct CodeBoxes: View {
                     Text(i < chars.count ? String(chars[i]) : "")
                         .font(.system(size: 32 * s, weight: .black, design: .monospaced))
                         .frame(width: (wide ? 54 : 42) * s, height: (compact ? 48 : 64) * s)
-                        .background(active ? Theme.surface : Theme.chip, in: RoundedRectangle(cornerRadius: 14 * s))
-                        .overlay(RoundedRectangle(cornerRadius: 14 * s).stroke(active ? Theme.accent : Theme.line, lineWidth: 2))
+                        .clayInset(RoundedRectangle(cornerRadius: 14 * s), fill: active ? Theme.surface : Theme.chip)
+                        .overlay { if active { RoundedRectangle(cornerRadius: 14 * s).strokeBorder(Theme.accent, lineWidth: 2) } }
                 }
             }
             .contentShape(Rectangle())

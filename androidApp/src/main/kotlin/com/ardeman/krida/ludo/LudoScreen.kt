@@ -76,6 +76,7 @@ import com.ardeman.krida.core.games.LudoOptions
 import com.ardeman.krida.core.games.LudoState
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.ui.CircleIconButton
+import com.ardeman.krida.ui.clay
 import com.ardeman.krida.ui.CountdownNotice
 import com.ardeman.krida.ui.TurnTimer
 import com.ardeman.krida.ui.EmoteHud
@@ -800,8 +801,7 @@ private fun ResultCard(table: LudoTable, state: LudoState, onExit: () -> Unit, o
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 480.dp).fillMaxWidth(0.7f)
-                .clip(RoundedCornerShape(20.dp)).background(Theme.surface)
-                .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
+                .clay(RoundedCornerShape(20.dp))
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -832,8 +832,7 @@ private fun RulesSheet(options: LudoOptions, onDismiss: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 520.dp).fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp)).background(Theme.surface)
-                .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
+                .clay(RoundedCornerShape(20.dp))
                 .padding(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

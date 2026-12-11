@@ -98,6 +98,10 @@ import com.ardeman.krida.core.qr.QrCode
 import com.ardeman.krida.core.session.BotNames
 import com.ardeman.krida.core.session.RoomCode
 import com.ardeman.krida.ui.LoadingIndicator
+import com.ardeman.krida.ui.Clay
+import com.ardeman.krida.ui.clay
+import com.ardeman.krida.ui.clayInset
+import androidx.compose.foundation.BorderStroke
 import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.HostLeaveConfirm
 import com.ardeman.krida.ui.LocalTallWindow
@@ -121,7 +125,7 @@ import com.ardeman.krida.ulartangga.pawnColor
 private val cardShape = RoundedCornerShape(20.dp)
 private val okGreen = Color(0xFF3F7D2E)
 
-internal fun Modifier.card() = clip(cardShape).background(Theme.surface).border(1.5.dp, Theme.line, cardShape)
+internal fun Modifier.card() = clay(cardShape)
 
 /** Back button, title and the "Teman dekat" or "Online" line, over the screen's cards. */
 @Composable
@@ -582,8 +586,7 @@ private fun FilledSeat(room: NearbyRoom, p: PlayerInfo, ular: Boolean, names: Li
         else -> stringResource(R.string.nearby_seat_joined)
     }
     Row(
-        modifier.clip(shape).background(if (me) Theme.highlight else Theme.surfaceSoft)
-            .border(if (me) 2.dp else 1.dp, if (me) Theme.accent else Theme.line, shape)
+        modifier.clay(shape, if (me) Theme.highlight else Theme.surfaceSoft, Clay.Tile, if (me) BorderStroke(2.dp, Theme.accent) else null)
             .padding(start = 12.dp, end = if (p.bot && room.isHost && room.canAddBots) 4.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -745,9 +748,8 @@ internal fun CodeBoxes(code: String, length: Int, valid: Boolean, onCode: (Strin
                     val active = focused && i == code.length.coerceAtMost(length - 1)
                     val shape = RoundedCornerShape(14.dp)
                     Box(
-                        Modifier.size(if (wide) 54.dp else 42.dp, if (compact) 48.dp else 64.dp).clip(shape)
-                            .background(if (active) Theme.surface else Theme.chip)
-                            .border(2.dp, if (active) Theme.accent else Theme.line, shape),
+                        Modifier.size(if (wide) 54.dp else 42.dp, if (compact) 48.dp else 64.dp).clayInset(shape, if (active) Theme.surface else Theme.chip)
+                            .then(if (active) Modifier.border(2.dp, Theme.accent, shape) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(

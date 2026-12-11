@@ -286,8 +286,7 @@ struct SoundToggles: View {
         }
         .padding(8 * s)
         .frame(minWidth: 200 * s, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16 * s, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16 * s, style: .continuous).stroke(Theme.line, lineWidth: 1.5))
+        .clay(RoundedRectangle(cornerRadius: 16 * s, style: .continuous), size: .control)
     }
 
     @ViewBuilder

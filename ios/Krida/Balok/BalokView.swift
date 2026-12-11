@@ -702,8 +702,7 @@ struct BalokView: View {
             }
             .padding(24 * s)
             .frame(maxWidth: 480 * s)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
-            .overlay(RoundedRectangle(cornerRadius: 20 * s).stroke(Theme.line, lineWidth: 1.5))
+            .clay(RoundedRectangle(cornerRadius: 20 * s))
             .padding(.horizontal, 28 * s)
         }
     }
@@ -728,8 +727,7 @@ struct BalokView: View {
             .foregroundStyle(Theme.ink)
             .padding(20 * s)
             .frame(maxWidth: 520 * s)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
-            .overlay(RoundedRectangle(cornerRadius: 20 * s).stroke(Theme.line, lineWidth: 1.5))
+            .clay(RoundedRectangle(cornerRadius: 20 * s))
             .padding(24 * s)
         }
     }

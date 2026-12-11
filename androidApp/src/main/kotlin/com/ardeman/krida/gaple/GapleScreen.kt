@@ -88,6 +88,7 @@ import com.ardeman.krida.core.games.GapleState
 import com.ardeman.krida.core.games.GapleTile
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.ui.CircleIconButton
+import com.ardeman.krida.ui.clay
 import com.ardeman.krida.ui.CountdownNotice
 import com.ardeman.krida.ui.CountdownRing
 import com.ardeman.krida.ui.TurnTimer
@@ -700,8 +701,7 @@ private fun CardFrame(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 520.dp).fillMaxWidth(0.72f)
-                .clip(RoundedCornerShape(20.dp)).background(Theme.surface)
-                .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
+                .clay(RoundedCornerShape(20.dp))
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -826,8 +826,7 @@ private fun RulesSheet(partners: Boolean, drawing: Boolean, onDismiss: () -> Uni
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 560.dp).fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp)).background(Theme.surface)
-                .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
+                .clay(RoundedCornerShape(20.dp))
                 .padding(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

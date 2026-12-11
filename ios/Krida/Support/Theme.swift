@@ -21,8 +21,8 @@ enum Theme {
             )
         }
     }
-    /// Cards, buttons and dialogs on the backdrop.
-    static let surface = Color(light: 0xFFFFFF, dark: 0x2A221C)
+    /// Cards, buttons and dialogs on the backdrop: cream, so the clay's white highlight shows.
+    static let surface = Color(light: 0xFFF7EC, dark: 0x2A221C)
     /// A softer card: the menu's game list, rows in a result list.
     static let surfaceSoft = Color(light: 0xFFFBF5, dark: 0x241D17)
     /// The highlighted row in a result list.
@@ -443,7 +443,7 @@ struct PrimaryButtonStyle: ButtonStyle {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 18 * s)
                 .frame(height: height * s)
-                .background(Theme.accent.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 14 * s))
+                .pressableClay(RoundedRectangle(cornerRadius: 14 * s), fill: Theme.accent, pressed: configuration.isPressed)
                 .tapSound(configuration.isPressed)
         }
     }
@@ -475,8 +475,10 @@ struct SecondaryButtonStyle: ButtonStyle {
                 .foregroundStyle(tint)
                 .padding(.horizontal, (lines > 1 ? 10 : 18) * s)
                 .frame(height: height * s)
-                .background(Theme.surface.opacity(configuration.isPressed ? 0.7 : 1), in: RoundedRectangle(cornerRadius: 14 * s))
-                .overlay(RoundedRectangle(cornerRadius: 14 * s).stroke(tint == Theme.accent ? Theme.accent : Theme.border, lineWidth: 1.5))
+                .pressableClay(
+                    RoundedRectangle(cornerRadius: 14 * s), fill: Theme.surface, pressed: configuration.isPressed,
+                    border: tint == Theme.accent ? Theme.accent : nil
+                )
                 .tapSound(configuration.isPressed)
         }
     }
@@ -512,8 +514,7 @@ struct CircleIconButton: View {
                     }
                 }
                 .frame(width: 44 * s, height: 44 * s)
-                .background(Theme.surface, in: Circle())
-                .overlay(Circle().stroke(Theme.line, lineWidth: 1.5))
+                .clay(Circle(), size: .control)
         }
         .accessibilityLabel(Text(label))
     }

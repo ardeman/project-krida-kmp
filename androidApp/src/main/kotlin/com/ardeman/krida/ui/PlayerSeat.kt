@@ -1,5 +1,6 @@
 package com.ardeman.krida.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -47,9 +48,7 @@ fun PlayerSeat(
     Column(
         modifier
             .alpha(if (dimmed) 0.45f else 1f)
-            .clip(shape)
-            .background(if (live) Theme.chip else Theme.surface)
-            .border(if (live) 2.dp else 1.5.dp, if (live) color else Theme.line, shape)
+            .clay(shape, if (live) Theme.chip else Theme.surface, Clay.Tile, if (live) BorderStroke(2.dp, color) else null)
             .padding(6.dp)
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,

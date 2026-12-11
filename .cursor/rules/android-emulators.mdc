@@ -31,6 +31,10 @@ boots and dual-AVD runs.
   `adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton`
   then `adb emu avd snapshot save default_boot` so quick boot does not reload the bad state.
 - Do **not** leave Play Store first boots running unattended in CLI; kill qemu if the Mac
-  heats up.
+ heats up.
+- Screenshots: `adb exec-out screencap` aborts the emulator with the same
+ `hasReadColorBufferDma` assertion. Use the host-side `adb emu screenrecord screenshot <path>`.
+ An agent shell may kill an emulator started in an earlier command; boot, install, capture
+ and `adb emu kill` in one command.
 - AOSP `default` is stable but looks wrong (no Pixel UI). Play / `google_apis` for UI.
 - Dual-emu LAN: scripts exist; expect flakiness. Prefer phone↔phone or one emu + iOS sim.

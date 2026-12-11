@@ -82,9 +82,7 @@ fun AutopilotButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp
     Box(
         modifier
             .size(size)
-            .clip(CircleShape)
-            .background(Theme.surface)
-            .border(1.5.dp, Theme.line, CircleShape)
+            .clay(CircleShape, size = Clay.Control)
             .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onClick() }
             .clearAndSetSemantics { contentDescription = label },
         contentAlignment = Alignment.Center,

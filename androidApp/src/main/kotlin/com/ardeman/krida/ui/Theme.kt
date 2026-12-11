@@ -94,8 +94,8 @@ object Theme {
                 )
             }
         }
-    /** Cards, buttons and dialogs on the backdrop. */
-    val surface get() = pick(0xFFFFFFFF, 0xFF2A221C)
+    /** Cards, buttons and dialogs on the backdrop: cream, so the clay's white highlight shows. */
+    val surface get() = pick(0xFFFFF7EC, 0xFF2A221C)
     /** A softer card: the menu's game list, rows in a result list. */
     val surfaceSoft get() = pick(0xFFFFFBF5, 0xFF241D17)
     /** The highlighted row in a result list. */
@@ -153,7 +153,7 @@ fun SecondaryButton(
     true,
     Theme.surface,
     tint,
-    BorderStroke(1.5.dp, if (tint == Theme.accent) Theme.accent else Theme.border),
+    if (tint == Theme.accent) BorderStroke(1.5.dp, Theme.accent) else null,
     maxLines,
 )
 
@@ -176,9 +176,10 @@ private fun KridaButton(
         modifier
             .height(height)
             .alpha(if (enabled) 1f else 0.5f)
-            .clip(shape)
-            .background(fill.copy(alpha = if (pressed) 0.8f else 1f))
-            .then(if (border != null) Modifier.border(border, shape) else Modifier)
+            .then(
+                if (pressed && enabled) Modifier.clayInset(shape, fill, deep = true)
+                else Modifier.clay(shape, fill, Clay.Control, border)
+            )
             .clickable(source, indication = null, enabled = enabled, role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onClick() }
             .padding(horizontal = if (maxLines > 1) 10.dp else 18.dp),
         contentAlignment = Alignment.Center,
@@ -198,9 +199,7 @@ fun CircleIconButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit,
     Box(
         modifier
             .size(44.dp)
-            .clip(CircleShape)
-            .background(Theme.surface)
-            .border(1.5.dp, Theme.line, CircleShape)
+            .clay(CircleShape, size = Clay.Control)
             .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onClick() },
         contentAlignment = Alignment.Center,
     ) {
@@ -212,7 +211,7 @@ fun CircleIconButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit,
 @Composable
 fun RowScope.IconTile(@DrawableRes icon: Int) {
     Box(
-        Modifier.size(44.dp).background(Theme.chip, RoundedCornerShape(14.dp)),
+        Modifier.size(44.dp).clayInset(RoundedCornerShape(14.dp), Theme.chip),
         contentAlignment = Alignment.Center,
     ) {
         Icon(painterResource(icon), contentDescription = null, tint = Theme.accent, modifier = Modifier.size(22.dp))
@@ -372,7 +371,7 @@ internal fun <T> Segmented(
     fill: Boolean = false,
 ) {
     Row(
-        Modifier.then(if (fill) Modifier.fillMaxWidth() else Modifier).background(Theme.track, RoundedCornerShape(12.dp)).padding(3.dp).semantics { contentDescription = label },
+        Modifier.then(if (fill) Modifier.fillMaxWidth() else Modifier).clayInset(RoundedCornerShape(12.dp)).padding(3.dp).semantics { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         options.forEachIndexed { i, (value, text) ->
@@ -380,9 +379,7 @@ internal fun <T> Segmented(
             val shape = RoundedCornerShape(10.dp)
             Box(
                 Modifier.then(if (fill) Modifier.weight(1f) else Modifier).height(38.dp)
-                    .then(if (on) Modifier.shadow(1.5.dp, shape) else Modifier)
-                    .clip(shape)
-                    .background(if (on) Theme.raised else Color.Transparent)
+                    .then(if (on) Modifier.clay(shape, Theme.raised, Clay.Tile) else Modifier.clip(shape))
                     .clickable(role = Role.Tab) { onChange(value) }
                     .semantics { selected = on }
                     .padding(horizontal = if (fill) 6.dp else 14.dp),

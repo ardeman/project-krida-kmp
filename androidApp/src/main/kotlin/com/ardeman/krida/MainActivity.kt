@@ -65,6 +65,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.ardeman.krida.ui.Segmented
+import com.ardeman.krida.ui.Clay
+import com.ardeman.krida.ui.clay
+import com.ardeman.krida.ui.clayChip
+import androidx.compose.foundation.BorderStroke
 import com.ardeman.krida.ui.LandscapeStage
 import com.ardeman.krida.ui.LocalTallWindow
 import com.ardeman.krida.ui.frameSide
@@ -553,9 +557,7 @@ class MainActivity : ComponentActivity() {
         Box(
             Modifier
                 .size(44.dp)
-                .clip(CircleShape)
-                .background(Theme.surface)
-                .border(1.5.dp, Theme.line, CircleShape)
+                .clay(CircleShape, size = Clay.Control)
                 .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onClick() }
                 .semantics { contentDescription = label },
             contentAlignment = Alignment.Center,
@@ -722,7 +724,7 @@ class MainActivity : ComponentActivity() {
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
-                        Modifier.size(32.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(Theme.surface)
+                        Modifier.size(32.dp).clay(CircleShape, size = Clay.Tile)
                             .clickable(role = Role.Button) { scope.launch { scroll.animateScrollTo(scroll.maxValue) } }
                             .semantics { contentDescription = more },
                         contentAlignment = Alignment.Center,
@@ -749,7 +751,7 @@ class MainActivity : ComponentActivity() {
             Modifier
                 .height(if (maxLines > 1) 52.dp else 50.dp)
                 .then(if (maxLines > 1) Modifier.width(72.dp) else Modifier)
-                .clip(shape).background(Theme.surface).border(1.5.dp, Theme.accent, shape)
+                .clay(shape, size = Clay.Control, border = BorderStroke(1.5.dp, Theme.accent))
                 .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); Ads.buyRemoveAds(this@MainActivity) }
                 .padding(horizontal = if (maxLines > 1) 10.dp else 14.dp),
             contentAlignment = Alignment.Center,
@@ -773,7 +775,7 @@ class MainActivity : ComponentActivity() {
     private fun RejoinCard(saved: SavedRoom) {
         val shape = RoundedCornerShape(20.dp)
         Row(
-            Modifier.fillMaxWidth().clip(shape).background(Theme.surface).border(1.5.dp, Theme.accent, shape)
+            Modifier.fillMaxWidth().clay(shape, border = BorderStroke(1.5.dp, Theme.accent))
                 .padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -854,7 +856,7 @@ class MainActivity : ComponentActivity() {
         val kapalLevelName = stringResource(levelLabel(kapalLevel))
         val shape = RoundedCornerShape(20.dp)
         Column(
-            Modifier.fillMaxWidth().clip(shape).background(Theme.surface).border(1.5.dp, Theme.line, shape)
+            Modifier.fillMaxWidth().clay(shape)
                 .padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -1247,7 +1249,7 @@ private fun SeatTiles(seats: List<LocalSeat>, colors: List<Color>, tappable: Set
             val seatLabel = stringResource(R.string.seat_n, i + 1)
             Column(
                 Modifier.weight(1f).height(60.dp)
-                    .then(if (empty) Modifier.dashedBorder(1.5.dp, Theme.line, 12.dp) else Modifier.clip(shape).background(Theme.surfaceSoft).border(1.dp, Theme.line, shape))
+                    .then(if (empty) Modifier.dashedBorder(1.5.dp, Theme.line, 12.dp) else Modifier.clay(shape, Theme.surfaceSoft, Clay.Tile))
                     .clip(shape)
                     .then(
                         if (i in tappable) {
@@ -1297,7 +1299,7 @@ private fun SeatTiles(seats: List<LocalSeat>, colors: List<Color>, tappable: Set
 private fun LocalColorRow(names: List<String>, mine: Int?, computerColors: Set<Int>, count: Int = 4, onPick: (Int) -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(Theme.surfaceSoft).border(1.dp, Theme.line, shape)
+        Modifier.fillMaxWidth().clay(shape, Theme.surfaceSoft, Clay.Tile)
             .padding(start = 12.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1423,9 +1425,7 @@ private fun PerangKapalOptionChips() {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val shape = RoundedCornerShape(10.dp)
             Box(
-                Modifier.height(34.dp).clip(shape)
-                    .background(if (on) Theme.chip else Theme.surface)
-                    .border(1.5.dp, if (on) Theme.accent else Theme.line, shape)
+                Modifier.height(34.dp).clayChip(shape, on)
                     .toggleable(value = on, role = Role.Checkbox) {
                         touched = true
                         PerangKapalSettings.chooseHitPlaysAgain(it)
@@ -1465,9 +1465,7 @@ private fun LudoOptionChips() {
             chips.forEach { (label, on, change) ->
                 val shape = RoundedCornerShape(10.dp)
                 Box(
-                    Modifier.height(34.dp).clip(shape)
-                        .background(if (on) Theme.chip else Theme.surface)
-                        .border(1.5.dp, if (on) Theme.accent else Theme.line, shape)
+                    Modifier.height(34.dp).clayChip(shape, on)
                         .toggleable(value = on, role = Role.Checkbox) {
                             last = chips.indexOfFirst { c -> c.first == label }
                             LudoSettings.chooseOptions(change(it))
@@ -1493,9 +1491,7 @@ private fun BalokOptionChips() {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val shape = RoundedCornerShape(10.dp)
             Box(
-                Modifier.height(34.dp).clip(shape)
-                    .background(if (on) Theme.chip else Theme.surface)
-                    .border(1.5.dp, if (on) Theme.accent else Theme.line, shape)
+                Modifier.height(34.dp).clayChip(shape, on)
                     .toggleable(value = on, role = Role.Checkbox) {
                         touched = true
                         BalokSettings.chooseClearPlaysAgain(it)
@@ -1530,9 +1526,7 @@ private fun CongklakOptionChips() {
             chips.forEach { (label, on, change) ->
                 val shape = RoundedCornerShape(10.dp)
                 Box(
-                    Modifier.height(34.dp).clip(shape)
-                        .background(if (on) Theme.chip else Theme.surface)
-                        .border(1.5.dp, if (on) Theme.accent else Theme.line, shape)
+                    Modifier.height(34.dp).clayChip(shape, on)
                         .toggleable(value = on, role = Role.Checkbox) {
                             last = chips.indexOfFirst { c -> c.first == label }
                             change(it)
@@ -1573,9 +1567,7 @@ private fun UlarTanggaOptionChips() {
             chips.forEach { (label, on, change) ->
                 val shape = RoundedCornerShape(10.dp)
                 Box(
-                    Modifier.height(34.dp).clip(shape)
-                        .background(if (on) Theme.chip else Theme.surface)
-                        .border(1.5.dp, if (on) Theme.accent else Theme.line, shape)
+                    Modifier.height(34.dp).clayChip(shape, on)
                         .toggleable(value = on, role = Role.Checkbox) { last = chips.indexOfFirst { c -> c.first == label }; UlarTanggaSettings.chooseOptions(change(it)) }
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center,

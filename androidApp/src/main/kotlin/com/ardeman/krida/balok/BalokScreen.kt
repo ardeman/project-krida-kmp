@@ -74,6 +74,7 @@ import com.ardeman.krida.core.games.BalokShatter
 import com.ardeman.krida.core.games.BalokState
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.ui.CircleIconButton
+import com.ardeman.krida.ui.clay
 import com.ardeman.krida.ui.LoadingScreen
 import com.ardeman.krida.ui.LocalStageTurned
 import com.ardeman.krida.ui.LocalTallWindow
@@ -736,8 +737,7 @@ private fun ResultCard(table: BalokTable, state: BalokState, onExit: () -> Unit,
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 480.dp).fillMaxWidth(0.72f)
-                .clip(RoundedCornerShape(20.dp)).background(Theme.surface)
-                .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
+                .clay(RoundedCornerShape(20.dp))
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -775,8 +775,7 @@ internal fun BalokRulesSheet(clearPlaysAgain: Boolean, onDismiss: () -> Unit) {
     ) {
         Column(
             Modifier.widthIn(max = 520.dp).fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp)).background(Theme.surface)
-                .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
+                .clay(RoundedCornerShape(20.dp))
                 .padding(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

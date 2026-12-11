@@ -39,9 +39,7 @@ fun HostLeaveConfirm(onCancel: () -> Unit, onConfirm: () -> Unit) {
             Modifier
                 .widthIn(max = 420.dp)
                 .fillMaxWidth(0.75f)
-                .clip(RoundedCornerShape(20.dp))
-                .background(Theme.surface)
-                .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
+                .clay(RoundedCornerShape(20.dp))
                 .clickable(enabled = false, onClick = {})
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

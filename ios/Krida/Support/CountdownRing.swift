@@ -56,8 +56,7 @@ struct AutopilotButton: View {
                 .foregroundStyle(Theme.accent)
                 .frame(width: size * s * 0.55, height: size * s * 0.55)
                 .frame(width: size * s, height: size * s)
-                .background(Theme.surface, in: Circle())
-                .overlay(Circle().stroke(Theme.line, lineWidth: 1.5))
+                .clay(Circle(), size: .control)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("autopilotButton")

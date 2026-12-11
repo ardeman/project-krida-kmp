@@ -394,7 +394,9 @@ fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false, lobby:
             }
         }
     }
-    val gap = with(LocalDensity.current) { (44.dp + 8.dp).roundToPx() }
+    // The panel sits in a 10 dp margin so its clay shadow isn't cut at the popup's edge.
+    val gap = with(LocalDensity.current) { (44.dp + 8.dp - ClayMargin).roundToPx() }
+    val side = with(LocalDensity.current) { ClayMargin.roundToPx() }
     Box(modifier) {
         CircleIconButton(
             if (open) R.drawable.ic_close else R.drawable.ic_settings,
@@ -404,18 +406,17 @@ fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false, lobby:
         if (open) {
             Popup(
                 alignment = if (opensUp) Alignment.BottomStart else Alignment.TopEnd,
-                offset = IntOffset(0, if (opensUp) -gap else gap),
+                offset = IntOffset(if (opensUp) -side else side, if (opensUp) -gap else gap),
                 onDismissRequest = { open = false },
                 properties = PopupProperties(focusable = true),
             ) {
                 val shape = RoundedCornerShape(16.dp)
                 Column(
                     Modifier
+                        .padding(ClayMargin)
                         .width(IntrinsicSize.Max)
                         .widthIn(min = 200.dp)
-                        .clip(shape)
-                        .background(Theme.surface)
-                        .border(1.5.dp, Theme.line, shape)
+                        .clay(shape, size = Clay.Control)
                         .padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {

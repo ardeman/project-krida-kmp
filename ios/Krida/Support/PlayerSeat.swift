@@ -52,8 +52,7 @@ struct PlayerSeat: View {
         }
         .padding(6 * s)
         .frame(maxWidth: .infinity)
-        .background(live ? Theme.chip : Theme.surface, in: shape)
-        .overlay(shape.stroke(live ? color : Theme.line, lineWidth: live ? 2 : 1.5))
+        .clay(shape, fill: live ? Theme.chip : Theme.surface, size: .tile, border: live ? color : nil, borderWidth: 2)
         .opacity(dimmed ? 0.45 : 1)
         .animation(.easeOut(duration: 0.2), value: live)
         .accessibilityElement(children: .combine)

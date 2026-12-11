@@ -91,6 +91,8 @@ import com.ardeman.krida.core.games.PerangKapalShip
 import com.ardeman.krida.core.games.PerangKapalState
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.ui.CircleIconButton
+import com.ardeman.krida.ui.clay
+import com.ardeman.krida.ui.clayChip
 import com.ardeman.krida.ui.CountdownNotice
 import com.ardeman.krida.ui.CountdownRing
 import com.ardeman.krida.ui.TurnTimer
@@ -894,9 +896,7 @@ private fun ShipTray(
             val name = stringResource(shipName(kind))
             var inWindow by remember { mutableStateOf(Offset.Zero) }
             Box(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                    .background(if (on) Theme.chip else Theme.surface)
-                    .border(1.5.dp, if (on) Theme.accent else Theme.line, RoundedCornerShape(10.dp))
+                Modifier.fillMaxWidth().clayChip(RoundedCornerShape(10.dp), on)
                     .onGloballyPositioned { inWindow = it.positionInWindow() }
                     .semantics {
                         contentDescription = name
@@ -1062,8 +1062,7 @@ private fun ResultCard(table: PerangKapalTable, state: PerangKapalState, onExit:
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 480.dp).fillMaxWidth(0.7f)
-                .clip(RoundedCornerShape(20.dp)).background(Theme.surface)
-                .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
+                .clay(RoundedCornerShape(20.dp))
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1090,8 +1089,7 @@ private fun RulesSheet(hitPlaysAgain: Boolean, onDismiss: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 520.dp).fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp)).background(Theme.surface)
-                .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
+                .clay(RoundedCornerShape(20.dp))
                 .padding(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

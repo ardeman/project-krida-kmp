@@ -941,8 +941,7 @@ private struct PerangKapalBoardView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8 * s)
                     .padding(.vertical, 2 * s)
-                    .background(on ? Theme.chip : Theme.surface, in: shape)
-                    .overlay(shape.stroke(on ? Theme.accent : Theme.line, lineWidth: 1.5))
+                    .clayChip(shape, on: on)
                     .contentShape(shape)
                     .gesture(
                         DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
@@ -1023,8 +1022,7 @@ private struct PerangKapalBoardView: View {
             }
             .padding(24 * s)
             .frame(maxWidth: 480 * s)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
-            .overlay(RoundedRectangle(cornerRadius: 20 * s).stroke(Theme.line, lineWidth: 1.5))
+            .clay(RoundedRectangle(cornerRadius: 20 * s))
             .padding(.horizontal, 24 * s)
             .foregroundStyle(Theme.ink)
             .accessibilityElement(children: .contain)

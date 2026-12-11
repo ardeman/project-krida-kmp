@@ -82,6 +82,7 @@ import com.ardeman.krida.core.games.WerewolfState
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.core.protocol.WerewolfClaims
 import com.ardeman.krida.ui.CircleIconButton
+import com.ardeman.krida.ui.clay
 import com.ardeman.krida.ui.CountdownNotice
 import com.ardeman.krida.ui.EmoteHud
 import com.ardeman.krida.ui.HostLeaveConfirm
@@ -1112,9 +1113,7 @@ private fun RoleCard(role: String, onDismiss: () -> Unit) {
                 .padding(horizontal = 24.dp)
                 .widthIn(max = 360.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(Theme.surface)
-                .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
+                .clay(RoundedCornerShape(20.dp))
                 .clickable(enabled = false, onClick = {})
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1143,8 +1142,7 @@ private fun ResultOverlay(table: WerewolfTable, state: WerewolfState, onExit: ()
                 .padding(horizontal = 24.dp)
                 .widthIn(max = 420.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp)).background(Theme.surface)
-                .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
+                .clay(RoundedCornerShape(20.dp))
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1373,8 +1371,7 @@ private fun RulesSheet(onDismiss: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 480.dp).fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp)).background(Theme.surface)
-                .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
+                .clay(RoundedCornerShape(20.dp))
                 .padding(20.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),

@@ -208,8 +208,7 @@ private struct MatchSearch: View {
         }
         .padding(.horizontal, 24 * s)
         .padding(.vertical, offer && !preparing && !failed ? 16 * s : 22 * s)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
-        .overlay(RoundedRectangle(cornerRadius: 20 * s).stroke(Theme.line, lineWidth: 1.5))
+        .clay(RoundedRectangle(cornerRadius: 20 * s))
         .onAppear {
             soloSeats = target
             let newClient = QuickMatchClient(game: game, playerCount: target)

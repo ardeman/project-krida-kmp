@@ -35,8 +35,7 @@ fun PassCover(name: String, color: Color, onContinue: () -> Unit) {
     ) {
         Column(
             Modifier.widthIn(max = 420.dp).fillMaxWidth(0.7f)
-                .clip(RoundedCornerShape(20.dp)).background(Theme.surface)
-                .border(1.5.dp, Theme.line, RoundedCornerShape(20.dp))
+                .clay(RoundedCornerShape(20.dp))
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

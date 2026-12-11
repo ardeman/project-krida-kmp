@@ -56,11 +56,11 @@ file that owns them.
 | Token | Use |
 |---|---|
 | `backdropBrush` (Android) / `backdropGradient` (iOS) | Full-screen background of every non-game screen |
-| `surface` | Cards |
+| `surface` | Cards (cream `#FFF7EC` in light, so the clay highlight shows) |
 | `surfaceSoft`, `highlight`, `raised` | Inner panels, selected rows, raised tiles |
 | `ink` / `muted` | Main text / secondary text and icons |
 | `accent` | Primary button fill, selected state, links |
-| `line` | Card border (1.5) |
+| `line` | Dividers, dashed empty seats, the countdown track (clay surfaces use the rim instead) |
 | `border` | Secondary button border when not accent-tinted, dashed empty seats |
 | `chip` | Chips, code pills, the circle behind a status icon |
 | `error` | Failure icon and its circle (`error` at 14 % alpha) |
@@ -81,7 +81,7 @@ Text: `Theme.font(size, weight)` (Android adds the colour as third argument). Si
 
 | Thing | Value |
 |---|---|
-| Card | corner 20, `surface`, 1.5 `line` border, padding 24 horizontal × 22 vertical (status cards) or 20 |
+| Card | corner 20, clay on `surface`, padding 24 horizontal × 22 vertical (status cards) or 20 |
 | Button | height 44, corner 14 |
 | Chip / segmented option / small tile | corner 12, height 44 |
 | Code pill | corner 8, `chip`, monospace |
@@ -91,8 +91,25 @@ Text: `Theme.font(size, weight)` (Android adds the colour as third argument). Si
 | Frame padding | 24 sides (landscape), **16 sides in portrait** (home, rooms; `frameSide(tall)`), 16 top, 18 bottom |
 | Minimum touch target | 44 |
 
-Android cards: `Modifier.card()` (in `nearby/NearbyScreens.kt`). iOS: `.background(Theme.surface,
-in: RoundedRectangle(cornerRadius: 20 * s))` + `.overlay(... .stroke(Theme.line, lineWidth: 1.5))`.
+### Clay
+
+Every surface on the backdrop is clay, the same recipe as the website: a gradient rim, a warm
+shade below-right, a light glow above-left, and an inner highlight and shade. Don't draw a
+flat fill with a `line` border.
+
+| Need | Android (`ui/Clay.kt`) | iOS (`Support/Clay.swift`) |
+|---|---|---|
+| Raised slab (card, dialog, button, pill, seat) | `Modifier.clay(shape, fill, Clay.Card / Control / Tile, border)` | `.clay(shape, fill:, size: .card / .control / .tile, border:)` |
+| Pressed in (picker track, code well, pressed button) | `Modifier.clayInset(shape, fill)` | `.clayInset(shape, fill:)` |
+| Toggle chip | `Modifier.clayChip(shape, on)` | `.clayChip(shape, on:)` |
+| Button face | built into `PrimaryButton` / `SecondaryButton` | `pressableClay`, built into the button styles |
+
+Sizes: `Card` for cards and dialogs, `Control` for buttons, pills and popups, `Tile` for seat
+tiles and chosen segments. `border` replaces the rim for a live seat (its colour) or a chosen
+option (accent). Android `clay` clips what follows, like the old card. A Compose popup is
+sized to its content, so pad the panel by `ClayMargin` and move the popup offset back by the
+same amount, or the shadow is cut off. Android cards: `Modifier.card()` (in
+`nearby/NearbyScreens.kt`); iOS: `.nearbyCard(s)`.
 
 ## Components to reuse
 

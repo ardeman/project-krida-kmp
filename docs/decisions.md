@@ -31,6 +31,12 @@ in the same commit as the code.
   Android and iOS ship adaptive layouts (Ludo + menus/rooms first).
   **Rotate button** (owner, 2026-12-03): next to sound/music; flips portrait ↔ landscape when
   the system rotation lock holds the phone still (congklak/gaple stay landscape-locked).
+- **Claymorphism like the website** (owner, 2026-12-11): app cards, dialogs, buttons, chips,
+  pickers and the in-game overlays (seat pills, seat cards, countdown, emotes) use the web's
+  clay recipe: cream `surface` (`#FFF7EC` light), gradient rim, warm shade below-right, light
+  glow above-left, inner highlight and shade. Pressed buttons, picker tracks, chosen chips
+  and code wells are pressed in. The 3D boards and the brown game header stay as they are.
+  Shared helpers: `ui/Clay.kt` and `Support/Clay.swift`.
 - **Backdrop:** the terracotta radial glow on every screen and the website; apps follow the
   system light/dark setting. 3D boards render on a transparent view so the glow shows behind
   them. Rejected: plain cream/sand, sage green, an outline on the die.

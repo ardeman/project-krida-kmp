@@ -877,8 +877,7 @@ private struct LudoBoardView: View {
             }
             .padding(24 * s)
             .frame(maxWidth: 480 * s)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
-            .overlay(RoundedRectangle(cornerRadius: 20 * s).stroke(Theme.line, lineWidth: 1.5))
+            .clay(RoundedRectangle(cornerRadius: 20 * s))
             .padding(.horizontal, 24 * s)
             .foregroundStyle(Theme.ink)
             .accessibilityElement(children: .contain)
