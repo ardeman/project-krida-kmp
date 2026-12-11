@@ -45,6 +45,8 @@ rules and prize scheme for Indonesia and the store policies.
 
 ### 1. Juice (no economy)
 
+Approved mockup (2026-12-12): [mockups/celebration.md](mockups/celebration.md). Next: Android.
+
 - [ ] Win celebration: voxel confetti burst, seat highlight, score count-up, short fanfare
       (reuse the Balok shatter approach in Filament / RealityKit).
 - [ ] Loss / draw ending that still feels good: "Nyaris!" line, stats for the game.

@@ -6,7 +6,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
 ## Next
 
 - **Progression and Krida Plus** (owner, 2026-12-12): phased plan in
-  [progression.md](progression.md). Next: phase 1 (win celebration / juice) mockup. Legal
+  [progression.md](progression.md). Next: phase 1 win finale on Android ([mockup](mockups/celebration.md) approved). Legal
   check needed before Plus tournament merch prizes go live.
 - **Balok** (8×8 block puzzle): shared rules, the this-phone screen, and nearby / online
   rooms are in on Android and iOS (2026-12-07, [mockups/balok.md](mockups/balok.md)).
