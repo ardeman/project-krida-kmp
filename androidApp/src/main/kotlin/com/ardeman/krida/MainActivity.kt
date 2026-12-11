@@ -68,6 +68,8 @@ import com.ardeman.krida.ui.Segmented
 import com.ardeman.krida.ui.Clay
 import com.ardeman.krida.ui.clay
 import com.ardeman.krida.ui.clayChip
+import com.ardeman.krida.ui.ClayMargin
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.BorderStroke
 import com.ardeman.krida.ui.LandscapeStage
 import com.ardeman.krida.ui.LocalTallWindow
@@ -701,8 +703,19 @@ class MainActivity : ComponentActivity() {
         // Drawn over the list so the card fades out and the circle sits in the fade.
         // Hidden at the end, so the last buttons are not left under an orange band.
         Box(modifier) {
+            // The scroll clips its top edge; the column reaches ClayMargin higher and pads the same
+            // inside, so the cards stay put and their clay glow isn't cut flat.
             Column(
-                Modifier.fillMaxSize().verticalScroll(scroll),
+                Modifier
+                    .layout { measurable, constraints ->
+                        val bleed = ClayMargin.roundToPx()
+                        val taller = if (constraints.hasBoundedHeight) constraints.maxHeight + bleed else constraints.maxHeight
+                        val placeable = measurable.measure(constraints.copy(minHeight = constraints.minHeight + bleed, maxHeight = taller))
+                        layout(placeable.width, placeable.height - bleed) { placeable.place(0, -bleed) }
+                    }
+                    .fillMaxSize()
+                    .verticalScroll(scroll)
+                    .padding(top = ClayMargin),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 content = content,
             )

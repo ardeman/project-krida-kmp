@@ -489,6 +489,9 @@ struct ContentView: View {
         .foregroundStyle(Theme.ink)
     }
 
+    /// How far the clay shadows reach past a card, so the scroll clip doesn't cut them square.
+    private static let clayBleed: CGFloat = 12
+
     /// Play column under the game card (portrait) or beside it (landscape).
     private var menuScroll: some View {
         ScrollViewReader { proxy in
@@ -498,12 +501,15 @@ struct ContentView: View {
                     playCard
                 }
                 .frame(maxWidth: .infinity)
+                // Room for the clay glow and shade; the negative padding below keeps the layout.
+                .padding([.horizontal, .top], Self.clayBleed * s)
                 .id("menuContent")
                 .background { menuScrollProbe }
             }
             .scrollBounceBehavior(.basedOnSize)
             // The fade is the safe-area edge. The card must not paint past it into the home indicator.
             .clipped()
+            .padding([.horizontal, .top], -Self.clayBleed * s)
             .modifier(MenuMoreBelowModifier(moreBelow: $menuMoreBelow))
             // Drawn over the list, so the card fades out and the circle sits in the fade.
             // The solid end is this column's bottom edge, just above the sound row.
