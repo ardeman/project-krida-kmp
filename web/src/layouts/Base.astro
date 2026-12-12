@@ -9,8 +9,10 @@ interface Props {
   lang?: Lang;
   /** Paths of this page in each language, relative to the site base (e.g. "" and "en/"). */
   alternates?: Record<Lang, string>;
+  /** Early uji_ui cookie hint so signed-in chrome does not flash guest UI. */
+  authHint?: boolean;
 }
-const { title, description, lang = "id", alternates } = Astro.props;
+const { title, description, lang = "id", alternates, authHint = false } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const root = base.replace(/\/$/, "");
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -54,6 +56,18 @@ const abs = (path: string) => new URL(`${root}/${path}`, Astro.site);
     <meta property="og:image:alt" content="Krida — Main bareng, di mana saja." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={abs("og.png")} />
+    {authHint && (
+      <script is:inline>
+        (function () {
+          try {
+            var m = /(?:^|;\s*)uji_ui=(1|admin)(?:;|$)/.exec(document.cookie || "");
+            if (!m) return;
+            document.documentElement.dataset.in = m[1];
+            document.documentElement.dataset.auth = "wait";
+          } catch (e) { /* keep guest chrome */ }
+        })();
+      </script>
+    )}
   </head>
   <body>
     <slot />

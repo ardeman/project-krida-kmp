@@ -128,7 +128,7 @@ const copy = {
 }[lang];
 ---
 
-<Base title={copy.title} description={copy.description} lang={lang} alternates={alternates}>
+<Base title={copy.title} description={copy.description} lang={lang} alternates={alternates} authHint>
   <main>
     <header class="nav" data-tester>
       <a class="logo" href={home}><Wordmark height={26} /></a>
@@ -274,6 +274,7 @@ const copy = {
 
     <DocFooter lang={lang} />
   </main>
+<script src={`${root}/uji-stepup.js`} is:inline></script>
 <script is:inline>
   const form = document.getElementById("uji-form");
   const lang = (form && form.dataset.lang) || "id";
@@ -281,6 +282,19 @@ const copy = {
   const en = lang === "en";
   const KEY = "kridaUji";
   const t = (id, enText) => (en ? enText : id);
+  if (window.UjiStepUp) window.UjiStepUp.setRelay(relay);
+  const uiCookie = (value) => {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    if (!value) {
+      document.cookie = "uji_ui=; Path=/; Max-Age=0; SameSite=Lax" + secure;
+      delete document.documentElement.dataset.in;
+      document.documentElement.dataset.auth = "ready";
+      return;
+    }
+    document.cookie = "uji_ui=" + value + "; Path=/; Max-Age=" + (60 * 60 * 24 * 30) + "; SameSite=Lax" + secure;
+    document.documentElement.dataset.in = value;
+    document.documentElement.dataset.auth = "ready";
+  };
   const result = document.getElementById("uji-result");
   const say = (id, enText) => {
     if (!result) return;
@@ -302,6 +316,7 @@ const copy = {
       shot_large: ["Gambarnya lebih dari 1,5 MB.", "The picture is larger than 1.5 MB."],
       shot_type: ["Gambar harus PNG, JPEG, atau WebP.", "The picture must be PNG, JPEG or WebP."],
       account: ["Email ini bukan akun yang sedang masuk.", "That email is not the signed-in account."],
+      step_up: ["Konfirmasi admin belum selesai.", "Admin confirmation was not finished."],
     };
     const pair = lines[code] || ["Belum terkirim. Coba lagi, atau kirim ke mail@ardeman.com.", "Not sent. Try again, or email mail@ardeman.com."];
     say(pair[0], pair[1]);
@@ -330,6 +345,7 @@ const copy = {
 
   function showSignedIn(me) {
     setSignedInChrome(true);
+    uiCookie(me.owner ? "admin" : "1");
     if (who && whoText) {
       who.hidden = false;
       const points = typeof me.points === "number" ? me.points : 0;
@@ -401,6 +417,15 @@ const copy = {
         log.textContent = me.mail.map((row) => row.subject + (row.ok ? "" : " · " + t("gagal", "failed"))).join(" · ");
         mine.appendChild(log);
       }
+      if (me.owner && Array.isArray(me.audit) && me.audit.length) {
+        const audit = document.createElement("p");
+        audit.className = "uji-muted";
+        audit.textContent = me.audit
+          .slice(0, 8)
+          .map((row) => (row.actor_label || "") + " · " + (row.action || "") + " · " + (row.target || ""))
+          .join(" · ");
+        mine.appendChild(audit);
+      }
     }
     if (changeCard) changeCard.hidden = !me.canPassword;
     const reportCard = form?.closest("section");
@@ -410,6 +435,7 @@ const copy = {
   function loadMe() {
     if (!token()) {
       setSignedInChrome(false);
+      document.documentElement.dataset.auth = "ready";
       return;
     }
     fetch(relay + "/v1/testers/me", { headers: headers() })
@@ -417,21 +443,27 @@ const copy = {
       .then((out) => {
         if (!out.ok) {
           sessionStorage.removeItem(KEY);
+          if (window.UjiStepUp) window.UjiStepUp.clear();
+          uiCookie("");
           setSignedInChrome(false);
           return;
         }
         showSignedIn(out.body);
       })
-      .catch(() => {});
+      .catch(() => {
+        document.documentElement.dataset.auth = "ready";
+      });
   }
 
   function review(id, status) {
-    fetch(relay + "/v1/testers/review", {
-      method: "POST",
-      headers: headers({ "content-type": "application/json" }),
-      body: JSON.stringify({ id, status }),
-    })
-      .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
+    const post = window.UjiStepUp
+      ? window.UjiStepUp.staffPost(relay + "/v1/testers/review", { id, status })
+      : fetch(relay + "/v1/testers/review", {
+          method: "POST",
+          headers: headers({ "content-type": "application/json" }),
+          body: JSON.stringify({ id, status }),
+        }).then((res) => res.json().then((body) => ({ ok: res.ok, body })));
+    post
       .then((out) => {
         if (!out.ok) {
           fail(out.body && out.body.error);
@@ -530,8 +562,13 @@ const copy = {
 
   outBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      fetch(relay + "/v1/testers/logout", { method: "POST", headers: headers() }).catch(() => {});
+      fetch(relay + "/v1/testers/logout", {
+        method: "POST",
+        headers: headers({ "x-uji-stepup": sessionStorage.getItem("kridaUjiStep") || "" }),
+      }).catch(() => {});
       sessionStorage.removeItem(KEY);
+      if (window.UjiStepUp) window.UjiStepUp.clear();
+      uiCookie("");
       location.reload();
     });
   });

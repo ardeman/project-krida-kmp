@@ -749,6 +749,70 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
   text-align: center;
 }
 .uji-auth-hint a { color: var(--accent); font-weight: 700; }
+
+/* Hint cookie uji_ui → data-in: hide guest chrome before /me returns. */
+html[data-in] .uji-guest,
+html[data-in] [data-guest-tab],
+html[data-auth="wait"] .uji-guest {
+  display: none !important;
+}
+html[data-in] [data-logout] {
+  display: inline-flex !important;
+}
+
+.uji-stepup {
+  border: none;
+  border-radius: var(--radius);
+  padding: 0;
+  max-width: min(22rem, calc(100vw - 2rem));
+  background: transparent;
+}
+.uji-stepup::backdrop {
+  background: rgba(18, 14, 11, 0.45);
+}
+.uji-stepup__panel {
+  margin: 0;
+  padding: 22px 20px 18px;
+  border-radius: var(--radius);
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--clay-rim) border-box;
+  border: 2px solid transparent;
+  box-shadow: var(--clay-shadow-lift);
+  color: var(--ink);
+}
+.uji-stepup__title {
+  margin: 0 28px 8px 0;
+  font-family: Fraunces, Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+.uji-stepup__lead {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.uji-stepup__close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.uji-stepup__panel { position: relative; }
+.uji-stepup__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.uji-stepup__row .uji-field { flex: 1 1 8rem; margin: 0; }
 button.install-link {
   font: inherit;
   cursor: pointer;

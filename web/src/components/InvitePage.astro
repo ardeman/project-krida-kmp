@@ -83,7 +83,7 @@ ${site}`,
 }[lang];
 ---
 
-<Base title={copy.title} description={copy.description} lang={lang} alternates={alternates}>
+<Base title={copy.title} description={copy.description} lang={lang} alternates={alternates} authHint>
   <main>
     <header class="nav" data-tester>
       <a class="logo" href={home}><Wordmark height={26} /></a>
@@ -191,6 +191,18 @@ ${site}`,
     result.hidden = false;
     result.textContent = t(id, enText);
   };
+  const uiCookie = (value) => {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    if (!value) {
+      document.cookie = "uji_ui=; Path=/; Max-Age=0; SameSite=Lax" + secure;
+      delete document.documentElement.dataset.in;
+      document.documentElement.dataset.auth = "ready";
+      return;
+    }
+    document.cookie = "uji_ui=" + value + "; Path=/; Max-Age=" + (60 * 60 * 24 * 30) + "; SameSite=Lax" + secure;
+    document.documentElement.dataset.in = value;
+    document.documentElement.dataset.auth = "ready";
+  };
   const token = () => sessionStorage.getItem(KEY) || "";
   const headers = (extra) => {
     const out = extra || {};
@@ -241,6 +253,7 @@ ${site}`,
 
   function showSignedIn(me) {
     setSignedInChrome(true);
+    uiCookie(me.owner ? "admin" : "1");
     if (who && whoText) {
       who.hidden = false;
       const points = typeof me.points === "number" ? me.points : 0;
@@ -302,6 +315,7 @@ ${site}`,
   function loadMe() {
     if (!token()) {
       setSignedInChrome(false);
+      document.documentElement.dataset.auth = "ready";
       return;
     }
     fetch(relay + "/v1/testers/me", { headers: headers() })
@@ -309,12 +323,16 @@ ${site}`,
       .then((out) => {
         if (!out.ok) {
           sessionStorage.removeItem(KEY);
+          sessionStorage.removeItem("kridaUjiStep");
+          uiCookie("");
           setSignedInChrome(false);
           return;
         }
         showSignedIn(out.body);
       })
-      .catch(() => {});
+      .catch(() => {
+        document.documentElement.dataset.auth = "ready";
+      });
   }
 
   form?.addEventListener("submit", (event) => {
@@ -389,8 +407,13 @@ ${site}`,
 
   outBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      fetch(relay + "/v1/testers/logout", { method: "POST", headers: headers() }).catch(() => {});
+      fetch(relay + "/v1/testers/logout", {
+        method: "POST",
+        headers: headers({ "x-uji-stepup": sessionStorage.getItem("kridaUjiStep") || "" }),
+      }).catch(() => {});
       sessionStorage.removeItem(KEY);
+      sessionStorage.removeItem("kridaUjiStep");
+      uiCookie("");
       location.reload();
     });
   });

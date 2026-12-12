@@ -67,7 +67,7 @@ const copy = {
 const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
 ---
 
-<Base title={title} description={title} lang={lang} alternates={alternates}>
+<Base title={title} description={title} lang={lang} alternates={alternates} authHint>
   <main>
     <header class="nav" data-tester>
       <a class="logo" href={home}><Wordmark height={26} /></a>
@@ -191,6 +191,18 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
   const en = lang === "en";
   const t = (id, enText) => (en ? enText : id);
   const KEY = "kridaUji";
+  const uiCookie = (value) => {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    if (!value) {
+      document.cookie = "uji_ui=; Path=/; Max-Age=0; SameSite=Lax" + secure;
+      delete document.documentElement.dataset.in;
+      document.documentElement.dataset.auth = "ready";
+      return;
+    }
+    document.cookie = "uji_ui=" + value + "; Path=/; Max-Age=" + (60 * 60 * 24 * 30) + "; SameSite=Lax" + secure;
+    document.documentElement.dataset.in = value;
+    document.documentElement.dataset.auth = "ready";
+  };
 
   if (mode === "login" && sessionStorage.getItem(KEY)) {
     location.replace(next);
@@ -223,6 +235,8 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
         headers: token() ? { authorization: "Bearer " + token() } : {},
       }).catch(() => {});
       sessionStorage.removeItem(KEY);
+      sessionStorage.removeItem("kridaUjiStep");
+      uiCookie("");
       location.reload();
     });
   });
@@ -282,6 +296,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
           }
           if (out.body && out.body.token) {
             sessionStorage.setItem(KEY, out.body.token);
+            uiCookie(out.body.owner ? "admin" : "1");
             location.assign(next);
           }
         })

@@ -29,6 +29,8 @@ const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const REPORT_POINTS = 1;
 const PROMO_POINTS = 1;
 const SITE = "https://krida.ardeman.com";
+const OTP_MINUTES = 10;
+const STEP_UP_MINUTES = 15;
 
 let schemaReady: Promise<void> | undefined;
 
@@ -146,7 +148,7 @@ function json(data: unknown, status: number, extra?: Record<string, string>): Re
   const headers: Record<string, string> = {
     "content-type": "application/json; charset=utf-8",
     "access-control-allow-origin": "*",
-    "access-control-allow-headers": "content-type, authorization",
+    "access-control-allow-headers": "content-type, authorization, x-uji-stepup",
     "access-control-allow-methods": "GET, POST, OPTIONS",
     "cache-control": "no-store",
   };
@@ -196,6 +198,184 @@ function isStaff(actor: Actor | null): boolean {
   return "role" in actor && actor.role === "admin";
 }
 
+function readNamedCookie(request: Request, name: string): string {
+  const header = request.headers.get("cookie") || "";
+  const prefix = name + "=";
+  for (const part of header.split(";")) {
+    const bit = part.trim();
+    if (bit.startsWith(prefix)) return bit.slice(prefix.length);
+  }
+  return "";
+}
+
+function readStepUpToken(request: Request): string {
+  const header = (request.headers.get("x-uji-stepup") || "").trim();
+  if (/^[A-Z2-9]{24}$/.test(header)) return header;
+  const cookie = readNamedCookie(request, "uji_stepup");
+  if (/^[A-Z2-9]{24}$/.test(cookie)) return cookie;
+  return "";
+}
+
+function staffPersonKey(actor: Actor): string {
+  if ("owner" in actor && actor.owner) return "owner";
+  return String((actor as Person).id || "");
+}
+
+function staffLabel(env: TesterEnv, actor: Actor): string {
+  if ("owner" in actor && actor.owner) return ownerEmail(env) || "owner";
+  return String((actor as Person).contact || (actor as Person).id || "");
+}
+
+function staffMailTo(env: TesterEnv, actor: Actor): string {
+  return staffLabel(env, actor);
+}
+
+function otpDigits(): string {
+  const bytes = new Uint8Array(3);
+  crypto.getRandomValues(bytes);
+  const n = ((bytes[0]! << 16) | (bytes[1]! << 8) | bytes[2]!) % 1_000_000;
+  return String(n).padStart(6, "0");
+}
+
+function stepUpLetter(code: string): string {
+  return [
+    "Krida",
+    "",
+    "Kode konfirmasi admin (berlaku " + OTP_MINUTES + " menit):",
+    "Admin confirmation code (valid " + OTP_MINUTES + " minutes):",
+    "",
+    code,
+    "",
+    "Kalau bukan kamu, abaikan surat ini. Jangan bagikan kodenya.",
+    "If this was not you, ignore this letter. Do not share the code.",
+  ].join("\n");
+}
+
+async function hasStepUp(request: Request, env: TesterEnv, personKey: string): Promise<boolean> {
+  const token = readStepUpToken(request);
+  if (!token || !personKey) return false;
+  const row = await env.DB!.prepare(
+    `SELECT person_key FROM uji_admin_stepups
+     WHERE token = ?1
+       AND person_key = ?2
+       AND created_at >= datetime('now', '-${STEP_UP_MINUTES} minutes')`,
+  )
+    .bind(token, personKey)
+    .first();
+  return !!row;
+}
+
+type StepActor = { key: string; label: string; owner: boolean; id?: string };
+
+async function writeAudit(
+  env: TesterEnv,
+  actor: StepActor,
+  action: string,
+  target: string,
+  detail?: string,
+): Promise<void> {
+  await env.DB!.prepare(
+    `INSERT INTO uji_admin_audit (id, actor_key, actor_label, action, target, detail, created_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, datetime('now'))`,
+  )
+    .bind(
+      noteId(10),
+      actor.key,
+      String(actor.label || "").slice(0, 80),
+      String(action || "").slice(0, 40),
+      String(target || "").slice(0, 80),
+      String(detail || "").slice(0, 200),
+    )
+    .run();
+}
+
+/** Session staff need a fresh email code for mutations. Bearer ADMIN_TOKEN skips OTP. */
+async function requireStepUp(
+  request: Request,
+  env: TesterEnv,
+): Promise<{ actor: StepActor } | { error: Response }> {
+  if (bearerOk(request, env)) {
+    return { actor: { key: "token", label: "admin-token", owner: false } };
+  }
+  const actor = await sessionActor(request, env);
+  if (!isStaff(actor)) return { error: json({ error: "unauthorized" }, 401) };
+  const key = staffPersonKey(actor!);
+  if (!(await hasStepUp(request, env, key))) {
+    return { error: json({ error: "step_up" }, 403) };
+  }
+  return {
+    actor: {
+      key,
+      label: staffLabel(env, actor!),
+      owner: "owner" in actor! && !!actor!.owner,
+      id: "owner" in actor! && actor!.owner ? "owner" : (actor as Person).id,
+    },
+  };
+}
+
+async function postAdminStepUp(request: Request, env: TesterEnv): Promise<Response> {
+  if (!(await staff(request, env))) return json({ error: "unauthorized" }, 401);
+  if (bearerOk(request, env)) return json({ ok: true, via: "token" }, 200);
+  const actor = await sessionActor(request, env);
+  if (!isStaff(actor)) return json({ error: "unauthorized" }, 401);
+  const key = staffPersonKey(actor!);
+  const to = staffMailTo(env, actor!);
+  if (!to || !EMAIL.test(to)) return json({ error: "account" }, 400);
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const code = String(body.code || "").replace(/\s+/g, "");
+  if (!code) {
+    if (await limited(env, key, "stepup-send", 4, 15 * 60 * 1000)) {
+      return json({ error: "slow_down" }, 429);
+    }
+    if (await limited(env, clientIp(request), "stepup-ip", 12, 15 * 60 * 1000)) {
+      return json({ error: "slow_down" }, 429);
+    }
+    const otp = otpDigits();
+    const codeHash = await sha256hex(otp);
+    await env.DB!.batch([
+      env.DB!.prepare(
+        `DELETE FROM uji_admin_otps
+         WHERE person_key = ?1 OR created_at < datetime('now', '-${OTP_MINUTES} minutes')`,
+      ).bind(key),
+      env.DB!.prepare(
+        `INSERT INTO uji_admin_otps (person_key, code_hash, created_at)
+         VALUES (?1, ?2, datetime('now'))`,
+      ).bind(key, codeHash),
+    ]);
+    const ok = await deliverMail(env, to, "Krida: kode admin", stepUpLetter(otp));
+    await logMail(env, "Kode admin", ok);
+    if (!ok) return json({ error: "mail" }, 503);
+    return json({ sent: true }, 200);
+  }
+  if (!/^\d{6}$/.test(code)) return json({ error: "code" }, 400);
+  if (await limited(env, key, "stepup-check", 12, 15 * 60 * 1000)) {
+    return json({ error: "slow_down" }, 429);
+  }
+  const row = await env.DB!.prepare(
+    `SELECT code_hash FROM uji_admin_otps
+     WHERE person_key = ?1
+       AND created_at >= datetime('now', '-${OTP_MINUTES} minutes')`,
+  )
+    .bind(key)
+    .first<{ code_hash: string }>();
+  if (!row || !sameHex(await sha256hex(code), row.code_hash)) {
+    return json({ error: "code" }, 401);
+  }
+  const token = noteId(24);
+  await env.DB!.batch([
+    env.DB!.prepare(`DELETE FROM uji_admin_otps WHERE person_key = ?1`).bind(key),
+    env.DB!.prepare(
+      `DELETE FROM uji_admin_stepups
+       WHERE person_key = ?1 OR created_at < datetime('now', '-${STEP_UP_MINUTES} minutes')`,
+    ).bind(key),
+    env.DB!.prepare(
+      `INSERT INTO uji_admin_stepups (token, person_key, created_at)
+       VALUES (?1, ?2, datetime('now'))`,
+    ).bind(token, key),
+  ]);
+  return json({ ok: true, token }, 200);
+}
+
 async function ensureSchema(env: TesterEnv): Promise<void> {
   if (!env.DB) return;
   if (!schemaReady) {
@@ -240,6 +420,20 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
         env.DB!.prepare(
           `CREATE TABLE IF NOT EXISTS uji_rate_limits (
              key TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL)`,
+        ),
+        env.DB!.prepare(
+          `CREATE TABLE IF NOT EXISTS uji_admin_otps (
+             person_key TEXT PRIMARY KEY, code_hash TEXT NOT NULL, created_at TEXT NOT NULL)`,
+        ),
+        env.DB!.prepare(
+          `CREATE TABLE IF NOT EXISTS uji_admin_stepups (
+             token TEXT PRIMARY KEY, person_key TEXT NOT NULL, created_at TEXT NOT NULL)`,
+        ),
+        env.DB!.prepare(
+          `CREATE TABLE IF NOT EXISTS uji_admin_audit (
+             id TEXT PRIMARY KEY, actor_key TEXT NOT NULL, actor_label TEXT NOT NULL,
+             action TEXT NOT NULL, target TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '',
+             created_at TEXT NOT NULL)`,
         ),
       ]);
     })().catch((err) => {
@@ -457,6 +651,7 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
   if (path === "/v1/testers/promo" && request.method === "POST") return postPromo(request, env);
   if (path === "/v1/testers/review" && request.method === "POST") return postReview(request, env);
   if (path === "/v1/testers/role" && request.method === "POST") return postRole(request, env);
+  if (path === "/v1/testers/admin/stepup" && request.method === "POST") return postAdminStepUp(request, env);
   if (path === "/v1/testers/shot" && request.method === "GET") return getShot(request, env, url);
   return json({ error: "not_found" }, 404);
 }
@@ -488,6 +683,10 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
        FROM uji_promos pr JOIN uji_people p ON p.id = pr.person_id
        ORDER BY pr.created_at DESC LIMIT 40`,
     ).all();
+    const audit = await env.DB!.prepare(
+      `SELECT actor_label, action, target, detail, created_at
+       FROM uji_admin_audit ORDER BY created_at DESC LIMIT 20`,
+    ).all();
     const counts = await env.DB!.prepare(
       `SELECT
          (SELECT COUNT(*) FROM uji_people) AS people,
@@ -508,6 +707,7 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
       promos: promos.results || [],
       mail: mail.results || [],
       admins: admins.results || [],
+      audit: audit.results || [],
     }, 200);
   }
   const person = actor as Person;
@@ -559,6 +759,8 @@ async function postLogin(request: Request, env: TesterEnv): Promise<Response> {
 async function postLogout(request: Request, env: TesterEnv): Promise<Response> {
   const token = readToken(request);
   if (token) await env.DB!.prepare(`DELETE FROM uji_sessions WHERE token = ?1`).bind(token).run();
+  const step = readStepUpToken(request);
+  if (step) await env.DB!.prepare(`DELETE FROM uji_admin_stepups WHERE token = ?1`).bind(step).run();
   return json({ ok: true }, 200);
 }
 
@@ -775,7 +977,8 @@ async function staff(request: Request, env: TesterEnv): Promise<boolean> {
 }
 
 async function postReview(request: Request, env: TesterEnv): Promise<Response> {
-  if (!(await staff(request, env))) return json({ error: "unauthorized" }, 401);
+  const gate = await requireStepUp(request, env);
+  if ("error" in gate) return gate.error;
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return json({ error: "incomplete" }, 400);
   const id = String(body.id || "");
@@ -795,6 +998,7 @@ async function postReview(request: Request, env: TesterEnv): Promise<Response> {
     await env.DB!.prepare(`UPDATE uji_reports SET status = 'rejected' WHERE id = ?1 AND status = 'pending'`)
       .bind(id)
       .run();
+    await writeAudit(env, gate.actor, "report_reject", id, report.name);
     return json({ id, status: "rejected" }, 200);
   }
   await env.DB!.batch([
@@ -805,11 +1009,13 @@ async function postReview(request: Request, env: TesterEnv): Promise<Response> {
        ON CONFLICT(name) DO NOTHING`,
     ).bind(report.name, id),
   ]);
+  await writeAudit(env, gate.actor, "report_pass", id, report.name);
   return json({ id, status: "verified", points: REPORT_POINTS, credit: report.name }, 200);
 }
 
 async function postRole(request: Request, env: TesterEnv): Promise<Response> {
-  if (!(await staff(request, env))) return json({ error: "unauthorized" }, 401);
+  const gate = await requireStepUp(request, env);
+  if ("error" in gate) return gate.error;
   if (await limited(env, clientIp(request), "role", 12, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return json({ error: "incomplete" }, 400);
@@ -823,6 +1029,7 @@ async function postRole(request: Request, env: TesterEnv): Promise<Response> {
   if (!person) return json({ error: "missing" }, 404);
   if (role === "admin" && !person.pass_hash) return json({ error: "password" }, 400);
   await env.DB!.prepare(`UPDATE uji_people SET role = ?2 WHERE id = ?1`).bind(person.id, role).run();
+  await writeAudit(env, gate.actor, role === "admin" ? "role_grant" : "role_revoke", contact, role);
   return json({ ok: true, contact, role }, 200);
 }
 

@@ -510,7 +510,13 @@ in the same commit as the code.
 - **Masuk UI + uji rate limits (owner, 2026-12-12):** Sign-in matches Bilah's masuk/sandi
   pattern (forgot link inside the card, account helper under it, proper autocomplete;
   Krida nav stays). Tester route rate limits live in D1 (`uji_rate_limits`), not Worker
-  memory. Email step-up for staff pantau stays a later phase.
+  memory.
+- **Staff step-up + guest chrome (owner, 2026-12-12):** Review and role changes need an
+  email OTP (`POST /v1/testers/admin/stepup`, header `x-uji-stepup`, ~15 min;
+  `ADMIN_TOKEN` skips). Actions go to `uji_admin_audit`. The site keeps a `uji_ui` hint
+  cookie so signed-in chrome does not flash guest UI. Password-reset and OTP mail use
+  Workers `send_email` from `uji@krida.ardeman.com` (apex MX stays Zoho; Email Routing
+  for that sender must be finished in the dashboard).
 - **Referral (owner, 2026-12-12, later phase):** the inviter gets a percentage of the
   invitee's first purchase (`hapus_iklan` or the first paid Plus period), claimed on the web
   as prize points for merch or a free Plus month. Cash payout only for verified adults (18+).

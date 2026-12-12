@@ -540,6 +540,13 @@ Per-IP (and per-email for forgot) rate limits live in D1 (`uji_rate_limits`), so
 they survive Worker isolate restarts. Over the limit returns `{error:"slow_down"}`
 with status 429.
 
+Staff mutations (`POST /v1/testers/review`, `POST /v1/testers/role`) require an email
+step-up: `POST /v1/testers/admin/stepup` with `{}` sends a 6-digit code (10 min), then
+`{code}` returns `{ok, token}` (15 min). Clients send `x-uji-stepup: <token>` (CORS
+allows that header). Missing step-up answers `{error:"step_up"}` with 403. Bearer
+`ADMIN_TOKEN` skips the OTP. Actions are written to `uji_admin_audit`; staff
+`GET /v1/testers/me` includes a short `audit` list.
+
 These routes are not part of a game room and do not change play.
 
 ## Compatibility rule

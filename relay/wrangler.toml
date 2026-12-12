@@ -59,9 +59,13 @@ crons = ["17 3 * * *"]
 
 # Tester ledger (src/testers.ts). Set the owner password once with
 # `wrangler secret put OWNER_PASSWORD` (8 characters or more). An optional
-# `ADMIN_TOKEN` (16 or more) can review reports without signing in.
-# Password-reset mail needs a verified from-address and a send_email binding
-# named EMAIL; until that exists, a reset link is stored but not delivered.
+# `ADMIN_TOKEN` (16 or more) can review reports without signing in (skips
+# email step-up). Password-reset and admin OTP mail need Email Routing for
+# the sender below, plus this send_email binding (apex MX stays Zoho).
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["uji@krida.ardeman.com"]
+
 [vars]
 APPLE_BUNDLE_ID = "com.ardeman.krida"
 OWNER_EMAIL = "mail@ardeman.com"
