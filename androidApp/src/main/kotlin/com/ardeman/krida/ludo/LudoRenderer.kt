@@ -32,10 +32,13 @@ object LudoGlb {
     const val RINGS = LudoGame.PAWNS
 
     fun build(): ByteBuffer {
+        val pawnsId = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
+            com.ardeman.krida.core.progress.Cosmetics.Slot.LUDO_PAWNS,
+        )
         val glb = GlbWriter()
         glb.node("board", glb.mesh(LudoBoard.boardMesh()))
         for (color in 0 until LudoGame.COLORS) for (pawn in 0 until LudoGame.PAWNS) {
-            glb.node(pieceName(color, pawn), glb.mesh(LudoBoard.pieceMesh(color)))
+            glb.node(pieceName(color, pawn), glb.mesh(LudoBoard.pieceMesh(color, pawnsId)))
         }
         val ring = glb.mesh(LudoBoard.ringMesh())
         for (i in 0 until RINGS) glb.node(ringName(i), ring)

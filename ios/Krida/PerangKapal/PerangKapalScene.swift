@@ -65,9 +65,10 @@ final class PerangKapalScene {
         palette.add(board.pegMesh(cell: 0, hit: false, originX: 0))
         palette.add(board.ringMesh(cell: 0, originX: 0))
         let kinds = Int(PerangKapalGame.shared.KINDS)
+        let shipsId = CosmeticsStore.shared.equipped(.kapalShips)
         for kind in 0..<kinds {
-            palette.add(board.shipMesh(kind: Int32(kind), horizontal: true))
-            palette.add(board.shipMesh(kind: Int32(kind), horizontal: false))
+            palette.add(board.shipMesh(kind: Int32(kind), horizontal: true, shipsId: shipsId))
+            palette.add(board.shipMesh(kind: Int32(kind), horizontal: false, shipsId: shipsId))
         }
         let (descriptors, material) = palette.finish()
         let resources = descriptors.map { try! MeshResource.generate(from: [$0]) }

@@ -854,9 +854,14 @@ private fun PerangKapalTable.botToMove(): Boolean {
  */
 @Composable
 private fun ShipPicture(kind: Int, modifier: Modifier = Modifier, unitDp: Float = TRAY_UNIT) {
+    val shipsId = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
+        com.ardeman.krida.core.progress.Cosmetics.Slot.KAPAL_SHIPS,
+    )
     val outline = remember(kind) { PerangKapalBoard.shipOutline(kind) }
     val parts = remember(kind) { PerangKapalBoard.shipTopParts(kind) }
-    val hull = remember(kind) { PerangKapalBoard.shipHullColor(kind).let { Color(it[0], it[1], it[2]) } }
+    val hull = remember(kind, shipsId) {
+        PerangKapalBoard.shipHullColor(kind, shipsId).let { Color(it[0], it[1], it[2]) }
+    }
     Canvas(
         modifier.size((PerangKapalBoard.shipLength(kind) * unitDp).dp, (PerangKapalBoard.CELL * unitDp).dp),
     ) {

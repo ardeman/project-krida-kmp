@@ -176,10 +176,15 @@ object WerewolfVillage {
     }
 
     /** Campfire flame, origin at its base; the animator flickers its scale. */
-    fun flameMesh(): VoxelMesh = VoxelMesh().apply {
-        box(floatArrayOf(-0.26f, 0f, -0.26f), floatArrayOf(0.26f, 0.34f, 0.26f), FLAME_OUT, FLAT)
-        box(floatArrayOf(-0.18f, 0.34f, -0.18f), floatArrayOf(0.18f, 0.62f, 0.18f), FLAME_MID, FLAT)
-        box(floatArrayOf(-0.1f, 0.62f, -0.1f), floatArrayOf(0.1f, 0.86f, 0.1f), FLAME_CORE, FLAT)
+    fun flameMesh(): VoxelMesh = flameMesh("werewolf_village_classic")
+
+    fun flameMesh(ringId: String): VoxelMesh {
+        val palette = com.ardeman.krida.core.progress.Cosmetics.werewolfVillagePalette(ringId)
+        return VoxelMesh().apply {
+            box(floatArrayOf(-0.26f, 0f, -0.26f), floatArrayOf(0.26f, 0.34f, 0.26f), palette.flameOut, FLAT)
+            box(floatArrayOf(-0.18f, 0.34f, -0.18f), floatArrayOf(0.18f, 0.62f, 0.18f), palette.flameMid, FLAT)
+            box(floatArrayOf(-0.1f, 0.62f, -0.1f), floatArrayOf(0.1f, 0.86f, 0.1f), palette.flameCore, FLAT)
+        }
     }
 
     /**
@@ -285,27 +290,42 @@ object WerewolfVillage {
         }
     }
 
-    fun moonMesh(): VoxelMesh = VoxelMesh().apply {
-        box(floatArrayOf(-0.5f, -0.5f, -0.1f), floatArrayOf(0.5f, 0.5f, 0.1f), MOON, FLAT)
-        box(floatArrayOf(-0.62f, -0.3f, -0.1f), floatArrayOf(0.62f, 0.3f, 0.1f), MOON, FLAT)
-        box(floatArrayOf(-0.3f, -0.62f, -0.1f), floatArrayOf(0.3f, 0.62f, 0.1f), MOON, FLAT)
-        box(floatArrayOf(0.08f, 0.1f, 0.1f), floatArrayOf(0.26f, 0.26f, 0.12f), floatArrayOf(0.86f, 0.84f, 0.74f), FLAT)
-        box(floatArrayOf(-0.3f, -0.24f, 0.1f), floatArrayOf(-0.16f, -0.1f, 0.12f), floatArrayOf(0.86f, 0.84f, 0.74f), FLAT)
+    fun moonMesh(): VoxelMesh = moonMesh("werewolf_village_classic")
+
+    fun moonMesh(ringId: String): VoxelMesh {
+        val moon = com.ardeman.krida.core.progress.Cosmetics.werewolfVillagePalette(ringId).moon
+        val crater = floatArrayOf(
+            moon[0] * 0.88f,
+            moon[1] * 0.88f,
+            moon[2] * 0.88f,
+        )
+        return VoxelMesh().apply {
+            box(floatArrayOf(-0.5f, -0.5f, -0.1f), floatArrayOf(0.5f, 0.5f, 0.1f), moon, FLAT)
+            box(floatArrayOf(-0.62f, -0.3f, -0.1f), floatArrayOf(0.62f, 0.3f, 0.1f), moon, FLAT)
+            box(floatArrayOf(-0.3f, -0.62f, -0.1f), floatArrayOf(0.3f, 0.62f, 0.1f), moon, FLAT)
+            box(floatArrayOf(0.08f, 0.1f, 0.1f), floatArrayOf(0.26f, 0.26f, 0.12f), crater, FLAT)
+            box(floatArrayOf(-0.3f, -0.24f, 0.1f), floatArrayOf(-0.16f, -0.1f, 0.12f), crater, FLAT)
+        }
     }
 
     /** Stars across the back sky (world space). */
-    fun starsMesh(): VoxelMesh = VoxelMesh().apply {
-        // Kept low: the camera looks down, so the sky band is just above the far tree line.
-        val spots = arrayOf(
-            floatArrayOf(-6.5f, 1.2f), floatArrayOf(-4.2f, 1.9f), floatArrayOf(-2.4f, 1.0f),
-            floatArrayOf(-0.6f, 2.1f), floatArrayOf(1.2f, 1.4f), floatArrayOf(2.9f, 2.2f),
-            floatArrayOf(6.4f, 1.6f), floatArrayOf(-5.4f, 2.3f), floatArrayOf(0.4f, 0.8f),
-            floatArrayOf(-3.3f, 2.4f), floatArrayOf(3.6f, 0.9f), floatArrayOf(7.2f, 2.3f),
-        )
-        spots.forEachIndexed { i, s ->
-            val r = if (i % 3 == 0) 0.09f else 0.06f
-            val y = s[1] * 0.7f
-            box(floatArrayOf(s[0] - r, y - r, -9f), floatArrayOf(s[0] + r, y + r, -8.9f), STAR, FLAT)
+    fun starsMesh(): VoxelMesh = starsMesh("werewolf_village_classic")
+
+    fun starsMesh(ringId: String): VoxelMesh {
+        val star = com.ardeman.krida.core.progress.Cosmetics.werewolfVillagePalette(ringId).star
+        return VoxelMesh().apply {
+            // Kept low: the camera looks down, so the sky band is just above the far tree line.
+            val spots = arrayOf(
+                floatArrayOf(-6.5f, 1.2f), floatArrayOf(-4.2f, 1.9f), floatArrayOf(-2.4f, 1.0f),
+                floatArrayOf(-0.6f, 2.1f), floatArrayOf(1.2f, 1.4f), floatArrayOf(2.9f, 2.2f),
+                floatArrayOf(6.4f, 1.6f), floatArrayOf(-5.4f, 2.3f), floatArrayOf(0.4f, 0.8f),
+                floatArrayOf(-3.3f, 2.4f), floatArrayOf(3.6f, 0.9f), floatArrayOf(7.2f, 2.3f),
+            )
+            spots.forEachIndexed { i, s ->
+                val r = if (i % 3 == 0) 0.09f else 0.06f
+                val y = s[1] * 0.7f
+                box(floatArrayOf(s[0] - r, y - r, -9f), floatArrayOf(s[0] + r, y + r, -8.9f), star, FLAT)
+            }
         }
     }
 
@@ -343,15 +363,18 @@ object WerewolfVillage {
 
     const val PREVIEW_FOCUS = 2
 
-    fun highlightRingMesh(): VoxelMesh {
+    fun highlightRingMesh(): VoxelMesh = highlightRingMesh("werewolf_village_classic")
+
+    fun highlightRingMesh(ringId: String): VoxelMesh {
+        val ring = com.ardeman.krida.core.progress.Cosmetics.werewolfVillagePalette(ringId).ring
         val mesh = VoxelMesh()
         val t = 0.05f
         val o = 0.6f
         val i = 0.44f
-        mesh.box(floatArrayOf(-o, 0.01f, -o), floatArrayOf(o, t, -i), RING, FLAT)
-        mesh.box(floatArrayOf(-o, 0.01f, i), floatArrayOf(o, t, o), RING, FLAT)
-        mesh.box(floatArrayOf(-o, 0.01f, -i), floatArrayOf(-i, t, i), RING, FLAT)
-        mesh.box(floatArrayOf(i, 0.01f, -i), floatArrayOf(o, t, i), RING, FLAT)
+        mesh.box(floatArrayOf(-o, 0.01f, -o), floatArrayOf(o, t, -i), ring, FLAT)
+        mesh.box(floatArrayOf(-o, 0.01f, i), floatArrayOf(o, t, o), ring, FLAT)
+        mesh.box(floatArrayOf(-o, 0.01f, -i), floatArrayOf(-i, t, i), ring, FLAT)
+        mesh.box(floatArrayOf(i, 0.01f, -i), floatArrayOf(o, t, i), ring, FLAT)
         return mesh
     }
 }

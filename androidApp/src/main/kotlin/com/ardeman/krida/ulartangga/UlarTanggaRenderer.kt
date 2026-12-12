@@ -26,11 +26,14 @@ object UlarTanggaGlb {
     const val DIE_SHADOW = "dieShadow"
 
     fun build(): ByteBuffer {
+        val boardId = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
+            com.ardeman.krida.core.progress.Cosmetics.Slot.ULAR_BOARD,
+        )
         val glb = GlbWriter()
-        glb.node("board", glb.mesh(UlarTanggaBoard.boardMesh()))
+        glb.node("board", glb.mesh(UlarTanggaBoard.boardMesh(boardId)))
         UlarTanggaBoard.snakeMeshes().forEachIndexed { i, m -> glb.node("snake$i", glb.mesh(m)) }
-        glb.node("startPad", glb.mesh(UlarTanggaBoard.startPadMesh(false)))
-        glb.node("startPadLeft", glb.mesh(UlarTanggaBoard.startPadMesh(true)))
+        glb.node("startPad", glb.mesh(UlarTanggaBoard.startPadMesh(false, boardId)))
+        glb.node("startPadLeft", glb.mesh(UlarTanggaBoard.startPadMesh(true, boardId)))
         repeat(UlarTanggaBoard.PIECES) { glb.node(pieceName(it), glb.mesh(UlarTanggaBoard.pieceMesh(it))) }
         glb.node(DIE_SHADOW, glb.mesh(UlarTanggaBoard.dieShadowMesh()))
         glb.node(

@@ -11,9 +11,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
   token bounce. Phase 2 stars / XP / missions ([mockups/stars.md](mockups/stars.md)) built
   2026-12-12 (shared + Android + iOS + relay); relay deployed. Open: phone checks.
   Phase 3 cosmetics Shop/Locker built ([mockups/cosmetics.md](mockups/cosmetics.md));
-  congklak + dice gold + gaple ivory + balok candy apply in play; relay deployed. Open:
-  phone checks; ludo clay / ular batik / kapal pinisi / werewolf dusk; peer seat skins
-  beyond frames. Phase 4 ranked play built ([mockups/ranked.md](mockups/ranked.md)):
+  congklak + dice gold + gaple ivory + balok candy apply in play; relay deployed.
+  Remaining mesh skins apply in play 2026-12-12 (ludo clay, ular batik, kapal pinisi,
+  werewolf dusk) on Android and iOS via shared Cosmetics helpers. Open: phone checks;
+  peer seat skins beyond frames (wire carries them; renderers still use local equip). Phase 4 ranked play built ([mockups/ranked.md](mockups/ranked.md)):
   Casual/Ranked on Create and Find a match, result line, ranks from Progress. Season
   rewards (2026-12-12): UTC quarters, gold frame and Top 100 title for the global top
   100 of any game when the quarter closes. Relay code, including ranked and season

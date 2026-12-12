@@ -83,11 +83,12 @@ Approved mockup (2026-12-12): [mockups/cosmetics.md](mockups/cosmetics.md). Buil
 on Android and iOS (shared `Cosmetics` / `CosmeticsEngine`, Shop + Locker, congklak board /
 seed skins, avatar frames, emote packs, optional `cosmetics` on `hello` / `players`, relay
 `/v1/cosmetics`). Relay live; dice gold, gaple ivory and balok candy apply in play
-(2026-12-12). Open: phone checks; remaining mesh skins (ludo clay, ular batik, kapal
-pinisi, werewolf dusk); peer seat skins beyond frames.
+(2026-12-12). Ludo clay, ular batik, kapal pinisi and werewolf dusk apply locally too
+(2026-12-12). Open: phone checks; peer seat skins beyond frames.
 
-- [x] Per-game skins: congklak board/seeds, dice gold, gaple ivory, balok candy applied
-      locally; catalogue rows for the rest (mesh follow-up); avatar frames and emote packs.
+- [x] Per-game skins: congklak board/seeds, dice gold, gaple ivory, balok candy, ludo clay,
+      ular batik, kapal pinisi and werewolf dusk applied locally; avatar frames and emote
+      packs.
 - [x] Shop screen (stars prices) and a locker to equip; Plus-only items listed as
       "Coming with Plus".
 - [x] Equipped skins shown to other players: optional `cosmetics` field in `hello` /

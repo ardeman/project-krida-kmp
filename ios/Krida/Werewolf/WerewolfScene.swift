@@ -52,14 +52,15 @@ final class WerewolfScene {
 
         let c = WerewolfVillageAnimator.companion
         let seats = Int(village.MAX_SEATS)
+        let ringId = CosmeticsStore.shared.equipped(.werewolfRing)
         let palette = Palette()
         // Order: ground, then one mesh per single node kind, then shared per-seat meshes, then villagers.
         palette.add(village.groundMesh())
-        palette.add(village.flameMesh())
-        palette.add(village.moonMesh())
-        palette.add(village.starsMesh())
+        palette.add(village.flameMesh(ringId: ringId))
+        palette.add(village.moonMesh(ringId: ringId))
+        palette.add(village.starsMesh(ringId: ringId))
         palette.add(village.eyesMesh())
-        palette.add(village.highlightRingMesh())
+        palette.add(village.highlightRingMesh(ringId: ringId))
         palette.add(village.badgeMesh())
         palette.add(village.graveMesh())
         palette.add(village.zzzMesh())

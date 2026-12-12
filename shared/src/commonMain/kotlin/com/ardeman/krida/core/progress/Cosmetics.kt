@@ -196,6 +196,104 @@ object Cosmetics {
     }
 
     /**
+     * Mixes a ludo team colour toward terracotta clay when [pawnsId] is `ludo_pawn_clay`.
+     */
+    fun ludoPawnTint(seatRgb: FloatArray, pawnsId: String): FloatArray = when (pawnsId) {
+        "ludo_pawn_clay" -> floatArrayOf(
+            seatRgb[0] * 0.40f + 0.85f * 0.60f,
+            seatRgb[1] * 0.40f + 0.55f * 0.60f,
+            seatRgb[2] * 0.40f + 0.40f * 0.60f,
+        )
+        else -> seatRgb.copyOf()
+    }
+
+    /** Cream / wood / gold / checker tile colours for an ular tangga board skin. */
+    data class UlarBoardPalette(
+        val cream: FloatArray,
+        val wood: FloatArray,
+        val gold: FloatArray,
+        val tiles: Array<FloatArray>,
+    )
+
+    fun ularBoardPalette(boardId: String): UlarBoardPalette = when (boardId) {
+        "ular_board_batik" -> UlarBoardPalette(
+            cream = floatArrayOf(0.94f, 0.88f, 0.96f),
+            wood = floatArrayOf(0.42f, 0.26f, 0.36f),
+            gold = floatArrayOf(0.88f, 0.62f, 0.32f),
+            tiles = arrayOf(
+                floatArrayOf(0.72f, 0.42f, 0.62f),
+                floatArrayOf(0.55f, 0.35f, 0.55f),
+                floatArrayOf(0.48f, 0.40f, 0.62f),
+                floatArrayOf(0.68f, 0.48f, 0.40f),
+            ),
+        )
+        else -> UlarBoardPalette(
+            cream = floatArrayOf(0.99f, 0.95f, 0.85f),
+            wood = floatArrayOf(0.64f, 0.42f, 0.24f),
+            gold = floatArrayOf(0.95f, 0.72f, 0.29f),
+            tiles = arrayOf(
+                floatArrayOf(0.98f, 0.80f, 0.62f),
+                floatArrayOf(0.74f, 0.88f, 0.66f),
+                floatArrayOf(0.70f, 0.84f, 0.94f),
+                floatArrayOf(0.99f, 0.86f, 0.48f),
+            ),
+        )
+    }
+
+    /**
+     * SmoothShape base colour for perang kapal ships. Pinisi uses warm wood so the
+     * shaded hull/deck parts read as timber instead of grey steel.
+     */
+    fun kapalShipBase(shipsId: String, submarine: Boolean): FloatArray = when (shipsId) {
+        "kapal_ship_pinisi" ->
+            if (submarine) floatArrayOf(0.28f, 0.18f, 0.12f)
+            else floatArrayOf(0.55f, 0.38f, 0.22f)
+        else ->
+            // Match PerangKapalBoard STRUCT / SUB_BASE.
+            if (submarine) floatArrayOf(0.48f, 0.575f, 0.69f)
+            else floatArrayOf(0.76f, 0.78f, 0.80f)
+    }
+
+    /** Hull swatch for the 2D fleet tray (same wood shift as [kapalShipBase]). */
+    fun kapalHullTint(hullRgb: FloatArray, shipsId: String): FloatArray = when (shipsId) {
+        "kapal_ship_pinisi" -> floatArrayOf(
+            hullRgb[0] * 0.35f + 0.45f * 0.65f,
+            hullRgb[1] * 0.35f + 0.28f * 0.65f,
+            hullRgb[2] * 0.35f + 0.16f * 0.65f,
+        )
+        else -> hullRgb.copyOf()
+    }
+
+    /** Campfire / moon / ring colours for the werewolf village skin. */
+    data class WerewolfVillagePalette(
+        val flameOut: FloatArray,
+        val flameMid: FloatArray,
+        val flameCore: FloatArray,
+        val moon: FloatArray,
+        val star: FloatArray,
+        val ring: FloatArray,
+    )
+
+    fun werewolfVillagePalette(ringId: String): WerewolfVillagePalette = when (ringId) {
+        "werewolf_village_dusk" -> WerewolfVillagePalette(
+            flameOut = floatArrayOf(0.78f, 0.28f, 0.42f),
+            flameMid = floatArrayOf(0.98f, 0.55f, 0.28f),
+            flameCore = floatArrayOf(1f, 0.88f, 0.62f),
+            moon = floatArrayOf(0.98f, 0.78f, 0.55f),
+            star = floatArrayOf(0.86f, 0.82f, 1f),
+            ring = floatArrayOf(0.55f, 0.40f, 0.85f),
+        )
+        else -> WerewolfVillagePalette(
+            flameOut = floatArrayOf(0.96f, 0.42f, 0.14f),
+            flameMid = floatArrayOf(1f, 0.68f, 0.18f),
+            flameCore = floatArrayOf(1f, 0.92f, 0.56f),
+            moon = floatArrayOf(0.98f, 0.95f, 0.84f),
+            star = floatArrayOf(1f, 0.97f, 0.82f),
+            ring = floatArrayOf(1f, 0.82f, 0.36f),
+        )
+    }
+
+    /**
      * Shop / locker swatch for [id], or null when the row uses a default tan tile.
      * Keeps Android and iOS on the same RGB as the in-game helpers.
      */
@@ -205,11 +303,11 @@ object Cosmetics {
         "congklak_seeds_jade", "congklak_seeds_classic" -> congklakSeeds(id)[0]
         "dice_gold" -> diceColors(id).pip
         "ludo_pawn_clay" -> floatArrayOf(0.85f, 0.55f, 0.40f)
-        "ular_board_batik" -> floatArrayOf(0.55f, 0.35f, 0.55f)
+        "ular_board_batik" -> ularBoardPalette(id).tiles[1]
         "gaple_tile_ivory" -> gapleTileBase(id)
-        "kapal_ship_pinisi" -> floatArrayOf(0.45f, 0.28f, 0.16f)
+        "kapal_ship_pinisi" -> kapalShipBase(id, submarine = false)
         "balok_candy" -> floatArrayOf(0.95f, 0.55f, 0.65f)
-        "werewolf_village_dusk" -> floatArrayOf(0.35f, 0.28f, 0.55f)
+        "werewolf_village_dusk" -> werewolfVillagePalette(id).ring
         else -> null
     }
 }

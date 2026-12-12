@@ -239,9 +239,16 @@ object LudoBoard {
     }
 
     /** Smooth pawn ([SmoothPawn]) in [color] (0..3), standing on the origin. Built once per colour. */
-    fun pieceMesh(color: Int): VoxelMesh {
+    fun pieceMesh(color: Int): VoxelMesh = pieceMesh(color, "ludo_pawn_classic")
+
+    /** Like [pieceMesh], with a cosmetics pawn skin ([pawnsId], e.g. `ludo_pawn_clay`). */
+    fun pieceMesh(color: Int, pawnsId: String): VoxelMesh {
         val index = color % PIECE_COLORS.size
-        return pieceMeshes[index] ?: SmoothPawn.mesh(pieceColor(index), PIECE_SCALE).also { pieceMeshes[index] = it }
+        val rgb = com.ardeman.krida.core.progress.Cosmetics.ludoPawnTint(pieceColor(index), pawnsId)
+        if (pawnsId == "ludo_pawn_classic") {
+            return pieceMeshes[index] ?: SmoothPawn.mesh(rgb, PIECE_SCALE).also { pieceMeshes[index] = it }
+        }
+        return SmoothPawn.mesh(rgb, PIECE_SCALE)
     }
 
     private val pieceMeshes = arrayOfNulls<VoxelMesh>(PIECE_COLORS.size)

@@ -51,13 +51,14 @@ final class UlarTanggaScene {
         view.isUserInteractionEnabled = false
 
         let pieces = Int(board.PIECES)
+        let boardId = CosmeticsStore.shared.equipped(.ularBoard)
         let palette = Palette()
-        palette.add(board.boardMesh())
+        palette.add(board.boardMesh(boardId: boardId))
         for color in 0..<pieces { palette.add(board.pieceMesh(color: Int32(color))) }
         palette.add(board.dieShadowMesh())
         palette.add(board.dieMesh(diceId: CosmeticsStore.shared.equipped(.dice)))
-        palette.add(board.startPadMesh(landscape: false))
-        palette.add(board.startPadMesh(landscape: true))
+        palette.add(board.startPadMesh(landscape: false, boardId: boardId))
+        palette.add(board.startPadMesh(landscape: true, boardId: boardId))
         let snakes = board.snakeMeshes()
         for snake in snakes { palette.add(snake) }
         let (descriptors, material) = palette.finish()

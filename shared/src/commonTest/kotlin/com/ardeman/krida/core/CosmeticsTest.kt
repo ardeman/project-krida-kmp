@@ -153,6 +153,32 @@ class CosmeticsTest {
         assertNull(Cosmetics.previewRgb("dice_classic"))
     }
 
+    @Test
+    fun remainingMeshSkins() {
+        val seat = floatArrayOf(0.90f, 0.27f, 0.24f)
+        val clay = Cosmetics.ludoPawnTint(seat, "ludo_pawn_clay")
+        assertTrue(clay[0] < seat[0] || clay[1] > seat[1])
+        assertEquals(seat[0], Cosmetics.ludoPawnTint(seat, "ludo_pawn_classic")[0], 0.001f)
+
+        val batik = Cosmetics.ularBoardPalette("ular_board_batik")
+        assertEquals(0.55f, batik.tiles[1][0], 0.001f)
+        val classicBoard = Cosmetics.ularBoardPalette("ular_board_classic")
+        assertEquals(0.64f, classicBoard.wood[0], 0.001f)
+
+        val pinisi = Cosmetics.kapalShipBase("kapal_ship_pinisi", submarine = false)
+        assertEquals(0.55f, pinisi[0], 0.001f)
+        val steel = Cosmetics.kapalShipBase("kapal_ship_classic", submarine = false)
+        assertEquals(0.76f, steel[0], 0.001f)
+
+        val dusk = Cosmetics.werewolfVillagePalette("werewolf_village_dusk")
+        assertEquals(0.55f, dusk.ring[0], 0.001f)
+        val village = Cosmetics.werewolfVillagePalette("werewolf_village_classic")
+        assertEquals(1f, village.ring[0], 0.001f)
+
+        assertEquals(batik.tiles[1][0], Cosmetics.previewRgb("ular_board_batik")!![0], 0.001f)
+        assertEquals(dusk.ring[0], Cosmetics.previewRgb("werewolf_village_dusk")!![0], 0.001f)
+    }
+
     private fun CosmeticsLoadoutDefaults() =
         com.ardeman.krida.core.progress.CosmeticsLoadout()
 }

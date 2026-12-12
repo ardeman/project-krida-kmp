@@ -204,12 +204,15 @@ object PerangKapalBoard {
      * colour becomes a shade ([SmoothShape] tone) of one base colour per ship. Paper-thin
      * parts (deck lines) are paint only.
      */
-    fun shipMesh(kind: Int, horizontal: Boolean): VoxelMesh {
+    fun shipMesh(kind: Int, horizontal: Boolean): VoxelMesh =
+        shipMesh(kind, horizontal, "kapal_ship_classic")
+
+    fun shipMesh(kind: Int, horizontal: Boolean, shipsId: String): VoxelMesh {
         val c = cellCenter(0)
         val start = -CELL / 2 + SHIP_MARGIN
         val p = shipParts(kind)
         val n = p.size / 9
-        val base = if (kind == 3) SUB_BASE else STRUCT
+        val base = com.ardeman.krida.core.progress.Cosmetics.kapalShipBase(shipsId, submarine = kind == 3)
         val baseLum = lum(base[0], base[1], base[2])
         // Per part: box (u0, u1, v0, v1, y0, y1), rounding, and the tone of its colour.
         val box = FloatArray(n * 6)
@@ -333,10 +336,15 @@ object PerangKapalBoard {
     }
 
     /** Colour of ship [kind]'s hull, for [shipOutline]. */
-    fun shipHullColor(kind: Int): FloatArray {
+    fun shipHullColor(kind: Int): FloatArray = shipHullColor(kind, "kapal_ship_classic")
+
+    fun shipHullColor(kind: Int, shipsId: String): FloatArray {
         val p = shipParts(kind)
         val i = (p.indices step 9).first { p[it + 4] == 0f }
-        return floatArrayOf(p[i + 6], p[i + 7], p[i + 8])
+        return com.ardeman.krida.core.progress.Cosmetics.kapalHullTint(
+            floatArrayOf(p[i + 6], p[i + 7], p[i + 8]),
+            shipsId,
+        )
     }
 
     /**

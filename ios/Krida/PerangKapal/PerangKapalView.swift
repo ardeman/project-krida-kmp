@@ -546,7 +546,7 @@ struct ShipPicture: View {
         floats(board.shipTopParts(kind: Int32($0)))
     }
     private static let hulls: [Color] = (0..<Int(PerangKapalGame.shared.KINDS)).map {
-        let c = floats(board.shipHullColor(kind: Int32($0)))
+        let c = floats(board.shipHullColor(kind: Int32($0), shipsId: CosmeticsStore.shared.equipped(.kapalShips)))
         return Color(red: Double(c[0]), green: Double(c[1]), blue: Double(c[2]))
     }
 

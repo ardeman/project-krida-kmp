@@ -55,9 +55,10 @@ final class LudoScene {
         let pawns = Int(LudoGame.shared.PAWNS)
         pawnCount = pawns
         let palette = Palette()
+        let pawnsId = CosmeticsStore.shared.equipped(.ludoPawns)
         palette.add(board.boardMesh())
         for color in 0..<colors {
-            for _ in 0..<pawns { palette.add(board.pieceMesh(color: Int32(color))) }
+            for _ in 0..<pawns { palette.add(board.pieceMesh(color: Int32(color), pawnsId: pawnsId)) }
         }
         palette.add(board.ringMesh())
         palette.add(dice.dieShadowMesh())

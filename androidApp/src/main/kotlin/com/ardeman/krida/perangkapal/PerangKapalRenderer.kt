@@ -29,11 +29,14 @@ object PerangKapalGlb {
     const val MISSES = PerangKapalGame.CELLS - HULLS
 
     fun build(): ByteBuffer {
+        val shipsId = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
+            com.ardeman.krida.core.progress.Cosmetics.Slot.KAPAL_SHIPS,
+        )
         val glb = GlbWriter()
         glb.node(OCEAN, glb.mesh(PerangKapalBoard.gridMesh(0f)))
         glb.node(RADAR, glb.mesh(PerangKapalBoard.gridMesh(PerangKapalBoard.RADAR_OFFSET_X)))
         for (kind in 0 until PerangKapalGame.KINDS) for (horizontal in listOf(true, false)) {
-            val mesh = glb.mesh(PerangKapalBoard.shipMesh(kind, horizontal))
+            val mesh = glb.mesh(PerangKapalBoard.shipMesh(kind, horizontal, shipsId))
             for (grid in 0..1) glb.node(ship(grid, kind, horizontal), mesh)
         }
         val hit = glb.mesh(PerangKapalBoard.pegMesh(0, hit = true, 0f))

@@ -21,13 +21,16 @@ import java.nio.ByteBuffer
 
 object WerewolfGlb {
     fun build(): ByteBuffer {
+        val ringId = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
+            com.ardeman.krida.core.progress.Cosmetics.Slot.WEREWOLF_RING,
+        )
         val glb = GlbWriter()
         glb.node(WerewolfVillage.GROUND_NAME, glb.mesh(WerewolfVillage.groundMesh()))
-        glb.node(WerewolfVillage.FLAME_NAME, glb.mesh(WerewolfVillage.flameMesh()))
-        glb.node(WerewolfVillage.MOON_NAME, glb.mesh(WerewolfVillage.moonMesh()))
-        glb.node(WerewolfVillage.STARS_NAME, glb.mesh(WerewolfVillage.starsMesh()))
+        glb.node(WerewolfVillage.FLAME_NAME, glb.mesh(WerewolfVillage.flameMesh(ringId)))
+        glb.node(WerewolfVillage.MOON_NAME, glb.mesh(WerewolfVillage.moonMesh(ringId)))
+        glb.node(WerewolfVillage.STARS_NAME, glb.mesh(WerewolfVillage.starsMesh(ringId)))
         glb.node(WerewolfVillage.EYES_NAME, glb.mesh(WerewolfVillage.eyesMesh()))
-        glb.node(WerewolfVillage.HIGHLIGHT_NAME, glb.mesh(WerewolfVillage.highlightRingMesh()))
+        glb.node(WerewolfVillage.HIGHLIGHT_NAME, glb.mesh(WerewolfVillage.highlightRingMesh(ringId)))
         val badge = glb.mesh(WerewolfVillage.badgeMesh())
         val grave = glb.mesh(WerewolfVillage.graveMesh())
         val zzz = glb.mesh(WerewolfVillage.zzzMesh())

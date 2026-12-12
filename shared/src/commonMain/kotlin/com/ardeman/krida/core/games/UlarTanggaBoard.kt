@@ -270,41 +270,47 @@ object UlarTanggaBoard {
      * the left rim; otherwise it hangs off the near rim under squares 1–2. A separate mesh so
      * a rotation can swap it without rebuilding the board.
      */
-    fun startPadMesh(landscape: Boolean): VoxelMesh {
+    fun startPadMesh(landscape: Boolean): VoxelMesh = startPadMesh(landscape, "ular_board_classic")
+
+    fun startPadMesh(landscape: Boolean, boardId: String): VoxelMesh {
+        val palette = com.ardeman.krida.core.progress.Cosmetics.ularBoardPalette(boardId)
         val mesh = VoxelMesh()
         val e = HALF + RIM
         val p = padCenter(landscape)
         mesh.box(
             floatArrayOf(p[0] - PAD_HALF - 0.2f, 0f, p[1] - PAD_HALF - 0.2f),
             floatArrayOf(p[0] + PAD_HALF + 0.2f, FRAME_TOP, p[1] + PAD_HALF + 0.2f),
-            WOOD,
+            palette.wood,
         )
         if (landscape) {
             mesh.box(
                 floatArrayOf(p[0] + PAD_HALF, 0f, p[1] - 0.5f),
                 floatArrayOf(-e, FRAME_TOP, p[1] + 0.5f),
-                WOOD,
+                palette.wood,
             )
         } else {
             mesh.box(
                 floatArrayOf(p[0] - 0.5f, 0f, e),
                 floatArrayOf(p[0] + 0.5f, FRAME_TOP, p[1] - PAD_HALF),
-                WOOD,
+                palette.wood,
             )
         }
         mesh.box(
             floatArrayOf(p[0] - PAD_HALF, FRAME_TOP, p[1] - PAD_HALF),
             floatArrayOf(p[0] + PAD_HALF, TOP, p[1] + PAD_HALF),
-            CREAM,
+            palette.cream,
         )
         return mesh
     }
 
     /** Frame, tiles, numbers, ladders and snakes. The start pad is [startPadMesh]. */
-    fun boardMesh(): VoxelMesh {
+    fun boardMesh(): VoxelMesh = boardMesh("ular_board_classic")
+
+    fun boardMesh(boardId: String): VoxelMesh {
+        val palette = com.ardeman.krida.core.progress.Cosmetics.ularBoardPalette(boardId)
         val mesh = VoxelMesh()
         val e = HALF + RIM
-        mesh.box(floatArrayOf(-e, 0f, -e), floatArrayOf(e, FRAME_TOP, e), WOOD)
+        mesh.box(floatArrayOf(-e, 0f, -e), floatArrayOf(e, FRAME_TOP, e), palette.wood)
 
         for (square in 1..UlarTanggaGame.LAST) {
             val c = center(square)
@@ -312,9 +318,9 @@ object UlarTanggaBoard {
             val col = UlarTanggaGame.column(square)
             val row = UlarTanggaGame.row(square)
             val rgb = when {
-                square == UlarTanggaGame.LAST -> GOLD
-                (col + row) % 2 == 0 -> CREAM
-                else -> TILE_COLORS[(col / 2 + row) % TILE_COLORS.size]
+                square == UlarTanggaGame.LAST -> palette.gold
+                (col + row) % 2 == 0 -> palette.cream
+                else -> palette.tiles[(col / 2 + row) % palette.tiles.size]
             }
             mesh.box(floatArrayOf(c[0] - h, FRAME_TOP, c[1] - h), floatArrayOf(c[0] + h, TOP, c[1] + h), rgb)
             number(mesh, square, c[0] - h + 0.16f, c[1] - h + 0.16f)
