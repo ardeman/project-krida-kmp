@@ -751,14 +751,29 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
 }
 .uji-auth-hint a { color: var(--accent); font-weight: 700; }
 
-/* Hint cookie uji_ui → data-in: hide guest chrome before /me returns. */
+/* Hint cookie uji_ui → data-in: hide guest chrome before /me returns.
+   Logout / who must beat `[hidden]` rules or the nav and identity bar
+   only appear after /me (flash when switching Uji ↔ Ajakan ↔ Masuk).
+   A matching critical <style> in Base.astro runs before fonts/CSS. */
 html[data-in] .uji-guest,
 html[data-in] [data-guest-tab],
 html[data-auth="wait"] .uji-guest {
   display: none !important;
 }
-html[data-in] [data-logout] {
+html[data-in] .nav [data-logout],
+html[data-in] .nav [data-logout][hidden] {
   display: inline-flex !important;
+}
+html[data-in] #uji-pass,
+html[data-in] #ajak-pass-fields,
+html[data-in] #ajak-pass2-field,
+html[data-in] .uji-auth-wrap,
+html[data-in] .uji-auth-hint {
+  display: none !important;
+}
+html[data-in] .uji-who,
+html[data-in] .uji-who[hidden] {
+  display: flex !important;
 }
 
 .uji-stepup {

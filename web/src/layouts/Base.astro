@@ -17,6 +17,17 @@ const base = import.meta.env.BASE_URL;
 const root = base.replace(/\/$/, "");
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const abs = (path: string) => new URL(`${root}/${path}`, Astro.site);
+const homePath = lang === "en" ? `${root}/en/` : `${root}/`;
+const ujiPath = lang === "en" ? `${root}/en/test/` : `${root}/uji/`;
+const ajakPath = lang === "en" ? `${root}/en/invite/` : `${root}/ajak/`;
+const loginPath = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
+const privacyPath = lang === "en" ? `${root}/en/privacy/` : `${root}/privasi/`;
+const termsPath = lang === "en" ? `${root}/en/terms/` : `${root}/ketentuan/`;
+const notesPath = lang === "en" ? `${root}/en/changelog/` : `${root}/catatan/`;
+const here = Astro.url.pathname.replace(/\/?$/, "/") || "/";
+const warmPaths = [homePath, ujiPath, ajakPath, loginPath, privacyPath, termsPath, notesPath].filter(
+  (path) => path.replace(/\/?$/, "/") !== here,
+);
 ---
 
 <!doctype html>
@@ -24,6 +35,52 @@ const abs = (path: string) => new URL(`${root}/${path}`, Astro.site);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {
+      authHint && (
+        <>
+          <script is:inline>
+            (function () {
+              try {
+                var m = /(?:^|;\s*)uji_ui=(1|admin)(?:;|$)/.exec(document.cookie || "");
+                if (!m) return;
+                // Token lives in sessionStorage; a leftover cookie alone must not hide Masuk.
+                if (!sessionStorage.getItem("kridaUji")) {
+                  var secure = location.protocol === "https:" ? "; Secure" : "";
+                  document.cookie = "uji_ui=; Path=/; Max-Age=0; SameSite=Lax" + secure;
+                  return;
+                }
+                document.documentElement.dataset.in = m[1];
+                document.documentElement.dataset.auth = "wait";
+              } catch (e) { /* keep guest chrome */ }
+            })();
+          </script>
+          {/* Critical: beat late stylesheets so Uji ↔ Ajakan ↔ Masuk never paints guest chrome. */}
+          <style is:inline>
+            html[data-in] .uji-guest,
+            html[data-in] [data-guest-tab],
+            html[data-auth="wait"] .uji-guest {
+              display: none !important;
+            }
+            html[data-in] .nav [data-logout],
+            html[data-in] .nav [data-logout][hidden] {
+              display: inline-flex !important;
+            }
+            html[data-in] #uji-pass,
+            html[data-in] #ajak-pass-fields,
+            html[data-in] #ajak-pass2-field,
+            html[data-in] .uji-auth-wrap,
+            html[data-in] .uji-auth-hint {
+              display: none !important;
+            }
+            html[data-in] .uji-who,
+            html[data-in] .uji-who[hidden] {
+              display: flex !important;
+            }
+          </style>
+        </>
+      )
+    }
+    {warmPaths.map((href) => <link rel="prefetch" href={href} as="document" />)}
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -56,18 +113,8 @@ const abs = (path: string) => new URL(`${root}/${path}`, Astro.site);
     <meta property="og:image:alt" content="Krida — Main bareng, di mana saja." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={abs("og.png")} />
-    {authHint && (
-      <script is:inline>
-        (function () {
-          try {
-            var m = /(?:^|;\s*)uji_ui=(1|admin)(?:;|$)/.exec(document.cookie || "");
-            if (!m) return;
-            document.documentElement.dataset.in = m[1];
-            document.documentElement.dataset.auth = "wait";
-          } catch (e) { /* keep guest chrome */ }
-        })();
-      </script>
-    )}
+    <script src={`${root}/prefetch.js`} defer></script>
+    <slot name="head" />
   </head>
   <body>
     <slot />

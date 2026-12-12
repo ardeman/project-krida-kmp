@@ -434,8 +434,8 @@ const copy = {
 
   function loadMe() {
     if (!token()) {
+      uiCookie("");
       setSignedInChrome(false);
-      document.documentElement.dataset.auth = "ready";
       return;
     }
     fetch(relay + "/v1/testers/me", { headers: headers() })
