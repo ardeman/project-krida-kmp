@@ -502,8 +502,11 @@ in the same commit as the code.
   sign-in (`/masuk/`, `/en/login/`) with a 30-minute password reset. iPhone uses the
   public App Store. Android keeps the closed-testing steps. Signing in and sending a
   report is what makes someone a tester. A passed report lists the name and adds 1
-  point. Points are not redeemable. Invite codes and store-unlock tokens stay out;
-  referral stays the later phase.
+  point. Points are not redeemable.
+- **Invite codes on the site (owner, 2026-12-12):** `/ajak/` and `/en/invite/` share the
+  same login. One code per email (`KR-…`) adds 1 point the first time it is made. The
+  Uji and Ajakan pages use Bilah's card + tab layout in Krida clay style. Store-unlock
+  tokens and cash referral stay out.
 - **Referral (owner, 2026-12-12, later phase):** the inviter gets a percentage of the
   invitee's first purchase (`hapus_iklan` or the first paid Plus period), claimed on the web
   as prize points for merch or a free Plus month. Cash payout only for verified adults (18+).

@@ -1,0 +1,24 @@
+---
+import type { Lang } from "../layouts/Base.astro";
+
+interface Props {
+  lang: Lang;
+  current: "uji" | "ajak" | "login";
+}
+const { lang, current } = Astro.props;
+const root = import.meta.env.BASE_URL.replace(/\/$/, "");
+const uji = lang === "en" ? `${root}/en/test/` : `${root}/uji/`;
+const ajak = lang === "en" ? `${root}/en/invite/` : `${root}/ajak/`;
+const login = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
+const copy =
+  lang === "en"
+    ? { uji: "Test", ajak: "Invite", login: "Sign in", out: "Sign out", label: "Test, invite, sign in" }
+    : { uji: "Uji", ajak: "Ajakan", login: "Masuk", out: "Keluar", label: "Uji, ajakan, masuk" };
+---
+
+<nav class="uji-tabs" aria-label={copy.label} data-tester-nav>
+  <a href={uji} aria-current={current === "uji" ? "page" : undefined}>{copy.uji}</a>
+  <a href={ajak} aria-current={current === "ajak" ? "page" : undefined}>{copy.ajak}</a>
+  <a href={login} aria-current={current === "login" ? "page" : undefined} data-guest-tab>{copy.login}</a>
+  <button type="button" hidden data-logout>{copy.out}</button>
+</nav>

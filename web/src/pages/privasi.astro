@@ -130,10 +130,11 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
       <h2>Catatan uji</h2>
       <p>
-        Halaman <a href={`${home}uji/`}>Ikut menguji</a> menyimpan akun situs yang terpisah dari akun permainan:
-        nama yang boleh tertulis di daftar penguji, email, kata sandi sebagai hash (bukan kata sandinya sendiri),
-        jenis perangkat, teks temuan, dan gambar opsional. Email itu mengumpulkan poin uji, bukan akun di dalam
-        aplikasi. Laporan yang lolos menambah 1 poin dan menuliskan nama. Poin belum bisa ditukar. Sesi disimpan
+        Halaman <a href={`${home}uji/`}>Ikut menguji</a> dan <a href={`${home}ajak/`}>Ajak pemain</a> menyimpan
+        akun situs yang terpisah dari akun permainan: nama yang boleh tertulis di daftar penguji, email, kata sandi
+        sebagai hash (bukan kata sandinya sendiri), jenis perangkat, teks temuan, gambar opsional, dan satu kode
+        ajakan per email. Email itu mengumpulkan poin uji, bukan akun di dalam aplikasi. Laporan yang lolos menambah
+        1 poin dan menuliskan nama; kode ajakan pertama juga menambah 1 poin. Poin belum bisa ditukar. Sesi disimpan
         di peramban dan dikirim ke relay. Semuanya ada di database relay (Cloudflare D1). Kami tidak menjual data
         ini dan tidak memakainya untuk iklan.
       </p>

@@ -1,6 +1,7 @@
 ---
 import Base, { type Lang } from "../layouts/Base.astro";
 import LangSwitch from "./LangSwitch.astro";
+import TesterNav from "./TesterNav.astro";
 import Wordmark from "./Wordmark.astro";
 
 interface Props {
@@ -11,7 +12,6 @@ const { lang, mode } = Astro.props;
 const root = import.meta.env.BASE_URL.replace(/\/$/, "");
 const home = lang === "en" ? `${root}/en/` : `${root}/`;
 const uji = lang === "en" ? `${root}/en/test/` : `${root}/uji/`;
-const login = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
 const reset = lang === "en" ? `${root}/en/login/password/` : `${root}/masuk/sandi/`;
 const alternates = mode === "login"
   ? { id: "masuk/", en: "en/login/" }
@@ -23,7 +23,7 @@ const copy = {
     resetTitle: "Ganti kata sandi — Krida",
     loginH1: "Masuk",
     resetH1: "Ganti kata sandi",
-    loginLede: "Satu masuk untuk penguji dan peninjau.",
+    loginLede: "Satu masuk untuk penguji, ajakan, dan peninjau.",
     resetLede: "Tautan dari email berlaku 30 menit.",
     email: "Email",
     password: "Kata sandi",
@@ -41,7 +41,7 @@ const copy = {
     resetTitle: "Change password — Krida",
     loginH1: "Sign in",
     resetH1: "Change password",
-    loginLede: "One sign-in for testers and reviewers.",
+    loginLede: "One sign-in for testers, invites, and reviewers.",
     resetLede: "The link in the email lasts 30 minutes.",
     email: "Email",
     password: "Password",
@@ -66,45 +66,46 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
       <LangSwitch lang={lang} alternates={alternates} />
     </header>
     <article class="doc">
-      <p class="uji-tabs">
-        <a href={uji}>{lang === "en" ? "Test" : "Uji"}</a>
-        <a href={login} aria-current={mode === "login" ? "page" : undefined}>{copy.loginH1}</a>
-      </p>
       <h1>{mode === "login" ? copy.loginH1 : copy.resetH1}</h1>
       <p class="doc-date">{mode === "login" ? copy.loginLede : copy.resetLede}</p>
+      <TesterNav lang={lang} current="login" />
 
       {mode === "login" ? (
-        <form class="uji-form" id="uji-auth" data-mode="login" data-lang={lang} data-relay={relay} data-next={uji}>
-          <label for="auth-mail">{copy.email}</label>
-          <input class="uji-field" id="auth-mail" name="contact" type="email" required maxlength="80" autocomplete="email" />
-          <label for="auth-pass">{copy.password}</label>
-          <input class="uji-field" id="auth-pass" name="password" type="password" required minlength="8" maxlength="72" autocomplete="current-password" />
-          <div class="uji-actions">
-            <button class="install-link" type="submit">{copy.enter}</button>
-            <a class="install-link" href={reset}>{copy.forgot}</a>
-          </div>
-          <p class="uji-result" id="uji-auth-result" hidden></p>
-        </form>
-      ) : (
-        <div id="uji-auth" data-mode="reset" data-lang={lang} data-relay={relay} data-next={uji}>
-          <form class="uji-form" id="uji-forgot">
+        <section class="uji-card uji-card--narrow">
+          <form class="uji-form" id="uji-auth" data-mode="login" data-lang={lang} data-relay={relay} data-next={uji}>
             <label for="auth-mail">{copy.email}</label>
             <input class="uji-field" id="auth-mail" name="contact" type="email" required maxlength="80" autocomplete="email" />
+            <label for="auth-pass">{copy.password}</label>
+            <input class="uji-field" id="auth-pass" name="password" type="password" required minlength="8" maxlength="72" autocomplete="current-password" />
             <div class="uji-actions">
-              <button class="install-link" type="submit">{copy.send}</button>
+              <button class="install-link" type="submit">{copy.enter}</button>
+              <a class="install-link" href={reset}>{copy.forgot}</a>
             </div>
+            <p class="uji-result" id="uji-auth-result" hidden></p>
           </form>
-          <form class="uji-form" id="uji-reset" hidden>
-            <label for="auth-next">{copy.next}</label>
-            <input class="uji-field" id="auth-next" name="next" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
-            <label for="auth-confirm">{copy.confirm}</label>
-            <input class="uji-field" id="auth-confirm" name="confirm" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
-            <div class="uji-actions">
-              <button class="install-link" type="submit">{copy.save}</button>
-            </div>
-          </form>
-          <p class="uji-result" id="uji-auth-result" hidden></p>
-        </div>
+        </section>
+      ) : (
+        <section class="uji-card uji-card--narrow">
+          <div id="uji-auth" data-mode="reset" data-lang={lang} data-relay={relay} data-next={uji}>
+            <form class="uji-form" id="uji-forgot">
+              <label for="auth-mail">{copy.email}</label>
+              <input class="uji-field" id="auth-mail" name="contact" type="email" required maxlength="80" autocomplete="email" />
+              <div class="uji-actions">
+                <button class="install-link" type="submit">{copy.send}</button>
+              </div>
+            </form>
+            <form class="uji-form" id="uji-reset" hidden>
+              <label for="auth-next">{copy.next}</label>
+              <input class="uji-field" id="auth-next" name="next" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+              <label for="auth-confirm">{copy.confirm}</label>
+              <input class="uji-field" id="auth-confirm" name="confirm" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+              <div class="uji-actions">
+                <button class="install-link" type="submit">{copy.save}</button>
+              </div>
+            </form>
+            <p class="uji-result" id="uji-auth-result" hidden></p>
+          </div>
+        </section>
       )}
       <p><a href={uji}>{copy.back}</a></p>
     </article>

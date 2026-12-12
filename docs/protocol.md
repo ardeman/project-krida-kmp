@@ -509,12 +509,19 @@ Android gets no push.
 
 ## Tester ledger
 
-The marketing site keeps tester accounts on the relay. An account is an email and a
-password (PBKDF2), separate from a game sign-in. `POST /v1/testers/reports` takes
-`name`, `contact`, `device` (`android`, `iphone`, or `other`), `summary`, `detail`,
-and for a new account `password` plus `password_confirm`. A picture (`shot`, PNG,
-JPEG, or WebP, at most 1.5 MB) is optional. The first report creates the account and
-the response includes `token`. Later calls send `Authorization: Bearer <token>`.
+The marketing site keeps tester accounts on the relay (`/uji/`, `/ajak/`, and the EN
+paths). An account is an email and a password (PBKDF2), separate from a game sign-in.
+`POST /v1/testers/reports` takes `name`, `contact`, `device` (`android`, `iphone`, or
+`other`), `summary`, `detail`, and for a new account `password` plus
+`password_confirm`. A picture (`shot`, PNG, JPEG, or WebP, at most 1.5 MB) is
+optional. The first report creates the account and the response includes `token`.
+Later calls send `Authorization: Bearer <token>`.
+
+`POST /v1/testers/promo` with `{name, contact, password?, password_confirm?}` makes
+one invite code per email (`KR-` plus six unambiguous characters). The first code
+adds 1 point; repeating the call returns the same code with `points_added: 0`.
+`GET /v1/testers/me` includes `code` for a user, or a `promos` list for staff. There
+is no store-unlock token and no cash payout on this ledger.
 
 `POST /v1/testers/login` with `{contact, password}` returns `{ok, token}`. The owner
 signs in with `OWNER_EMAIL` and `OWNER_PASSWORD`. `GET /v1/testers/me` returns that

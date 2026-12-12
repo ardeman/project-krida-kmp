@@ -1,10 +1,11 @@
 /**
- * Tester ledger for the marketing site (`/uji/`, `/en/test/`).
+ * Tester ledger for the marketing site (`/uji/`, `/ajak/`, and the EN paths).
  *
  * An account is an email plus a password. Sending a report creates the account
  * when it is new, and a passed report adds one point and the public name.
- * Points are not redeemable. Invite codes and store-unlock tokens are not part
- * of this ledger (see docs/decisions.md).
+ * One invite code per email (`KR-…`) also adds one point the first time it is
+ * made. Points are not redeemable. Store-unlock / cash referral stays later
+ * (see docs/decisions.md).
  *
  * The site and the relay are different hosts, so a new session returns its
  * token in the JSON body. The page keeps it and sends `Authorization: Bearer`.
@@ -26,6 +27,7 @@ export interface TesterEnv {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const REPORT_POINTS = 1;
+const PROMO_POINTS = 1;
 const SITE = "https://krida.ardeman.com";
 
 const buckets = new Map<string, number[]>();
@@ -216,6 +218,10 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
         env.DB!.prepare(
           `CREATE TABLE IF NOT EXISTS uji_mail (
              id TEXT PRIMARY KEY, subject TEXT NOT NULL, ok INTEGER NOT NULL, created_at TEXT NOT NULL)`,
+        ),
+        env.DB!.prepare(
+          `CREATE TABLE IF NOT EXISTS uji_promos (
+             code TEXT PRIMARY KEY, person_id TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL)`,
         ),
       ]);
     })().catch((err) => {
@@ -430,6 +436,7 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
   if (path === "/v1/testers/password" && request.method === "POST") return postPassword(request, env);
   if (path === "/v1/testers/password/forgot" && request.method === "POST") return postForgot(request, env);
   if (path === "/v1/testers/password/reset" && request.method === "POST") return postReset(request, env);
+  if (path === "/v1/testers/promo" && request.method === "POST") return postPromo(request, env);
   if (path === "/v1/testers/review" && request.method === "POST") return postReview(request, env);
   if (path === "/v1/testers/role" && request.method === "POST") return postRole(request, env);
   if (path === "/v1/testers/shot" && request.method === "GET") return getShot(request, env, url);
@@ -458,6 +465,11 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
     const admins = await env.DB!.prepare(
       `SELECT name, contact FROM uji_people WHERE role = 'admin' ORDER BY name`,
     ).all();
+    const promos = await env.DB!.prepare(
+      `SELECT pr.code, p.name, p.contact, p.points
+       FROM uji_promos pr JOIN uji_people p ON p.id = pr.person_id
+       ORDER BY pr.created_at DESC LIMIT 40`,
+    ).all();
     const counts = await env.DB!.prepare(
       `SELECT
          (SELECT COUNT(*) FROM uji_people) AS people,
@@ -473,7 +485,9 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
       pending: counts?.pending ?? 0,
       points: counts?.points ?? 0,
       redeemable: false,
+      payable: false,
       reports: reports.results || [],
+      promos: promos.results || [],
       mail: mail.results || [],
       admins: admins.results || [],
     }, 200);
@@ -484,13 +498,18 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
   )
     .bind(person.id)
     .all();
+  const promo = await env.DB!.prepare(`SELECT code FROM uji_promos WHERE person_id = ?1`)
+    .bind(person.id)
+    .first<{ code: string }>();
   return json({
     owner: false,
     canPassword: true,
     name: person.name,
     contact: person.contact,
     points: person.points,
+    code: promo?.code || "",
     redeemable: false,
+    payable: false,
     reports: reports.results || [],
   }, 200);
 }
@@ -592,6 +611,68 @@ async function postReport(request: Request, env: TesterEnv): Promise<Response> {
     fields.name + " (" + fields.contact + ") · " + fields.device + "\n" + fields.summary + "\n\n" + fields.detail.slice(0, 500),
   );
   return json({ id, status: "pending", token: token || undefined }, 200);
+}
+
+async function postPromo(request: Request, env: TesterEnv): Promise<Response> {
+  if (limited(clientIp(request), "promo", 8, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body) return json({ error: "incomplete" }, 400);
+  const name = cleanName(body.name);
+  const contact = cleanContact(body.contact);
+  const password = cleanPassword(body.password);
+  if (!name || !contact) return json({ error: "incomplete" }, 400);
+  if (ownerEmail(env) && contact === ownerEmail(env)) return json({ error: "account" }, 403);
+
+  const logged = await sessionActor(request, env);
+  let person = "";
+  let token = "";
+  if (logged && !("owner" in logged)) {
+    if (logged.contact !== contact) return json({ error: "account" }, 403);
+    person = logged.id;
+  } else if (logged && "owner" in logged) {
+    return json({ error: "account" }, 403);
+  } else {
+    const existing = await env.DB!.prepare(
+      `SELECT id, name, contact, points, role, pass_hash, pass_salt FROM uji_people WHERE contact = ?1`,
+    )
+      .bind(contact)
+      .first<Person>();
+    if (!existing) {
+      if (!passwordsMatch(password, body.password_confirm)) return json({ error: "password_match" }, 400);
+      person = await personId(contact);
+      await env.DB!.prepare(
+        `INSERT INTO uji_people (id, name, contact, points, role, created_at)
+         VALUES (?1, ?2, ?3, 0, 'user', datetime('now'))`,
+      )
+        .bind(person, name, contact)
+        .run();
+      const created = await env.DB!.prepare(
+        `SELECT id, name, contact, points, role, pass_hash, pass_salt FROM uji_people WHERE id = ?1`,
+      )
+        .bind(person)
+        .first<Person>();
+      await checkPassword(env, created!, password);
+    } else {
+      if (await checkPassword(env, existing, password)) return json({ error: "password" }, 401);
+      person = existing.id;
+    }
+    token = await openSession(env, person);
+  }
+  await env.DB!.prepare(`UPDATE uji_people SET name = ?2 WHERE id = ?1`).bind(person, name).run();
+  const existing = await env.DB!.prepare(`SELECT code FROM uji_promos WHERE person_id = ?1`)
+    .bind(person)
+    .first<{ code: string }>();
+  if (existing) return json({ code: existing.code, points_added: 0, token: token || undefined }, 200);
+  const code = "KR-" + noteId(6);
+  await env.DB!.batch([
+    env.DB!.prepare(`INSERT INTO uji_promos (code, person_id, created_at) VALUES (?1, ?2, datetime('now'))`).bind(
+      code,
+      person,
+    ),
+    env.DB!.prepare(`UPDATE uji_people SET points = points + ?2 WHERE id = ?1`).bind(person, PROMO_POINTS),
+  ]);
+  await notifyOwner(env, "Kode ajakan baru: " + code, name + " (" + contact + ")\n" + code + "\n\n" + SITE + "/ajak/");
+  return json({ code, points_added: PROMO_POINTS, token: token || undefined }, 200);
 }
 
 async function postPassword(request: Request, env: TesterEnv): Promise<Response> {

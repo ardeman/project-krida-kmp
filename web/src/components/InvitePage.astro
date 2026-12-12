@@ -1,0 +1,442 @@
+---
+import Base, { type Lang } from "../layouts/Base.astro";
+import LangSwitch from "./LangSwitch.astro";
+import TesterNav from "./TesterNav.astro";
+import Wordmark from "./Wordmark.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const root = import.meta.env.BASE_URL.replace(/\/$/, "");
+const home = lang === "en" ? `${root}/en/` : `${root}/`;
+const alternates = { id: "ajak/", en: "en/invite/" };
+const relay = "https://krida-relay.ardeman.com";
+const site = lang === "en" ? "https://krida.ardeman.com/en/" : "https://krida.ardeman.com/";
+
+const copy = {
+  id: {
+    title: "Ajak pemain — Krida",
+    description: "Sebarkan Krida dengan kode ajakan. Satu kode menambah 1 poin, sekali.",
+    h1: "Ajak pemain",
+    lede: "Sebarkan permainannya. Kode kamu mengumpulkan poin.",
+    intro: [
+      "Krida adalah permainan papan dari Indonesia: congklak, ular tangga, ludo, perang kapal, gaple, dan werewolf. Satu kode ajakan memberi 1 poin, sekali. Poin belum bisa ditukar.",
+      "Bagi hasil dari pembelian pertama masih fase nanti. Sekarang kode dipakai untuk mengajak orang main dan mengumpulkan poin.",
+    ],
+    results: "Hasil ajakan",
+    staffResults: "Ajakan",
+    codeTitle: "Kode ajakan",
+    codeLead: "Satu kode per email. Kata sandi yang sama dipakai untuk masuk.",
+    name: "Nama",
+    email: "Email",
+    password: "Kata sandi (min. 8)",
+    password2: "Ulangi kata sandi",
+    make: "Buat kode",
+    yourCode: "Kodemu",
+    change: "Ganti kata sandi",
+    current: "Kata sandi sekarang",
+    next: "Kata sandi baru",
+    savePass: "Simpan",
+    shareTitle: "Teks untuk disebar",
+    shareLead: "Salin teks ini, lalu tempel di WhatsApp atau Instagram.",
+    share: `Krida: permainan papan dari Indonesia. Congklak, ular tangga, ludo, perang kapal, gaple, dan werewolf. iPhone sudah di App Store. Android masih uji tertutup.
+Kode ajakan: (tulis kodemu)
+
+${site}`,
+    copy: "Salin teks",
+    copied: "Tersalin. Tempel di WhatsApp atau Instagram.",
+    home: "Beranda",
+    changelog: "Catatan perubahan",
+    privacy: "Kebijakan privasi",
+    terms: "Ketentuan",
+    changelogPath: "catatan/",
+    privacyPath: "privasi/",
+    termsPath: "ketentuan/",
+  },
+  en: {
+    title: "Invite players — Krida",
+    description: "Spread Krida with an invite code. One code adds 1 point, once.",
+    h1: "Invite players",
+    lede: "Spread the game. Your code collects points.",
+    intro: [
+      "Krida is board games from Indonesia: congklak, snakes & ladders, ludo, battleship, gaple and werewolf. One invite code is worth 1 point, once. Points cannot be redeemed yet.",
+      "A share of the first purchase is a later phase. For now the code is for inviting people to play and collecting points.",
+    ],
+    results: "Invite results",
+    staffResults: "Invites",
+    codeTitle: "Invite code",
+    codeLead: "One code per email. The same password is the login.",
+    name: "Name",
+    email: "Email",
+    password: "Password (8 or more)",
+    password2: "Repeat the password",
+    make: "Make a code",
+    yourCode: "Your code",
+    change: "Change password",
+    current: "Current password",
+    next: "New password",
+    savePass: "Save",
+    shareTitle: "Text to share",
+    shareLead: "Copy this text, then paste it on WhatsApp or Instagram.",
+    share: `Krida: board games from Indonesia. Congklak, snakes & ladders, ludo, battleship, gaple and werewolf. iPhone is on the App Store. Android is still in closed testing.
+Invite code: (write your code)
+
+${site}`,
+    copy: "Copy the text",
+    copied: "Copied. Paste it on WhatsApp or Instagram.",
+    home: "Home",
+    changelog: "Changelog",
+    privacy: "Privacy policy",
+    terms: "Terms",
+    changelogPath: "en/changelog/",
+    privacyPath: "en/privacy/",
+    termsPath: "en/terms/",
+  },
+}[lang];
+const year = new Date().getFullYear();
+---
+
+<Base title={copy.title} description={copy.description} lang={lang} alternates={alternates}>
+  <main>
+    <header class="nav">
+      <a class="logo" href={home}><Wordmark height={30} /></a>
+      <LangSwitch lang={lang} alternates={alternates} />
+    </header>
+
+    <article class="doc">
+      <h1>{copy.h1}</h1>
+      <p class="doc-date">{copy.lede}</p>
+      <TesterNav lang={lang} current="ajak" />
+
+      <div class="uji-guest">
+        {copy.intro.map((p) => <p>{p}</p>)}
+      </div>
+
+      <div class="uji-who" id="ajak-who" hidden>
+        <p id="ajak-who-text"></p>
+      </div>
+
+      <section class="uji-card" id="ajak-mine" hidden>
+        <h2 id="ajak-mine-title">{copy.results}</h2>
+        <div id="ajak-mine-out"></div>
+      </section>
+
+      <section class="uji-card" id="ajak-make">
+        <h2>{copy.codeTitle}</h2>
+        <p>{copy.codeLead}</p>
+        <p class="uji-code" id="ajak-code" hidden></p>
+        <form class="uji-form" id="ajak-form" data-lang={lang} data-relay={relay}>
+          <div class="uji-grid">
+            <div>
+              <label for="promo-name">{copy.name}</label>
+              <input class="uji-field" id="promo-name" name="name" required maxlength="40" autocomplete="name" />
+            </div>
+            <div>
+              <label for="promo-mail">{copy.email}</label>
+              <input class="uji-field" id="promo-mail" name="contact" type="email" required maxlength="80" autocomplete="email" />
+            </div>
+            <div id="ajak-pass-fields">
+              <label for="promo-pass">{copy.password}</label>
+              <input class="uji-field" id="promo-pass" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+            </div>
+            <div id="ajak-pass2-field">
+              <label for="promo-pass2">{copy.password2}</label>
+              <input class="uji-field" id="promo-pass2" name="password_confirm" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+            </div>
+          </div>
+          <div class="uji-actions">
+            <button class="install-link" type="submit">{copy.make}</button>
+          </div>
+          <p class="uji-result" id="ajak-result" hidden></p>
+        </form>
+      </section>
+
+      <section class="uji-card" id="ajak-change-card" hidden>
+        <h2>{copy.change}</h2>
+        <form class="uji-form" id="ajak-change">
+          <div class="uji-grid">
+            <div class="uji-span">
+              <label for="ajak-current">{copy.current}</label>
+              <input class="uji-field" id="ajak-current" name="current" type="password" required minlength="8" maxlength="72" autocomplete="current-password" />
+            </div>
+            <div>
+              <label for="ajak-next">{copy.next}</label>
+              <input class="uji-field" id="ajak-next" name="next" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+            </div>
+            <div>
+              <label for="ajak-confirm">{copy.password2}</label>
+              <input class="uji-field" id="ajak-confirm" name="confirm" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+            </div>
+          </div>
+          <div class="uji-actions">
+            <button class="install-link" type="submit">{copy.savePass}</button>
+          </div>
+          <p class="uji-result" id="ajak-pass-result" hidden></p>
+        </form>
+      </section>
+
+      <section class="uji-card">
+        <h2>{copy.shareTitle}</h2>
+        <p>{copy.shareLead}</p>
+        <div class="uji-share">
+          <pre id="ajak-share">{copy.share}</pre>
+          <button type="button" class="install-link" id="ajak-copy">{copy.copy}</button>
+          <p class="uji-result" id="ajak-copied" hidden>{copy.copied}</p>
+        </div>
+      </section>
+    </article>
+
+    <footer class="footer">
+      <span class="footer-copy">
+        <a href={home}>{copy.home}</a>
+        {" · "}
+        <a href={`${root}/${copy.changelogPath}`}>{copy.changelog}</a>
+        {" · "}
+        <a href={`${root}/${copy.privacyPath}`}>{copy.privacy}</a>
+        {" · "}
+        <a href={`${root}/${copy.termsPath}`}>{copy.terms}</a>
+        {" · "}
+        <a href="https://ardeman.com" rel="noopener noreferrer">© {year} Ardeman</a>
+      </span>
+    </footer>
+  </main>
+<script is:inline>
+  const form = document.getElementById("ajak-form");
+  const lang = (form && form.dataset.lang) || "id";
+  const relay = (form && form.dataset.relay) || "";
+  const en = lang === "en";
+  const KEY = "kridaUji";
+  const t = (id, enText) => (en ? enText : id);
+  const result = document.getElementById("ajak-result");
+  const share = document.getElementById("ajak-share");
+  const shareTemplate = share?.textContent || "";
+  const codeEl = document.getElementById("ajak-code");
+  const say = (id, enText) => {
+    if (!result) return;
+    result.hidden = false;
+    result.textContent = t(id, enText);
+  };
+  const token = () => sessionStorage.getItem(KEY) || "";
+  const headers = (extra) => {
+    const out = extra || {};
+    if (token()) out.authorization = "Bearer " + token();
+    return out;
+  };
+  const fail = (code) => {
+    const lines = {
+      slow_down: ["Terlalu sering. Tunggu sebentar.", "Too many tries. Wait a moment."],
+      password: ["Email dan kata sandi itu tidak cocok.", "That email and password do not match."],
+      password_match: ["Kedua kata sandi tidak sama, atau kurang dari 8 huruf.", "The two passwords do not match, or they are shorter than 8 characters."],
+      incomplete: ["Lengkapi nama dan email.", "Fill in the name and email."],
+      account: ["Email ini bukan akun yang sedang masuk.", "That email is not the signed-in account."],
+    };
+    const pair = lines[code] || ["Belum tersimpan. Coba lagi.", "Not saved. Try again."];
+    say(pair[0], pair[1]);
+  };
+
+  const who = document.getElementById("ajak-who");
+  const whoText = document.getElementById("ajak-who-text");
+  const mine = document.getElementById("ajak-mine");
+  const mineTitle = document.getElementById("ajak-mine-title");
+  const mineOut = document.getElementById("ajak-mine-out");
+  const passFields = document.getElementById("ajak-pass-fields");
+  const pass2Field = document.getElementById("ajak-pass2-field");
+  const changeCard = document.getElementById("ajak-change-card");
+  const change = document.getElementById("ajak-change");
+  const guestTabs = document.querySelectorAll("[data-guest-tab]");
+  const outBtns = document.querySelectorAll("[data-logout]");
+
+  function setSignedInChrome(on) {
+    guestTabs.forEach((el) => { el.hidden = on; });
+    outBtns.forEach((el) => { el.hidden = !on; });
+  }
+
+  function fillShare(code) {
+    if (!share) return;
+    const placeholder = en ? "(write your code)" : "(tulis kodemu)";
+    share.textContent = shareTemplate.replace(placeholder, code || placeholder);
+  }
+
+  function showCode(code) {
+    if (!codeEl || !code) return;
+    codeEl.hidden = false;
+    codeEl.textContent = code;
+    fillShare(code);
+  }
+
+  function showSignedIn(me) {
+    setSignedInChrome(true);
+    if (who && whoText) {
+      who.hidden = false;
+      const points = typeof me.points === "number" ? me.points : 0;
+      whoText.textContent = me.owner
+        ? t("Kamu melihat semua ajakan.", "You are viewing every invite.")
+        : t(me.name + " · " + points + " poin. Belum bisa ditukar.", me.name + " · " + points + " points. Not redeemable.");
+    }
+    if (passFields) passFields.hidden = true;
+    if (pass2Field) pass2Field.hidden = true;
+    passFields?.querySelectorAll("input").forEach((input) => { input.required = false; });
+    pass2Field?.querySelectorAll("input").forEach((input) => { input.required = false; });
+    const mail = document.getElementById("promo-mail");
+    const name = document.getElementById("promo-name");
+    if (mail && me.contact) {
+      mail.value = me.contact;
+      mail.readOnly = true;
+    }
+    if (name && me.name && me.name !== "Pemilik") name.value = me.name;
+    if (changeCard) changeCard.hidden = !me.canPassword;
+    const makeCard = document.getElementById("ajak-make");
+    if (makeCard) makeCard.hidden = !!me.owner;
+
+    if (mine && mineTitle && mineOut) {
+      if (me.owner) {
+        mine.hidden = false;
+        mineTitle.textContent = t("Ajakan", "Invites");
+        mineOut.replaceChildren();
+        (me.promos || []).forEach((row) => {
+          const card = document.createElement("div");
+          card.className = "uji-report";
+          const line = document.createElement("p");
+          line.textContent = row.code + " — " + (row.name || "") + " · " + (row.points || 0) + " " + t("poin", "points");
+          card.appendChild(line);
+          const sub = document.createElement("p");
+          sub.className = "uji-muted";
+          sub.textContent = row.contact || "";
+          card.appendChild(sub);
+          mineOut.appendChild(card);
+        });
+        if (!(me.promos || []).length) {
+          const empty = document.createElement("p");
+          empty.className = "uji-muted";
+          empty.textContent = t("Belum ada kode.", "No codes yet.");
+          mineOut.appendChild(empty);
+        }
+      } else if (me.code) {
+        mine.hidden = false;
+        mineTitle.textContent = t("Hasil ajakan", "Invite results");
+        mineOut.replaceChildren();
+        const line = document.createElement("p");
+        line.textContent = t("Kodemu " + me.code + ". Poin dari kode sudah masuk sekali.", "Your code is " + me.code + ". The code point was added once.");
+        mineOut.appendChild(line);
+        showCode(me.code);
+        form?.querySelector("button[type=submit]")?.setAttribute("hidden", "");
+      }
+    }
+  }
+
+  function loadMe() {
+    if (!token()) {
+      setSignedInChrome(false);
+      return;
+    }
+    fetch(relay + "/v1/testers/me", { headers: headers() })
+      .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
+      .then((out) => {
+        if (!out.ok) {
+          sessionStorage.removeItem(KEY);
+          setSignedInChrome(false);
+          return;
+        }
+        showSignedIn(out.body);
+      })
+      .catch(() => {});
+  }
+
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const button = form.querySelector("button[type=submit]");
+    if (button) button.disabled = true;
+    fetch(relay + "/v1/testers/promo", {
+      method: "POST",
+      headers: headers({ "content-type": "application/json" }),
+      body: JSON.stringify({
+        name: data.get("name"),
+        contact: data.get("contact"),
+        password: data.get("password"),
+        password_confirm: data.get("password_confirm"),
+      }),
+    })
+      .then((res) => res.json().then((body) => ({ ok: res.ok, body })).catch(() => ({ ok: false, body: {} })))
+      .then((out) => {
+        if (!out.ok) {
+          fail(out.body && out.body.error);
+          return;
+        }
+        if (out.body.token) sessionStorage.setItem(KEY, out.body.token);
+        showCode(out.body.code);
+        if (out.body.points_added) {
+          say("Kode " + out.body.code + " siap. Kamu mendapat 1 poin.", "Code " + out.body.code + " is ready. You get 1 point.");
+        } else {
+          say("Kodemu tetap " + out.body.code + ".", "Your code stays " + out.body.code + ".");
+        }
+        loadMe();
+      })
+      .catch(() => say("Jaringan gagal.", "The network failed."))
+      .then(() => {
+        if (button) button.disabled = false;
+      });
+  });
+
+  change?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(change);
+    const box = document.getElementById("ajak-pass-result");
+    const note = (id, enText) => {
+      if (!box) return;
+      box.hidden = false;
+      box.textContent = t(id, enText);
+    };
+    fetch(relay + "/v1/testers/password", {
+      method: "POST",
+      headers: headers({ "content-type": "application/json" }),
+      body: JSON.stringify({
+        current: data.get("current"),
+        next: data.get("next"),
+        confirm: data.get("confirm"),
+      }),
+    })
+      .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
+      .then((out) => {
+        if (!out.ok) {
+          const code = out.body && out.body.error;
+          if (code === "password") note("Kata sandi sekarang tidak cocok.", "The current password does not match.");
+          else if (code === "password_match") note("Kedua kata sandi baru tidak sama.", "The two new passwords do not match.");
+          else note("Belum tersimpan.", "Not saved.");
+          return;
+        }
+        if (out.body.token) sessionStorage.setItem(KEY, out.body.token);
+        change.reset();
+        note("Kata sandi sudah diganti.", "The password is changed.");
+      })
+      .catch(() => note("Jaringan gagal.", "The network failed."));
+  });
+
+  outBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      fetch(relay + "/v1/testers/logout", { method: "POST", headers: headers() }).catch(() => {});
+      sessionStorage.removeItem(KEY);
+      location.reload();
+    });
+  });
+
+  const copyBtn = document.getElementById("ajak-copy");
+  const copied = document.getElementById("ajak-copied");
+  copyBtn?.addEventListener("click", () => {
+    const text = (share?.textContent || "").replace(/^\n+|\n+$/g, "");
+    const show = () => {
+      if (copied) copied.hidden = false;
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(show).catch(() => {
+        window.prompt(t("Salin teks ini:", "Copy this:"), text);
+      });
+      return;
+    }
+    window.prompt(t("Salin teks ini:", "Copy this:"), text);
+  });
+
+  loadMe();
+</script>
+</Base>

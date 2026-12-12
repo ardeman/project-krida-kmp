@@ -129,12 +129,14 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
       <h2>Test notes</h2>
       <p>
-        The <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/test/`}>Help test</a> page keeps a site
+        The <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/test/`}>Help test</a> and
+        <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/invite/`}>Invite</a> pages keep a site
         account separate from a game sign-in: a name that may be listed with the testers, an email, a password
-        stored as a hash (not the password itself), a device type, the finding, and an optional picture. That
-        email collects test points. It is not an account inside the app. A passed report adds 1 point and lists
-        the name. Points cannot be redeemed. The session stays in the browser and is sent to the relay. All of
-        it is stored in the relay database (Cloudflare D1). We do not sell this data or use it for ads.
+        stored as a hash (not the password itself), a device type, the finding, an optional picture, and one
+        invite code per email. That email collects test points. It is not an account inside the app. A passed
+        report adds 1 point and lists the name; the first invite code also adds 1 point. Points cannot be
+        redeemed. The session stays in the browser and is sent to the relay. All of it is stored in the relay
+        database (Cloudflare D1). We do not sell this data or use it for ads.
       </p>
 
       <h2>Children</h2>
