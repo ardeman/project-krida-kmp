@@ -740,13 +740,17 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
   margin: 0;
   margin-left: auto;
 }
-.uji-auth-hint {
+.uji-auth-wrap {
   max-width: 22rem;
-  margin: 14px auto 0;
+  margin: 0 auto;
+}
+.uji-auth-wrap .uji-card { margin-bottom: 0; }
+.uji-auth-hint {
+  margin: 12px 0 0;
   color: var(--muted);
   font-size: 15px;
   line-height: 1.45;
-  text-align: center;
+  text-align: left;
 }
 .uji-auth-hint a { color: var(--accent); font-weight: 700; }
 
