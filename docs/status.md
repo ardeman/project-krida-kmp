@@ -200,6 +200,9 @@ Real users will try online play first; don't push for these, ask whether feedbac
   drop the dialog, link the button to the Play listing.
 - Play: create the app, upload the AAB to closed testing, the `hapus_iklan` product. Enter
   Data safety from `docs/store.md` (AdMob + online relay rows) when uploading.
+  **Apply for production** submitted 2026-12-12 (~20:31): Google is reviewing the form
+  (usually ≤7 days; email to the account owner). Production stays Inactive until that
+  passes; then promote closed **1.0.11** (`versionCode` 12) to the production track.
 - Check the card counters on a phone: "2–4 players · N online" on one line and "N played"
   beside the tagline, in both languages and on the narrowest card.
 - Play app signing SHA-256 added to `web/public/.well-known/assetlinks.json` (2026-11-14;
