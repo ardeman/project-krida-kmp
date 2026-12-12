@@ -69,8 +69,9 @@ footer: "Season ends in 12d · Gold frame for top 100" (cosmetic reward only).
   the room was Ranked at start. Nearby, LAN, this phone, quick-match bot fills, and
   unsigned guests never change rating.
 - One rating number **per game** (not a single cross-game MMR in v1).
-- Weekly board resets Monday 00:00 device-local display; season length TBD at
-  implementation (propose 3 months).
+- Weekly board resets Monday 00:00 UTC (ISO week on the relay). A season is a UTC
+  calendar quarter. Rating does not reset. When the quarter closes, the global top 100
+  of each game receive `frame_season` and `title_top100` (earned, not sold).
 - Leaving mid-game: treated as a loss for the leaver once consensus locks; host leave still
   ends the room ("Host left") with no rating for anyone (same as today for play).
 
@@ -103,7 +104,7 @@ After approval, record this choice in [decisions.md](../decisions.md).
 | Start rating | 1000 |
 | Tier bands | Bronze · Silver · Gold · Master (cutoffs TBD) |
 | Typical win / loss | about +20 / −16 (K-factor TBD) |
-| Season reward (top 100) | a frame or title id in cosmetics (Plus-free) |
+| Season reward (top 100) | `frame_season` and `title_top100` (earned, not sold) |
 
 Exact ELO / placement formula is not part of this mockup.
 

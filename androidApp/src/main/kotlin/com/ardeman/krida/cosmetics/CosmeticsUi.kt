@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.ardeman.krida.R
 import com.ardeman.krida.core.progress.Cosmetics
 import com.ardeman.krida.core.progress.CosmeticsEngine
+import com.ardeman.krida.core.progress.Season
 import com.ardeman.krida.nearby.NearbyFrame
 import com.ardeman.krida.progress.Progress
 import com.ardeman.krida.ui.Clay
@@ -208,6 +209,13 @@ private fun CosmeticsCard(
                     textAlign = TextAlign.Center,
                 )
             }
+            item.price == Cosmetics.Price.SEASON && !owned -> {
+                Text(
+                    stringResource(R.string.shop_season_reward),
+                    style = Theme.font(11, FontWeight.Bold, Theme.muted),
+                    textAlign = TextAlign.Center,
+                )
+            }
             locker || owned -> {
                 if (equipped) {
                     Text(
@@ -270,6 +278,10 @@ private fun ItemPreview(item: Cosmetics.Item) {
                     .padding(4.dp)
                     .background(Theme.accent, CircleShape),
             )
+            Cosmetics.Slot.TITLE -> Text(
+                if (item.id == Season.TITLE) "100" else "—",
+                style = Theme.font(18, FontWeight.Black, Theme.ink),
+            )
             Cosmetics.Slot.EMOTES -> Text("👍", style = Theme.font(22))
             else -> Box(
                 Modifier
@@ -298,6 +310,7 @@ private fun filterLabel(f: Cosmetics.Filter): String = stringResource(
         Cosmetics.Filter.BALOK -> R.string.balok_title
         Cosmetics.Filter.WEREWOLF -> R.string.werewolf_title
         Cosmetics.Filter.FRAME -> R.string.shop_filter_frame
+        Cosmetics.Filter.TITLE -> R.string.shop_filter_title
         Cosmetics.Filter.EMOTES -> R.string.shop_filter_emotes
     },
 )
@@ -309,6 +322,9 @@ fun itemTitle(id: String): String = stringResource(
         "frame_gold" -> R.string.shop_item_frame_gold
         "frame_seed" -> R.string.shop_item_frame_seed
         "frame_plus" -> R.string.shop_item_frame_plus
+        "frame_season" -> R.string.shop_item_frame_season
+        "title_none" -> R.string.shop_item_title_none
+        "title_top100" -> R.string.shop_item_title_top100
         "emotes_default" -> R.string.shop_item_emotes_default
         "emotes_ramai" -> R.string.shop_item_emotes_ramai
         "emotes_plus" -> R.string.shop_item_emotes_plus

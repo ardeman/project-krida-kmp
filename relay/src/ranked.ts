@@ -1,5 +1,9 @@
 /** Ranked ratings. Consensus of client reports; the worker does not know game rules. */
 
+import {
+  equippedSeasonTitle, seasonDaysLeft, seasonKey, settleSeason,
+} from "./season";
+
 const GAMES = new Set([
   "congklak", "ular_tangga", "ludo", "gaple", "perang_kapal", "balok", "werewolf",
 ]);
@@ -20,6 +24,11 @@ export const RANKED_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS ranked_delta (
      room_id TEXT NOT NULL, user_id TEXT NOT NULL, delta INTEGER NOT NULL, rating INTEGER NOT NULL,
      PRIMARY KEY (room_id, user_id))`,
+  `CREATE TABLE IF NOT EXISTS ranked_clock (
+     id INTEGER PRIMARY KEY CHECK (id = 1), season_key TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS ranked_reward (
+     season_key TEXT NOT NULL, user_id TEXT NOT NULL,
+     PRIMARY KEY (season_key, user_id))`,
 ];
 
 type User = { id: string; name: string; avatar: string; picture: string | null };
@@ -27,6 +36,7 @@ type User = { id: string; name: string; avatar: string; picture: string | null }
 export async function routeRanked(
   db: D1Database, user: User, request: Request, path: string, method: string, input: Record<string, unknown>,
 ): Promise<Response> {
+  await settleSeason(db, Date.now(), [...GAMES]);
   if (path === "/v1/ranked" && method === "GET") return board(db, user, new URL(request.url));
   if (path === "/v1/ranked/report" && method === "POST") return report(db, user, input);
   return fail(404, "not_found");
@@ -154,12 +164,13 @@ async function board(db: D1Database, user: User, url: URL): Promise<Response> {
   if (scope === "friends") binds.push(user.id, user.id, user.id);
   const listed = await db.prepare(
     `SELECT r.user_id AS id, u.name AS name, u.avatar AS avatar, u.picture AS picture, r.rating AS rating,
-            ${score} AS score
+            ${score} AS score, c.snapshot AS cosmetics
      FROM ranked_rating r JOIN users u ON u.id = r.user_id
+     LEFT JOIN cosmetics c ON c.user_id = r.user_id
      WHERE r.game = ? ${friend}
      ORDER BY score DESC, u.name ASC
      LIMIT 50`,
-  ).bind(...binds).all<{ id: string; name: string; avatar: string; picture: string | null; rating: number; score: number }>();
+  ).bind(...binds).all<{ id: string; name: string; avatar: string; picture: string | null; rating: number; score: number; cosmetics: string | null }>();
   const rows = (listed.results ?? []).map((row, i) => ({
     place: i + 1,
     name: row.name,
@@ -167,15 +178,26 @@ async function board(db: D1Database, user: User, url: URL): Promise<Response> {
     rating: row.rating,
     score: row.score,
     tier: tier(row.rating),
+    title: equippedSeasonTitle(row.cosmetics),
     you: row.id === user.id,
   }));
   const mine = rows.find((row) => row.you) ?? null;
   let you = mine;
   if (!you) {
     const rating = await ratingOf(db, user.id, game);
-    you = { place: 0, name: user.name, avatar: user.avatar || user.picture || "", rating, score: period === "week" ? 0 : rating, tier: tier(rating), you: true };
+    const cos = await db.prepare("SELECT snapshot FROM cosmetics WHERE user_id = ?")
+      .bind(user.id).first<{ snapshot: string }>();
+    you = {
+      place: 0, name: user.name, avatar: user.avatar || user.picture || "", rating,
+      score: period === "week" ? 0 : rating, tier: tier(rating),
+      title: equippedSeasonTitle(cos?.snapshot), you: true,
+    };
   }
-  return json({ game, scope, period, you, rows });
+  const now = Date.now();
+  return json({
+    game, scope, period, you, rows,
+    seasonKey: seasonKey(now), daysLeft: seasonDaysLeft(now),
+  });
 }
 
 function elo(ratings: number[], places: number[]): number[] {

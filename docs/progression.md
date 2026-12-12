@@ -97,12 +97,14 @@ pinisi, werewolf dusk); peer seat skins beyond frames.
 ### 4. Ranked play and leaderboards
 
 Mockup: [mockups/ranked.md](mockups/ranked.md) (approved 2026-12-12). Built on shared,
-Android, iOS and the relay. Relay deploy still pending a push.
+Android, iOS and the relay, including season rewards. Relay deploy still pending a push.
 
 - [x] Rating per game for online rooms with only people (quick match and private rooms
       opted into "Ranked"); computers and nearby games never count.
 - [x] Weekly and season leaderboards (global and friends).
-- [ ] Season rewards: frames and titles.
+- [x] Season rewards: frames and titles (2026-12-12). UTC quarters. Top 100 of any game
+      get `frame_season` and `title_top100` when the quarter closes. Rating does not reset.
+      Shop lists them as a season reward; the locker equips them. Ranks shows the days left.
 - [x] **Result integrity:** multi-client consensus — each signed-in client posts an end
       digest; the relay accepts rating only when all human seats agree within 20 seconds.
       No shared-rules JS on the Worker.

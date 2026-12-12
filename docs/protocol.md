@@ -79,9 +79,10 @@ picture URL, sent in `hello` and copied onto that seat in `players`. Unsigned se
 older peers leave it out; phones then show the numbered seat mark. On rejoin the host takes
 the latest name and avatar from `hello`.
 
-`cosmetics` (optional) is the seat's equipped looks (`frame`, `emotes`, `dice`,
+`cosmetics` (optional) is the seat's equipped looks (`frame`, `title`, `emotes`, `dice`,
 `congklakBoard`, `congklakSeeds`, `ludoPawns`, `ularBoard`, `gapleTiles`, `kapalShips`,
 `balokPieces`, `werewolfRing`), sent in `hello` and copied onto that seat in `players`.
+`title` is omitted when the player has no title.
 Fields at their free default may be omitted. Unknown ids fall back to the free default on
 the drawing phone. Older peers ignore the field. See [mockups/cosmetics.md](mockups/cosmetics.md).
 
@@ -337,8 +338,11 @@ Signed-in clients POST `/v1/ranked/report` with `roomId`, `game`, `digest`, `myS
 `humans` and `places`. `digest` is FNV-1a 32-bit hex of `game:place,place,…` (place 1
 is best, one number per seat). The relay stores a rating only when every human seat
 posts the same digest and a distinct `mySeat` within 20 seconds. GET `/v1/ranked`
-returns a leaderboard. Neither endpoint is part of the game-session byte protocol, and
-`protocol` stays at 1.
+returns a leaderboard plus `seasonKey` (`2026-Q4`) and `daysLeft`. A row may include
+`title` (`title_top100`) when that player has the season title equipped. Neither endpoint
+is part of the game-session byte protocol, and `protocol` stays at 1. Seasons are UTC
+calendar quarters. The first ranked request after a quarter change grants `frame_season`
+and `title_top100` to each account in the global top 100 of any game. Rating does not reset.
 
 ## Public online rooms (optional discovery extension)
 

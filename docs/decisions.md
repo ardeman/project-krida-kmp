@@ -496,6 +496,10 @@ in the same commit as the code.
   Rating starts at 1000 (bronze &lt;1100, silver &lt;1300, gold &lt;1500, master ≥1500).
   Integrity is multi-client consensus: every signed-in seat posts the same end digest
   within 20 seconds or the rating does not change. The relay does not learn game rules.
+- **Season rewards (2026-12-12):** a season is a UTC calendar quarter. Rating does not
+  reset. At the first ranked request of the next quarter, each account in the global top
+  100 of any game receives the season gold frame and the Top 100 title. They are not sold.
+  The first time the clock is seen, that quarter opens with no prize for earlier months.
 - **Stars / XP (owner, 2026-12-12):** phase 2 mockup approved
   ([mockups/stars.md](mockups/stars.md)): home level pill, Progress screen (missions,
   streak, achievements), result-card XP/stars and Double stars (rewarded), device ledger

@@ -39,8 +39,14 @@ struct RanksScreen: View {
                         }
                     }
                     if let you { rankRow(you, forceYou: true) }
-                    Text("Season rating · a gold frame for the top 100 later")
+                    if period == "season" {
+                        let days = Int64(Season.shared.daysLeft(epochMs: Int64(Date().timeIntervalSince1970 * 1000)))
+                        Text(String(
+                            format: String(localized: "Season ends in %lldd · Gold frame for top 100", bundle: .app),
+                            days
+                        ))
                         .font(Theme.font(12 * s, .bold)).foregroundStyle(Theme.muted)
+                    }
                 }
                 Spacer(minLength: 0)
             }
@@ -56,8 +62,10 @@ struct RanksScreen: View {
         let name = forceYou ? String(localized: "You", bundle: .app) : (row["name"] as? String ?? "")
         let score = (row["score"] as? NSNumber)?.intValue ?? 0
         let mine = forceYou || (row["you"] as? Bool) == true
+        let title = (row["title"] as? String) == "title_top100"
+            ? " · \(String(localized: "Top 100", bundle: .app))" : ""
         return HStack {
-            Text("\(place > 0 ? "\(place)" : "–")  \(name)")
+            Text("\(place > 0 ? "\(place)" : "–")  \(name)\(title)")
                 .font(Theme.font(15 * s, mine ? .black : .bold))
             Spacer()
             Text("\(score)").font(Theme.font(15 * s, .black)).foregroundStyle(mine ? Theme.accent : Theme.muted)

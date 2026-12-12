@@ -265,6 +265,9 @@ async function run() {
   const board = await call("GET", "/v1/ranked?game=congklak&scope=global&period=season", { token: ayu });
   assert.equal(board.status, 200);
   assert.ok(board.data.rows.some((row) => row.you && row.rating === 1016));
+  assert.match(board.data.seasonKey, /^\d{4}-Q[1-4]$/);
+  assert.equal(typeof board.data.daysLeft, "number");
+  assert.ok(board.data.daysLeft >= 0 && board.data.daysLeft <= 92);
   const friendsBoard = await call("GET", "/v1/ranked?game=congklak&scope=friends&period=week", { token: ayu });
   assert.equal(friendsBoard.status, 200);
   assert.ok(friendsBoard.data.rows.length >= 1);

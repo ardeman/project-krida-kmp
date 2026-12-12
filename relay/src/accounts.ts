@@ -386,6 +386,7 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
     db.prepare("DELETE FROM ranked_rating WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM ranked_report WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM ranked_delta WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM ranked_reward WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
   ]);
   await inbox(env, user.id).fetch(new Request("https://internal/clear", { method: "POST" })).catch(() => undefined);
@@ -749,6 +750,7 @@ const DEFAULT_OWNED = [
   "congklak_board_teak", "congklak_seeds_classic",
   "ludo_pawn_classic", "ular_board_classic", "gaple_tile_classic",
   "kapal_ship_classic", "balok_classic", "werewolf_village_classic",
+  "title_none",
 ];
 
 /** Star prices for purchasable items (matches shared Cosmetics catalog). */
@@ -773,6 +775,7 @@ const EMPTY_COSMETICS: CosmeticsSnap = {
   owned: [...DEFAULT_OWNED],
   equipped: {
     frame: "frame_default",
+    title: "title_none",
     emotes: "emotes_default",
     dice: "dice_classic",
     congklakBoard: "congklak_board_teak",

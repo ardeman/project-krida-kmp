@@ -10871,18 +10871,98 @@
         }
       }
     },
-    "Season rating · a gold frame for the top 100 later": {
+    "Season ends in %lldd · Gold frame for top 100": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Season rating · a gold frame for the top 100 later"
+            "value": "Season ends in %lldd · Gold frame for top 100"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Peringkat musim · bingkai emas untuk 100 besar nanti"
+            "value": "Musim berakhir %lld hr · Bingkai emas untuk 100 besar"
+          }
+        }
+      }
+    },
+    "Season gold": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Season gold"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emas musim"
+          }
+        }
+      }
+    },
+    "Season reward": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Season reward"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hadiah musim"
+          }
+        }
+      }
+    },
+    "No title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No title"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanpa gelar"
+          }
+        }
+      }
+    },
+    "Top 100": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top 100"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "100 besar"
+          }
+        }
+      }
+    },
+    "Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelar"
           }
         }
       }

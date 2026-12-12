@@ -20,9 +20,11 @@ data class CosmeticsWire(
     val kapalShips: String? = null,
     val balokPieces: String? = null,
     val werewolfRing: String? = null,
+    /** Equipped title. Omitted when the player has no title. */
+    val title: String? = null,
 ) {
     fun isEmpty(): Boolean = listOf(
         frame, emotes, dice, congklakBoard, congklakSeeds, ludoPawns,
-        ularBoard, gapleTiles, kapalShips, balokPieces, werewolfRing,
+        ularBoard, gapleTiles, kapalShips, balokPieces, werewolfRing, title,
     ).all { it == null }
 }

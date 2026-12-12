@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ardeman.krida.R
 import com.ardeman.krida.account.Account
+import com.ardeman.krida.core.progress.Season
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.nearby.NearbyFrame
 import com.ardeman.krida.nearby.card
@@ -63,24 +64,36 @@ fun RanksScreen(game: String, onBack: () -> Unit) {
                     } else {
                         for (i in 0 until rows.length()) {
                             val row = rows.getJSONObject(i)
-                            RankRow(row.optInt("place"), row.optString("name"), row.optInt("score"), row.optBoolean("you"))
+                            RankRow(
+                                row.optInt("place"), row.optString("name"), row.optInt("score"),
+                                row.optBoolean("you"), row.optString("title"),
+                            )
                         }
                     }
                 }
                 board?.optJSONObject("you")?.let { you ->
-                    RankRow(you.optInt("place"), stringResource(R.string.ranks_you), you.optInt("score"), true)
+                    RankRow(
+                        you.optInt("place"), stringResource(R.string.ranks_you), you.optInt("score"),
+                        true, you.optString("title"),
+                    )
                 }
-                Text(stringResource(R.string.ranks_season_note), style = Theme.font(12, FontWeight.Bold, Theme.muted))
+                if (period == "season") {
+                    Text(
+                        stringResource(R.string.ranks_season_note, Season.daysLeft(System.currentTimeMillis())),
+                        style = Theme.font(12, FontWeight.Bold, Theme.muted),
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun RankRow(place: Int, name: String, score: Int, mine: Boolean) {
+private fun RankRow(place: Int, name: String, score: Int, mine: Boolean, title: String = "") {
+    val titleSuffix = if (title == Season.TITLE) " · ${stringResource(R.string.shop_item_title_top100)}" else ""
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(
-            "${if (place > 0) place else "–"}  $name",
+            "${if (place > 0) place else "–"}  $name$titleSuffix",
             style = Theme.font(15, if (mine) FontWeight.ExtraBold else FontWeight.Bold, Theme.ink),
         )
         Text("$score", style = Theme.font(15, FontWeight.ExtraBold, if (mine) Theme.accent else Theme.muted))

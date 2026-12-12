@@ -122,7 +122,7 @@ struct CosmeticsScreen: View {
 
     private var filterCases: [Cosmetics.Filter] {
         [
-            .all, .congklak, .ludo, .ular, .gaple, .kapal, .balok, .werewolf, .frame, .emotes,
+            .all, .congklak, .ludo, .ular, .gaple, .kapal, .balok, .werewolf, .frame, .title, .emotes,
         ]
     }
 
@@ -130,6 +130,7 @@ struct CosmeticsScreen: View {
         switch f {
         case .all: return String(localized: "All", bundle: .app)
         case .frame: return String(localized: "Frame", bundle: .app)
+        case .title: return String(localized: "Title", bundle: .app)
         case .emotes: return String(localized: "Emotes", bundle: .app)
         case .congklak: return String(localized: "Congklak", bundle: .app)
         case .ludo: return String(localized: "Ludo", bundle: .app)
@@ -157,6 +158,11 @@ struct CosmeticsScreen: View {
                 .lineLimit(2)
             if item.price == .plus {
                 Text("Coming with Plus")
+                    .font(Theme.font(11 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center)
+            } else if item.price == .season && !owned {
+                Text("Season reward")
                     .font(Theme.font(11 * s, .bold))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
@@ -209,6 +215,10 @@ struct CosmeticsScreen: View {
                     .strokeBorder(previewColor(item.id) ?? Theme.border, lineWidth: 3 * s)
                     .padding(8 * s)
                     .overlay(Circle().fill(Theme.accent).padding(14 * s))
+            } else if item.slot == .title {
+                Text(item.id == "title_top100" ? "100" : "—")
+                    .font(Theme.font(18 * s, .black))
+                    .foregroundStyle(Theme.ink)
             } else if item.slot == .emotes {
                 Text("👍").font(.system(size: 22 * s))
             } else {
@@ -231,6 +241,9 @@ struct CosmeticsScreen: View {
         case "frame_gold": return String(localized: "Gold ring", bundle: .app)
         case "frame_seed": return String(localized: "Seed wreath", bundle: .app)
         case "frame_plus": return String(localized: "Plus badge", bundle: .app)
+        case "frame_season": return String(localized: "Season gold", bundle: .app)
+        case "title_none": return String(localized: "No title", bundle: .app)
+        case "title_top100": return String(localized: "Top 100", bundle: .app)
         case "emotes_default": return String(localized: "Classic", bundle: .app)
         case "emotes_ramai": return String(localized: "Ramai", bundle: .app)
         case "emotes_plus": return String(localized: "Plus pack", bundle: .app)

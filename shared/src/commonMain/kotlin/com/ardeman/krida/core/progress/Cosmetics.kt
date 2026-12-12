@@ -11,20 +11,21 @@ import kotlinx.serialization.json.Json
  */
 object Cosmetics {
     enum class Slot {
-        FRAME, EMOTES, DICE,
+        FRAME, TITLE, EMOTES, DICE,
         CONGKLAK_BOARD, CONGKLAK_SEEDS,
         LUDO_PAWNS, ULAR_BOARD, GAPLE_TILES, KAPAL_SHIPS, BALOK_PIECES, WEREWOLF_RING,
     }
 
     enum class Filter {
-        ALL, CONGKLAK, LUDO, ULAR, GAPLE, KAPAL, BALOK, WEREWOLF, FRAME, EMOTES,
+        ALL, CONGKLAK, LUDO, ULAR, GAPLE, KAPAL, BALOK, WEREWOLF, FRAME, TITLE, EMOTES,
     }
 
-    /** How an item is paid for. Plus rows are listed but locked until phase 5. */
+    /** How an item is obtained. Plus rows stay locked until phase 5. Season rows are granted. */
     enum class Price {
         FREE,
         STARS,
         PLUS,
+        SEASON,
     }
 
     data class Item(
@@ -42,6 +43,10 @@ object Cosmetics {
         Item("frame_gold", Slot.FRAME, Price.STARS, 60),
         Item("frame_seed", Slot.FRAME, Price.STARS, 80),
         Item("frame_plus", Slot.FRAME, Price.PLUS),
+        Item(Season.FRAME, Slot.FRAME, Price.SEASON),
+
+        Item("title_none", Slot.TITLE, Price.FREE, isDefault = true),
+        Item(Season.TITLE, Slot.TITLE, Price.SEASON),
 
         Item("emotes_default", Slot.EMOTES, Price.FREE, isDefault = true),
         Item("emotes_ramai", Slot.EMOTES, Price.STARS, 100),
@@ -86,6 +91,7 @@ object Cosmetics {
     fun forFilter(filter: Filter): List<Item> = when (filter) {
         Filter.ALL -> ALL
         Filter.FRAME -> ALL.filter { it.slot == Slot.FRAME }
+        Filter.TITLE -> ALL.filter { it.slot == Slot.TITLE }
         Filter.EMOTES -> ALL.filter { it.slot == Slot.EMOTES }
         Filter.CONGKLAK -> ALL.filter {
             it.slot == Slot.CONGKLAK_BOARD || it.slot == Slot.CONGKLAK_SEEDS
@@ -131,6 +137,7 @@ object Cosmetics {
     /** Soft rim colour for an avatar frame (null = no extra ring). */
     fun frameRgb(frameId: String): FloatArray? = when (frameId) {
         "frame_gold" -> floatArrayOf(0.95f, 0.78f, 0.28f)
+        Season.FRAME -> floatArrayOf(0.98f, 0.72f, 0.18f)
         "frame_seed" -> floatArrayOf(0.72f, 0.52f, 0.28f)
         else -> null
     }
@@ -193,7 +200,7 @@ object Cosmetics {
      * Keeps Android and iOS on the same RGB as the in-game helpers.
      */
     fun previewRgb(id: String): FloatArray? = when (id) {
-        "frame_gold", "frame_seed" -> frameRgb(id)
+        "frame_gold", "frame_seed", Season.FRAME -> frameRgb(id)
         "congklak_board_ebony", "congklak_board_teak" -> congklakWood(id).first
         "congklak_seeds_jade", "congklak_seeds_classic" -> congklakSeeds(id)[0]
         "dice_gold" -> diceColors(id).pip
@@ -214,6 +221,7 @@ object Cosmetics {
 @Serializable
 data class CosmeticsLoadout(
     val frame: String = Cosmetics.defaultFor(Cosmetics.Slot.FRAME),
+    val title: String = Cosmetics.defaultFor(Cosmetics.Slot.TITLE),
     val emotes: String = Cosmetics.defaultFor(Cosmetics.Slot.EMOTES),
     val dice: String = Cosmetics.defaultFor(Cosmetics.Slot.DICE),
     val congklakBoard: String = Cosmetics.defaultFor(Cosmetics.Slot.CONGKLAK_BOARD),
@@ -227,6 +235,7 @@ data class CosmeticsLoadout(
 ) {
     fun idFor(slot: Cosmetics.Slot): String = when (slot) {
         Cosmetics.Slot.FRAME -> frame
+        Cosmetics.Slot.TITLE -> title
         Cosmetics.Slot.EMOTES -> emotes
         Cosmetics.Slot.DICE -> dice
         Cosmetics.Slot.CONGKLAK_BOARD -> congklakBoard
@@ -241,6 +250,7 @@ data class CosmeticsLoadout(
 
     fun withEquipped(slot: Cosmetics.Slot, id: String): CosmeticsLoadout = when (slot) {
         Cosmetics.Slot.FRAME -> copy(frame = id)
+        Cosmetics.Slot.TITLE -> copy(title = id)
         Cosmetics.Slot.EMOTES -> copy(emotes = id)
         Cosmetics.Slot.DICE -> copy(dice = id)
         Cosmetics.Slot.CONGKLAK_BOARD -> copy(congklakBoard = id)
@@ -259,6 +269,7 @@ data class CosmeticsLoadout(
             id.takeUnless { it == Cosmetics.defaultFor(slot) }
         val wire = CosmeticsWire(
             frame = nonDefault(frame, Cosmetics.Slot.FRAME),
+            title = nonDefault(title, Cosmetics.Slot.TITLE),
             emotes = nonDefault(emotes, Cosmetics.Slot.EMOTES),
             dice = nonDefault(dice, Cosmetics.Slot.DICE),
             congklakBoard = nonDefault(congklakBoard, Cosmetics.Slot.CONGKLAK_BOARD),
@@ -307,6 +318,7 @@ object CosmeticsEngine {
 
     fun resolved(state: CosmeticsState): CosmeticsLoadout = CosmeticsLoadout(
         frame = equippedId(state, Cosmetics.Slot.FRAME),
+        title = equippedId(state, Cosmetics.Slot.TITLE),
         emotes = equippedId(state, Cosmetics.Slot.EMOTES),
         dice = equippedId(state, Cosmetics.Slot.DICE),
         congklakBoard = equippedId(state, Cosmetics.Slot.CONGKLAK_BOARD),
@@ -329,6 +341,7 @@ object CosmeticsEngine {
         }
         return CosmeticsLoadout(
             frame = pick(wire.frame, Cosmetics.Slot.FRAME),
+            title = pick(wire.title, Cosmetics.Slot.TITLE),
             emotes = pick(wire.emotes, Cosmetics.Slot.EMOTES),
             dice = pick(wire.dice, Cosmetics.Slot.DICE),
             congklakBoard = pick(wire.congklakBoard, Cosmetics.Slot.CONGKLAK_BOARD),
@@ -386,6 +399,7 @@ object CosmeticsEngine {
         val base = if (remotePaid > localPaid) remote else local
         val equipped = CosmeticsLoadout(
             frame = pickOwned(base.equipped.frame, owned, Cosmetics.Slot.FRAME),
+            title = pickOwned(base.equipped.title, owned, Cosmetics.Slot.TITLE),
             emotes = pickOwned(base.equipped.emotes, owned, Cosmetics.Slot.EMOTES),
             dice = pickOwned(base.equipped.dice, owned, Cosmetics.Slot.DICE),
             congklakBoard = pickOwned(base.equipped.congklakBoard, owned, Cosmetics.Slot.CONGKLAK_BOARD),

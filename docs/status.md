@@ -14,9 +14,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   congklak + dice gold + gaple ivory + balok candy apply in play; relay deployed. Open:
   phone checks; ludo clay / ular batik / kapal pinisi / werewolf dusk; peer seat skins
   beyond frames. Phase 4 ranked play built ([mockups/ranked.md](mockups/ranked.md)):
-  Casual/Ranked on Create and Find a match, result line, ranks from Progress. Relay
-  code is local until the next relay push (that deploy drops open games). Open: phone
-  checks. Season frames and titles are still later. Legal check needed before Plus
+  Casual/Ranked on Create and Find a match, result line, ranks from Progress. Season
+  rewards (2026-12-12): UTC quarters, gold frame and Top 100 title for the global top
+  100 of any game when the quarter closes. Relay code, including ranked and season
+  rewards, is local until the next relay push (that deploy drops open games). Open:
+  phone checks. Legal check needed before Plus
   tournament merch prizes go live.
 - **Balok** (8×8 block puzzle): shared rules, the this-phone screen, and nearby / online
   rooms are in on Android and iOS (2026-12-07, [mockups/balok.md](mockups/balok.md)).
