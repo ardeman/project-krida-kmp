@@ -1170,7 +1170,14 @@ private fun ResultOverlay(table: WerewolfTable, state: WerewolfState, onExit: ()
     val note = rememberGameNote(
         "werewolf", table.mySeat, if (won) 1 else 2, null, won, state.winnerSide ?: "",
     )
-    ResultPanel(title = title, won = won, detail = detail, note = note, gameId = "werewolf", mySeat = table.mySeat, online = table.canEmote, grantKey = state, content = {
+    ResultPanel(
+        title = title, won = won, detail = detail, note = note, gameId = "werewolf", mySeat = table.mySeat,
+        online = table.canEmote, grantKey = state,
+        places = com.ardeman.krida.core.progress.Ranked.placesForTeam(
+            state.alive.size,
+            state.alive.indices.filter { state.teamOf(it) == state.winnerSide },
+        ),
+        content = {
         state.alive.indices.filter { !state.alive[it] }.forEach { seat ->
             val revealed = state.revealed.getOrNull(seat)?.let { roleLabel(it) } ?: "?"
             Text(

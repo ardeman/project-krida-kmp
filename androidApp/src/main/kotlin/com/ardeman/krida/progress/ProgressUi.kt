@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,7 +92,7 @@ fun ProgressPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ProgressScreen(onBack: () -> Unit, onOpenShop: (() -> Unit)? = null) {
+fun ProgressScreen(onBack: () -> Unit, onOpenShop: (() -> Unit)? = null, onOpenRanks: (() -> Unit)? = null) {
     val state = Progress.state
     val info = Progress.levelInfo()
     val tall = LocalTallWindow.current
@@ -120,6 +121,9 @@ fun ProgressScreen(onBack: () -> Unit, onOpenShop: (() -> Unit)? = null) {
                 ) {
                     Text(stringResource(R.string.progress_today), style = Theme.font(18, FontWeight.ExtraBold, Theme.ink))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (onOpenRanks != null) {
+                            SecondaryButton(stringResource(R.string.ranks_open), onOpenRanks, height = 32.dp)
+                        }
                         if (onOpenShop != null) {
                             SecondaryButton(stringResource(R.string.shop_open), onOpenShop, height = 32.dp)
                         }
@@ -229,8 +233,20 @@ fun ColumnScope.ResultRewards(
     won: Boolean,
     online: Boolean,
     key: Any,
+    places: List<Int>? = null,
+    seatCount: Int = 0,
+    draw: Boolean = false,
 ) {
     if (mySeat == null) return
+    val rankedPlaces = places ?: if (seatCount == 2) {
+        com.ardeman.krida.core.progress.Ranked.twoPlayer(mySeat, won, draw)
+    } else {
+        null
+    }
+    LaunchedEffect(key) {
+        if (rankedPlaces != null) RankedRoom.report(gameId, mySeat, rankedPlaces)
+    }
+    val ranked = RankedRoom.outcome
     val context = LocalContext.current
     val reduce = reduceMotion()
     val delta = remember(key) {
@@ -259,6 +275,25 @@ fun ColumnScope.ResultRewards(
             style = Theme.font(14, FontWeight.ExtraBold, Theme.accent),
             modifier = Modifier
                 .clay(RoundedCornerShape(12.dp), Theme.chip, Clay.Tile)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+    }
+    if (rankedPlaces != null && ranked != null) {
+        val line = when (ranked.status) {
+            "applied" -> stringResource(
+                R.string.ranked_result,
+                stringResource(tierName(ranked.tier)),
+                ranked.rating,
+                ranked.delta,
+            )
+            "pending" -> stringResource(R.string.ranked_pending)
+            else -> stringResource(R.string.ranked_not_counted)
+        }
+        Text(
+            line,
+            style = Theme.font(14, FontWeight.ExtraBold, if (ranked.delta < 0) Theme.error else Theme.ink),
+            modifier = Modifier
+                .clay(RoundedCornerShape(12.dp), Theme.surface, Clay.Tile)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }
@@ -293,6 +328,13 @@ fun ColumnScope.ResultRewards(
             )
         }
     }
+}
+
+private fun tierName(tier: String) = when (tier) {
+    "silver" -> R.string.ranked_silver
+    "gold" -> R.string.ranked_gold
+    "master" -> R.string.ranked_master
+    else -> R.string.ranked_bronze
 }
 
 @Composable

@@ -165,6 +165,7 @@ class OnlineHostTransport(
     private val game: String? = null,
     private val seats: Int = 4,
     private val publicRoom: Boolean = false,
+    private val ranked: Boolean = false,
 ) : OnlineTransport(code) {
     private var lobbyBots = 0
     private var started = false
@@ -184,7 +185,9 @@ class OnlineHostTransport(
 
     private val guests = LinkedHashSet<Int>()
 
-    override fun query() = "role=host&key=$key" + (game?.let { "&game=$it&seats=$seats&public=${if (publicRoom) 1 else 0}" } ?: "")
+    override fun query() = "role=host&key=$key" + (game?.let {
+        "&game=$it&seats=$seats&public=${if (publicRoom) 1 else 0}&ranked=${if (ranked) 1 else 0}"
+    } ?: "")
 
     override fun send(peer: String?, data: ByteArray) {
         val id = if (peer == null) 0 else peer.toIntOrNull()?.takeIf { it in guests } ?: return

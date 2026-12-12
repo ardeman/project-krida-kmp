@@ -138,7 +138,7 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 type Attachment = { role: "host" } | { role: "guest"; id: number };
-type RoomListing = { code: string; game: string; seats: number; public: boolean; started: boolean; bots: number };
+type RoomListing = { code: string; game: string; seats: number; public: boolean; ranked?: boolean; started: boolean; bots: number };
 type Reservation = { token: string; expires: number };
 /** An invite the host sent from this room: [to] is the invited account. */
 type RoomInvite = { id: string; to: string; expires: number };
@@ -185,10 +185,11 @@ export class Room implements DurableObject {
   }
 
   private async reserve(body: unknown): Promise<Response> {
-    const { game, seats, count } = body as { game: string; seats: number; count: number };
+    const { game, seats, count, ranked } = body as { game: string; seats: number; count: number; ranked?: boolean };
     const room = await this.ctx.storage.get<RoomListing>("listing");
     const reservations = await this.reservations();
     if (!room || !room.public || room.started || !this.hosts().length || room.game !== game || room.seats !== seats ||
+        (room.ranked === true) !== (ranked === true) ||
         !Number.isInteger(count) || count < 1 || 1 + room.bots + this.guests().length + reservations.length + count > room.seats) {
       return Response.json({ tokens: [] });
     }
@@ -241,7 +242,7 @@ export class Room implements DurableObject {
     const available = room.public && !room.started && this.hosts().length > 0;
     const directory = this.env.GROUP_MATCHMAKERS.get(this.env.GROUP_MATCHMAKERS.idFromName(`${room.game}/${room.seats}`));
     await directory.fetch(new Request("https://internal/public-room", {
-      method: "POST", body: JSON.stringify({ code: room.code, available }),
+      method: "POST", body: JSON.stringify({ code: room.code, available, ranked: room.ranked === true }),
     }));
   }
 
@@ -271,7 +272,8 @@ export class Room implements DurableObject {
       }
       await this.ctx.storage.put("hostKey", key);
       if (game !== null) await this.ctx.storage.put("listing", {
-        code: url.pathname.split("/").pop()!, game, seats, public: url.searchParams.get("public") === "1", started: false, bots: 0,
+        code: url.pathname.split("/").pop()!, game, seats, public: url.searchParams.get("public") === "1",
+        ranked: url.searchParams.get("ranked") === "1", started: false, bots: 0,
       } satisfies RoomListing);
     }
 

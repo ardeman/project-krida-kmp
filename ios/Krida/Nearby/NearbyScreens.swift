@@ -207,7 +207,7 @@ struct RoomLobby: View {
         VStack(spacing: 10 * s) {
             if room.isHost {
                 if room.online {
-                    Text(room.publicRoom ? "Public" : "Private")
+                    Text((room.publicRoom ? "Public" : "Private") + (room.ranked && !room.players.contains { $0.bot } ? " · \(String(localized: "Ranked", bundle: .app))" : ""))
                         .font(Theme.font(13 * s, .heavy)).foregroundStyle(Theme.muted)
                 }
                 hostCode

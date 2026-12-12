@@ -660,7 +660,7 @@ private struct CongklakBoardView: View {
         }()
         let place: Int? = draw ? nil : (won ? 1 : (me != nil ? 2 : nil))
         let note = GameRecords.finish(gameId: "congklak", mySeat: me, place: place, score: me != nil ? seeds : nil, won: won)
-        return ResultPanel(title: title, won: won, detail: detail, note: note, draw: draw, gameId: "congklak", mySeat: me, online: table.canEmote, grantKey: "congklak") {
+        return ResultPanel(title: title, won: won, detail: detail, note: note, draw: draw, gameId: "congklak", mySeat: me, online: table.canEmote, grantKey: "congklak", seatCount: 2) {
             HStack(spacing: 10 * s) {
                 scoreTile(nearSeat, winner: winner, mine: me == nearSeat)
                 scoreTile(farSeat, winner: winner, mine: me == farSeat)

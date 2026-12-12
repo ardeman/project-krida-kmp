@@ -13,8 +13,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Phase 3 cosmetics Shop/Locker built ([mockups/cosmetics.md](mockups/cosmetics.md));
   congklak + dice gold + gaple ivory + balok candy apply in play; relay deployed. Open:
   phone checks; ludo clay / ular batik / kapal pinisi / werewolf dusk; peer seat skins
-  beyond frames. Phase 4 ranked mockup drafted ([mockups/ranked.md](mockups/ranked.md)) —
-  approve before code. Legal check needed before Plus tournament merch prizes go live.
+  beyond frames. Phase 4 ranked play built ([mockups/ranked.md](mockups/ranked.md)):
+  Casual/Ranked on Create and Find a match, result line, ranks from Progress. Relay
+  code is local until the next relay push (that deploy drops open games). Open: phone
+  checks. Season frames and titles are still later. Legal check needed before Plus
+  tournament merch prizes go live.
 - **Balok** (8×8 block puzzle): shared rules, the this-phone screen, and nearby / online
   rooms are in on Android and iOS (2026-12-07, [mockups/balok.md](mockups/balok.md)).
   The relay allows `balok` rooms of 2–4. Line clear is a 3D shatter on the voxel board

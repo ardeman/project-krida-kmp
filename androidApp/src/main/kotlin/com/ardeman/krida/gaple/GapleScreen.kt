@@ -856,7 +856,17 @@ private fun ResultCard(table: GapleTable, state: GapleState, onExit: () -> Unit,
         "gaple", me, me?.let { ResultFeel.gaplePlace(state, it) },
         me?.let { ResultFeel.gapleScore(state, it) }, won, state,
     )
-    ResultPanel(title = title, won = won, detail = detail, note = note, gameId = "gaple", mySeat = me, online = table.canEmote, grantKey = state, content = {
+    val places = if (state.partners && winner != null) {
+        com.ardeman.krida.core.progress.Ranked.placesForTeam(
+            state.scores.size,
+            state.scores.indices.filter { state.team(it) == state.team(winner) },
+        )
+    } else {
+        com.ardeman.krida.core.progress.Ranked.placesForWinner(state.scores.size, winner ?: -1)
+    }
+    ResultPanel(
+        title = title, won = won, detail = detail, note = note, gameId = "gaple", mySeat = me,
+        online = table.canEmote, grantKey = state, places = places, content = {
         ScoreTable(table, state, scoreRows(state).sortedByDescending { it.total })
     }, buttons = {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {

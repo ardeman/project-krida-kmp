@@ -20,6 +20,8 @@ final class NearbyRoom: ObservableObject {
     let lan: Bool
     /// Online and discoverable by matchmaking (host only).
     let publicRoom: Bool
+    /// People only, with a rating at the end. A guest learns this from the lobby.
+    var ranked: Bool
     /// Lobby size the online host chose; nil uses the game's maximum.
     private let hostSeats: Int?
     /// The room's game id (`GameRules.id`); nil for a guest until the host welcomes it.
@@ -77,13 +79,14 @@ final class NearbyRoom: ObservableObject {
 
     var failed: Bool { ![.searching, .connecting, .lobby].contains(stage) }
 
-    private init(code: String, isHost: Bool, online: Bool, lan: Bool = false, transport: Transport, publicRoom: Bool = false, hostSeats: Int? = nil) {
+    private init(code: String, isHost: Bool, online: Bool, lan: Bool = false, transport: Transport, publicRoom: Bool = false, ranked: Bool = false, hostSeats: Int? = nil) {
         self.code = code
         self.isHost = isHost
         self.online = online
         self.lan = lan
         self.transport = transport
         self.publicRoom = publicRoom
+        self.ranked = ranked
         self.hostSeats = hostSeats
         stage = isHost ? .lobby : .searching
         mySeat = isHost ? 0 : nil
@@ -116,6 +119,7 @@ final class NearbyRoom: ObservableObject {
 
     func start() {
         guard canStart else { return }
+        RankedRoom.shared.arm(code: code, ranked: online && ranked && !players.contains { $0.bot })
         (transport as? OnlineHostTransport)?.updateLobby(bots: players.filter { $0.bot }.count, started: true)
         begin?()
     }
@@ -129,6 +133,7 @@ final class NearbyRoom: ObservableObject {
     func removeBot(seat: Int) { if quickMatchTarget == 0 { removeBotAction?(seat) } }
 
     func leave() {
+        RankedRoom.shared.clear()
         notFoundTask?.cancel()
         // A guest leaving the lobby gives up its seat; leaving a running game (the tables
         // handle that) or a search keeps it to come back to. Same as Android.
@@ -148,7 +153,7 @@ final class NearbyRoom: ObservableObject {
     /// Leaves and opens the same kind of room again: a new one for a host, the same code for a guest.
     func retry() -> NearbyRoom {
         leave()
-        if isHost, let hostGame { return Self.host(game: hostGame, online: online, lan: lan, publicRoom: publicRoom, seats: hostSeats) }
+        if isHost, let hostGame { return Self.host(game: hostGame, online: online, lan: lan, publicRoom: publicRoom, ranked: ranked, seats: hostSeats) }
         return Self.join(code: code, online: online, lan: lan)
     }
 
@@ -159,6 +164,7 @@ final class NearbyRoom: ObservableObject {
         game = rules.id
         maxPlayers = hostSeats ?? Int(rules.maxPlayers)
         let session = HostSession<S, M>(rules: rules, transport: transport, roomCode: code, maxSeats: Int32(maxPlayers))
+        session.ranked = online && ranked
         colorCount = Int(session.colorCount)
         session.onPlayersChanged = { [weak self, weak session] list in
             guard let self, let session else { return }
@@ -195,6 +201,8 @@ final class NearbyRoom: ObservableObject {
             }
             self.players = list
             self.mySeat = session?.seat.map { $0.intValue }
+            self.ranked = session?.lobbyRanked ?? false
+            RankedRoom.shared.arm(code: self.code, ranked: self.online && self.ranked && !list.contains { $0.bot })
             self.stage = .lobby
         }
         session.onRejected = { [weak self] in self?.rejected($0) }
@@ -238,7 +246,7 @@ final class NearbyRoom: ObservableObject {
     }
 
     static func host(game: Game, online: Bool = false, lan: Bool = false, code: String? = nil, onOnlineReady: (() -> Void)? = nil,
-                     publicRoom: Bool = false, seats: Int? = nil, standardRules: Bool = false) -> NearbyRoom {
+                     publicRoom: Bool = false, ranked: Bool = false, seats: Int? = nil, standardRules: Bool = false) -> NearbyRoom {
         let roomCode = code ?? (online ? RoomCode.shared.generateOnline() : RoomCode.shared.generate())
         let gameId = switch game {
         case .ularTangga: UlarTanggaGame.shared.id
@@ -256,12 +264,12 @@ final class NearbyRoom: ObservableObject {
         default: min(max(seats ?? 4, 2), 4)
         }
         let useLan = lan && !online
-        let relay = online ? OnlineHostTransport(code: roomCode, game: gameId, seats: total, publicRoom: publicRoom) : nil
+        let relay = online ? OnlineHostTransport(code: roomCode, game: gameId, seats: total, publicRoom: publicRoom, ranked: ranked) : nil
         let lanHost = useLan ? LanHostTransport(roomCode: roomCode) : nil
         let ble = (!online && !useLan) ? BleHostTransport(roomCode: roomCode) : nil
         let transport: Transport = (relay as Transport?) ?? (lanHost as Transport?) ?? ble!
         let room = NearbyRoom(code: roomCode, isHost: true, online: online, lan: useLan, transport: transport,
-                              publicRoom: online && publicRoom, hostSeats: online ? total : nil)
+                              publicRoom: online && publicRoom, ranked: online && ranked, hostSeats: online ? total : nil)
         room.hostGame = game
         switch game {
         case .congklak:

@@ -767,7 +767,11 @@ private fun ResultCard(table: BalokTable, state: BalokState, onExit: () -> Unit,
         "balok", you, you?.let { ResultFeel.balokPlace(state, it) },
         you?.let { ResultFeel.balokScore(state, it) }, won, state,
     )
-    ResultPanel(title = title, won = won, detail = detail, note = note, gameId = "balok", mySeat = you, online = table.linked, grantKey = state, content = {
+    ResultPanel(
+        title = title, won = won, detail = detail, note = note, gameId = "balok", mySeat = you,
+        online = table.linked, grantKey = state,
+        places = com.ardeman.krida.core.progress.Ranked.placesFromOrder(ranking, ranking.size),
+        content = {
         ranking.forEachIndexed { index, seat ->
             Row(
                 Modifier.fillMaxWidth().resultMine(seat == you).padding(vertical = 2.dp),

@@ -12,6 +12,8 @@ type Ticket = {
   seats?: number;
   host?: boolean;
   discover?: boolean;
+  /** Ranked tickets only match each other and never fill with computers. */
+  ranked?: boolean;
   /** Game id from the match URL (`congklak`, `ular_tangga`, `ludo`). */
   game?: string;
   /** End of the vote once the offer is open to two or more humans; absent means no limit. */
@@ -38,15 +40,22 @@ export class GroupMatchmaker implements DurableObject {
 
   async fetch(request: Request): Promise<Response> {
     if (new URL(request.url).pathname === "/public-room") {
-      const { code, available } = await request.json() as { code: string; available: boolean };
-      if (available) await this.ctx.storage.put(`public:${code}`, true);
-      else await this.ctx.storage.delete(`public:${code}`);
+      const { code, available, ranked } = await request.json() as { code: string; available: boolean; ranked?: boolean };
+      if (available) {
+        await this.ctx.storage.put(`public:${code}`, true);
+        if (ranked) await this.ctx.storage.put(`ranked:${code}`, true);
+        else await this.ctx.storage.delete(`ranked:${code}`);
+      } else {
+        await this.ctx.storage.delete(`public:${code}`);
+        await this.ctx.storage.delete(`ranked:${code}`);
+      }
       // Do not call back into the publishing Room during this request.
       await this.ctx.storage.setAlarm(Date.now() + 1);
       return Response.json({ ok: true });
     }
     if (request.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
     const discover = new URL(request.url).searchParams.get("public") === "1";
+    const ranked = new URL(request.url).searchParams.get("ranked") === "1";
     const parts = new URL(request.url).pathname.split("/");
     const target = Number(parts.pop());
     const game = parts.pop() ?? "ular_tangga";
@@ -55,11 +64,11 @@ export class GroupMatchmaker implements DurableObject {
     await this.expire();
     const waiting = this.members().find(ws => {
       const t = this.ticket(ws);
-      return t.discover === discover && t.target === target && t.game === game && (t.phase === "searching" || t.phase === "offer") && this.group(t.group).length < target;
+      return t.discover === discover && t.ranked === ranked && t.target === target && t.game === game && (t.phase === "searching" || t.phase === "offer") && this.group(t.group).length < target;
     });
     const first = waiting && this.ticket(waiting);
     server.serializeAttachment({
-      discover, group: first?.group ?? this.code(), target, game,
+      discover, ranked, group: first?.group ?? this.code(), target, game,
       deadline: first?.deadline ?? Date.now() + 20_000,
       phase: first?.phase ?? "searching", consent: false, revision: first?.revision ?? 0,
       maxPlayers: maxPlayers(game),
@@ -155,10 +164,12 @@ export class GroupMatchmaker implements DurableObject {
         const listings = await this.ctx.storage.list<boolean>({ prefix: "public:" });
         for (const key of listings.keys()) {
           const code = key.slice(7);
+          const isRanked = (await this.ctx.storage.get(`ranked:${code}`)) === true;
+          if (isRanked !== (t.ranked === true)) continue;
           const room = this.env.ROOMS.get(this.env.ROOMS.idFromName(code));
           const game = t.game ?? (t.maxPlayers === 2 ? "congklak" : "ular_tangga");
           const response = await room.fetch(new Request("https://internal/reserve", { method: "POST",
-            body: JSON.stringify({ game, seats: t.target, count: group.length }) }));
+            body: JSON.stringify({ game, seats: t.target, count: group.length, ranked: t.ranked === true }) }));
           const { tokens } = await response.json() as { tokens: string[] };
           if (tokens.length !== group.length) continue;
           const current = this.group(id);
@@ -220,6 +231,14 @@ export class GroupMatchmaker implements DurableObject {
       if (t.deadline > Date.now()) continue;
       if (t.phase === "preparing") this.fail(id);
       else if (t.phase === "searching") {
+        if (t.ranked) {
+          for (const ws of group) {
+            this.send(ws, { type: "matched", role: "solo", target: t.target, seats: t.target });
+            ws.serializeAttachment({ ...this.ticket(ws), phase: "done" });
+            ws.close(1000, "matched");
+          }
+          continue;
+        }
         const voteDeadline = group.length >= 2 ? Date.now() + VOTE_MS : undefined;
         group.forEach(ws => ws.serializeAttachment({ ...this.ticket(ws), phase: "offer", voteDeadline }));
         await this.update(id);

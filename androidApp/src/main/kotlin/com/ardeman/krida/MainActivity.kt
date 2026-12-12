@@ -236,6 +236,8 @@ class MainActivity : ComponentActivity() {
     /** Home “What’s New” after a marketing-version bump; cleared on dismiss. */
     private var showingWhatsNew by mutableStateOf(false)
     private var quickMatchTarget by mutableStateOf(4)
+    private var quickMatchRanked by mutableStateOf(false)
+    private var showingRanks by mutableStateOf(false)
     private var playingQuickMatch by mutableStateOf(false)
     private var quickMatchGame by mutableStateOf(CongklakGame.id)
     private var room by mutableStateOf<NearbyRoom?>(null)
@@ -386,20 +388,20 @@ class MainActivity : ComponentActivity() {
                     onDispose { Invites.stop() }
                 }
                 when {
-                    balok != null -> BalokScreen(balok, onExit = { balokTable = null; room = null; joining = false })
-                    werewolf != null -> WerewolfScreen(werewolf, onExit = { werewolfTable = null; room = null; joining = false })
-                    gaple != null -> GapleScreen(gaple, onExit = { gapleTable = null; room = null; joining = false })
-                    perang != null -> PerangKapalScreen(perang, onExit = { perangKapalTable = null; room = null; joining = false })
-                    ludo != null -> LudoScreen(ludo, onExit = { ludoTable = null; room = null; joining = false })
-                    ular != null -> UlarTanggaScreen(ular, onExit = { ularTable = null; room = null; joining = false })
-                    table != null -> CongklakScreen(table, onExit = { passAndPlay = null; room = null; joining = false })
+                    balok != null -> BalokScreen(balok, onExit = { balokTable = null; exitGame() })
+                    werewolf != null -> WerewolfScreen(werewolf, onExit = { werewolfTable = null; exitGame() })
+                    gaple != null -> GapleScreen(gaple, onExit = { gapleTable = null; exitGame() })
+                    perang != null -> PerangKapalScreen(perang, onExit = { perangKapalTable = null; exitGame() })
+                    ludo != null -> LudoScreen(ludo, onExit = { ludoTable = null; exitGame() })
+                    ular != null -> UlarTanggaScreen(ular, onExit = { ularTable = null; exitGame() })
+                    table != null -> CongklakScreen(table, onExit = { passAndPlay = null; exitGame() })
                     r != null -> Lobby(r)
                     creatingOnlineRoom -> CreateOnlineRoomScreen(
                         game = quickMatchGame,
                         onBack = { creatingOnlineRoom = false },
-                        onCreate = { public, seats ->
+                        onCreate = { public, seats, ranked ->
                             room = NearbyRoom.host(this@MainActivity, myName, nearbyGame(quickMatchGame),
-                                online = true, publicRoom = public, seats = seats, avatar = myAvatar)
+                                online = true, publicRoom = public, ranked = ranked, seats = seats, avatar = myAvatar)
                             creatingOnlineRoom = false
                         },
                         options = { GameRoomOptions(quickMatchGame) },
@@ -407,10 +409,12 @@ class MainActivity : ComponentActivity() {
                     playingQuickMatch -> PlayOnlineScreen(
                         game = quickMatchGame,
                         target = quickMatchTarget,
+                        ranked = quickMatchRanked,
                         onCancel = { playingQuickMatch = false },
                         createHost = { code, humans, bots, onReady ->
                             NearbyRoom.host(this@MainActivity, myName, nearbyGame(quickMatchGame),
-                                online = true, code = code, onOnlineReady = onReady, standardRules = true, avatar = myAvatar,
+                                online = true, code = code, onOnlineReady = onReady, ranked = quickMatchRanked,
+                                standardRules = true, avatar = myAvatar,
                             ).also { it.configureQuickMatch(humans, bots) }
                         },
                         onHost = { matchedRoom -> room = matchedRoom; playingQuickMatch = false },
@@ -454,7 +458,7 @@ class MainActivity : ComponentActivity() {
                         onCode = { roomCode = it; joinError = null },
                         onScan = ::scanRoomQr,
                         onJoin = ::joinRoom,
-                        onSearch = { target -> quickMatchTarget = target; playingQuickMatch = true },
+                        onSearch = { target, ranked -> quickMatchTarget = target; quickMatchRanked = ranked; playingQuickMatch = true },
                         onBack = { joining = false; joinError = null },
                         error = joinError,
                     )
@@ -474,11 +478,16 @@ class MainActivity : ComponentActivity() {
                     showingProgress -> com.ardeman.krida.progress.ProgressScreen(
                         onBack = { showingProgress = false },
                         onOpenShop = { showingProgress = false; showingShop = true },
+                        onOpenRanks = { showingProgress = false; showingRanks = true },
+                    )
+                    showingRanks -> com.ardeman.krida.progress.RanksScreen(
+                        game = quickMatchGame,
+                        onBack = { showingRanks = false; showingProgress = true },
                     )
                     showingShop -> com.ardeman.krida.cosmetics.CosmeticsScreen(onBack = { showingShop = false })
                     else -> menuState.SaveableStateProvider("menu") { Menu() }
                 }
-                if (onMenus && !joining && !showingAccount && !showingProgress && !showingShop && showingWhatsNew) {
+                if (onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingShop && showingWhatsNew) {
                     WhatsNewCard(onDismiss = { showingWhatsNew = false })
                 }
                 if (onMenus) Invites.current?.let { invite ->
@@ -1193,6 +1202,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
             .addOnFailureListener { joinError = R.string.nearby_scan_failed }
+    }
+
+    private fun exitGame() {
+        com.ardeman.krida.progress.RankedRoom.clear()
+        room = null
+        joining = false
     }
 
     @Composable

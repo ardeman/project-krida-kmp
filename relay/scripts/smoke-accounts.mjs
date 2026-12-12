@@ -240,6 +240,34 @@ async function run() {
   assert.deepEqual((await call("GET", "/v1/friends", { token: ayu })).data.friends, []);
   // Deleting an account takes it out of its friends' lists and frees nothing for reuse.
   assert.equal((await call("POST", "/v1/friends", { token: budi, json: { code: mine.data.code } })).status, 200);
+  const digest = "86d67a78";
+  const places = [1, 2];
+  const room = randomBytes(4).toString("hex");
+  const pending = await call("POST", "/v1/ranked/report", {
+    token: ayu,
+    json: { roomId: room, game: "congklak", digest, mySeat: 0, humans: 2, places },
+  });
+  assert.equal(pending.data.status, "pending");
+  const applied = await call("POST", "/v1/ranked/report", {
+    token: budi,
+    json: { roomId: room, game: "congklak", digest, mySeat: 1, humans: 2, places },
+  });
+  assert.equal(applied.data.status, "applied");
+  assert.equal(applied.data.delta, -16);
+  assert.equal(applied.data.rating, 984);
+  const again = await call("POST", "/v1/ranked/report", {
+    token: ayu,
+    json: { roomId: room, game: "congklak", digest, mySeat: 0, humans: 2, places },
+  });
+  assert.equal(again.data.status, "applied");
+  assert.equal(again.data.delta, 16);
+  assert.equal(again.data.rating, 1016);
+  const board = await call("GET", "/v1/ranked?game=congklak&scope=global&period=season", { token: ayu });
+  assert.equal(board.status, 200);
+  assert.ok(board.data.rows.some((row) => row.you && row.rating === 1016));
+  const friendsBoard = await call("GET", "/v1/ranked?game=congklak&scope=friends&period=week", { token: ayu });
+  assert.equal(friendsBoard.status, 200);
+  assert.ok(friendsBoard.data.rows.length >= 1);
   await invites(ayu, budi, apple.data.user.id, reborn.data.user.id);
   assert.equal((await call("DELETE", "/v1/me", { token: budi })).status, 204);
   assert.deepEqual((await call("GET", "/v1/friends", { token: ayu })).data.friends, []);

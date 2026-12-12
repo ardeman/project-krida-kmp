@@ -13,6 +13,7 @@
 import type { Env } from "./index";
 import { INVITE_MS, type Invite } from "./inbox";
 import { PUSH_SCHEMA, pushInvite, savePushToken } from "./push";
+import { RANKED_SCHEMA, routeRanked } from "./ranked";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const STATE_MS = 10 * 60_000;
@@ -75,6 +76,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS cosmetics (
      user_id TEXT PRIMARY KEY, snapshot TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
   ...PUSH_SCHEMA,
+  ...RANKED_SCHEMA,
 ];
 
 interface User {
@@ -99,7 +101,8 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   const invites = path === "/v1/inbox" || path === "/v1/invites" || path === "/v1/push-token";
   const progress = path === "/v1/progress" || path.startsWith("/v1/progress/");
   const cosmetics = path === "/v1/cosmetics" || path.startsWith("/v1/cosmetics/");
-  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics) return null;
+  const ranked = path === "/v1/ranked" || path.startsWith("/v1/ranked/");
+  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked) return null;
   const db = env.DB;
   if (!db) return fail(503, "accounts_unavailable");
   try {
@@ -156,6 +159,11 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     if (path === "/v1/cosmetics" && method === "GET") return getCosmetics(db, user);
     if (path === "/v1/cosmetics/sync" && method === "POST") return syncCosmetics(db, user, await body(request));
     if (path === "/v1/cosmetics/buy" && method === "POST") return buyCosmetic(db, user, await body(request));
+  }
+  if (ranked) {
+    const user = await authed(db, request);
+    if (!user) return fail(401, "unauthorized");
+    return routeRanked(db, user, request, path, method, method === "POST" ? await body(request) : {});
   }
   return fail(404, "not_found");
 }
@@ -375,6 +383,9 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
     db.prepare("DELETE FROM progress_grants WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM progress WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM cosmetics WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM ranked_rating WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM ranked_report WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM ranked_delta WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
   ]);
   await inbox(env, user.id).fetch(new Request("https://internal/clear", { method: "POST" })).catch(() => undefined);

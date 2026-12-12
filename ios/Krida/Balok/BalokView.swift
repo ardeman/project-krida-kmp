@@ -706,7 +706,7 @@ struct BalokView: View {
             score: you.map { Int(ResultFeel.shared.balokScore(state: state, seat: Int32($0))) },
             won: won
         )
-        return ResultPanel(title: title, won: won, detail: detail, note: note, gameId: "balok", mySeat: you, online: table.linked, grantKey: "balok") {
+        return ResultPanel(title: title, won: won, detail: detail, note: note, gameId: "balok", mySeat: you, online: table.linked, grantKey: "balok", places: Ranked.shared.placesFromOrder(order: ranking.map { KotlinInt(int: Int32($0)) }, seats: Int32(ranking.count)).map(\.intValue)) {
             ForEach(Array(ranking.enumerated()), id: \.offset) { index, seat in
                 HStack(spacing: 10 * s) {
                     Text("\(index + 1). \(seat == you ? String(localized: "You", bundle: .app) : table.name(seat))")

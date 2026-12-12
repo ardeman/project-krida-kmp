@@ -41,6 +41,7 @@ struct ProgressPill: View {
 struct ProgressScreen: View {
     let onBack: () -> Void
     var onOpenShop: (() -> Void)? = nil
+    var onOpenRanks: (() -> Void)? = nil
     @ObservedObject private var store = ProgressStore.shared
     @ObservedObject private var account = Account.shared
     @Environment(\.uiScale) private var s
@@ -83,6 +84,10 @@ struct ProgressScreen: View {
             HStack {
                 Text("Today").font(Theme.font(18 * s, .heavy))
                 Spacer()
+                if let onOpenRanks {
+                    Button("Ranks", action: onOpenRanks)
+                        .buttonStyle(SecondaryButtonStyle(height: 32 * s))
+                }
                 if let onOpenShop {
                     Button("Shop", action: onOpenShop)
                         .buttonStyle(SecondaryButtonStyle(height: 32 * s))
@@ -244,7 +249,11 @@ struct ResultRewards: View {
     let won: Bool
     var online: Bool = false
     let grantKey: String
+    var places: [Int]? = nil
+    var seatCount: Int = 0
+    var draw: Bool = false
     @ObservedObject private var store = ProgressStore.shared
+    @ObservedObject private var rankedRoom = RankedRoom.shared
     @State private var delta: ProgressDelta?
     @State private var doubled = false
     @State private var showLevel = false
@@ -262,6 +271,14 @@ struct ResultRewards: View {
                             .padding(.horizontal, 12 * s)
                             .padding(.vertical, 8 * s)
                             .clay(RoundedRectangle(cornerRadius: 12 * s), fill: Theme.chip, size: .tile)
+                    }
+                    if let outcome = rankedRoom.outcome, reportPlaces != nil {
+                        Text(rankedLine(outcome))
+                            .font(Theme.font(14 * s, .heavy))
+                            .foregroundStyle(outcome.delta < 0 ? Theme.error : Theme.ink)
+                            .padding(.horizontal, 12 * s)
+                            .padding(.vertical, 8 * s)
+                            .clay(RoundedRectangle(cornerRadius: 12 * s), fill: Theme.surface, size: .tile)
                     }
                     HStack(spacing: 10 * s) {
                         if !doubled && store.lastCardStars > 0 {
@@ -297,6 +314,9 @@ struct ResultRewards: View {
                 delta = store.finish(gameId: gameId, mySeat: mySeat, won: won, online: online)
                 showLevel = delta?.leveledUpTo != nil
             }
+            if let mySeat, let places = reportPlaces {
+                RankedRoom.shared.report(game: gameId, mySeat: mySeat, places: places)
+            }
         }
         .id(grantKey)
     }
@@ -309,5 +329,31 @@ struct ResultRewards: View {
             parts.append(String(format: String(localized: "Mission · +%d ★", bundle: .app), Int(Progression.shared.MISSION_STARS)))
         }
         return parts.joined(separator: " · ")
+    }
+
+    private var reportPlaces: [Int]? {
+        if let places { return places }
+        guard seatCount == 2, let mySeat else { return nil }
+        return Ranked.shared.twoPlayer(mySeat: Int32(mySeat), won: won, draw: draw).map(\.intValue)
+    }
+
+    private func rankedLine(_ outcome: RankedRoom.Outcome) -> String {
+        switch outcome.status {
+        case "applied":
+            return "\(tierName(outcome.tier)) · \(outcome.rating)  \(outcome.delta >= 0 ? "+" : "")\(outcome.delta)"
+        case "pending":
+            return String(localized: "Rating pending…", bundle: .app)
+        default:
+            return String(localized: "Not counted", bundle: .app)
+        }
+    }
+
+    private func tierName(_ tier: String) -> String {
+        switch tier {
+        case "silver": return String(localized: "Silver", bundle: .app)
+        case "gold": return String(localized: "Gold", bundle: .app)
+        case "master": return String(localized: "Master", bundle: .app)
+        default: return String(localized: "Bronze", bundle: .app)
+        }
     }
 }

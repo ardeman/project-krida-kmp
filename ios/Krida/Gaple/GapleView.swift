@@ -812,7 +812,17 @@ private struct GapleBoardView: View {
             score: meOpt.map { Int(ResultFeel.shared.gapleScore(state: state, seat: Int32($0))) },
             won: won
         )
-        return ResultPanel(title: title, won: won, detail: detail.isEmpty ? nil : detail, note: note, gameId: "gaple", mySeat: meOpt, online: table.canEmote, grantKey: "gaple") {
+        let n = state.scores.count
+        let places: [Int] = if state.partners, let winner {
+            Ranked.shared.placesForTeam(
+                seats: Int32(n),
+                winning: state.scores.indices.filter { state.team(seat: Int32($0)) == state.team(seat: Int32(winner)) }
+                    .map { KotlinInt(int: Int32($0)) }
+            ).map(\.intValue)
+        } else {
+            Ranked.shared.placesForWinner(seats: Int32(n), winner: Int32(winner ?? -1)).map(\.intValue)
+        }
+        return ResultPanel(title: title, won: won, detail: detail.isEmpty ? nil : detail, note: note, gameId: "gaple", mySeat: meOpt, online: table.canEmote, grantKey: "gaple", places: places) {
             scoreTable(scoreRows(state).sorted { $0.total > $1.total })
         } buttons: {
             HStack(spacing: 10 * s) {

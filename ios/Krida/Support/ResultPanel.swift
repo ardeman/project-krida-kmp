@@ -12,6 +12,8 @@ struct ResultPanel<Content: View, Buttons: View>: View {
     var mySeat: Int? = nil
     var online: Bool = false
     var grantKey: String? = nil
+    var places: [Int]? = nil
+    var seatCount: Int = 0
     @ViewBuilder let content: () -> Content
     @ViewBuilder let buttons: () -> Buttons
     @Environment(\.uiScale) private var s
@@ -40,7 +42,10 @@ struct ResultPanel<Content: View, Buttons: View>: View {
                 }
                 content()
                 if let gameId, let grantKey {
-                    ResultRewards(gameId: gameId, mySeat: mySeat, won: won, online: online, grantKey: grantKey)
+                    ResultRewards(
+                        gameId: gameId, mySeat: mySeat, won: won, online: online, grantKey: grantKey,
+                        places: places, seatCount: seatCount, draw: draw
+                    )
                 }
                 if let chip = historyText {
                     Text(chip)

@@ -61,6 +61,8 @@ fun ResultPanel(
     mySeat: Int? = null,
     online: Boolean = false,
     grantKey: Any? = null,
+    places: List<Int>? = null,
+    seatCount: Int = 0,
     content: @Composable ColumnScope.() -> Unit,
     buttons: @Composable ColumnScope.() -> Unit,
 ) {
@@ -110,6 +112,9 @@ fun ResultPanel(
                     won = won,
                     online = online,
                     key = grantKey,
+                    places = places,
+                    seatCount = seatCount,
+                    draw = draw,
                 )
             }
             historyChip(note, won)

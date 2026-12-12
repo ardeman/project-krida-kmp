@@ -325,6 +325,21 @@ Queue membership, deadlines and agreement live in socket attachments, and alarms
 the deadlines, so a Durable Object waking from hibernation preserves the search. A completed
 group never admits new queued players.
 
+## Ranked rooms (optional)
+
+A host may add `ranked=1` beside `public=1` on the room WebSocket query. The lobby
+message gains optional `ranked` (boolean, default false). It is true only while every
+seat is a person. Older peers ignore the field. Ranked quick-match tickets add
+`ranked=1` to `?flow=group&public=1` and never fill a computer. Public discovery stores
+ranked rooms apart from casual rooms, so each search only sees its own kind.
+
+Signed-in clients POST `/v1/ranked/report` with `roomId`, `game`, `digest`, `mySeat`,
+`humans` and `places`. `digest` is FNV-1a 32-bit hex of `game:place,place,…` (place 1
+is best, one number per seat). The relay stores a rating only when every human seat
+posts the same digest and a distinct `mySeat` within 20 seconds. GET `/v1/ranked`
+returns a leaderboard. Neither endpoint is part of the game-session byte protocol, and
+`protocol` stays at 1.
+
 ## Public online rooms (optional discovery extension)
 
 A new host may add `game=<GAME>&seats=<TOTAL>&public=1` to its existing authenticated

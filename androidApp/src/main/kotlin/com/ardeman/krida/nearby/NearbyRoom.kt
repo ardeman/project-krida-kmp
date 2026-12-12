@@ -83,8 +83,11 @@ class NearbyRoom private constructor(
     val lan: Boolean = false,
     private val transport: Transport,
     val publicRoom: Boolean = false,
+    rankedRoom: Boolean = false,
     private val hostSeats: Int? = null,
 ) {
+    /** Online room the host marked Ranked. Guests learn it from the lobby. */
+    var ranked by mutableStateOf(rankedRoom)
     /**
      * Where the room stands; a guest goes SEARCHING → CONNECTING → LOBBY, or stops at a
      * failure. OFFLINE: the relay couldn't be reached (online only, host or guest).
@@ -195,6 +198,7 @@ class NearbyRoom private constructor(
     fun start() {
         if (canStart) {
             (transport as? OnlineHostTransport)?.updateLobby(players.count { it.bot }, started = true)
+            com.ardeman.krida.progress.RankedRoom.arm(code, online && ranked && players.none { it.bot })
             begin?.invoke()
         }
     }
@@ -214,6 +218,7 @@ class NearbyRoom private constructor(
     }
 
     fun leave() {
+        com.ardeman.krida.progress.RankedRoom.clear()
         main.removeCallbacks(notFound)
         // A guest leaving the lobby gives up its seat; leaving a running game (the tables
         // handle that) or a search keeps it to come back to.
@@ -237,7 +242,7 @@ class NearbyRoom private constructor(
         leave()
         val game = hostGame
         return if (isHost && game != null) {
-            host(context, name, game, online, lan = lan, publicRoom = publicRoom, seats = hostSeats, avatar = avatar)
+            host(context, name, game, online, lan = lan, publicRoom = publicRoom, ranked = ranked, seats = hostSeats, avatar = avatar)
         } else {
             join(context, code, name, online, lan = lan, avatar = avatar)
         }
@@ -247,6 +252,7 @@ class NearbyRoom private constructor(
         game = rules.id
         maxPlayers = hostSeats ?: rules.maxPlayers
         val session = HostSession(rules, transport, roomCode = code, maxSeats = maxPlayers)
+        session.ranked = online && ranked
         colorCount = session.colorCount
         session.onPlayersChanged = { list ->
             players = list
@@ -272,9 +278,11 @@ class NearbyRoom private constructor(
         session.onLobby = { list ->
             maxPlayers = session.lobbyCapacity
             lobbyOptions = session.lobbyOptions
+            ranked = session.lobbyRanked
             players = list
             mySeat = session.seat
             stage = Stage.LOBBY
+            com.ardeman.krida.progress.RankedRoom.arm(code, online && ranked && list.none { it.bot })
         }
         session.onRejected = ::rejected
         session.onDisconnected = ::lost
@@ -321,7 +329,7 @@ class NearbyRoom private constructor(
         /** A guest that hasn't reached the host by then gives up; online may be unreachable. */
         private const val NOT_FOUND_MS = 20_000L
 
-        fun host(context: Context, name: String, game: Game, online: Boolean = false, lan: Boolean = false, code: String? = null, onOnlineReady: (() -> Unit)? = null, publicRoom: Boolean = false, seats: Int? = null, standardRules: Boolean = false, avatar: String? = null): NearbyRoom {
+        fun host(context: Context, name: String, game: Game, online: Boolean = false, lan: Boolean = false, code: String? = null, onOnlineReady: (() -> Unit)? = null, publicRoom: Boolean = false, ranked: Boolean = false, seats: Int? = null, standardRules: Boolean = false, avatar: String? = null): NearbyRoom {
             val roomCode = code ?: if (online) RoomCode.generateOnline() else RoomCode.generate()
             val gameId = when (game) {
                 Game.ULAR_TANGGA -> UlarTanggaGame.id
@@ -339,11 +347,11 @@ class NearbyRoom private constructor(
             }
             val useLan = lan && !online
             val transport: Transport = when {
-                online -> OnlineHostTransport(roomCode, game = gameId, seats = total, publicRoom = publicRoom)
+                online -> OnlineHostTransport(roomCode, game = gameId, seats = total, publicRoom = publicRoom, ranked = ranked)
                 useLan -> LanHostTransport(context, roomCode)
                 else -> BleHostTransport(context, roomCode)
             }
-            val room = NearbyRoom(roomCode, isHost = true, online = online, lan = useLan, transport = transport, publicRoom = online && publicRoom, hostSeats = if (online) total else null)
+            val room = NearbyRoom(roomCode, isHost = true, online = online, lan = useLan, transport = transport, publicRoom = online && publicRoom, rankedRoom = online && ranked, hostSeats = if (online) total else null)
             room.hostGame = game
             when (game) {
                 Game.CONGKLAK -> {

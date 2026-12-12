@@ -643,6 +643,7 @@ private fun GameOver(table: CongklakTable, seats: Seats, state: CongklakState, o
         mySeat = me,
         online = table.canEmote,
         grantKey = state,
+        seatCount = 2,
         content = {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ScoreTile(seats, seats.near, CongklakGame.score(state, seats.near), winner == seats.near, me == seats.near)

@@ -40,6 +40,9 @@ class GuestSession<S, M>(
     /** The host's rule options from the lobby (read them with `LobbyOptions`); null from older hosts. */
     var lobbyOptions: JsonElement? = null
         private set
+    /** True when the host's lobby is a ranked online room. */
+    var lobbyRanked: Boolean = false
+        private set
 
     var players: List<PlayerInfo> = emptyList()
         private set
@@ -189,6 +192,7 @@ class GuestSession<S, M>(
                 lobbyCapacity = (msg.capacity ?: rules.maxPlayers).coerceIn(rules.minPlayers, rules.maxPlayers)
                 seat = msg.you
                 lobbyOptions = msg.options
+                lobbyRanked = msg.ranked
                 players = msg.players
                 onLobby?.invoke(players)
             }

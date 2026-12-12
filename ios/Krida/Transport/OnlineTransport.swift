@@ -208,19 +208,21 @@ final class OnlineHostTransport: OnlineTransport {
     private let game: String?
     private let seats: Int
     private let publicRoom: Bool
+    private let ranked: Bool
     private var lobbyBots = 0
     private var started = false
 
-    init(code: String, game: String? = nil, seats: Int = 4, publicRoom: Bool = false) {
+    init(code: String, game: String? = nil, seats: Int = 4, publicRoom: Bool = false, ranked: Bool = false) {
         self.game = game
         self.seats = seats
         self.publicRoom = publicRoom
+        self.ranked = ranked
         super.init(code: code)
     }
 
     override func query() -> String {
         var q = "role=host&key=\(key)"
-        if let game { q += "&game=\(game)&seats=\(seats)&public=\(publicRoom ? 1 : 0)" }
+        if let game { q += "&game=\(game)&seats=\(seats)&public=\(publicRoom ? 1 : 0)&ranked=\(ranked ? 1 : 0)" }
         return q
     }
 

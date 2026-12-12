@@ -7,18 +7,20 @@ import Shared
 final class QuickMatchClient {
     private let game: String
     private let playerCount: Int
+    private let ranked: Bool
     private var webSocket: URLSessionWebSocketTask?
     private var receiveTask: Task<Void, Never>?
     private var closed = false
 
-    init(game: String, playerCount: Int) {
+    init(game: String, playerCount: Int, ranked: Bool = false) {
         self.game = game
         self.playerCount = playerCount
+        self.ranked = ranked
     }
 
     func start(onEvent: @escaping ([String: Any]) -> Void, onError: @escaping () -> Void) {
         guard !closed, webSocket == nil else { return }
-        guard let url = URL(string: "\(Krida.shared.RELAY_URL)/v1/match/\(game)/\(playerCount)?flow=group&public=1") else {
+        guard let url = URL(string: "\(Krida.shared.RELAY_URL)/v1/match/\(game)/\(playerCount)?flow=group&public=1&ranked=\(ranked ? 1 : 0)") else {
             close()
             onError()
             return

@@ -38,6 +38,8 @@ class HostSession<S, M>(
     /** Lobby capacity chosen by the host, bounded by the game's player limits. */
     private val maxSeats: Int = rules.maxPlayers,
 ) : TransportListener {
+    /** Online host opted into ranked. Dropped from the lobby once a computer takes a seat. */
+    var ranked: Boolean = false
 
     /** Swift-friendly constructor (Kotlin default arguments are not visible from Swift). */
     constructor(rules: GameRules<S, M>, transport: Transport, roomCode: String) :
@@ -404,7 +406,7 @@ class HostSession<S, M>(
         val s = seats.firstOrNull { it.peer == peer && it.connected } ?: return
         if (!changeColor(s, pick.color)) {
             // Refused: resend the lobby so the guest's picker shows the colour it still has.
-            if (!started) send(peer, Message.Lobby(players, you = seats.indexOf(s), capacity = capacity(), options = options()))
+            if (!started) send(peer, lobby(seats.indexOf(s)))
         }
     }
 
@@ -532,11 +534,16 @@ class HostSession<S, M>(
         onStateChanged?.invoke(s)
     }
 
+    private fun lobby(you: Int) = Message.Lobby(
+        players, you = you, capacity = capacity(), options = options(),
+        ranked = ranked && seats.none { it.bot != null },
+    )
+
     private fun lobbyChanged() {
         val list = players
         seats.forEachIndexed { i, s ->
             val peer = s.peer
-            if (peer != null && s.connected) send(peer, Message.Lobby(list, you = i, capacity = capacity(), options = options()))
+            if (peer != null && s.connected) send(peer, lobby(i))
         }
         onPlayersChanged?.invoke(list)
     }

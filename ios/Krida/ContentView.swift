@@ -40,6 +40,7 @@ struct ContentView: View {
     @State private var creatingOnlineRoom = false
     @State private var showingAccount = false
     @State private var showingProgress = false
+    @State private var showingRanks = false
     @State private var showingShop = false
     /// Home “What’s New” after a marketing-version bump; cleared on dismiss.
     @State private var showingWhatsNew = WhatsNew.shouldShow
@@ -47,6 +48,7 @@ struct ContentView: View {
     @State private var quickMatchGame: String = CongklakGame.shared.id
     /// Total seats the join screen searches for.
     @State private var quickMatchTarget = 4
+    @State private var quickMatchRanked = false
     /// Under the join screen's code: the scanner can't open or read another QR.
     @State private var joinError: LocalizedStringKey?
     @State private var scanning = false
@@ -114,9 +116,9 @@ struct ContentView: View {
                 CreateOnlineRoomView(
                     game: quickMatchGame,
                     onBack: { creatingOnlineRoom = false },
-                    onCreate: { publicRoom, seats in
+                    onCreate: { publicRoom, seats, ranked in
                         room = NearbyRoom.host(game: roomGame(quickMatchGame),
-                                               online: true, publicRoom: publicRoom, seats: seats)
+                                               online: true, publicRoom: publicRoom, ranked: ranked, seats: seats)
                         creatingOnlineRoom = false
                     }
                 ) {
@@ -126,11 +128,13 @@ struct ContentView: View {
                 PlayOnlineView(
                     game: quickMatchGame,
                     target: quickMatchTarget,
+                    ranked: quickMatchRanked,
                     onCancel: { playingQuickMatch = false },
                     createHost: { code, humans, bots, onReady in
                         let host = NearbyRoom.host(
                             game: roomGame(quickMatchGame),
-                            online: true, code: code, onOnlineReady: onReady, standardRules: true
+                            online: true, code: code, onOnlineReady: onReady,
+                            ranked: quickMatchRanked, standardRules: true
                         )
                         host.configureQuickMatch(humans: humans, bots: bots)
                         return host
@@ -179,17 +183,20 @@ struct ContentView: View {
                 JoinOnlineRoomView(
                     game: quickMatchGame, code: $roomCode, error: joinError,
                     onScan: scanRoomQr, onJoin: joinRoom,
-                    onSearch: { target in quickMatchTarget = target; playingQuickMatch = true },
+                    onSearch: { target, ranked in quickMatchTarget = target; quickMatchRanked = ranked; playingQuickMatch = true },
                     onBack: { joining = false; joinError = nil }
                 )
             } else if joining {
                 JoinScreen(code: $roomCode, online: joinOnline, lan: joinLan, error: joinError, onScan: scanRoomQr, onJoin: joinRoom, onBack: { joining = false; joinError = nil })
             } else if showingAccount {
                 AccountScreen(onBack: { showingAccount = false })
+            } else if showingRanks {
+                RanksScreen(game: quickMatchGame, onBack: { showingRanks = false; showingProgress = true })
             } else if showingProgress {
                 ProgressScreen(
                     onBack: { showingProgress = false },
-                    onOpenShop: { showingProgress = false; showingShop = true }
+                    onOpenShop: { showingProgress = false; showingShop = true },
+                    onOpenRanks: { showingProgress = false; showingRanks = true }
                 )
             } else if showingShop {
                 CosmeticsScreen(onBack: { showingShop = false })
@@ -294,7 +301,7 @@ struct ContentView: View {
         }
         // What’s New once per marketing version, only on the idle home menu.
         .overlay {
-            if onMenus && !joining && !showingAccount && !showingProgress && !showingShop && showingWhatsNew {
+            if onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingShop && showingWhatsNew {
                 WhatsNewCard(onDismiss: { showingWhatsNew = false })
             }
         }

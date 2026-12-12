@@ -1191,7 +1191,12 @@ private struct WerewolfBoardView: View {
             gameId: "werewolf", mySeat: model.me,
             place: mine ? 1 : 2, score: nil, won: mine
         )
-        return ResultPanel(title: title, won: mine, detail: detail, note: note, gameId: "werewolf", mySeat: table.mySeat, online: table.canEmote, grantKey: "werewolf") {
+        let places = Ranked.shared.placesForTeam(
+            seats: Int32(state.alive.count),
+            winning: state.alive.indices.filter { state.teamOf(seat: Int32($0)) == (state.winnerSide ?? "") }
+                .map { KotlinInt(int: Int32($0)) }
+        ).map(\.intValue)
+        return ResultPanel(title: title, won: mine, detail: detail, note: note, gameId: "werewolf", mySeat: table.mySeat, online: table.canEmote, grantKey: "werewolf", places: places) {
             Text(mine ? String(localized: "You won", bundle: .app) : String(localized: "You lost", bundle: .app))
                 .font(Theme.font(15 * s, .bold))
                 .foregroundStyle(Theme.muted)

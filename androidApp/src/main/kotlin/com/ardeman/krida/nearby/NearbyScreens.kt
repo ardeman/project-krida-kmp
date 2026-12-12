@@ -297,7 +297,11 @@ fun RoomLobby(room: NearbyRoom, onLeave: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
                 ) {
                     if (room.isHost) {
-                        if (room.online) Text(stringResource(if (room.publicRoom) R.string.room_public else R.string.room_private), style = Theme.font(13, FontWeight.ExtraBold, Theme.muted))
+                        if (room.online) Text(
+                            stringResource(if (room.publicRoom) R.string.room_public else R.string.room_private) +
+                                if (room.ranked && room.players.none { it.bot }) " · " + stringResource(R.string.room_ranked) else "",
+                            style = Theme.font(13, FontWeight.ExtraBold, Theme.muted),
+                        )
                         HostCode(room.code, room.online)
                     } else JoinedNote(room, names)
                 }

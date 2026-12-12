@@ -95,6 +95,8 @@ sealed class Message {
         val you: Int,
         val capacity: Int? = null,
         val options: JsonElement? = null,
+        /** Online room opted into ranked play. Absent or false for casual, nearby and older hosts. */
+        val ranked: Boolean = false,
     ) : Message()
 
     /**

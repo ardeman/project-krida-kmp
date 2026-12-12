@@ -8,15 +8,16 @@ import SwiftUI
 struct CreateOnlineRoomView<Options: View>: View {
     let game: String
     let onBack: () -> Void
-    let onCreate: (_ publicRoom: Bool, _ seats: Int) -> Void
+    let onCreate: (_ publicRoom: Bool, _ seats: Int, _ ranked: Bool) -> Void
     @ViewBuilder let options: Options
 
     @State private var publicRoom = false
+    @State private var ranked = false
     @State private var seats: Int
     @Environment(\.uiScale) private var s
 
     init(game: String, onBack: @escaping () -> Void,
-         onCreate: @escaping (_ publicRoom: Bool, _ seats: Int) -> Void,
+         onCreate: @escaping (_ publicRoom: Bool, _ seats: Int, _ ranked: Bool) -> Void,
          @ViewBuilder options: () -> Options) {
         self.game = game
         self.onBack = onBack
@@ -47,8 +48,17 @@ struct CreateOnlineRoomView<Options: View>: View {
                     ? "Matchmaking can find your room."
                     : "Only players with your code or QR can join.")
                 RoomDetail(text: "Friends can still use its code or QR.")
+                if Account.shared.user != nil {
+                    Segmented(options: [(false, "Casual", nil), (true, "Ranked", nil)],
+                              selection: $ranked, label: "Ranked")
+                    RoomDetail(text: ranked
+                        ? "People only. Your rating changes after the game."
+                        : "No rating. A computer can fill an empty seat.")
+                } else {
+                    RoomDetail(text: "Sign in to play ranked")
+                }
                 Spacer(minLength: 0)
-                Button { onCreate(publicRoom, seats) } label: {
+                Button { onCreate(publicRoom, seats, ranked && Account.shared.user != nil) } label: {
                     Text("Create room").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PrimaryButtonStyle())
@@ -67,14 +77,15 @@ struct JoinOnlineRoomView: View {
     let error: LocalizedStringKey?
     let onScan: () -> Void
     let onJoin: () -> Void
-    let onSearch: (_ seats: Int) -> Void
+    let onSearch: (_ seats: Int, _ ranked: Bool) -> Void
     let onBack: () -> Void
 
     @State private var seats: Int
+    @State private var ranked = false
     @Environment(\.uiScale) private var s
 
     init(game: String, code: Binding<String>, error: LocalizedStringKey?, onScan: @escaping () -> Void,
-         onJoin: @escaping () -> Void, onSearch: @escaping (_ seats: Int) -> Void, onBack: @escaping () -> Void) {
+         onJoin: @escaping () -> Void, onSearch: @escaping (_ seats: Int, _ ranked: Bool) -> Void, onBack: @escaping () -> Void) {
         self.game = game
         _code = code
         self.error = error
@@ -94,8 +105,17 @@ struct JoinOnlineRoomView: View {
                 RoomDetail(text: "Join a public room (its host's rules) or find other players (standard rules).")
                 RoomPlayerCount(game: game, seats: $seats)
                 RoomDetail(text: "After 20 seconds, agree to play with the players found or add computers.")
+                if Account.shared.user != nil {
+                    Segmented(options: [(false, "Casual", nil), (true, "Ranked", nil)],
+                              selection: $ranked, label: "Ranked")
+                    RoomDetail(text: ranked
+                        ? "People only. Your rating changes after the game."
+                        : "No rating. A computer can fill an empty seat.")
+                } else {
+                    RoomDetail(text: "Sign in to play ranked")
+                }
                 Spacer(minLength: 0)
-                Button { onSearch(seats) } label: {
+                Button { onSearch(seats, ranked && Account.shared.user != nil) } label: {
                     Text("Find a match").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PrimaryButtonStyle())

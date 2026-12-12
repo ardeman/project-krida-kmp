@@ -831,7 +831,11 @@ private fun ResultCard(table: LudoTable, state: LudoState, onExit: () -> Unit, o
     val home = focus?.let { ResultFeel.ludoHome(state, it) }
     val detail = home?.let { stringResource(R.string.result_ludo_detail, it) }
     val note = rememberGameNote("ludo", you, you?.let { ResultFeel.ludoPlace(state, it) }, null, won, state)
-    ResultPanel(title = title, won = won, detail = detail, note = note, gameId = "ludo", mySeat = you, online = table.canEmote, grantKey = state, content = {
+    ResultPanel(
+        title = title, won = won, detail = detail, note = note, gameId = "ludo", mySeat = you,
+        online = table.canEmote, grantKey = state,
+        places = com.ardeman.krida.core.progress.Ranked.placesFromOrder(ranking, ranking.size),
+        content = {
         ranking.forEachIndexed { i, seat ->
             Row(
                 Modifier.fillMaxWidth().resultMine(seat == you).padding(vertical = 2.dp),

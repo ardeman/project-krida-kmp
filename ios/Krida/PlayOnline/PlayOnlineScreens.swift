@@ -30,6 +30,7 @@ struct PlayOnlineView: View {
     let game: String
     /// Total seats to search for, chosen on the join screen.
     let target: Int
+    var ranked: Bool = false
     let onCancel: () -> Void
     let createHost: (String, Int, Int, @escaping () -> Void) -> NearbyRoom
     let onHost: (NearbyRoom) -> Void
@@ -42,7 +43,7 @@ struct PlayOnlineView: View {
     var body: some View {
         NearbyFrame(title: gameTitle(game), subtitle: placeLine(true), online: true,
                     backLabel: "Cancel", onBack: onCancel) {
-            MatchSearch(game: game, target: target, onCancel: onCancel,
+            MatchSearch(game: game, target: target, ranked: ranked, onCancel: onCancel,
                         onRetry: { attempt += 1 }, createHost: createHost,
                         onHost: onHost, onJoin: onJoin, onComputer: onComputer)
                 .id(attempt)
@@ -56,6 +57,7 @@ struct PlayOnlineView: View {
 private struct MatchSearch: View {
     let game: String
     let target: Int
+    var ranked: Bool = false
     let onCancel: () -> Void
     let onRetry: () -> Void
     let createHost: (String, Int, Int, @escaping () -> Void) -> NearbyRoom
@@ -211,7 +213,7 @@ private struct MatchSearch: View {
         .clay(RoundedRectangle(cornerRadius: 20 * s))
         .onAppear {
             soloSeats = target
-            let newClient = QuickMatchClient(game: game, playerCount: target)
+            let newClient = QuickMatchClient(game: game, playerCount: target, ranked: ranked)
             client = newClient
             
             newClient.start(onEvent: { event in

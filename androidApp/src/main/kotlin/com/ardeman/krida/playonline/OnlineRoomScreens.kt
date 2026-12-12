@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ardeman.krida.R
+import com.ardeman.krida.account.Account
 import com.ardeman.krida.core.games.BalokGame
 import com.ardeman.krida.core.games.GapleGame
 import com.ardeman.krida.core.games.LudoGame
@@ -32,11 +33,13 @@ import com.ardeman.krida.ui.Theme
 fun CreateOnlineRoomScreen(
     game: String,
     onBack: () -> Unit,
-    onCreate: (public: Boolean, seats: Int) -> Unit,
+    onCreate: (public: Boolean, seats: Int, ranked: Boolean) -> Unit,
     options: @Composable () -> Unit,
 ) {
     var public by rememberSaveable(game) { mutableStateOf(false) }
+    var ranked by rememberSaveable(game) { mutableStateOf(false) }
     var seats by rememberSaveable(game) { mutableIntStateOf(defaultSeats(game)) }
+    val signedIn = Account.user != null
     NearbyFrame(gameTitle(game), subtitle(true), true, stringResource(R.string.congklak_back), onBack) {
         Column(Modifier.weight(1f).fillMaxHeight().card().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             RoomHeading(R.string.room_setup)
@@ -49,9 +52,17 @@ fun CreateOnlineRoomScreen(
             Segmented(listOf(false to stringResource(R.string.room_private), true to stringResource(R.string.room_public)), public,
                 stringResource(R.string.room_who_can_join), { public = it }, fill = true)
             RoomDetail(if (public) R.string.room_public_detail else R.string.room_private_detail)
-            RoomDetail(R.string.room_code_also_works)
+            if (signedIn) {
+                Segmented(
+                    listOf(false to stringResource(R.string.room_casual), true to stringResource(R.string.room_ranked)),
+                    ranked, stringResource(R.string.room_ranked), { ranked = it }, fill = true,
+                )
+                RoomDetail(if (ranked) R.string.room_ranked_detail else R.string.room_casual_detail)
+            } else {
+                RoomDetail(R.string.room_ranked_signin)
+            }
             Spacer(Modifier.weight(1f))
-            PrimaryButton(stringResource(R.string.room_create), { onCreate(public, seats) }, Modifier.fillMaxWidth())
+            PrimaryButton(stringResource(R.string.room_create), { onCreate(public, seats, ranked && signedIn) }, Modifier.fillMaxWidth())
         }
     }
 }
@@ -63,20 +74,31 @@ fun JoinOnlineRoomScreen(
     onCode: (String) -> Unit,
     onScan: () -> Unit,
     onJoin: () -> Unit,
-    onSearch: (Int) -> Unit,
+    onSearch: (Int, Boolean) -> Unit,
     onBack: () -> Unit,
     error: Int?,
 ) {
     var seats by rememberSaveable(game) { mutableIntStateOf(defaultSeats(game)) }
+    var ranked by rememberSaveable(game) { mutableStateOf(false) }
+    val signedIn = Account.user != null
     val valid = RoomCode.isValidOnline(code)
     NearbyFrame(gameTitle(game), subtitle(true), true, stringResource(R.string.congklak_back), onBack) {
         Column(Modifier.weight(1f).fillMaxHeight().card().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             RoomHeading(R.string.room_find)
             RoomDetail(R.string.room_find_detail)
             RoomPlayerCount(game, seats) { seats = it }
-            RoomDetail(R.string.match_fallback_hint)
+            if (signedIn) {
+                Segmented(
+                    listOf(false to stringResource(R.string.room_casual), true to stringResource(R.string.room_ranked)),
+                    ranked, stringResource(R.string.room_ranked), { ranked = it }, fill = true,
+                )
+                RoomDetail(if (ranked) R.string.room_ranked_detail else R.string.match_fallback_hint)
+            } else {
+                RoomDetail(R.string.room_ranked_signin)
+                RoomDetail(R.string.match_fallback_hint)
+            }
             Spacer(Modifier.weight(1f))
-            PrimaryButton(stringResource(R.string.room_find_match), { onSearch(seats) }, Modifier.fillMaxWidth())
+            PrimaryButton(stringResource(R.string.room_find_match), { onSearch(seats, ranked && signedIn) }, Modifier.fillMaxWidth())
         }
         Column(Modifier.weight(1f).fillMaxHeight().card().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             RoomHeading(R.string.room_have_code)

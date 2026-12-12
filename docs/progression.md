@@ -96,14 +96,16 @@ pinisi, werewolf dusk); peer seat skins beyond frames.
 
 ### 4. Ranked play and leaderboards
 
-Mockup for approval: [mockups/ranked.md](mockups/ranked.md) (2026-12-12). Not built yet.
+Mockup: [mockups/ranked.md](mockups/ranked.md) (approved 2026-12-12). Built on shared,
+Android, iOS and the relay. Relay deploy still pending a push.
 
-- [ ] Rating per game for online rooms with only people (quick match and private rooms
+- [x] Rating per game for online rooms with only people (quick match and private rooms
       opted into "Ranked"); computers and nearby games never count.
-- [ ] Weekly and season leaderboards (global and friends), season rewards: frames, titles.
-- [ ] **Result integrity (proposed in the mockup):** multi-client consensus — each
-      signed-in client posts an end digest; the relay accepts rating only when all human
-      seats agree. No shared-rules JS on the Worker. Confirm before implementation.
+- [x] Weekly and season leaderboards (global and friends).
+- [ ] Season rewards: frames and titles.
+- [x] **Result integrity:** multi-client consensus — each signed-in client posts an end
+      digest; the relay accepts rating only when all human seats agree within 20 seconds.
+      No shared-rules JS on the Worker.
 
 ### 5. Krida Plus subscription
 

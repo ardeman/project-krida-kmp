@@ -40,11 +40,12 @@ fun PlayOnlineScreen(
     onJoin: (String, String?) -> Unit,
     onComputer: (Int) -> Unit,
     target: Int = defaultSeats(game),
+    ranked: Boolean = false,
 ) {
     var attempt by remember(game) { mutableIntStateOf(0) }
     NearbyFrame(gameTitle(game), subtitle(true), true, stringResource(R.string.nearby_cancel), onCancel) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            key(attempt) { MatchSearch(game, target, onCancel, { attempt++ }, createHost, onHost, onJoin, onComputer) }
+            key(attempt) { MatchSearch(game, target, ranked, onCancel, { attempt++ }, createHost, onHost, onJoin, onComputer) }
         }
     }
 }
@@ -53,6 +54,7 @@ fun PlayOnlineScreen(
 private fun MatchSearch(
     game: String,
     target: Int,
+    ranked: Boolean,
     onCancel: () -> Unit,
     onRetry: () -> Unit,
     createHost: (String, Int, Int, () -> Unit) -> NearbyRoom,
@@ -60,7 +62,7 @@ private fun MatchSearch(
     onJoin: (String, String?) -> Unit,
     onComputer: (Int) -> Unit,
 ) {
-    val client = remember { QuickMatchClient(game, target) }
+    val client = remember { QuickMatchClient(game, target, ranked) }
     var humans by remember { mutableIntStateOf(1) }
     var seconds by remember { mutableIntStateOf(20) }
     var countdownVersion by remember { mutableIntStateOf(0) }
