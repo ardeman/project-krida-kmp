@@ -726,13 +726,36 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
   font-size: 15px;
   font-weight: 700;
 }
-.uji-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; }
+.uji-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 0; }
+.uji-actions--split { justify-content: space-between; }
+.uji-forgot {
+  margin: 6px 0 0;
+  text-align: right;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.uji-forgot a { color: var(--accent); font-weight: 700; text-decoration: none; }
+.uji-forgot a:hover { text-decoration: underline; text-underline-offset: 2px; }
+.uji-actions .uji-forgot {
+  margin: 0;
+  margin-left: auto;
+}
+.uji-auth-hint {
+  max-width: 22rem;
+  margin: 14px auto 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: center;
+}
+.uji-auth-hint a { color: var(--accent); font-weight: 700; }
 button.install-link {
   font: inherit;
   cursor: pointer;
   background: transparent;
   margin-top: 0;
 }
+form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 /* display:* on these nodes must not defeat [hidden]. */
 .uji-tabs [hidden],
 .uji-who[hidden],

@@ -193,13 +193,14 @@ Real users will try online play first; don't push for these, ask whether feedbac
   the tester page (`/uji/`, `/en/test/`), invite page (`/ajak/`, `/en/invite/`), and
   sign-in (`/masuk/`, `/en/login/`), adapted from Bilah Aksara's tester ledger in Krida
   clay cards: an email and password, your own reports, 1 point and a listed name only
-  after a report passes, and one invite code (`KR-…`) that adds 1 point once. iPhone
-  stays the public App Store. Points are not redeemable; store-unlock / cash referral
-  stays later. The owner signs in with `OWNER_PASSWORD` (`wrangler secret put` in
-  `relay/`, email `mail@ardeman.com`). Reset mail needs a verified
-  `uji@krida.ardeman.com` and a send_email binding before a letter actually goes out.
-  A relay deploy drops open games. When Play is live: drop the dialog, link the button
-  to the Play listing.
+  after a report passes, and one invite code (`KR-…`) that adds 1 point once. Masuk/sandi
+  follow Bilah's forgot-in-card + account helper; tester rate limits sit in D1
+  (`uji_rate_limits`). iPhone stays the public App Store. Points are not redeemable;
+  store-unlock / cash referral stays later. The owner signs in with `OWNER_PASSWORD`
+  (`wrangler secret put` in `relay/`, email `mail@ardeman.com`). Reset mail needs a
+  verified `uji@krida.ardeman.com` and a send_email binding before a letter actually
+  goes out. A relay deploy drops open games. When Play is live: drop the dialog, link
+  the button to the Play listing.
 - Play: create the app, upload the AAB to closed testing, the `hapus_iklan` product. Enter
   Data safety from `docs/store.md` (AdMob + online relay rows) when uploading.
   **Apply for production** submitted 2026-12-12 (~20:31): Google is reviewing the form

@@ -507,6 +507,10 @@ in the same commit as the code.
   same login. One code per email (`KR-…`) adds 1 point the first time it is made. The
   Uji and Ajakan pages use Bilah's card + tab layout in Krida clay style. Store-unlock
   tokens and cash referral stay out.
+- **Masuk UI + uji rate limits (owner, 2026-12-12):** Sign-in matches Bilah's masuk/sandi
+  pattern (forgot link inside the card, account helper under it, proper autocomplete;
+  Krida nav stays). Tester route rate limits live in D1 (`uji_rate_limits`), not Worker
+  memory. Email step-up for staff pantau stays a later phase.
 - **Referral (owner, 2026-12-12, later phase):** the inviter gets a percentage of the
   invitee's first purchase (`hapus_iklan` or the first paid Plus period), claimed on the web
   as prize points for merch or a free Plus month. Cash payout only for verified adults (18+).

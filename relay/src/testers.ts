@@ -30,8 +30,6 @@ const REPORT_POINTS = 1;
 const PROMO_POINTS = 1;
 const SITE = "https://krida.ardeman.com";
 
-const buckets = new Map<string, number[]>();
-
 let schemaReady: Promise<void> | undefined;
 
 export function cleanName(raw: unknown): string {
@@ -111,16 +109,32 @@ async function personId(contact: string): Promise<string> {
   return (await sha256hex(contact)).slice(0, 16);
 }
 
-function limited(ip: string, bucket: string, max: number, windowMs: number): boolean {
-  const key = bucket + ":" + ip;
+/** Fixed-window rate limit in D1 (survives isolate restarts; shared across edges). */
+async function limited(
+  env: TesterEnv,
+  id: string,
+  bucket: string,
+  max: number,
+  windowMs: number,
+): Promise<boolean> {
+  if (!env.DB) return false;
+  const key = bucket + ":" + String(id || "unknown").slice(0, 80);
   const now = Date.now();
-  const hits = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
-  if (hits.length >= max) {
-    buckets.set(key, hits);
-    return true;
+  const row = await env.DB.prepare(`SELECT window_start, count FROM uji_rate_limits WHERE key = ?1`)
+    .bind(key)
+    .first<{ window_start: number; count: number }>();
+  if (!row || now - Number(row.window_start) >= windowMs) {
+    await env.DB.prepare(
+      `INSERT INTO uji_rate_limits (key, window_start, count)
+       VALUES (?1, ?2, 1)
+       ON CONFLICT(key) DO UPDATE SET window_start = ?2, count = 1`,
+    )
+      .bind(key, now)
+      .run();
+    return false;
   }
-  hits.push(now);
-  buckets.set(key, hits);
+  if (Number(row.count) >= max) return true;
+  await env.DB.prepare(`UPDATE uji_rate_limits SET count = count + 1 WHERE key = ?1`).bind(key).run();
   return false;
 }
 
@@ -222,6 +236,10 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
         env.DB!.prepare(
           `CREATE TABLE IF NOT EXISTS uji_promos (
              code TEXT PRIMARY KEY, person_id TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL)`,
+        ),
+        env.DB!.prepare(
+          `CREATE TABLE IF NOT EXISTS uji_rate_limits (
+             key TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL)`,
         ),
       ]);
     })().catch((err) => {
@@ -515,7 +533,7 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
 }
 
 async function postLogin(request: Request, env: TesterEnv): Promise<Response> {
-  if (limited(clientIp(request), "login", 8, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  if (await limited(env, clientIp(request), "login", 8, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return json({ error: "password" }, 401);
   const contact = cleanContact(body.contact);
@@ -545,7 +563,7 @@ async function postLogout(request: Request, env: TesterEnv): Promise<Response> {
 }
 
 async function postReport(request: Request, env: TesterEnv): Promise<Response> {
-  if (limited(clientIp(request), "report", 6, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  if (await limited(env, clientIp(request), "report", 6, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   const read = await readFields(request);
   if ("error" in read) return json({ error: read.error }, 400);
   const { fields, shot } = read;
@@ -614,7 +632,7 @@ async function postReport(request: Request, env: TesterEnv): Promise<Response> {
 }
 
 async function postPromo(request: Request, env: TesterEnv): Promise<Response> {
-  if (limited(clientIp(request), "promo", 8, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  if (await limited(env, clientIp(request), "promo", 8, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return json({ error: "incomplete" }, 400);
   const name = cleanName(body.name);
@@ -676,7 +694,7 @@ async function postPromo(request: Request, env: TesterEnv): Promise<Response> {
 }
 
 async function postPassword(request: Request, env: TesterEnv): Promise<Response> {
-  if (limited(clientIp(request), "password", 8, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  if (await limited(env, clientIp(request), "password", 8, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   const actor = await sessionActor(request, env);
   if (!actor || "owner" in actor) return json({ error: "login" }, 401);
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -695,7 +713,7 @@ async function postPassword(request: Request, env: TesterEnv): Promise<Response>
 }
 
 async function postForgot(request: Request, env: TesterEnv): Promise<Response> {
-  if (limited(clientIp(request), "forgot", 5, 15 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  if (await limited(env, clientIp(request), "forgot", 5, 15 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const contact = cleanContact(body?.contact);
   if (!contact) return json({ error: "incomplete" }, 400);
@@ -704,7 +722,7 @@ async function postForgot(request: Request, env: TesterEnv): Promise<Response> {
     .bind(contact)
     .first<{ id: string }>();
   if (!person) return json({ ok: true }, 200);
-  if (limited(contact, "forgot-mail", 3, 15 * 60 * 1000)) return json({ ok: true }, 200);
+  if (await limited(env, contact, "forgot-mail", 3, 15 * 60 * 1000)) return json({ ok: true }, 200);
   const token = noteId(32);
   const tokenHash = await sha256hex(token);
   await env.DB!.batch([
@@ -722,7 +740,7 @@ async function postForgot(request: Request, env: TesterEnv): Promise<Response> {
 }
 
 async function postReset(request: Request, env: TesterEnv): Promise<Response> {
-  if (limited(clientIp(request), "reset", 8, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  if (await limited(env, clientIp(request), "reset", 8, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return json({ error: "incomplete" }, 400);
   const token = String(body.token || "");
@@ -792,7 +810,7 @@ async function postReview(request: Request, env: TesterEnv): Promise<Response> {
 
 async function postRole(request: Request, env: TesterEnv): Promise<Response> {
   if (!(await staff(request, env))) return json({ error: "unauthorized" }, 401);
-  if (limited(clientIp(request), "role", 12, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  if (await limited(env, clientIp(request), "role", 12, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return json({ error: "incomplete" }, 400);
   const contact = cleanContact(body.contact);

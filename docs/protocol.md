@@ -536,6 +536,10 @@ mails a link when the email binding is set. `POST /v1/testers/password/reset` wi
 `{token, next, confirm}` sets the new password. A missing account still answers
 `{ok: true}` so the reply does not reveal who has signed up.
 
+Per-IP (and per-email for forgot) rate limits live in D1 (`uji_rate_limits`), so
+they survive Worker isolate restarts. Over the limit returns `{error:"slow_down"}`
+with status 429.
+
 These routes are not part of a game room and do not change play.
 
 ## Compatibility rule
