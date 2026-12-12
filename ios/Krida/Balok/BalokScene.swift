@@ -17,6 +17,8 @@ final class BalokScene {
     private var shown: [Int] = []
     /// Pawn colour per session seat. Empty means the seat index is the colour.
     var colors: [Int] = []
+    /// Balok pieces cosmetic per session seat (`balok_classic` / `balok_candy`).
+    var piecesBySeat: [String] = []
     private let material: UnlitMaterial
     private let shatter = BalokShatter()
     private var frameWatch: Cancellable?
@@ -135,17 +137,23 @@ final class BalokScene {
                 continue
             }
             var tinted = material
-            tinted.color.tint = Self.tint(paint(seat))
+            tinted.color.tint = Self.tint(paint(seat), piecesId: piecesId(of: seat))
             entity.model?.materials = [tinted]
             entity.isEnabled = true
         }
     }
 
     /// Starts the 3D line blast. Board cells for those lines should already be empty.
-    func playShatter(rows: [Int], cols: [Int], seatColor: Int) {
+    func playShatter(
+        rows: [Int],
+        cols: [Int],
+        seatColor: Int,
+        piecesId: String = "balok_classic"
+    ) {
         ensureShards()
         var tinted = material
-        tinted.color.tint = Self.tint(paint(seatColor))
+        // seatColor is already a pawn colour index (caller used colorOf).
+        tinted.color.tint = Self.tint(seatColor, piecesId: piecesId)
         for entity in shards {
             entity.model?.materials = [tinted]
         }
@@ -213,13 +221,15 @@ final class BalokScene {
         return colors[seat]
     }
 
-    private static func tint(_ seat: Int) -> UIColor {
+    private func piecesId(of seat: Int) -> String {
+        guard piecesBySeat.indices.contains(seat) else { return "balok_classic" }
+        return piecesBySeat[seat]
+    }
+
+    private static func tint(_ color: Int, piecesId: String) -> UIColor {
         let colors = BalokBoard.shared.SEAT_RGB
-        let base = colors[seat % colors.count] as! KotlinFloatArray
-        let tinted = Cosmetics.shared.balokSeatTint(
-            seatRgb: base,
-            piecesId: CosmeticsStore.shared.equipped(.balokPieces)
-        )
+        let base = colors[color % colors.count] as! KotlinFloatArray
+        let tinted = Cosmetics.shared.balokSeatTint(seatRgb: base, piecesId: piecesId)
         let rgb = BoardScene.floats(tinted)
         return UIColor(red: CGFloat(rgb[0]), green: CGFloat(rgb[1]), blue: CGFloat(rgb[2]), alpha: 1)
     }

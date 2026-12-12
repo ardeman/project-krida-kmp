@@ -149,7 +149,12 @@ final class BalokHostTable: BalokTable {
             switch kind {
             case .person:
                 person += 1
-                _ = session.addLocalPlayer(name: personName(person), platform: .ios)
+                _ = session.addLocalPlayer(
+                    name: personName(person),
+                    platform: .ios,
+                    avatar: nil,
+                    cosmetics: CosmeticsStore.shared.wire()
+                )
                 if person == 1 { onlyPerson = seat }
                 chosen.append(color)
                 seat += 1

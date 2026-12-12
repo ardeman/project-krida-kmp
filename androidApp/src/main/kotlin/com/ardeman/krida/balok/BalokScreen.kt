@@ -66,6 +66,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.ardeman.krida.R
 import com.ardeman.krida.account.SeatAvatar
 import com.ardeman.krida.account.avatarOf
+import com.ardeman.krida.account.balokPiecesList
+import com.ardeman.krida.account.balokPiecesOf
 import com.ardeman.krida.account.frameOf
 import com.ardeman.krida.ads.Ads
 import com.ardeman.krida.congklak.VoxelPreview
@@ -210,10 +212,12 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
         Haptics.medium(hapticView); com.ardeman.krida.progress.Progress.clearedLines()
         val lines = clearing.lastRows.size + clearing.lastCols.size
         Sounds.say(if (lines > 1) Sounds.Line.Combo else Sounds.Line.LineClear)
+        val seat = clearing.lastSeat ?: clearing.turn
         renderer?.playShatter(
             clearing.lastRows,
             clearing.lastCols,
-            table.colorOf(clearing.lastSeat ?: clearing.turn),
+            table.colorOf(seat),
+            table.players.balokPiecesOf(seat),
         )
         delay((BalokShatter.DURATION * 1000f).toLong())
         if (lifetime.active && burst === clearing) {
@@ -231,7 +235,9 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
         outSeat = null
     }
 
-    LaunchedEffect(renderer, display) { renderer?.showBoard(display, table.colors) }
+    LaunchedEffect(renderer, display, table.players) {
+        renderer?.showBoard(display, table.colors, table.players.balokPiecesList())
+    }
 
     LaunchedEffect(loading, state.turn, state.finished, state.tray, burst, table.players, state.opening, diceVisible) {
         if (loading || !lifetime.active || state.finished || burst != null) return@LaunchedEffect
@@ -366,7 +372,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
                         TextureView(ctx).also { view ->
                             renderer = BalokRenderer(view).apply {
                                 onFirstFrame = { rendered = true }
-                                showBoard(display, table.colors)
+                                showBoard(display, table.colors, table.players.balokPiecesList())
                                 resume()
                             }
                             view.tag = renderer

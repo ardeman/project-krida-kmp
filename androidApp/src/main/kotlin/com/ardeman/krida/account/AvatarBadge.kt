@@ -84,6 +84,29 @@ fun List<PlayerInfo>.frameOf(seat: Int): String? =
 fun List<PlayerInfo>.isBot(seat: Int): Boolean = firstOrNull { it.seat == seat }?.bot == true
 
 /**
+ * Resolved cosmetics for [seat]. Bots stay default. Wire cosmetics win when present;
+ * otherwise a human seat on this phone uses the local [CosmeticsStore] (this-phone /
+ * pass-and-play without a hello payload).
+ */
+fun List<PlayerInfo>.loadoutOf(seat: Int): com.ardeman.krida.core.progress.CosmeticsLoadout {
+    val player = firstOrNull { it.seat == seat }
+    if (player?.bot == true) return com.ardeman.krida.core.progress.CosmeticsLoadout()
+    val wire = player?.cosmetics
+    if (wire != null) {
+        return com.ardeman.krida.core.progress.CosmeticsEngine.resolvePeer(wire)
+    }
+    return com.ardeman.krida.cosmetics.CosmeticsStore.resolved()
+}
+
+fun List<PlayerInfo>.ludoPawnsOf(seat: Int): String = loadoutOf(seat).ludoPawns
+
+fun List<PlayerInfo>.balokPiecesOf(seat: Int): String = loadoutOf(seat).balokPieces
+
+/** Pieces id per seat index 0..n-1 (at least 4 for a full Balok table). */
+fun List<PlayerInfo>.balokPiecesList(n: Int = maxOf(4, maxOfOrNull { it.seat }?.plus(1) ?: 0)): List<String> =
+    List(n) { balokPiecesOf(it) }
+
+/**
  * In-game seat marker: the player's avatar inside a ring of the seat [color], or the plain
  * colour dot when the seat has no avatar (signed out, pass-and-play). Computers use [BotFace].
  */

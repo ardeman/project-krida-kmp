@@ -51,6 +51,34 @@ extension Array where Element == PlayerInfo {
     func isBot(_ seat: Int) -> Bool {
         first(where: { Int($0.seat) == seat })?.bot == true
     }
+
+    /// Resolved cosmetics for `seat`. Bots stay default. Wire cosmetics win when present;
+    /// otherwise a human seat on this phone uses the local CosmeticsStore.
+    @MainActor
+    func loadout(of seat: Int) -> CosmeticsLoadout {
+        guard let player = first(where: { Int($0.seat) == seat }) else {
+            return CosmeticsEngine.shared.resolvePeer(wire: nil)
+        }
+        if player.bot { return CosmeticsEngine.shared.resolvePeer(wire: nil) }
+        if let wire = player.cosmetics {
+            return CosmeticsEngine.shared.resolvePeer(wire: wire)
+        }
+        return CosmeticsStore.shared.resolved()
+    }
+
+    @MainActor
+    func ludoPawns(of seat: Int) -> String { loadout(of: seat).ludoPawns }
+
+    @MainActor
+    func balokPieces(of seat: Int) -> String { loadout(of: seat).balokPieces }
+
+    /// Pieces id per seat index 0..<n (at least 4 for a full Balok table).
+    @MainActor
+    func balokPiecesList(n: Int? = nil) -> [String] {
+        let highest = map { Int($0.seat) }.max() ?? -1
+        let count = n ?? Swift.max(4, highest + 1)
+        return (0..<count).map { balokPieces(of: $0) }
+    }
 }
 
 /// In-game seat marker: the player's avatar inside a ring of the seat `color`, or the plain

@@ -21,9 +21,10 @@ import kotlin.math.atan
 import kotlin.math.min
 import kotlin.math.tan
 
-/** Board plus four tokens per colour, pick rings and a die; tokens are [pieceName]. */
+/** Board plus classic and clay tokens per colour, pick rings and a die; tokens are [pieceName]. */
 object LudoGlb {
-    fun pieceName(color: Int, pawn: Int) = "piece${color}_$pawn"
+    fun pieceName(color: Int, pawn: Int, clay: Boolean = false) =
+        if (clay) "pieceClay${color}_$pawn" else "piece${color}_$pawn"
     fun ringName(i: Int) = "ring$i"
     const val DIE = "die"
     const val DIE_SHADOW = "dieShadow"
@@ -32,13 +33,18 @@ object LudoGlb {
     const val RINGS = LudoGame.PAWNS
 
     fun build(): ByteBuffer {
-        val pawnsId = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
-            com.ardeman.krida.core.progress.Cosmetics.Slot.LUDO_PAWNS,
-        )
         val glb = GlbWriter()
         glb.node("board", glb.mesh(LudoBoard.boardMesh()))
+        // Both skins so each seat can pick classic or clay from peer cosmetics.
         for (color in 0 until LudoGame.COLORS) for (pawn in 0 until LudoGame.PAWNS) {
-            glb.node(pieceName(color, pawn), glb.mesh(LudoBoard.pieceMesh(color, pawnsId)))
+            glb.node(
+                pieceName(color, pawn, clay = false),
+                glb.mesh(LudoBoard.pieceMesh(color, "ludo_pawn_classic")),
+            )
+            glb.node(
+                pieceName(color, pawn, clay = true),
+                glb.mesh(LudoBoard.pieceMesh(color, "ludo_pawn_clay")),
+            )
         }
         val ring = glb.mesh(LudoBoard.ringMesh())
         for (i in 0 until RINGS) glb.node(ringName(i), ring)
@@ -118,19 +124,28 @@ class LudoRenderer(textureView: TextureView) : VoxelStage(textureView, LudoGlb.b
 
     private var obstacles: List<FloatArray> = emptyList()
 
-    private val entities = Array(LudoGame.COLORS) { color ->
-        IntArray(LudoGame.PAWNS) { pawn -> entity(LudoGlb.pieceName(color, pawn)) }
+    private val classic = Array(LudoGame.COLORS) { color ->
+        IntArray(LudoGame.PAWNS) { pawn -> entity(LudoGlb.pieceName(color, pawn, clay = false)) }
+    }
+    private val clay = Array(LudoGame.COLORS) { color ->
+        IntArray(LudoGame.PAWNS) { pawn -> entity(LudoGlb.pieceName(color, pawn, clay = true)) }
     }
     private val ringEntities = IntArray(LudoGlb.RINGS) { entity(LudoGlb.ringName(it)) }
     private var shownRings = 0
     private val position = Array(LudoGlb.TOKENS) { FloatArray(3) }
     private val motions = arrayOfNulls<Motion>(LudoGlb.TOKENS)
     private var seatColors: List<Int> = emptyList()
+    /** True when that seat uses the clay pawn skin. */
+    private var seatClay: List<Boolean> = emptyList()
     /** Colour whose yard sits bottom-left (orbits the camera). */
     private var viewColor = LudoBoard.VIEW_HOME_COLOR
 
     init {
         ringEntities.forEach { show(it, false) }
+        for (color in 0 until LudoGame.COLORS) for (pawn in 0 until LudoGame.PAWNS) {
+            show(classic[color][pawn], false)
+            show(clay[color][pawn], false)
+        }
     }
 
     private fun index(seat: Int, pawn: Int) = seat * LudoGame.PAWNS + pawn
@@ -151,17 +166,28 @@ class LudoRenderer(textureView: TextureView) : VoxelStage(textureView, LudoGlb.b
         }
     }
 
-    /** Shows tokens for [colors.size] seats; hides the rest of each colour's spare tokens. */
-    fun setSeats(colors: List<Int>) {
-        if (colors == seatColors) return
+    /**
+     * Shows tokens for [colors.size] seats; hides unused colours. [clayBySeat] picks clay vs
+     * classic per seat (peer / local cosmetics).
+     */
+    fun setSeats(colors: List<Int>, clayBySeat: List<Boolean> = List(colors.size) { false }) {
+        if (colors == seatColors && clayBySeat == seatClay) return
         for (color in 0 until LudoGame.COLORS) {
             val seat = colors.indexOf(color)
+            val useClay = seat >= 0 && clayBySeat.getOrElse(seat) { false }
             for (pawn in 0 until LudoGame.PAWNS) {
-                show(entities[color][pawn], seat >= 0)
+                show(classic[color][pawn], seat >= 0 && !useClay)
+                show(clay[color][pawn], seat >= 0 && useClay)
             }
         }
         seatColors = colors
+        seatClay = clayBySeat
         invalidate()
+    }
+
+    private fun entityFor(seat: Int, pawn: Int): Int {
+        val color = seatColors[seat]
+        return if (seatClay.getOrElse(seat) { false }) clay[color][pawn] else classic[color][pawn]
     }
 
     fun place(seat: Int, pawn: Int, xyz: FloatArray) {
@@ -622,10 +648,9 @@ class LudoRenderer(textureView: TextureView) : VoxelStage(textureView, LudoGlb.b
 
     private fun apply(seat: Int, pawn: Int) {
         if (seat !in seatColors.indices) return
-        val color = seatColors[seat]
         val p = position[index(seat, pawn)]
         setTransform(
-            entities[color][pawn],
+            entityFor(seat, pawn),
             floatArrayOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, p[0], p[1], p[2], 1f),
         )
     }

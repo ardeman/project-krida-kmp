@@ -123,6 +123,7 @@ struct BalokView: View {
             guard !Task.isCancelled else { return }
             let board = BalokScene()
             board.colors = table.colors
+            board.piecesBySeat = table.players.balokPiecesList()
             scene = board
             try? await Task.sleep(for: .seconds(4))
             finishLoading()
@@ -243,6 +244,10 @@ struct BalokView: View {
             Sounds.shared.stopGameAudio()
         }
         .onChange(of: display) { _, next in scene?.show(next) }
+        .onChange(of: table.players.count) { _, _ in
+            scene?.piecesBySeat = table.players.balokPiecesList()
+            scene?.show(display)
+        }
         .task(id: burstToken) { await playBurst() }
         .task(id: outSeat) { await clearOut() }
         .task(id: botToken) { await stepBot() }
@@ -338,7 +343,8 @@ struct BalokView: View {
         scene?.playShatter(
             rows: balokInts(clearing.lastRows),
             cols: balokInts(clearing.lastCols),
-            seatColor: table.colorOf(seat)
+            seatColor: table.colorOf(seat),
+            piecesId: table.players.balokPieces(of: seat)
         )
         let ms = Int(BalokShatter.companion.DURATION * 1000)
         try? await Task.sleep(for: .milliseconds(ms))

@@ -73,6 +73,16 @@ class CosmeticsTest {
     }
 
     @Test
+    fun peerLudoAndBalokSkins() {
+        val wire = CosmeticsWire(ludoPawns = "ludo_pawn_clay", balokPieces = "balok_candy")
+        val resolved = CosmeticsEngine.resolvePeer(wire)
+        assertEquals("ludo_pawn_clay", resolved.ludoPawns)
+        assertEquals("balok_candy", resolved.balokPieces)
+        val bad = CosmeticsEngine.resolvePeer(CosmeticsWire(ludoPawns = "ludo_pawn_nope"))
+        assertEquals("ludo_pawn_classic", bad.ludoPawns)
+    }
+
+    @Test
     fun wireOmitsDefaults() {
         val full = CosmeticsEngine.resolved(
             CosmeticsEngine.buy(CosmeticsEngine.empty(), 200, "frame_gold")!!.cosmetics,

@@ -157,7 +157,12 @@ class BalokHostTable(
             val chosen = mutableListOf<Int>()
             for ((i, kind) in seats.withIndex()) when (kind) {
                 LocalSeat.PERSON -> {
-                    session.addLocalPlayer(personName(++person), Platform.ANDROID)
+                    session.addLocalPlayer(
+                        personName(++person),
+                        Platform.ANDROID,
+                        avatar = null,
+                        cosmetics = com.ardeman.krida.cosmetics.CosmeticsStore.wire(),
+                    )
                     if (person == 1) onlyPerson = seat
                     chosen += colors.getOrElse(i) { seat }.let { if (it >= 0) it else seat }
                     seat++

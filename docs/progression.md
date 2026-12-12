@@ -84,7 +84,8 @@ on Android and iOS (shared `Cosmetics` / `CosmeticsEngine`, Shop + Locker, congk
 seed skins, avatar frames, emote packs, optional `cosmetics` on `hello` / `players`, relay
 `/v1/cosmetics`). Relay live; dice gold, gaple ivory and balok candy apply in play
 (2026-12-12). Ludo clay, ular batik, kapal pinisi and werewolf dusk apply locally too
-(2026-12-12). Open: phone checks; peer seat skins beyond frames.
+(2026-12-12). Peer Ludo pawns and Balok pieces follow wire cosmetics per seat
+(2026-12-13). Open: phone checks.
 
 - [x] Per-game skins: congklak board/seeds, dice gold, gaple ivory, balok candy, ludo clay,
       ular batik, kapal pinisi and werewolf dusk applied locally; avatar frames and emote
@@ -92,8 +93,8 @@ seed skins, avatar frames, emote packs, optional `cosmetics` on `hello` / `playe
 - [x] Shop screen (stars prices) and a locker to equip; Plus-only items listed as
       "Coming with Plus".
 - [x] Equipped skins shown to other players: optional `cosmetics` field in `hello` /
-      `players` ([protocol.md](protocol.md)); unknown ids fall back to default. Frames
-      travel today; other slots await peer mesh wiring.
+      `players` ([protocol.md](protocol.md)); unknown ids fall back to default. Frames,
+      Ludo pawns and Balok pieces travel; board/dice/ship skins stay on the drawing phone.
 
 ### 4. Ranked play and leaderboards
 

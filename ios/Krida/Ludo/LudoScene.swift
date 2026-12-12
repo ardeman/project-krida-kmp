@@ -23,9 +23,12 @@ final class LudoScene {
     /// Brand die, shared with ular tangga.
     private let dice = UlarTanggaBoard.shared
     private let pawnCount: Int
-    private var byColor: [[ModelEntity]] = []
+    private var classicByColor: [[ModelEntity]] = []
+    private var clayByColor: [[ModelEntity]] = []
     private var rings: [ModelEntity] = []
     private var seatColors: [Int] = []
+    /// True when that seat uses the clay pawn skin.
+    private var seatClay: [Bool] = []
     /// Colour whose yard sits bottom-left (orbits the camera).
     private var viewColor = Int(LudoBoard.shared.VIEW_HOME_COLOR)
     private var positions: [SIMD3<Float>]
@@ -55,10 +58,17 @@ final class LudoScene {
         let pawns = Int(LudoGame.shared.PAWNS)
         pawnCount = pawns
         let palette = Palette()
-        let pawnsId = CosmeticsStore.shared.equipped(.ludoPawns)
         palette.add(board.boardMesh())
+        // Classic then clay for every colour×pawn so each seat can pick from peer cosmetics.
         for color in 0..<colors {
-            for _ in 0..<pawns { palette.add(board.pieceMesh(color: Int32(color), pawnsId: pawnsId)) }
+            for _ in 0..<pawns {
+                palette.add(board.pieceMesh(color: Int32(color), pawnsId: "ludo_pawn_classic"))
+            }
+        }
+        for color in 0..<colors {
+            for _ in 0..<pawns {
+                palette.add(board.pieceMesh(color: Int32(color), pawnsId: "ludo_pawn_clay"))
+            }
         }
         palette.add(board.ringMesh())
         palette.add(dice.dieShadowMesh())
@@ -67,17 +77,27 @@ final class LudoScene {
         let resources = descriptors.map { try! MeshResource.generate(from: [$0]) }
 
         anchor.addChild(ModelEntity(mesh: resources[0], materials: [material]))
+        let classicBase = 1
+        let clayBase = 1 + colors * pawns
         for color in 0..<colors {
-            var row: [ModelEntity] = []
+            var classicRow: [ModelEntity] = []
+            var clayRow: [ModelEntity] = []
             for pawn in 0..<pawns {
-                let token = ModelEntity(mesh: resources[1 + color * pawns + pawn], materials: [material])
-                token.isEnabled = false
-                row.append(token)
-                anchor.addChild(token)
+                let classic = ModelEntity(
+                    mesh: resources[classicBase + color * pawns + pawn], materials: [material])
+                classic.isEnabled = false
+                classicRow.append(classic)
+                anchor.addChild(classic)
+                let clay = ModelEntity(
+                    mesh: resources[clayBase + color * pawns + pawn], materials: [material])
+                clay.isEnabled = false
+                clayRow.append(clay)
+                anchor.addChild(clay)
             }
-            byColor.append(row)
+            classicByColor.append(classicRow)
+            clayByColor.append(clayRow)
         }
-        let ringIndex = 1 + colors * pawns
+        let ringIndex = clayBase + colors * pawns
         for _ in 0..<pawns {
             let ring = ModelEntity(mesh: resources[ringIndex], materials: [material])
             ring.isEnabled = false
@@ -400,13 +420,21 @@ final class LudoScene {
     private func index(_ seat: Int, _ pawn: Int) -> Int { seat * pawnCount + pawn }
 
     /// One seat per entry of `colors`, each moving that colour's four tokens; other colours hide.
-    func setSeats(_ colors: [Int]) {
-        guard colors != seatColors else { return }
-        for (color, row) in byColor.enumerated() {
-            let show = colors.contains(color)
-            for token in row { token.isEnabled = show }
+    /// `clayBySeat` picks clay vs classic per seat (peer / local cosmetics).
+    func setSeats(_ colors: [Int], clayBySeat: [Bool] = []) {
+        let clayFlags = (0..<colors.count).map { clayBySeat.indices.contains($0) ? clayBySeat[$0] : false }
+        guard colors != seatColors || clayFlags != seatClay else { return }
+        for color in 0..<classicByColor.count {
+            let seat = colors.firstIndex(of: color)
+            let useClay = seat.map { clayFlags[$0] } ?? false
+            let show = seat != nil
+            for pawn in 0..<pawnCount {
+                classicByColor[color][pawn].isEnabled = show && !useClay
+                clayByColor[color][pawn].isEnabled = show && useClay
+            }
         }
         seatColors = colors
+        seatClay = clayFlags
         for i in motions.indices { motions[i] = nil }
     }
 
@@ -447,8 +475,10 @@ final class LudoScene {
     private func apply(_ seat: Int, _ pawn: Int) {
         guard seat < seatColors.count else { return }
         let color = seatColors[seat]
-        guard color >= 0, color < byColor.count, pawn >= 0, pawn < byColor[color].count else { return }
-        byColor[color][pawn].position = positions[index(seat, pawn)]
+        guard color >= 0, color < classicByColor.count, pawn >= 0, pawn < pawnCount else { return }
+        let useClay = seatClay.indices.contains(seat) && seatClay[seat]
+        let token = useClay ? clayByColor[color][pawn] : classicByColor[color][pawn]
+        token.position = positions[index(seat, pawn)]
     }
 
     // MARK: Die

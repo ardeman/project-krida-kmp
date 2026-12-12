@@ -2,6 +2,7 @@ package com.ardeman.krida.ludo
 
 import com.ardeman.krida.account.avatarOf
 import com.ardeman.krida.account.frameOf
+import com.ardeman.krida.account.ludoPawnsOf
 import com.ardeman.krida.account.SeatAvatar
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
@@ -188,7 +189,12 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
         // Your colour (or seat 0 when passing the phone) sits bottom-left.
         val viewSeat = table.mySeat ?: 0
         r.setViewColor(s.color(viewSeat.coerceIn(0, s.tokens.lastIndex)))
-        r.setSeats(List(s.tokens.size) { s.color(it) })
+        r.setSeats(
+            List(s.tokens.size) { s.color(it) },
+            List(s.tokens.size) {
+                table.players.ludoPawnsOf(it) == "ludo_pawn_clay"
+            },
+        )
         for (seat in s.tokens.indices) for (pawn in 0 until LudoGame.PAWNS) {
             r.place(seat, pawn, spot(s, seat, pawn))
         }

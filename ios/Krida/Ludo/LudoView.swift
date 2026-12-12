@@ -103,7 +103,12 @@ final class LudoGameModel: ObservableObject {
         let viewSeat = table.mySeat ?? 0
         let clamped = min(max(viewSeat, 0), s.tokens.count - 1)
         scene.setViewColor(Int(s.color(seat: Int32(clamped))))
-        scene.setSeats((0..<s.tokens.count).map { Int(s.color(seat: Int32($0))) })
+        scene.setSeats(
+            (0..<s.tokens.count).map { Int(s.color(seat: Int32($0))) },
+            clayBySeat: (0..<s.tokens.count).map {
+                table.players.ludoPawns(of: $0) == "ludo_pawn_clay"
+            }
+        )
         for seat in 0..<s.tokens.count {
             for pawn in 0..<Int(game.PAWNS) { scene.place(seat, pawn, spot(s, seat, pawn)) }
         }

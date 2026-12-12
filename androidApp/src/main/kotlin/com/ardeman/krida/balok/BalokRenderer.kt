@@ -33,19 +33,19 @@ object BalokGlb {
 class BalokRenderer(textureView: TextureView) : VoxelStage(textureView, BalokGlb.build()) {
     private val blocks = IntArray(BalokGame.CELLS) { cell -> entity(BalokGlb.block(cell)) }
     private val shards = IntArray(BalokShatter.MAX_SHARDS) { i -> entity(BalokGlb.shard(i)) }
-    private val paints: List<MaterialInstance>
+    private val paintsClassic: List<MaterialInstance>
+    private val paintsCandy: List<MaterialInstance>
     private val shatter = BalokShatter()
-    private var shown: List<Int>? = null
+    private var shownBoard: List<Int>? = null
+    private var shownColors: List<Int> = emptyList()
+    private var shownPieces: List<String> = emptyList()
     /** Menu-card window in world units: centre x, centre z, half width, half height. Null fits the whole board. */
     private var focus: FloatArray? = null
 
     init {
         val rm = engine.renderableManager
         val source = rm.getMaterialInstanceAt(rm.getInstance(blocks[0]), 0)
-        val piecesId = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
-            com.ardeman.krida.core.progress.Cosmetics.Slot.BALOK_PIECES,
-        )
-        paints = BalokBoard.SEAT_RGB.map { seat ->
+        fun paint(piecesId: String) = BalokBoard.SEAT_RGB.map { seat ->
             val c = com.ardeman.krida.core.progress.Cosmetics.balokSeatTint(seat, piecesId)
             source.material.createInstance().also {
                 it.setParameter(
@@ -57,27 +57,41 @@ class BalokRenderer(textureView: TextureView) : VoxelStage(textureView, BalokGlb
                 )
             }
         }
+        paintsClassic = paint("balok_classic")
+        paintsCandy = paint("balok_candy")
         blocks.forEach { show(it, false) }
         shards.forEach { show(it, false) }
     }
 
+    private fun paintsFor(piecesId: String): List<MaterialInstance> =
+        if (piecesId == "balok_candy") paintsCandy else paintsClassic
+
     /**
      * [board] is 64 cells, `-1` empty, otherwise the seat. [colors] maps that seat to a pawn
-     * colour; empty means the seat index is the colour.
+     * colour; empty means the seat index is the colour. [piecesBySeat] is each seat's balok
+     * pieces cosmetic (`balok_classic` / `balok_candy`); missing seats stay classic.
      */
-    fun showBoard(board: List<Int>, colors: List<Int> = emptyList()) {
+    fun showBoard(
+        board: List<Int>,
+        colors: List<Int> = emptyList(),
+        piecesBySeat: List<String> = emptyList(),
+    ) {
+        if (board == shownBoard && colors == shownColors && piecesBySeat == shownPieces) return
+        shownBoard = board
+        shownColors = colors
+        shownPieces = piecesBySeat
         val painted = if (colors.isEmpty()) board else board.map { seat ->
             if (seat < 0) -1 else colors.getOrElse(seat) { seat }.let { if (it >= 0) it else seat }
         }
-        if (painted == shown) return
-        shown = painted
         val rm = engine.renderableManager
         for (cell in 0 until BalokGame.CELLS) {
-            val seat = painted.getOrElse(cell) { -1 }
-            val visible = seat in paints.indices
+            val sessionSeat = board.getOrElse(cell) { -1 }
+            val color = painted.getOrElse(cell) { -1 }
+            val paints = paintsFor(piecesBySeat.getOrElse(sessionSeat) { "balok_classic" })
+            val visible = color in paints.indices
             show(blocks[cell], visible)
             if (!visible) continue
-            rm.setMaterialInstanceAt(rm.getInstance(blocks[cell]), 0, paints[seat])
+            rm.setMaterialInstanceAt(rm.getInstance(blocks[cell]), 0, paints[color])
             val row = cell / BalokGame.SIZE
             val col = cell % BalokGame.SIZE
             val c = BalokBoard.cellCenter(row, col)
@@ -93,9 +107,16 @@ class BalokRenderer(textureView: TextureView) : VoxelStage(textureView, BalokGlb
 
     /**
      * Starts the 3D line blast for [rows] and [cols], tinted with the placer's [seatColor]
-     * (pawn colour index). The board cells should already be empty so the shards stand alone.
+     * (pawn colour index) and [piecesId] cosmetic. The board cells should already be empty so
+     * the shards stand alone.
      */
-    fun playShatter(rows: List<Int>, cols: List<Int>, seatColor: Int) {
+    fun playShatter(
+        rows: List<Int>,
+        cols: List<Int>,
+        seatColor: Int,
+        piecesId: String = "balok_classic",
+    ) {
+        val paints = paintsFor(piecesId)
         val paint = paints.getOrElse(seatColor.coerceIn(0, paints.lastIndex)) { paints[0] }
         val rm = engine.renderableManager
         for (entity in shards) {
@@ -148,7 +169,8 @@ class BalokRenderer(textureView: TextureView) : VoxelStage(textureView, BalokGlb
     }
 
     override fun onDestroy() {
-        paints.forEach(engine::destroyMaterialInstance)
+        paintsClassic.forEach(engine::destroyMaterialInstance)
+        paintsCandy.forEach(engine::destroyMaterialInstance)
     }
 
     override fun onResize() {

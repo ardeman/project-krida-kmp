@@ -150,7 +150,12 @@ class LudoHostTable(
             val session = HostSession(LudoSettings.rules, transport, roomCode = "LOCAL")
             players.forEach {
                 if (it.computer) session.addBot(it.name, Platform.ANDROID, LudoBot())
-                else session.addLocalPlayer(it.name, Platform.ANDROID)
+                else session.addLocalPlayer(
+                    it.name,
+                    Platform.ANDROID,
+                    avatar = null,
+                    cosmetics = com.ardeman.krida.cosmetics.CosmeticsStore.wire(),
+                )
             }
             players.indices.reversed().forEach { session.setColor(it, players[it].color) }
             session.start()

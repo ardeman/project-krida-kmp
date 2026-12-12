@@ -163,7 +163,12 @@ final class LudoHostTable: LudoTable {
             if p.computer {
                 _ = session.addBot(name: p.name, platform: .ios, bot: LudoBot(level: .normal))
             } else {
-                _ = session.addLocalPlayer(name: p.name, platform: .ios)
+                _ = session.addLocalPlayer(
+                    name: p.name,
+                    platform: .ios,
+                    avatar: nil,
+                    cosmetics: CosmeticsStore.shared.wire()
+                )
             }
         }
         for seat in players.indices.reversed() { _ = session.setColor(seat: Int32(seat), color: Int32(players[seat].color)) }
