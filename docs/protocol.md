@@ -507,14 +507,29 @@ invite then also goes to those tokens through APNs as "NAME invites you to play 
 two minutes. A token APNs refuses is dropped. Without the APNs key the relay sends nothing.
 Android gets no push.
 
-## Tester notes
+## Tester ledger
 
-The marketing site posts a voluntary test note to `POST /v1/testers/reports` with
-`name`, `contact` (email), `device` (`android`, `iphone`, or `other`), `summary` and
-`detail`. The relay stores it and returns `{id}`. The same email can send 8 notes per
-day. `GET /v1/testers` returns `{names}`: display names whose notes were accepted.
-`POST /v1/testers/review` with `Authorization: Bearer <TESTER_REVIEW_TOKEN>` and
-`{id, listed}` sets that. Notes are not part of a game room and do not change play.
+The marketing site keeps tester accounts on the relay. An account is an email and a
+password (PBKDF2), separate from a game sign-in. `POST /v1/testers/reports` takes
+`name`, `contact`, `device` (`android`, `iphone`, or `other`), `summary`, `detail`,
+and for a new account `password` plus `password_confirm`. A picture (`shot`, PNG,
+JPEG, or WebP, at most 1.5 MB) is optional. The first report creates the account and
+the response includes `token`. Later calls send `Authorization: Bearer <token>`.
+
+`POST /v1/testers/login` with `{contact, password}` returns `{ok, token}`. The owner
+signs in with `OWNER_EMAIL` and `OWNER_PASSWORD`. `GET /v1/testers/me` returns that
+account's reports, or every report when the caller is staff. `POST /v1/testers/review`
+with `{id, status}` (`verified` or `rejected`) is staff only: a pass adds 1 point and
+inserts the display name into the public list. `GET /v1/testers` returns `{names}`
+from that list. Points are not redeemable.
+
+`POST /v1/testers/password` changes the password of the signed-in account.
+`POST /v1/testers/password/forgot` with `{contact}` stores a 30-minute reset and
+mails a link when the email binding is set. `POST /v1/testers/password/reset` with
+`{token, next, confirm}` sets the new password. A missing account still answers
+`{ok: true}` so the reply does not reveal who has signed up.
+
+These routes are not part of a game room and do not change play.
 
 ## Compatibility rule
 

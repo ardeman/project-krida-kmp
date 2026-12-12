@@ -1,0 +1,198 @@
+---
+import Base, { type Lang } from "../layouts/Base.astro";
+import LangSwitch from "./LangSwitch.astro";
+import Wordmark from "./Wordmark.astro";
+
+interface Props {
+  lang: Lang;
+  mode: "login" | "reset";
+}
+const { lang, mode } = Astro.props;
+const root = import.meta.env.BASE_URL.replace(/\/$/, "");
+const home = lang === "en" ? `${root}/en/` : `${root}/`;
+const uji = lang === "en" ? `${root}/en/test/` : `${root}/uji/`;
+const login = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
+const reset = lang === "en" ? `${root}/en/login/password/` : `${root}/masuk/sandi/`;
+const alternates = mode === "login"
+  ? { id: "masuk/", en: "en/login/" }
+  : { id: "masuk/sandi/", en: "en/login/password/" };
+const relay = "https://krida-relay.ardeman.com";
+const copy = {
+  id: {
+    loginTitle: "Masuk — Krida",
+    resetTitle: "Ganti kata sandi — Krida",
+    loginH1: "Masuk",
+    resetH1: "Ganti kata sandi",
+    loginLede: "Satu masuk untuk penguji dan peninjau.",
+    resetLede: "Tautan dari email berlaku 30 menit.",
+    email: "Email",
+    password: "Kata sandi",
+    next: "Kata sandi baru (min. 8)",
+    confirm: "Ulangi kata sandi",
+    enter: "Masuk",
+    send: "Kirim tautan",
+    save: "Simpan kata sandi",
+    forgot: "Lupa kata sandi",
+    back: "Kembali ke uji",
+    home: "Beranda",
+  },
+  en: {
+    loginTitle: "Sign in — Krida",
+    resetTitle: "Change password — Krida",
+    loginH1: "Sign in",
+    resetH1: "Change password",
+    loginLede: "One sign-in for testers and reviewers.",
+    resetLede: "The link in the email lasts 30 minutes.",
+    email: "Email",
+    password: "Password",
+    next: "New password (8 or more)",
+    confirm: "Repeat the password",
+    enter: "Sign in",
+    send: "Send the link",
+    save: "Save password",
+    forgot: "Forgot password",
+    back: "Back to testing",
+    home: "Home",
+  },
+}[lang];
+const year = new Date().getFullYear();
+const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
+---
+
+<Base title={title} description={title} lang={lang} alternates={alternates}>
+  <main>
+    <header class="nav">
+      <a class="logo" href={home}><Wordmark height={30} /></a>
+      <LangSwitch lang={lang} alternates={alternates} />
+    </header>
+    <article class="doc">
+      <p class="uji-tabs">
+        <a href={uji}>{lang === "en" ? "Test" : "Uji"}</a>
+        <a href={login} aria-current={mode === "login" ? "page" : undefined}>{copy.loginH1}</a>
+      </p>
+      <h1>{mode === "login" ? copy.loginH1 : copy.resetH1}</h1>
+      <p class="doc-date">{mode === "login" ? copy.loginLede : copy.resetLede}</p>
+
+      {mode === "login" ? (
+        <form class="uji-form" id="uji-auth" data-mode="login" data-lang={lang} data-relay={relay} data-next={uji}>
+          <label for="auth-mail">{copy.email}</label>
+          <input class="uji-field" id="auth-mail" name="contact" type="email" required maxlength="80" autocomplete="email" />
+          <label for="auth-pass">{copy.password}</label>
+          <input class="uji-field" id="auth-pass" name="password" type="password" required minlength="8" maxlength="72" autocomplete="current-password" />
+          <div class="uji-actions">
+            <button class="install-link" type="submit">{copy.enter}</button>
+            <a class="install-link" href={reset}>{copy.forgot}</a>
+          </div>
+          <p class="uji-result" id="uji-auth-result" hidden></p>
+        </form>
+      ) : (
+        <div id="uji-auth" data-mode="reset" data-lang={lang} data-relay={relay} data-next={uji}>
+          <form class="uji-form" id="uji-forgot">
+            <label for="auth-mail">{copy.email}</label>
+            <input class="uji-field" id="auth-mail" name="contact" type="email" required maxlength="80" autocomplete="email" />
+            <div class="uji-actions">
+              <button class="install-link" type="submit">{copy.send}</button>
+            </div>
+          </form>
+          <form class="uji-form" id="uji-reset" hidden>
+            <label for="auth-next">{copy.next}</label>
+            <input class="uji-field" id="auth-next" name="next" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+            <label for="auth-confirm">{copy.confirm}</label>
+            <input class="uji-field" id="auth-confirm" name="confirm" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+            <div class="uji-actions">
+              <button class="install-link" type="submit">{copy.save}</button>
+            </div>
+          </form>
+          <p class="uji-result" id="uji-auth-result" hidden></p>
+        </div>
+      )}
+      <p><a href={uji}>{copy.back}</a></p>
+    </article>
+    <footer class="footer">
+      <span class="footer-copy">
+        <a href={home}>{copy.home}</a>
+        {" · "}
+        <a href="https://ardeman.com" rel="noopener noreferrer">© {year} Ardeman</a>
+      </span>
+    </footer>
+  </main>
+<script is:inline>
+  const rootEl = document.getElementById("uji-auth");
+  const lang = (rootEl && rootEl.dataset.lang) || "id";
+  const relay = (rootEl && rootEl.dataset.relay) || "";
+  const next = (rootEl && rootEl.dataset.next) || "/";
+  const mode = (rootEl && rootEl.dataset.mode) || "login";
+  const en = lang === "en";
+  const t = (id, enText) => (en ? enText : id);
+  const box = document.getElementById("uji-auth-result");
+  const say = (id, enText) => {
+    if (!box) return;
+    box.hidden = false;
+    box.textContent = t(id, enText);
+  };
+  const KEY = "kridaUji";
+  if (mode === "reset" && location.search) {
+    document.querySelectorAll(".lang-switch a").forEach((link) => {
+      link.href += location.search;
+    });
+  }
+  const params = new URLSearchParams(location.search);
+  const resetToken = params.get("t") || "";
+  if (mode === "reset" && /^[A-Z2-9]{32}$/.test(resetToken)) {
+    const forgot = document.getElementById("uji-forgot");
+    const reset = document.getElementById("uji-reset");
+    if (forgot) forgot.hidden = true;
+    if (reset) reset.hidden = false;
+  }
+  document.querySelectorAll("#uji-auth, #uji-auth form").forEach((form) => {
+    if (form.tagName !== "FORM") return;
+    form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const button = form.querySelector("button[type=submit]");
+    if (button) button.disabled = true;
+    let path = "/v1/testers/login";
+    let body = { contact: data.get("contact"), password: data.get("password") };
+    if (form.id === "uji-forgot") {
+      path = "/v1/testers/password/forgot";
+      body = { contact: data.get("contact") };
+    } else if (form.id === "uji-reset") {
+      path = "/v1/testers/password/reset";
+      body = { token: resetToken, next: data.get("next"), confirm: data.get("confirm") };
+    }
+    fetch(relay + path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    })
+      .then((res) => res.json().then((payload) => ({ ok: res.ok, body: payload })).catch(() => ({ ok: false, body: {} })))
+      .then((out) => {
+        if (form.id === "uji-forgot" && out.ok) {
+          say(
+            "Kalau email itu punya akun, tautannya sudah dikirim. Berlaku 30 menit.",
+            "If that email has an account, the link is on its way. It lasts 30 minutes.",
+          );
+          return;
+        }
+        if (!out.ok) {
+          const code = out.body && out.body.error;
+          if (code === "password") say("Email dan kata sandi itu tidak cocok.", "That email and password do not match.");
+          else if (code === "password_match") say("Kedua kata sandi tidak sama, atau kurang dari 8 huruf.", "The two passwords do not match, or they are shorter than 8 characters.");
+          else if (code === "reset") say("Tautan ini sudah tidak berlaku. Minta yang baru.", "This link has expired. Ask for a new one.");
+          else if (code === "slow_down") say("Terlalu sering. Tunggu sebentar.", "Too many tries. Wait a moment.");
+          else say("Jaringan gagal. Coba lagi.", "The network failed. Try again.");
+          return;
+        }
+        if (out.body && out.body.token) {
+          sessionStorage.setItem(KEY, out.body.token);
+          location.assign(next);
+        }
+      })
+      .catch(() => say("Jaringan gagal. Coba lagi.", "The network failed. Try again."))
+      .then(() => {
+        if (button) button.disabled = false;
+      });
+    });
+  });
+</script>
+</Base>

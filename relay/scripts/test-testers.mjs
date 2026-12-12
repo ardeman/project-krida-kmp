@@ -9,25 +9,24 @@ const compiled = ts.transpileModule(source, {
 }).outputText;
 const testers = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
 
-test("a note needs a name, email, device and text", () => {
-  const ok = testers.cleanReport({
-    name: "  Sari ",
-    contact: "Sari@Example.com",
-    device: "android",
-    summary: "Congklak stuck",
-    detail: "The sow did not finish.",
-  });
-  assert.equal(ok.name, "Sari");
-  assert.equal(ok.contact, "sari@example.com");
-  assert.equal(ok.device, "android");
-  assert.equal(testers.cleanReport({ name: "", contact: "a@b.co", device: "iphone", summary: "x", detail: "y" }).error, "bad_name");
-  assert.equal(testers.cleanReport({ name: "Sari", contact: "not-an-email", device: "iphone", summary: "x", detail: "y" }).error, "bad_email");
-  assert.equal(testers.cleanReport({ name: "Sari", contact: "a@b.co", device: "ipad", summary: "x", detail: "y" }).error, "bad_device");
-  assert.equal(testers.cleanReport({ name: "Sari", contact: "a@b.co", device: "other", summary: "", detail: "y" }).error, "bad_summary");
-  assert.equal(testers.cleanReport({ name: "Sari", contact: "a@b.co", device: "other", summary: "x", detail: "  " }).error, "bad_detail");
+test("a tester needs a name, an email and a password of 8 or more", () => {
+  assert.equal(testers.cleanName("  Sari "), "Sari");
+  assert.equal(testers.cleanContact("Sari@Example.com"), "sari@example.com");
+  assert.equal(testers.cleanContact("not-an-email"), "");
+  assert.equal(testers.cleanPassword("short"), "");
+  assert.equal(testers.cleanPassword("long-enough"), "long-enough");
+  assert.equal(testers.passwordsMatch("long-enough", "long-enough"), true);
+  assert.equal(testers.passwordsMatch("long-enough", "other-pass"), false);
 });
 
-test("note ids are six unambiguous letters", () => {
-  const id = testers.noteId();
-  assert.match(id, /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
+test("note ids stay in the unambiguous alphabet", () => {
+  assert.match(testers.noteId(8), /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
+  assert.match(testers.noteId(32), /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{32}$/);
+});
+
+test("the same password and salt hash the same way", async () => {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await testers.hashPassword("long-enough", salt);
+  assert.equal(await testers.hashPassword("long-enough", salt), hash);
+  assert.notEqual(await testers.hashPassword("other-pass", salt), hash);
 });

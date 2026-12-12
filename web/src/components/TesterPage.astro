@@ -10,6 +10,7 @@ const { lang } = Astro.props;
 const root = import.meta.env.BASE_URL.replace(/\/$/, "");
 const home = lang === "en" ? `${root}/en/` : `${root}/`;
 const alternates = { id: "uji/", en: "en/test/" };
+const loginPath = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
 const appStoreUrl = "https://apps.apple.com/app/id6832093929";
 const testerGroupUrl =
   "https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fgroups.google.com%2Fg%2Fgoogle-tester-indonesia";
@@ -19,13 +20,15 @@ const relay = "https://krida-relay.ardeman.com";
 const copy = {
   id: {
     title: "Ikut menguji — Krida",
-    description: "Pasang Krida, main, kirim catatan. Nama yang lolos tertulis di halaman ini.",
+    description: "Masuk, main, kirim laporan. Nama yang lolos tertulis di halaman ini.",
     h1: "Ikut menguji",
-    lede: "Pasang, main, kirim catatan. Nama yang lolos tertulis di halaman ini.",
+    lede: "Masuk di situs, lalu kirim laporan. Itu yang membuatmu penguji.",
     intro: [
       "Krida di iPhone sudah ada di App Store. Di Android masih uji tertutup. Kami butuh orang yang mau main di HP sendiri, lalu cerita apa yang macet dan apa yang enak.",
-      "Hadiahnya catatan nama di halaman ini, bukan barang. Tidak ada poin yang bisa ditukar.",
+      "Laporan yang lolos menulis namamu di halaman ini dan menambah 1 poin. Poin belum bisa ditukar.",
     ],
+    tabHere: "Uji",
+    tabLogin: "Masuk",
     install: "Pasang",
     installLead: "Gratis. Pilih HP yang kamu pakai.",
     ios: "iPhone (App Store)",
@@ -34,6 +37,7 @@ const copy = {
       { text: "Gabung Google Group — pilih Gmail yang sama dengan Play Store di HP.", link: "Gabung grup (pilih akun)", href: testerGroupUrl },
       { text: "Buka di Play Store, lalu Install. Kalau belum muncul, tunggu beberapa menit.", link: "Buka di Play Store", href: playUrl },
       { text: "Main sesekali ±14 hari, jangan dihapus dulu." },
+      { text: "Masuk di situs ini, lalu kirim laporan. Itu yang membuatmu penguji." },
     ],
     play: "Yang dimainkan",
     playItems: [
@@ -41,10 +45,14 @@ const copy = {
       "Coba bahasa Indonesia dan Inggris.",
       "Di Android, buka sesekali selama sekitar 14 hari, dan jangan dihapus dulu.",
     ],
+    mine: "Laporanmu",
+    staffMine: "Laporan penguji",
     report: "Laporkan temuan",
-    reportLead: "Email dipakai untuk membalas catatan ini, bukan untuk akun permainan.",
+    reportLead: "Email mengumpulkan poinmu, bukan akun permainan. Gambar opsional, paling besar 1,5 MB.",
     name: "Nama untuk daftar",
     email: "Email",
+    password: "Kata sandi (min. 8)",
+    password2: "Ulangi kata sandi",
     device: "Perangkat",
     devices: [
       { value: "android", label: "Android" },
@@ -53,12 +61,21 @@ const copy = {
     ],
     summary: "Judul temuan",
     detail: "Apa yang terjadi",
-    send: "Kirim catatan",
+    shot: "Tangkapan layar",
+    send: "Kirim laporan",
+    out: "Keluar",
+    change: "Ganti kata sandi",
+    current: "Kata sandi sekarang",
+    next: "Kata sandi baru",
+    savePass: "Simpan kata sandi",
+    pass: "Lolos",
+    reject: "Tolak",
+    seeShot: "Lihat gambar",
     names: "Penguji",
     namesEmpty: "Belum ada nama.",
     shareTitle: "Ajak orang lain",
     shareLead: "Salin teks ini ke WhatsApp atau Instagram.",
-    share: `Krida mencari penguji. Permainan papan dari Indonesia: congklak, ular tangga, ludo, perang kapal, gaple, dan werewolf. iPhone sudah di App Store. Android masih uji tertutup. Pasang, main, kirim catatan.
+    share: `Krida mencari penguji. Permainan papan dari Indonesia: congklak, ular tangga, ludo, perang kapal, gaple, dan werewolf. iPhone sudah di App Store. Android masih uji tertutup. Masuk di situs, main, kirim laporan.
 
 https://krida.ardeman.com/uji/`,
     copy: "Salin ajakan",
@@ -73,13 +90,15 @@ https://krida.ardeman.com/uji/`,
   },
   en: {
     title: "Help test — Krida",
-    description: "Install Krida, play, send a note. A name that passes is listed on this page.",
+    description: "Sign in, play, send a report. A name that passes is listed on this page.",
     h1: "Help test",
-    lede: "Install, play, send a note. A name that passes is listed on this page.",
+    lede: "Sign in on the site, then send a report. That makes you a tester.",
     intro: [
       "Krida on iPhone is on the App Store. On Android it is still in closed testing. We need people who will play on their own phone, then say what broke and what felt good.",
-      "The reward is your name on this page, not a prize. There are no points to redeem.",
+      "A passed report lists your name on this page and adds 1 point. Points cannot be redeemed.",
     ],
+    tabHere: "Test",
+    tabLogin: "Sign in",
     install: "Install",
     installLead: "Free. Pick the phone you use.",
     ios: "iPhone (App Store)",
@@ -88,6 +107,7 @@ https://krida.ardeman.com/uji/`,
       { text: "Join the Google Group — pick the same Gmail as Play Store on that phone.", link: "Join group (pick account)", href: testerGroupUrl },
       { text: "Open it in the Play Store, then Install. If it’s missing, wait a few minutes.", link: "Open in Play Store", href: playUrl },
       { text: "Open it now and then for about 14 days — don’t uninstall yet." },
+      { text: "Sign in on this site, then send a report. That makes you a tester." },
     ],
     play: "What to play",
     playItems: [
@@ -95,10 +115,14 @@ https://krida.ardeman.com/uji/`,
       "Try both Indonesian and English.",
       "On Android, open it now and then for about 14 days, and don’t uninstall yet.",
     ],
+    mine: "Your reports",
+    staffMine: "Tester reports",
     report: "Report a finding",
-    reportLead: "The email is for a reply to this note. It is not a game account.",
+    reportLead: "The email collects your points. It is not a game account. A picture is optional, 1.5 MB at most.",
     name: "Name for the list",
     email: "Email",
+    password: "Password (8 or more)",
+    password2: "Repeat the password",
     device: "Device",
     devices: [
       { value: "android", label: "Android" },
@@ -107,12 +131,21 @@ https://krida.ardeman.com/uji/`,
     ],
     summary: "Title",
     detail: "What happened",
-    send: "Send the note",
+    shot: "Screenshot",
+    send: "Send the report",
+    out: "Sign out",
+    change: "Change password",
+    current: "Current password",
+    next: "New password",
+    savePass: "Save password",
+    pass: "Pass",
+    reject: "Reject",
+    seeShot: "View picture",
     names: "Testers",
     namesEmpty: "No names yet.",
     shareTitle: "Invite someone",
     shareLead: "Copy this for WhatsApp or Instagram.",
-    share: `Krida needs testers. Board games from Indonesia: congklak, snakes & ladders, ludo, battleship, gaple and werewolf. iPhone is on the App Store. Android is still in closed testing. Install, play, send a note.
+    share: `Krida needs testers. Board games from Indonesia: congklak, snakes & ladders, ludo, battleship, gaple and werewolf. iPhone is on the App Store. Android is still in closed testing. Sign in on the site, play, send a report.
 
 https://krida.ardeman.com/en/test/`,
     copy: "Copy the invite",
@@ -137,9 +170,18 @@ const year = new Date().getFullYear();
     </header>
 
     <article class="doc">
+      <p class="uji-tabs">
+        <a href={`${root}/${alternates[lang]}`} aria-current="page">{copy.tabHere}</a>
+        <a href={loginPath}>{copy.tabLogin}</a>
+      </p>
       <h1>{copy.h1}</h1>
       <p class="doc-date">{copy.lede}</p>
       {copy.intro.map((p) => <p>{p}</p>)}
+
+      <p id="uji-who" hidden></p>
+      <p>
+        <button type="button" class="install-link" id="uji-out" hidden>{copy.out}</button>
+      </p>
 
       <h2>{copy.install}</h2>
       <p>{copy.installLead}</p>
@@ -167,13 +209,22 @@ const year = new Date().getFullYear();
         {copy.playItems.map((item) => <li>{item}</li>)}
       </ul>
 
+      <h2 id="uji-mine-title" hidden>{copy.mine}</h2>
+      <div id="uji-mine" hidden></div>
+
       <h2>{copy.report}</h2>
       <p>{copy.reportLead}</p>
-      <form class="uji-form" id="uji-form" data-lang={lang} data-relay={relay}>
+      <form class="uji-form" id="uji-form" data-lang={lang} data-relay={relay} data-login={loginPath}>
         <label for="uji-name">{copy.name}</label>
         <input class="uji-field" id="uji-name" name="name" required maxlength="40" autocomplete="name" />
         <label for="uji-mail">{copy.email}</label>
         <input class="uji-field" id="uji-mail" name="contact" type="email" required maxlength="80" autocomplete="email" />
+        <div id="uji-pass">
+          <label for="uji-password">{copy.password}</label>
+          <input class="uji-field" id="uji-password" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+          <label for="uji-password2">{copy.password2}</label>
+          <input class="uji-field" id="uji-password2" name="password_confirm" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+        </div>
         <label for="uji-device">{copy.device}</label>
         <select class="uji-field" id="uji-device" name="device" required>
           {copy.devices.map((d) => <option value={d.value}>{d.label}</option>)}
@@ -182,10 +233,26 @@ const year = new Date().getFullYear();
         <input class="uji-field" id="uji-summary" name="summary" required maxlength="120" />
         <label for="uji-detail">{copy.detail}</label>
         <textarea class="uji-field" id="uji-detail" name="detail" required maxlength="2000" rows="5"></textarea>
+        <label for="uji-shot">{copy.shot}</label>
+        <input class="uji-field" id="uji-shot" name="shot" type="file" accept="image/png,image/jpeg,image/webp" />
         <div class="uji-actions">
           <button class="install-link" type="submit">{copy.send}</button>
         </div>
         <p class="uji-result" id="uji-result" hidden></p>
+      </form>
+
+      <form class="uji-form" id="uji-change" hidden>
+        <h2>{copy.change}</h2>
+        <label for="uji-current">{copy.current}</label>
+        <input class="uji-field" id="uji-current" name="current" type="password" required minlength="8" maxlength="72" autocomplete="current-password" />
+        <label for="uji-next">{copy.next}</label>
+        <input class="uji-field" id="uji-next" name="next" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+        <label for="uji-confirm">{copy.password2}</label>
+        <input class="uji-field" id="uji-confirm" name="confirm" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+        <div class="uji-actions">
+          <button class="install-link" type="submit">{copy.savePass}</button>
+        </div>
+        <p class="uji-result" id="uji-pass-result" hidden></p>
       </form>
 
       <h2>{copy.names}</h2>
@@ -220,49 +287,193 @@ const year = new Date().getFullYear();
   const form = document.getElementById("uji-form");
   const lang = (form && form.dataset.lang) || "id";
   const relay = (form && form.dataset.relay) || "";
+  const en = lang === "en";
+  const KEY = "kridaUji";
+  const t = (id, enText) => (en ? enText : id);
   const result = document.getElementById("uji-result");
-  const say = (id, en) => {
+  const say = (id, enText) => {
     if (!result) return;
     result.hidden = false;
-    result.textContent = lang === "en" ? en : id;
+    result.textContent = t(id, enText);
   };
+  const token = () => sessionStorage.getItem(KEY) || "";
+  const headers = (extra) => {
+    const out = extra || {};
+    if (token()) out.authorization = "Bearer " + token();
+    return out;
+  };
+  const fail = (code) => {
+    const lines = {
+      slow_down: ["Terlalu sering. Tunggu sebentar.", "Too many tries. Wait a moment."],
+      password: ["Email dan kata sandi itu tidak cocok.", "That email and password do not match."],
+      password_match: ["Kedua kata sandi tidak sama, atau kurang dari 8 huruf.", "The two passwords do not match, or they are shorter than 8 characters."],
+      incomplete: ["Lengkapi nama, email, perangkat, judul, dan cerita.", "Fill in the name, email, device, title and what happened."],
+      shot_large: ["Gambarnya lebih dari 1,5 MB.", "The picture is larger than 1.5 MB."],
+      shot_type: ["Gambar harus PNG, JPEG, atau WebP.", "The picture must be PNG, JPEG or WebP."],
+      account: ["Email ini bukan akun yang sedang masuk.", "That email is not the signed-in account."],
+    };
+    const pair = lines[code] || ["Belum terkirim. Coba lagi, atau kirim ke mail@ardeman.com.", "Not sent. Try again, or email mail@ardeman.com."];
+    say(pair[0], pair[1]);
+  };
+  const statusWord = (status) => {
+    if (status === "verified") return t("Lolos", "Passed");
+    if (status === "rejected") return t("Tidak lolos", "Not passed");
+    return t("Menunggu", "Waiting");
+  };
+
+  const who = document.getElementById("uji-who");
+  const outBtn = document.getElementById("uji-out");
+  const mineTitle = document.getElementById("uji-mine-title");
+  const mine = document.getElementById("uji-mine");
+  const passBox = document.getElementById("uji-pass");
+  const change = document.getElementById("uji-change");
+
+  function showSignedIn(me) {
+    if (who) {
+      who.hidden = false;
+      const points = typeof me.points === "number" ? me.points : 0;
+      who.textContent = me.owner
+        ? t("Kamu meninjau laporan.", "You are reviewing reports.")
+        : t(me.name + " · " + points + " poin. Belum bisa ditukar.", me.name + " · " + points + " points. Not redeemable.");
+    }
+    if (outBtn) outBtn.hidden = false;
+    if (passBox) passBox.hidden = true;
+    passBox?.querySelectorAll("input").forEach((input) => { input.required = false; });
+    const mail = document.getElementById("uji-mail");
+    const name = document.getElementById("uji-name");
+    if (mail && me.contact) {
+      mail.value = me.contact;
+      mail.readOnly = true;
+    }
+    if (name && me.name && me.name !== "Pemilik") name.value = me.name;
+    if (mineTitle) {
+      mineTitle.hidden = false;
+      mineTitle.textContent = me.owner ? t("Laporan penguji", "Tester reports") : t("Laporanmu", "Your reports");
+    }
+    if (mine) {
+      mine.hidden = false;
+      mine.replaceChildren();
+      (me.reports || []).forEach((row) => {
+        const card = document.createElement("div");
+        card.className = "uji-report";
+        const title = document.createElement("p");
+        title.textContent = (row.summary || row.id) + " — " + statusWord(row.status);
+        card.appendChild(title);
+        if (me.owner) {
+          const whoLine = document.createElement("p");
+          whoLine.className = "uji-muted";
+          whoLine.textContent = (row.name || "") + " · " + (row.contact || "") + " · " + (row.device || "");
+          card.appendChild(whoLine);
+          if (row.detail) {
+            const detail = document.createElement("p");
+            detail.textContent = row.detail;
+            card.appendChild(detail);
+          }
+          if (row.status === "pending") {
+            const actions = document.createElement("div");
+            actions.className = "uji-actions";
+            ["verified", "rejected"].forEach((status) => {
+              const button = document.createElement("button");
+              button.type = "button";
+              button.className = "install-link";
+              button.textContent = status === "verified" ? t("Lolos", "Pass") : t("Tolak", "Reject");
+              button.addEventListener("click", () => review(row.id, status));
+              actions.appendChild(button);
+            });
+            card.appendChild(actions);
+          }
+          if (row.image_type) {
+            const shot = document.createElement("button");
+            shot.type = "button";
+            shot.className = "install-link";
+            shot.textContent = t("Lihat gambar", "View picture");
+            shot.addEventListener("click", () => openShot(row.id));
+            card.appendChild(shot);
+          }
+        }
+        mine.appendChild(card);
+      });
+      if (me.owner && Array.isArray(me.mail) && me.mail.length) {
+        const log = document.createElement("p");
+        log.className = "uji-muted";
+        log.textContent = me.mail.map((row) => row.subject + (row.ok ? "" : " · " + t("gagal", "failed"))).join(" · ");
+        mine.appendChild(log);
+      }
+    }
+    if (change) change.hidden = !me.canPassword;
+  }
+
+  function loadMe() {
+    if (!token()) return;
+    fetch(relay + "/v1/testers/me", { headers: headers() })
+      .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
+      .then((out) => {
+        if (!out.ok) {
+          sessionStorage.removeItem(KEY);
+          return;
+        }
+        showSignedIn(out.body);
+      })
+      .catch(() => {});
+  }
+
+  function review(id, status) {
+    fetch(relay + "/v1/testers/review", {
+      method: "POST",
+      headers: headers({ "content-type": "application/json" }),
+      body: JSON.stringify({ id, status }),
+    })
+      .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
+      .then((out) => {
+        if (!out.ok) {
+          fail(out.body && out.body.error);
+          return;
+        }
+        loadMe();
+        loadNames();
+      })
+      .catch(() => fail(""));
+  }
+
+  function openShot(id) {
+    fetch(relay + "/v1/testers/shot?id=" + encodeURIComponent(id), { headers: headers() })
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (!blob) return;
+        window.open(URL.createObjectURL(blob), "_blank", "noopener");
+      })
+      .catch(() => {});
+  }
+
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(form);
     const button = form.querySelector("button[type=submit]");
     if (button) button.disabled = true;
-    fetch(relay + "/v1/testers/reports", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        name: data.get("name"),
-        contact: data.get("contact"),
-        device: data.get("device"),
-        summary: data.get("summary"),
-        detail: data.get("detail"),
-      }),
-    })
-      .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
+    fetch(relay + "/v1/testers/reports", { method: "POST", headers: headers(), body: data })
+      .then((res) => res.json().then((body) => ({ ok: res.ok, body })).catch(() => ({ ok: false, body: {} })))
       .then((out) => {
         if (!out.ok) {
-          if (out.body && out.body.error === "rate") {
+          if (!out.body || !out.body.error) {
             say(
-              "Catatan dari email ini sudah cukup untuk hari ini. Coba lagi besok, atau kirim ke mail@ardeman.com.",
-              "This email has sent enough notes today. Try again tomorrow, or email mail@ardeman.com.",
+              "Jaringan gagal. Coba lagi, atau kirim ke mail@ardeman.com.",
+              "The network failed. Try again, or email mail@ardeman.com.",
             );
           } else {
-            say(
-              "Belum terkirim. Periksa nama, email, dan isi catatan, atau kirim ke mail@ardeman.com.",
-              "Not sent. Check the name, email and the note, or email mail@ardeman.com.",
-            );
+            fail(out.body.error);
           }
           return;
         }
+        if (out.body.token) sessionStorage.setItem(KEY, out.body.token);
         say(
-          "Catatan " + out.body.id + " masuk. Kalau lolos, namamu tertulis di daftar ini.",
-          "Note " + out.body.id + " is in. If it passes, your name is added to this list.",
+          "Laporan " + out.body.id + " masuk. Kalau lolos, namamu tertulis di daftar ini dan kamu mendapat 1 poin.",
+          "Report " + out.body.id + " is in. If it passes, your name is listed here and you get 1 point.",
         );
-        form.reset();
+        ["summary", "detail", "shot"].forEach((name) => {
+          const field = form.elements.namedItem(name);
+          if (field) field.value = "";
+        });
+        loadMe();
       })
       .catch(() => {
         say(
@@ -275,19 +486,63 @@ const year = new Date().getFullYear();
       });
   });
 
-  const names = document.getElementById("uji-names");
-  fetch(relay + "/v1/testers")
-    .then((res) => (res.ok ? res.json() : null))
-    .then((body) => {
-      if (!names || !body || !Array.isArray(body.names) || body.names.length === 0) return;
-      names.replaceChildren();
-      body.names.forEach((name) => {
-        const li = document.createElement("li");
-        li.textContent = name;
-        names.appendChild(li);
-      });
+  change?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(change);
+    const box = document.getElementById("uji-pass-result");
+    const note = (id, enText) => {
+      if (!box) return;
+      box.hidden = false;
+      box.textContent = t(id, enText);
+    };
+    fetch(relay + "/v1/testers/password", {
+      method: "POST",
+      headers: headers({ "content-type": "application/json" }),
+      body: JSON.stringify({
+        current: data.get("current"),
+        next: data.get("next"),
+        confirm: data.get("confirm"),
+      }),
     })
-    .catch(() => {});
+      .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
+      .then((out) => {
+        if (!out.ok) {
+          const code = out.body && out.body.error;
+          if (code === "password") note("Kata sandi sekarang tidak cocok.", "The current password does not match.");
+          else if (code === "password_match") note("Kedua kata sandi baru tidak sama.", "The two new passwords do not match.");
+          else note("Belum tersimpan.", "Not saved.");
+          return;
+        }
+        if (out.body.token) sessionStorage.setItem(KEY, out.body.token);
+        change.reset();
+        note("Kata sandi sudah diganti.", "The password is changed.");
+      })
+      .catch(() => note("Jaringan gagal.", "The network failed."));
+  });
+
+  outBtn?.addEventListener("click", () => {
+    fetch(relay + "/v1/testers/logout", { method: "POST", headers: headers() }).catch(() => {});
+    sessionStorage.removeItem(KEY);
+    location.reload();
+  });
+
+  const names = document.getElementById("uji-names");
+  function loadNames() {
+    fetch(relay + "/v1/testers")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (!names || !body || !Array.isArray(body.names) || body.names.length === 0) return;
+        names.replaceChildren();
+        body.names.forEach((name) => {
+          const li = document.createElement("li");
+          li.textContent = name;
+          names.appendChild(li);
+        });
+      })
+      .catch(() => {});
+  }
+  loadNames();
+  loadMe();
 
   const copyBtn = document.getElementById("uji-copy");
   const copied = document.getElementById("uji-copied");
@@ -299,11 +554,11 @@ const year = new Date().getFullYear();
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(show).catch(() => {
-        window.prompt(lang === "en" ? "Copy this invite:" : "Salin ajakan ini:", text);
+        window.prompt(t("Salin ajakan ini:", "Copy this invite:"), text);
       });
       return;
     }
-    window.prompt(lang === "en" ? "Copy this invite:" : "Salin ajakan ini:", text);
+    window.prompt(t("Salin ajakan ini:", "Copy this invite:"), text);
   });
 </script>
 </Base>

@@ -1,164 +1,745 @@
 /**
- * Tester notes from the marketing site (`/uji/`, `/en/test/`).
- * A note stores a name, email, device and the text. The name is public only after
- * a review sets `listed`. There are no points and no invite-code payouts.
+ * Tester ledger for the marketing site (`/uji/`, `/en/test/`).
+ *
+ * An account is an email plus a password. Sending a report creates the account
+ * when it is new, and a passed report adds one point and the public name.
+ * Points are not redeemable. Invite codes and store-unlock tokens are not part
+ * of this ledger (see docs/decisions.md).
+ *
+ * The site and the relay are different hosts, so a new session returns its
+ * token in the JSON body. The page keeps it and sends `Authorization: Bearer`.
  */
 
 export interface TesterEnv {
   DB?: D1Database;
-  /** Bearer token for POST /v1/testers/review. Unset means notes can be stored but not listed. */
-  TESTER_REVIEW_TOKEN?: string;
-}
-
-export interface TesterReport {
-  name: string;
-  contact: string;
-  device: "android" | "iphone" | "other";
-  summary: string;
-  detail: string;
+  /** Owner login. Password is a secret (`wrangler secret put OWNER_PASSWORD`). */
+  OWNER_EMAIL?: string;
+  OWNER_PASSWORD?: string;
+  /** Optional bearer that can review reports without a session. */
+  ADMIN_TOKEN?: string;
+  EMAIL_FROM?: string;
+  /** Public site origin used in the password-reset letter. */
+  SITE_ORIGIN?: string;
+  EMAIL?: { send(message: unknown): Promise<unknown> };
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const DAY_MS = 24 * 60 * 60 * 1000;
-const DAILY_CAP = 8;
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const REPORT_POINTS = 1;
+const SITE = "https://krida.ardeman.com";
+
+const buckets = new Map<string, number[]>();
 
 let schemaReady: Promise<void> | undefined;
 
-export function cleanReport(raw: unknown): { error: string } | TesterReport {
-  if (!raw || typeof raw !== "object") return { error: "bad_detail" };
-  const body = raw as Record<string, unknown>;
-  const name = clip(body.name, 40);
-  if (!name) return { error: "bad_name" };
-  const contact = clip(body.contact, 80).toLowerCase();
-  if (!EMAIL.test(contact)) return { error: "bad_email" };
-  const device = body.device;
-  if (device !== "android" && device !== "iphone" && device !== "other") return { error: "bad_device" };
-  const summary = clip(body.summary, 120);
-  if (!summary) return { error: "bad_summary" };
-  const detail = clip(body.detail, 2000);
-  if (!detail) return { error: "bad_detail" };
-  return { name, contact, device, summary, detail };
+export function cleanName(raw: unknown): string {
+  return String(raw ?? "")
+    .replace(/[\u0000-\u001f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 40);
 }
 
-export function noteId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(6));
-  return [...bytes].map((b) => ALPHABET[b % ALPHABET.length]).join("");
+export function cleanText(raw: unknown, max: number): string {
+  return String(raw ?? "")
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " ")
+    .trim()
+    .slice(0, max);
 }
 
-export async function handleTesters(request: Request, env: TesterEnv, url: URL): Promise<Response | null> {
-  const path = url.pathname;
-  if (path !== "/v1/testers" && path !== "/v1/testers/reports" && path !== "/v1/testers/review") return null;
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() });
-  const db = env.DB;
-  if (!db) return fail(503, "database");
-  try {
-    schemaReady ??= ensureSchema(db);
-    await schemaReady;
-  } catch (e) {
-    schemaReady = undefined;
-    throw e;
-  }
-  if (path === "/v1/testers" && request.method === "GET") return listNames(db);
-  if (path === "/v1/testers/reports" && request.method === "POST") return postReport(request, db);
-  if (path === "/v1/testers/review" && request.method === "POST") return review(request, env, db);
-  return fail(405, "method");
+export function cleanContact(raw: unknown): string {
+  const s = String(raw ?? "").trim().toLowerCase();
+  if (!EMAIL.test(s) || s.length > 80) return "";
+  return s;
 }
 
-async function listNames(db: D1Database): Promise<Response> {
-  const rows = await db
-    .prepare("SELECT name FROM tester_reports WHERE listed = 1 ORDER BY created_at")
-    .all<{ name: string }>();
-  const names: string[] = [];
-  for (const row of rows.results ?? []) {
-    if (!names.includes(row.name)) names.push(row.name);
-  }
-  return json({ names }, 200, { "Cache-Control": "public, max-age=30" });
+export function cleanPassword(raw: unknown): string {
+  const s = String(raw ?? "");
+  if (s.length < 8 || s.length > 72) return "";
+  return s;
 }
 
-async function postReport(request: Request, db: D1Database): Promise<Response> {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    return fail(400, "bad_detail");
-  }
-  const cleaned = cleanReport(raw);
-  if ("error" in cleaned) return fail(400, cleaned.error);
-  const since = new Date(Date.now() - DAY_MS).toISOString();
-  const recent = await db
-    .prepare("SELECT COUNT(*) AS n FROM tester_reports WHERE contact = ? AND created_at > ?")
-    .bind(cleaned.contact, since)
-    .first<{ n: number }>();
-  if ((recent?.n ?? 0) >= DAILY_CAP) return fail(429, "rate");
-  const id = noteId();
-  await db
-    .prepare(
-      `INSERT INTO tester_reports (id, name, contact, device, summary, detail, listed, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
-    )
-    .bind(id, cleaned.name, cleaned.contact, cleaned.device, cleaned.summary, cleaned.detail, new Date().toISOString())
-    .run();
-  return json({ id }, 201);
+export function passwordsMatch(password: string, confirm: unknown): boolean {
+  return !!password && sameHex(password, String(confirm ?? ""));
 }
 
-async function review(request: Request, env: TesterEnv, db: D1Database): Promise<Response> {
-  const token = env.TESTER_REVIEW_TOKEN ?? "";
-  const header = request.headers.get("authorization") ?? "";
-  if (token.length < 16 || header !== `Bearer ${token}`) return fail(401, "unauthorized");
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    return fail(400, "bad_id");
-  }
-  const body = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  const id = typeof body.id === "string" ? body.id : "";
-  if (!/^[A-Z2-9]{6}$/.test(id)) return fail(400, "bad_id");
-  const listed = body.listed === true ? 1 : 0;
-  const result = await db.prepare("UPDATE tester_reports SET listed = ? WHERE id = ?").bind(listed, id).run();
-  if ((result.meta.changes ?? 0) < 1) return fail(404, "not_found");
-  return json({ id, listed: listed === 1 }, 200);
+function sameHex(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 
-async function ensureSchema(db: D1Database): Promise<void> {
-  await db.batch([
-    db.prepare(
-      `CREATE TABLE IF NOT EXISTS tester_reports (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        contact TEXT NOT NULL,
-        device TEXT NOT NULL,
-        summary TEXT NOT NULL,
-        detail TEXT NOT NULL,
-        listed INTEGER NOT NULL DEFAULT 0,
-        created_at TEXT NOT NULL
-      )`,
-    ),
-    db.prepare("CREATE INDEX IF NOT EXISTS tester_reports_contact ON tester_reports (contact, created_at)"),
+export function noteId(n: number): string {
+  const bytes = new Uint8Array(n);
+  crypto.getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < n; i++) out += ALPHABET[bytes[i] % ALPHABET.length];
+  return out;
+}
+
+export async function hashPassword(password: string, salt: Uint8Array): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, [
+    "deriveBits",
   ]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: salt as BufferSource, iterations: 60000, hash: "SHA-256" },
+    key,
+    256,
+  );
+  return hex(new Uint8Array(bits));
 }
 
-function clip(value: unknown, max: number): string {
-  if (typeof value !== "string") return "";
-  return [...value.replace(/[\u0000-\u001f\u007f]/g, "").trim()].slice(0, max).join("");
+function hex(bytes: Uint8Array): string {
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function cors(): Record<string, string> {
+function hexToBytes(value: string): Uint8Array {
+  const out = new Uint8Array(value.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(value.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+async function sha256hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return hex(new Uint8Array(digest));
+}
+
+async function personId(contact: string): Promise<string> {
+  return (await sha256hex(contact)).slice(0, 16);
+}
+
+function limited(ip: string, bucket: string, max: number, windowMs: number): boolean {
+  const key = bucket + ":" + ip;
+  const now = Date.now();
+  const hits = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (hits.length >= max) {
+    buckets.set(key, hits);
+    return true;
+  }
+  hits.push(now);
+  buckets.set(key, hits);
+  return false;
+}
+
+function clientIp(request: Request): string {
+  return request.headers.get("cf-connecting-ip") || "local";
+}
+
+function json(data: unknown, status: number, extra?: Record<string, string>): Response {
+  const headers: Record<string, string> = {
+    "content-type": "application/json; charset=utf-8",
+    "access-control-allow-origin": "*",
+    "access-control-allow-headers": "content-type, authorization",
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+    "cache-control": "no-store",
+  };
+  if (extra) Object.assign(headers, extra);
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+function readToken(request: Request): string {
+  const auth = request.headers.get("authorization") || "";
+  if (auth.startsWith("Bearer ")) {
+    const token = auth.slice(7).trim();
+    if (/^[A-Z2-9]{32}$/.test(token)) return token;
+  }
+  const header = request.headers.get("cookie") || "";
+  for (const part of header.split(";")) {
+    const bit = part.trim();
+    if (bit.startsWith("uji_session=")) {
+      const token = bit.slice("uji_session=".length);
+      if (/^[A-Z2-9]{32}$/.test(token)) return token;
+    }
+  }
+  return "";
+}
+
+function bearerOk(request: Request, env: TesterEnv): boolean {
+  const expected = env.ADMIN_TOKEN || "";
+  if (expected.length < 16) return false;
+  const auth = request.headers.get("authorization") || "";
+  return auth === "Bearer " + expected;
+}
+
+type Person = {
+  id: string;
+  name: string;
+  contact: string;
+  points: number;
+  role: string;
+  pass_hash: string | null;
+  pass_salt: string | null;
+};
+
+type Actor = Person | { owner: true; role: "admin" };
+
+function isStaff(actor: Actor | null): boolean {
+  if (!actor) return false;
+  if ("owner" in actor && actor.owner) return true;
+  return "role" in actor && actor.role === "admin";
+}
+
+async function ensureSchema(env: TesterEnv): Promise<void> {
+  if (!env.DB) return;
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      await env.DB!.batch([
+        env.DB!.prepare(
+          `CREATE TABLE IF NOT EXISTS uji_people (
+             id TEXT PRIMARY KEY, name TEXT NOT NULL, contact TEXT NOT NULL UNIQUE,
+             points INTEGER NOT NULL DEFAULT 0, role TEXT NOT NULL DEFAULT 'user',
+             pass_hash TEXT, pass_salt TEXT, created_at TEXT NOT NULL)`,
+        ),
+        env.DB!.prepare(
+          `CREATE TABLE IF NOT EXISTS uji_reports (
+             id TEXT PRIMARY KEY, person_id TEXT NOT NULL, device TEXT NOT NULL,
+             summary TEXT NOT NULL, detail TEXT NOT NULL, image_type TEXT,
+             status TEXT NOT NULL, created_at TEXT NOT NULL)`,
+        ),
+        env.DB!.prepare(
+          `CREATE TABLE IF NOT EXISTS uji_shots (
+             report_id TEXT PRIMARY KEY, mime TEXT NOT NULL, bytes BLOB NOT NULL)`,
+        ),
+        env.DB!.prepare(
+          `CREATE TABLE IF NOT EXISTS uji_credits (
+             name TEXT PRIMARY KEY, report_id TEXT NOT NULL, created_at TEXT NOT NULL)`,
+        ),
+        env.DB!.prepare(
+          `CREATE TABLE IF NOT EXISTS uji_sessions (
+             token TEXT PRIMARY KEY, person_id TEXT NOT NULL, created_at TEXT NOT NULL)`,
+        ),
+        env.DB!.prepare(
+          `CREATE TABLE IF NOT EXISTS uji_resets (
+             token_hash TEXT PRIMARY KEY, person_id TEXT NOT NULL, created_at TEXT NOT NULL)`,
+        ),
+        env.DB!.prepare(
+          `CREATE TABLE IF NOT EXISTS uji_mail (
+             id TEXT PRIMARY KEY, subject TEXT NOT NULL, ok INTEGER NOT NULL, created_at TEXT NOT NULL)`,
+        ),
+      ]);
+    })().catch((err) => {
+      schemaReady = undefined;
+      throw err;
+    });
+  }
+  await schemaReady;
+}
+
+async function sessionActor(request: Request, env: TesterEnv): Promise<Actor | null> {
+  const token = readToken(request);
+  if (!token || !env.DB) return null;
+  const row = await env.DB.prepare(
+    `SELECT person_id FROM uji_sessions
+     WHERE token = ?1 AND created_at >= datetime('now', '-30 days')`,
+  )
+    .bind(token)
+    .first<{ person_id: string }>();
+  if (!row) return null;
+  if (row.person_id === "owner") return { owner: true, role: "admin" };
+  return await env.DB.prepare(
+    `SELECT id, name, contact, points, role, pass_hash, pass_salt FROM uji_people WHERE id = ?1`,
+  )
+    .bind(row.person_id)
+    .first<Person>();
+}
+
+async function openSession(env: TesterEnv, person: string): Promise<string> {
+  const token = noteId(32);
+  await env.DB!.prepare(
+    `INSERT INTO uji_sessions (token, person_id, created_at) VALUES (?1, ?2, datetime('now'))`,
+  )
+    .bind(token, person)
+    .run();
+  return token;
+}
+
+async function checkPassword(env: TesterEnv, person: Person, password: string): Promise<string> {
+  if (!password) return "password";
+  if (!person.pass_hash || !person.pass_salt) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const hash = await hashPassword(password, salt);
+    await env.DB!.prepare(`UPDATE uji_people SET pass_hash = ?2, pass_salt = ?3 WHERE id = ?1`)
+      .bind(person.id, hash, hex(salt))
+      .run();
+    return "";
+  }
+  const hash = await hashPassword(password, hexToBytes(person.pass_salt));
+  if (!sameHex(hash, person.pass_hash)) return "password";
+  return "";
+}
+
+async function envSecretOk(given: string, expected: string | undefined): Promise<boolean> {
+  const enc = new TextEncoder();
+  const a = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(given)));
+  const b = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(String(expected || ""))));
+  let diff = a.length === b.length ? 0 : 1;
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) diff |= a[i]! ^ b[i]!;
+  return diff === 0 && String(expected || "").length >= 8;
+}
+
+function ownerEmail(env: TesterEnv): string {
+  return cleanContact(env.OWNER_EMAIL);
+}
+
+function siteOrigin(env: TesterEnv): string {
+  const raw = String(env.SITE_ORIGIN || SITE).replace(/\/$/, "");
+  return raw.startsWith("https://") ? raw : SITE;
+}
+
+async function deliverMail(env: TesterEnv, to: string, subject: string, text: string): Promise<boolean> {
+  const from = String(env.EMAIL_FROM || "").trim();
+  if (!from || !to || !env.EMAIL) return false;
+  try {
+    const { EmailMessage } = await import("cloudflare:email");
+    const raw = mailMime(from, to, subject, text);
+    await env.EMAIL.send(new EmailMessage(from, to, raw));
+    return true;
+  } catch (err) {
+    console.error(err);
+    return false;
+  }
+}
+
+function mailMime(from: string, to: string, subject: string, text: string): string {
+  const bytes = new TextEncoder().encode(subject);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]!);
+  const encoded = "=?UTF-8?B?" + btoa(bin) + "?=";
+  const id = crypto.randomUUID() + "@krida.ardeman.com";
+  return [
+    "From: Krida <" + from + ">",
+    "To: " + to,
+    "Subject: " + encoded,
+    "Date: " + new Date().toUTCString(),
+    "Message-ID: <" + id + ">",
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=utf-8",
+    "",
+    text,
+  ].join("\r\n");
+}
+
+async function logMail(env: TesterEnv, subject: string, ok: boolean): Promise<void> {
+  await env.DB!.prepare(
+    `INSERT INTO uji_mail (id, subject, ok, created_at) VALUES (?1, ?2, ?3, datetime('now'))`,
+  )
+    .bind(noteId(8), subject.slice(0, 120), ok ? 1 : 0)
+    .run();
+}
+
+async function notifyOwner(env: TesterEnv, subject: string, text: string): Promise<void> {
+  const ok = await deliverMail(env, ownerEmail(env), subject, text);
+  await logMail(env, subject, ok);
+}
+
+function resetLetter(link: string): string {
+  return [
+    "Krida",
+    "",
+    "Ada permintaan untuk mengganti kata sandi akun ini.",
+    "Someone asked to change the password for this account.",
+    "",
+    "Buka tautan ini dalam 30 menit:",
+    "Open this link within 30 minutes:",
+    link,
+    "",
+    "Kalau bukan kamu, abaikan surat ini. Kata sandi tidak berubah.",
+    "If this was not you, ignore this letter. The password stays as it is.",
+  ].join("\n");
+}
+
+type Fields = {
+  name: string;
+  contact: string;
+  device: string;
+  summary: string;
+  detail: string;
+  password: string;
+  confirm: unknown;
+};
+
+async function readFields(request: Request): Promise<{ error: string } | { fields: Fields; shot: File | null }> {
+  const type = request.headers.get("content-type") || "";
+  if (type.includes("multipart/form-data")) {
+    const form = await request.formData();
+    const shot = form.get("shot");
+    return {
+      fields: {
+        name: cleanName(form.get("name")),
+        contact: cleanContact(form.get("contact")),
+        device: String(form.get("device") || ""),
+        summary: cleanText(form.get("summary"), 120),
+        detail: cleanText(form.get("detail"), 2000),
+        password: cleanPassword(form.get("password")),
+        confirm: form.get("password_confirm"),
+      },
+      shot: shot instanceof File && shot.size > 0 ? shot : null,
+    };
+  }
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body) return { error: "incomplete" };
   return {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "content-type, authorization",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    fields: {
+      name: cleanName(body.name),
+      contact: cleanContact(body.contact),
+      device: String(body.device || ""),
+      summary: cleanText(body.summary, 120),
+      detail: cleanText(body.detail, 2000),
+      password: cleanPassword(body.password),
+      confirm: body.password_confirm,
+    },
+    shot: null,
   };
 }
 
-function json(value: unknown, status: number, extra?: Record<string, string>): Response {
-  return new Response(JSON.stringify(value), {
-    status,
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...cors(), ...extra },
-  });
+function sniffImage(bytes: Uint8Array): string {
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    return "image/png";
+  }
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8) return "image/jpeg";
+  if (bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[8] === 0x57 && bytes[9] === 0x45) {
+    return "image/webp";
+  }
+  return "";
 }
 
-function fail(status: number, error: string): Response {
-  return json({ error }, status);
+async function readShot(shot: File | null): Promise<{ error: string } | { bytes: Uint8Array | null; type: string | null }> {
+  if (!shot) return { bytes: null, type: null };
+  if (shot.size > 1_500_000) return { error: "shot_large" };
+  const bytes = new Uint8Array(await shot.arrayBuffer());
+  const type = sniffImage(bytes);
+  if (!type) return { error: "shot_type" };
+  return { bytes, type };
+}
+
+/** Tester routes. Returns null when the path is not one of them. */
+export async function handleTesters(request: Request, env: TesterEnv, url: URL): Promise<Response | null> {
+  const path = url.pathname;
+  if (path !== "/v1/testers" && !path.startsWith("/v1/testers/")) return null;
+  if (request.method === "OPTIONS") return json({ ok: true }, 204);
+  if (!env.DB) return json({ error: "unavailable" }, 503);
+  await ensureSchema(env);
+
+  if (path === "/v1/testers" && request.method === "GET") return getCredits(env);
+  if (path === "/v1/testers/me" && request.method === "GET") return getMe(request, env);
+  if (path === "/v1/testers/login" && request.method === "POST") return postLogin(request, env);
+  if (path === "/v1/testers/logout" && request.method === "POST") return postLogout(request, env);
+  if (path === "/v1/testers/reports" && request.method === "POST") return postReport(request, env);
+  if (path === "/v1/testers/password" && request.method === "POST") return postPassword(request, env);
+  if (path === "/v1/testers/password/forgot" && request.method === "POST") return postForgot(request, env);
+  if (path === "/v1/testers/password/reset" && request.method === "POST") return postReset(request, env);
+  if (path === "/v1/testers/review" && request.method === "POST") return postReview(request, env);
+  if (path === "/v1/testers/role" && request.method === "POST") return postRole(request, env);
+  if (path === "/v1/testers/shot" && request.method === "GET") return getShot(request, env, url);
+  return json({ error: "not_found" }, 404);
+}
+
+async function getCredits(env: TesterEnv): Promise<Response> {
+  const rows = await env.DB!.prepare(`SELECT name FROM uji_credits ORDER BY created_at, name`).all<{ name: string }>();
+  return json({ names: (rows.results || []).map((row) => row.name) }, 200);
+}
+
+async function getMe(request: Request, env: TesterEnv): Promise<Response> {
+  const actor = await sessionActor(request, env);
+  if (!actor) return json({ error: "login" }, 401);
+  if (isStaff(actor)) {
+    const reports = await env.DB!.prepare(
+      `SELECT r.id, r.device, r.summary, r.detail, r.status, r.created_at, r.image_type,
+              p.name, p.contact
+       FROM uji_reports r JOIN uji_people p ON p.id = r.person_id
+       ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END, r.created_at DESC
+       LIMIT 80`,
+    ).all();
+    const mail = await env.DB!.prepare(
+      `SELECT subject, ok, created_at FROM uji_mail ORDER BY created_at DESC LIMIT 8`,
+    ).all();
+    const admins = await env.DB!.prepare(
+      `SELECT name, contact FROM uji_people WHERE role = 'admin' ORDER BY name`,
+    ).all();
+    const counts = await env.DB!.prepare(
+      `SELECT
+         (SELECT COUNT(*) FROM uji_people) AS people,
+         (SELECT COUNT(*) FROM uji_reports WHERE status = 'pending') AS pending,
+         (SELECT COALESCE(SUM(points), 0) FROM uji_people) AS points`,
+    ).first<{ people: number; pending: number; points: number }>();
+    return json({
+      owner: true,
+      canPassword: !("owner" in actor && actor.owner),
+      name: "owner" in actor && actor.owner ? "Pemilik" : (actor as Person).name,
+      contact: "owner" in actor && actor.owner ? ownerEmail(env) : (actor as Person).contact,
+      people: counts?.people ?? 0,
+      pending: counts?.pending ?? 0,
+      points: counts?.points ?? 0,
+      redeemable: false,
+      reports: reports.results || [],
+      mail: mail.results || [],
+      admins: admins.results || [],
+    }, 200);
+  }
+  const person = actor as Person;
+  const reports = await env.DB!.prepare(
+    `SELECT id, summary, status, created_at FROM uji_reports WHERE person_id = ?1 ORDER BY created_at DESC`,
+  )
+    .bind(person.id)
+    .all();
+  return json({
+    owner: false,
+    canPassword: true,
+    name: person.name,
+    contact: person.contact,
+    points: person.points,
+    redeemable: false,
+    reports: reports.results || [],
+  }, 200);
+}
+
+async function postLogin(request: Request, env: TesterEnv): Promise<Response> {
+  if (limited(clientIp(request), "login", 8, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body) return json({ error: "password" }, 401);
+  const contact = cleanContact(body.contact);
+  const password = String(body.password ?? "");
+  if (ownerEmail(env) && contact === ownerEmail(env)) {
+    if (!(await envSecretOk(password, env.OWNER_PASSWORD))) return json({ error: "password" }, 401);
+    const token = await openSession(env, "owner");
+    return json({ ok: true, owner: true, token }, 200);
+  }
+  const testerPassword = cleanPassword(password);
+  const person = contact
+    ? await env.DB!.prepare(`SELECT id, role, pass_hash, pass_salt FROM uji_people WHERE contact = ?1`)
+        .bind(contact)
+        .first<Person>()
+    : null;
+  if (!person || !person.pass_hash || !person.pass_salt || !testerPassword) return json({ error: "password" }, 401);
+  const hash = await hashPassword(testerPassword, hexToBytes(person.pass_salt));
+  if (!sameHex(hash, person.pass_hash)) return json({ error: "password" }, 401);
+  const token = await openSession(env, person.id);
+  return json({ ok: true, owner: person.role === "admin", token }, 200);
+}
+
+async function postLogout(request: Request, env: TesterEnv): Promise<Response> {
+  const token = readToken(request);
+  if (token) await env.DB!.prepare(`DELETE FROM uji_sessions WHERE token = ?1`).bind(token).run();
+  return json({ ok: true }, 200);
+}
+
+async function postReport(request: Request, env: TesterEnv): Promise<Response> {
+  if (limited(clientIp(request), "report", 6, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  const read = await readFields(request);
+  if ("error" in read) return json({ error: read.error }, 400);
+  const { fields, shot } = read;
+  if (!fields.name || !fields.contact || !fields.summary || !fields.detail) return json({ error: "incomplete" }, 400);
+  if (fields.device !== "android" && fields.device !== "iphone" && fields.device !== "other") {
+    return json({ error: "device" }, 400);
+  }
+  if (ownerEmail(env) && fields.contact === ownerEmail(env)) return json({ error: "account" }, 403);
+  const image = await readShot(shot);
+  if ("error" in image) return json({ error: image.error }, 400);
+
+  const logged = await sessionActor(request, env);
+  let person = "";
+  let token = "";
+  if (logged && !("owner" in logged)) {
+    if (logged.contact !== fields.contact) return json({ error: "account" }, 403);
+    person = logged.id;
+  } else if (logged && "owner" in logged) {
+    return json({ error: "account" }, 403);
+  } else {
+    const existing = await env.DB!.prepare(
+      `SELECT id, name, contact, points, role, pass_hash, pass_salt FROM uji_people WHERE contact = ?1`,
+    )
+      .bind(fields.contact)
+      .first<Person>();
+    if (!existing) {
+      if (!passwordsMatch(fields.password, fields.confirm)) return json({ error: "password_match" }, 400);
+      person = await personId(fields.contact);
+      await env.DB!.prepare(
+        `INSERT INTO uji_people (id, name, contact, points, role, created_at)
+         VALUES (?1, ?2, ?3, 0, 'user', datetime('now'))`,
+      )
+        .bind(person, fields.name, fields.contact)
+        .run();
+      const created = await env.DB!.prepare(
+        `SELECT id, name, contact, points, role, pass_hash, pass_salt FROM uji_people WHERE id = ?1`,
+      )
+        .bind(person)
+        .first<Person>();
+      await checkPassword(env, created!, fields.password);
+    } else {
+      if (await checkPassword(env, existing, fields.password)) return json({ error: "password" }, 401);
+      person = existing.id;
+    }
+    token = await openSession(env, person);
+  }
+  await env.DB!.prepare(`UPDATE uji_people SET name = ?2 WHERE id = ?1`).bind(person, fields.name).run();
+  const id = noteId(8);
+  await env.DB!.prepare(
+    `INSERT INTO uji_reports (id, person_id, device, summary, detail, image_type, status, created_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', datetime('now'))`,
+  )
+    .bind(id, person, fields.device, fields.summary, fields.detail, image.type)
+    .run();
+  if (image.bytes && image.type) {
+    await env.DB!.prepare(`INSERT INTO uji_shots (report_id, mime, bytes) VALUES (?1, ?2, ?3)`)
+      .bind(id, image.type, image.bytes)
+      .run();
+  }
+  await notifyOwner(
+    env,
+    "Laporan baru: " + fields.summary,
+    fields.name + " (" + fields.contact + ") · " + fields.device + "\n" + fields.summary + "\n\n" + fields.detail.slice(0, 500),
+  );
+  return json({ id, status: "pending", token: token || undefined }, 200);
+}
+
+async function postPassword(request: Request, env: TesterEnv): Promise<Response> {
+  if (limited(clientIp(request), "password", 8, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  const actor = await sessionActor(request, env);
+  if (!actor || "owner" in actor) return json({ error: "login" }, 401);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body) return json({ error: "incomplete" }, 400);
+  const next = cleanPassword(body.next);
+  if (!passwordsMatch(next, body.confirm)) return json({ error: "password_match" }, 400);
+  if (await checkPassword(env, actor, String(body.current ?? ""))) return json({ error: "password" }, 401);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await hashPassword(next, salt);
+  await env.DB!.prepare(`UPDATE uji_people SET pass_hash = ?2, pass_salt = ?3 WHERE id = ?1`)
+    .bind(actor.id, hash, hex(salt))
+    .run();
+  await env.DB!.prepare(`DELETE FROM uji_sessions WHERE person_id = ?1`).bind(actor.id).run();
+  const token = await openSession(env, actor.id);
+  return json({ ok: true, token }, 200);
+}
+
+async function postForgot(request: Request, env: TesterEnv): Promise<Response> {
+  if (limited(clientIp(request), "forgot", 5, 15 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const contact = cleanContact(body?.contact);
+  if (!contact) return json({ error: "incomplete" }, 400);
+  if (contact === ownerEmail(env)) return json({ ok: true }, 200);
+  const person = await env.DB!.prepare(`SELECT id FROM uji_people WHERE contact = ?1`)
+    .bind(contact)
+    .first<{ id: string }>();
+  if (!person) return json({ ok: true }, 200);
+  if (limited(contact, "forgot-mail", 3, 15 * 60 * 1000)) return json({ ok: true }, 200);
+  const token = noteId(32);
+  const tokenHash = await sha256hex(token);
+  await env.DB!.batch([
+    env.DB!.prepare(
+      `DELETE FROM uji_resets WHERE person_id = ?1 OR created_at < datetime('now', '-30 minutes')`,
+    ).bind(person.id),
+    env.DB!.prepare(
+      `INSERT INTO uji_resets (token_hash, person_id, created_at) VALUES (?1, ?2, datetime('now'))`,
+    ).bind(tokenHash, person.id),
+  ]);
+  const link = siteOrigin(env) + "/masuk/sandi/?t=" + token;
+  const ok = await deliverMail(env, contact, "Krida: ganti kata sandi", resetLetter(link));
+  await logMail(env, "Reset kata sandi", ok);
+  return json({ ok: true }, 200);
+}
+
+async function postReset(request: Request, env: TesterEnv): Promise<Response> {
+  if (limited(clientIp(request), "reset", 8, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body) return json({ error: "incomplete" }, 400);
+  const token = String(body.token || "");
+  if (!/^[A-Z2-9]{32}$/.test(token)) return json({ error: "reset" }, 400);
+  const next = cleanPassword(body.next);
+  if (!passwordsMatch(next, body.confirm)) return json({ error: "password_match" }, 400);
+  const row = await env.DB!.prepare(
+    `SELECT person_id FROM uji_resets
+     WHERE token_hash = ?1 AND created_at >= datetime('now', '-30 minutes')`,
+  )
+    .bind(await sha256hex(token))
+    .first<{ person_id: string }>();
+  if (!row) return json({ error: "reset" }, 400);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await hashPassword(next, salt);
+  await env.DB!.batch([
+    env.DB!.prepare(`UPDATE uji_people SET pass_hash = ?2, pass_salt = ?3 WHERE id = ?1`).bind(
+      row.person_id,
+      hash,
+      hex(salt),
+    ),
+    env.DB!.prepare(`DELETE FROM uji_resets WHERE person_id = ?1`).bind(row.person_id),
+    env.DB!.prepare(`DELETE FROM uji_sessions WHERE person_id = ?1`).bind(row.person_id),
+  ]);
+  const session = await openSession(env, row.person_id);
+  return json({ ok: true, token: session }, 200);
+}
+
+async function staff(request: Request, env: TesterEnv): Promise<boolean> {
+  if (bearerOk(request, env)) return true;
+  return isStaff(await sessionActor(request, env));
+}
+
+async function postReview(request: Request, env: TesterEnv): Promise<Response> {
+  if (!(await staff(request, env))) return json({ error: "unauthorized" }, 401);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body) return json({ error: "incomplete" }, 400);
+  const id = String(body.id || "");
+  const status = String(body.status || "");
+  if (!/^[A-Z2-9]{8}$/.test(id)) return json({ error: "id" }, 400);
+  if (status !== "verified" && status !== "rejected") return json({ error: "status" }, 400);
+  const report = await env.DB!.prepare(
+    `SELECT r.id, r.person_id, r.status, p.name
+     FROM uji_reports r JOIN uji_people p ON p.id = r.person_id
+     WHERE r.id = ?1`,
+  )
+    .bind(id)
+    .first<{ id: string; person_id: string; status: string; name: string }>();
+  if (!report) return json({ error: "missing" }, 404);
+  if (report.status !== "pending") return json({ error: "already" }, 409);
+  if (status === "rejected") {
+    await env.DB!.prepare(`UPDATE uji_reports SET status = 'rejected' WHERE id = ?1 AND status = 'pending'`)
+      .bind(id)
+      .run();
+    return json({ id, status: "rejected" }, 200);
+  }
+  await env.DB!.batch([
+    env.DB!.prepare(`UPDATE uji_reports SET status = 'verified' WHERE id = ?1 AND status = 'pending'`).bind(id),
+    env.DB!.prepare(`UPDATE uji_people SET points = points + ?2 WHERE id = ?1`).bind(report.person_id, REPORT_POINTS),
+    env.DB!.prepare(
+      `INSERT INTO uji_credits (name, report_id, created_at) VALUES (?1, ?2, datetime('now'))
+       ON CONFLICT(name) DO NOTHING`,
+    ).bind(report.name, id),
+  ]);
+  return json({ id, status: "verified", points: REPORT_POINTS, credit: report.name }, 200);
+}
+
+async function postRole(request: Request, env: TesterEnv): Promise<Response> {
+  if (!(await staff(request, env))) return json({ error: "unauthorized" }, 401);
+  if (limited(clientIp(request), "role", 12, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body) return json({ error: "incomplete" }, 400);
+  const contact = cleanContact(body.contact);
+  const role = body.role === "admin" || body.role === "user" ? body.role : "";
+  if (!contact || !role) return json({ error: "incomplete" }, 400);
+  if (contact === ownerEmail(env)) return json({ error: "account" }, 403);
+  const person = await env.DB!.prepare(`SELECT id, pass_hash FROM uji_people WHERE contact = ?1`)
+    .bind(contact)
+    .first<{ id: string; pass_hash: string | null }>();
+  if (!person) return json({ error: "missing" }, 404);
+  if (role === "admin" && !person.pass_hash) return json({ error: "password" }, 400);
+  await env.DB!.prepare(`UPDATE uji_people SET role = ?2 WHERE id = ?1`).bind(person.id, role).run();
+  return json({ ok: true, contact, role }, 200);
+}
+
+async function getShot(request: Request, env: TesterEnv, url: URL): Promise<Response> {
+  if (!(await staff(request, env))) return json({ error: "unauthorized" }, 401);
+  const id = String(url.searchParams.get("id") || "");
+  if (!/^[A-Z2-9]{8}$/.test(id)) return json({ error: "id" }, 400);
+  const shot = await env.DB!.prepare(`SELECT mime, bytes FROM uji_shots WHERE report_id = ?1`)
+    .bind(id)
+    .first<{ mime: string; bytes: ArrayBuffer }>();
+  if (!shot) return json({ error: "missing" }, 404);
+  return new Response(shot.bytes, {
+    headers: {
+      "content-type": shot.mime,
+      "cache-control": "private, max-age=3600",
+      "access-control-allow-origin": "*",
+    },
+  });
 }

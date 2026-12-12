@@ -497,11 +497,13 @@ in the same commit as the code.
   money. Prizes are fixed by us, official rules shown before entry. The owner accepted the
   lottery/gambling risk of chance games (ludo, ular tangga, gaple) in Plus tournaments; a
   legal check comes before Plus prizes go live.
-- **Tester page (owner, 2026-12-12):** the site follows Bilah Aksara's tester call: a
-  line under the store buttons, a footer link, and pages `/uji/` and `/en/test/`. iPhone
-  uses the public App Store. Android keeps the closed-testing steps. A note (name, email,
-  device, what happened) is stored on the relay, and the name is listed on that page only
-  after it is accepted. No points and no invite-code payout; referral stays the later phase.
+- **Tester page (owner, 2026-12-12):** the site follows Bilah Aksara's tester ledger: a
+  line under the store buttons, a footer link, pages `/uji/` and `/en/test/`, and a
+  sign-in (`/masuk/`, `/en/login/`) with a 30-minute password reset. iPhone uses the
+  public App Store. Android keeps the closed-testing steps. Signing in and sending a
+  report is what makes someone a tester. A passed report lists the name and adds 1
+  point. Points are not redeemable. Invite codes and store-unlock tokens stay out;
+  referral stays the later phase.
 - **Referral (owner, 2026-12-12, later phase):** the inviter gets a percentage of the
   invitee's first purchase (`hapus_iklan` or the first paid Plus period), claimed on the web
   as prize points for merch or a free Plus month. Cash payout only for verified adults (18+).

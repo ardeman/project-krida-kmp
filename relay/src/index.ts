@@ -40,8 +40,13 @@ export interface Env {
   APNS_URL?: string;
   /** Test override for how long an unused session lasts, in ms. */
   SESSION_TTL_MS?: string;
-  /** Bearer token that lists a tester name on the site. `wrangler secret put TESTER_REVIEW_TOKEN`. */
-  TESTER_REVIEW_TOKEN?: string;
+  /** Tester ledger (src/testers.ts). Password is a secret. */
+  OWNER_EMAIL?: string;
+  OWNER_PASSWORD?: string;
+  ADMIN_TOKEN?: string;
+  EMAIL_FROM?: string;
+  SITE_ORIGIN?: string;
+  EMAIL?: { send(message: unknown): Promise<unknown> };
 }
 
 /** Same alphabet as RoomCode in shared/; online codes are 6 chars. */

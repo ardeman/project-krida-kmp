@@ -57,5 +57,13 @@ database_name = "krida"
 [triggers]
 crons = ["17 3 * * *"]
 
+# Tester ledger (src/testers.ts). Set the owner password once with
+# `wrangler secret put OWNER_PASSWORD` (8 characters or more). An optional
+# `ADMIN_TOKEN` (16 or more) can review reports without signing in.
+# Password-reset mail needs a verified from-address and a send_email binding
+# named EMAIL; until that exists, a reset link is stored but not delivered.
 [vars]
 APPLE_BUNDLE_ID = "com.ardeman.krida"
+OWNER_EMAIL = "mail@ardeman.com"
+EMAIL_FROM = "uji@krida.ardeman.com"
+SITE_ORIGIN = "https://krida.ardeman.com"
