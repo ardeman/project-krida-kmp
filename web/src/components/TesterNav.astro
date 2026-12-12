@@ -16,9 +16,10 @@ const copy =
     : { uji: "Uji", ajak: "Ajakan", login: "Masuk", out: "Keluar", label: "Uji, ajakan, masuk" };
 ---
 
-<nav class="uji-tabs" aria-label={copy.label} data-tester-nav>
-  <a href={uji} aria-current={current === "uji" ? "page" : undefined}>{copy.uji}</a>
-  <a href={ajak} aria-current={current === "ajak" ? "page" : undefined}>{copy.ajak}</a>
-  <a href={login} aria-current={current === "login" ? "page" : undefined} data-guest-tab>{copy.login}</a>
-  <button type="button" hidden data-logout>{copy.out}</button>
+<nav class="nav-links" aria-label={copy.label} data-tester-nav>
+  <a class="pill" href={uji} aria-current={current === "uji" ? "page" : undefined}>{copy.uji}</a>
+  <a class="pill" href={ajak} aria-current={current === "ajak" ? "page" : undefined}>{copy.ajak}</a>
+  <a class="pill" href={login} aria-current={current === "login" ? "page" : undefined} data-guest-tab>{copy.login}</a>
+  <button type="button" class="pill" hidden data-logout>{copy.out}</button>
+  <slot />
 </nav>

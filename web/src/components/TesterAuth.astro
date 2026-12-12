@@ -61,14 +61,15 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
 
 <Base title={title} description={title} lang={lang} alternates={alternates}>
   <main>
-    <header class="nav">
+    <header class="nav" data-tester>
       <a class="logo" href={home}><Wordmark height={30} /></a>
-      <LangSwitch lang={lang} alternates={alternates} />
+      <TesterNav lang={lang} current="login">
+        <LangSwitch lang={lang} alternates={alternates} />
+      </TesterNav>
     </header>
     <article class="doc">
       <h1>{mode === "login" ? copy.loginH1 : copy.resetH1}</h1>
       <p class="doc-date">{mode === "login" ? copy.loginLede : copy.resetLede}</p>
-      <TesterNav lang={lang} current="login" />
 
       {mode === "login" ? (
         <section class="uji-card uji-card--narrow">
@@ -132,6 +133,24 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
     box.textContent = t(id, enText);
   };
   const KEY = "kridaUji";
+  const guestTabs = document.querySelectorAll("[data-guest-tab]");
+  const outBtns = document.querySelectorAll("[data-logout]");
+  const token = () => sessionStorage.getItem(KEY) || "";
+  const setSignedInChrome = (on) => {
+    guestTabs.forEach((el) => { el.hidden = on; });
+    outBtns.forEach((el) => { el.hidden = !on; });
+  };
+  setSignedInChrome(!!token());
+  outBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      fetch(relay + "/v1/testers/logout", {
+        method: "POST",
+        headers: token() ? { authorization: "Bearer " + token() } : {},
+      }).catch(() => {});
+      sessionStorage.removeItem(KEY);
+      location.reload();
+    });
+  });
   if (mode === "reset" && location.search) {
     document.querySelectorAll(".lang-switch a").forEach((link) => {
       link.href += location.search;

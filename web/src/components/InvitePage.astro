@@ -99,15 +99,16 @@ const year = new Date().getFullYear();
 
 <Base title={copy.title} description={copy.description} lang={lang} alternates={alternates}>
   <main>
-    <header class="nav">
+    <header class="nav" data-tester>
       <a class="logo" href={home}><Wordmark height={30} /></a>
-      <LangSwitch lang={lang} alternates={alternates} />
+      <TesterNav lang={lang} current="ajak">
+        <LangSwitch lang={lang} alternates={alternates} />
+      </TesterNav>
     </header>
 
     <article class="doc">
       <h1>{copy.h1}</h1>
       <p class="doc-date">{copy.lede}</p>
-      <TesterNav lang={lang} current="ajak" />
 
       <div class="uji-guest">
         {copy.intro.map((p) => <p>{p}</p>)}
