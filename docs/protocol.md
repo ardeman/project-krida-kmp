@@ -49,7 +49,7 @@ opaque JSON value owned by each game's `GameRules`.
 A guest that sees a gap simply waits for the next full `state` — every `state` is a full
 snapshot, so there is no diffing to get wrong.
 
-Each entry in `players` is `{seat, name, platform, connected?, local?, bot?, color?, avatar?}`. `bot: true`
+Each entry in `players` is `{seat, name, platform, connected?, local?, bot?, color?, avatar?, cosmetics?}`. `bot: true`
 marks a computer player; bots run only on the host, which moves for them like any other
 seat, so guests just show them (e.g. as "Komputer") and never act for them. Older guests
 ignore the field. The host may add bots to the lobby before the game starts and remove
@@ -78,6 +78,12 @@ message, so the guest keeps its colour.
 picture URL, sent in `hello` and copied onto that seat in `players`. Unsigned seats, bots and
 older peers leave it out; phones then show the numbered seat mark. On rejoin the host takes
 the latest name and avatar from `hello`.
+
+`cosmetics` (optional) is the seat's equipped looks (`frame`, `emotes`, `dice`,
+`congklakBoard`, `congklakSeeds`, `ludoPawns`, `ularBoard`, `gapleTiles`, `kapalShips`,
+`balokPieces`, `werewolfRing`), sent in `hello` and copied onto that seat in `players`.
+Fields at their free default may be omitted. Unknown ids fall back to the free default on
+the drawing phone. Older peers ignore the field. See [mockups/cosmetics.md](mockups/cosmetics.md).
 
 The host also sends a `state` with the same `seq` when only `players` changed during a
 game: a guest dropped out (`connected: false`), rejoined, or was handed to the computer.
@@ -412,6 +418,9 @@ creation time; no email.
 | `GET /v1/progress` | Bearer | Progress snapshot (XP, stars, missions, achievements) |
 | `POST /v1/progress/sync` | Bearer, Progress snapshot JSON | Max-merged snapshot (first sign-in / reinstall) |
 | `POST /v1/progress/grant` | Bearer, `{key, xp?, stars?}` | Snapshot after applying the grant; duplicate `key` is a no-op |
+| `GET /v1/cosmetics` | Bearer | Cosmetics snapshot (`owned[]`, `equipped`) |
+| `POST /v1/cosmetics/sync` | Bearer, Cosmetics snapshot JSON | Union-merge of owned + equipped |
+| `POST /v1/cosmetics/buy` | Bearer, `{itemId}` | `{cosmetics, stars}` after a star spend; `insufficient_stars` (400) |
 
 `user` is `{id, name, provider, avatar?, picture?}` with `provider` `"apple"` or `"google"`;
 `name` may be empty (the apps then show "Player"). `avatar` is absent until the player picks
@@ -433,6 +442,11 @@ per account (`totalXp`, `stars`, streak, daily missions, achievements, lifetime 
 and a set of grant keys for idempotency. Guests keep progress on the device only. Deleting
 the account deletes the ledger. Privacy: XP, stars and achievement ids for signed-in
 players.
+
+Cosmetics (phase 3, [mockups/cosmetics.md](mockups/cosmetics.md)): owned item ids and the
+equipped loadout live in a separate D1 row. `buy` deducts stars from the progress ledger
+server-side so a max-merge cannot restore them. Guests keep cosmetics on the device only.
+Deleting the account deletes cosmetics with it.
 
 Friends (step 10b): every account has one friend code, 8 chars from the `RoomCode` alphabet,
 made on the first `GET /v1/friends` and never changed. `POST /v1/friends` accepts the code in

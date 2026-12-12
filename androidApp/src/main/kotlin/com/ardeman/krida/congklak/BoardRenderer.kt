@@ -16,7 +16,17 @@ import kotlin.math.sin
  * targets set with [setSeedTargets]; frames are only rendered while something changes.
  * Call everything on the main thread.
  */
-class BoardRenderer(textureView: TextureView) : VoxelStage(textureView, CongklakGlb.build()) {
+class BoardRenderer(textureView: TextureView) : VoxelStage(
+    textureView,
+    CongklakGlb.build(
+        boardId = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
+            com.ardeman.krida.core.progress.Cosmetics.Slot.CONGKLAK_BOARD,
+        ),
+        seedsId = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
+            com.ardeman.krida.core.progress.Cosmetics.Slot.CONGKLAK_SEEDS,
+        ),
+    ),
+) {
 
     /** Pit centers on screen, in pixels; updated on resize. */
     var onPitsProjected: ((List<FloatArray>) -> Unit)? = null

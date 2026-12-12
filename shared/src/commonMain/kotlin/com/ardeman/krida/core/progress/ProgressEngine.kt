@@ -136,6 +136,17 @@ object ProgressEngine {
         )
     }
 
+    /** Spends [amount] stars for a cosmetic buy. Null when the balance would go negative. */
+    fun spendStars(state: ProgressState, amount: Int): ProgressState? {
+        if (amount <= 0) return state
+        if (state.stars < amount) return null
+        return state.copy(stars = state.stars - amount)
+    }
+
+    /** Sets the star balance (relay cosmetics buy). Clamps at 0. */
+    fun withStars(state: ProgressState, stars: Int): ProgressState =
+        state.copy(stars = stars.coerceAtLeast(0))
+
     /** Max-merge for first sign-in / reinstall. Prefers [remote] day if day keys differ. */
     fun merge(local: ProgressState, remote: ProgressState): ProgressState {
         val dayKey = if (local.dayKey >= remote.dayKey) local.dayKey else remote.dayKey

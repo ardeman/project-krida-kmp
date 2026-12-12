@@ -330,6 +330,7 @@ final class Account: NSObject, ObservableObject {
         UserDefaults.standard.set(try? JSONEncoder().encode(user), forKey: Self.userKey)
         Push.shared.upload()
         ProgressStore.shared.syncWithAccount()
+        CosmeticsStore.shared.syncWithAccount()
     }
 
     private func clear() {

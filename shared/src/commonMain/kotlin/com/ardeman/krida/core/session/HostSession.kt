@@ -2,6 +2,7 @@ package com.ardeman.krida.core.session
 
 import com.ardeman.krida.core.account.Avatar
 import com.ardeman.krida.core.protocol.Codec
+import com.ardeman.krida.core.protocol.CosmeticsWire
 import com.ardeman.krida.core.protocol.Emotes
 import com.ardeman.krida.core.protocol.InvalidReason
 import com.ardeman.krida.core.protocol.Krida
@@ -57,6 +58,7 @@ class HostSession<S, M>(
         var color: Int = -1,        // -1 = the game has no colours
         var invite: String? = null, // the friend invite this guest answered, if any
         var avatar: String? = null, // mix or Google picture URL; null = neutral
+        var cosmetics: CosmeticsWire? = null,
     )
 
     private val seats = mutableListOf<Seat>()
@@ -104,7 +106,8 @@ class HostSession<S, M>(
         get() = seats.mapIndexed { i, s ->
             PlayerInfo(seat = i, name = s.name, platform = s.platform, connected = s.connected || s.bot != null,
                 local = s.peer == null && s.bot == null, bot = s.bot != null,
-                color = s.color.takeIf { it >= 0 }, avatar = s.avatar)
+                color = s.color.takeIf { it >= 0 }, avatar = s.avatar,
+                cosmetics = s.cosmetics)
         }
 
     /** Ids of the friend invites whose guests hold a seat now. Read it in [onPlayersChanged]. */
@@ -114,9 +117,24 @@ class HostSession<S, M>(
     fun addLocalPlayer(name: String, platform: Platform): Int? = addLocalPlayer(name, platform, null)
 
     /** Like [addLocalPlayer] with an optional drawn avatar or Google picture URL. */
-    fun addLocalPlayer(name: String, platform: Platform, avatar: String?): Int? {
+    fun addLocalPlayer(name: String, platform: Platform, avatar: String?): Int? =
+        addLocalPlayer(name, platform, avatar, null)
+
+    /** Like [addLocalPlayer] with optional avatar and cosmetics. */
+    fun addLocalPlayer(
+        name: String,
+        platform: Platform,
+        avatar: String?,
+        cosmetics: CosmeticsWire?,
+    ): Int? {
         if (started || seats.size >= capacity()) return null
-        seat(Seat(name, platform, peer = null, token = newToken(), avatar = avatar?.take(AVATAR_MAX)))
+        seat(
+            Seat(
+                name, platform, peer = null, token = newToken(),
+                avatar = avatar?.take(AVATAR_MAX),
+                cosmetics = cosmetics?.takeUnless { it.isEmpty() },
+            ),
+        )
         lobbyChanged()
         return seats.lastIndex
     }
@@ -364,6 +382,7 @@ class HostSession<S, M>(
             // Refresh the name and avatar the player shows now (profile may have changed).
             seat.name = hello.name.take(24)
             seat.avatar = hello.avatar?.take(AVATAR_MAX)
+            seat.cosmetics = hello.cosmetics?.takeUnless { it.isEmpty() }
             send(peer, Message.Welcome(rejoin, roomCode, rules.id, seat.token))
             if (started) broadcastState() else lobbyChanged()
             return
@@ -375,6 +394,7 @@ class HostSession<S, M>(
         val seat = seat(Seat(
             hello.name.take(24), hello.platform, peer, newToken(),
             invite = hello.invite?.take(64), avatar = hello.avatar?.take(AVATAR_MAX),
+            cosmetics = hello.cosmetics?.takeUnless { it.isEmpty() },
         ))
         send(peer, Message.Welcome(seats.lastIndex, roomCode, rules.id, seat.token))
         lobbyChanged()

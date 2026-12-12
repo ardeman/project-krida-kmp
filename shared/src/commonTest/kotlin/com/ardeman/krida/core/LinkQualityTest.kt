@@ -93,7 +93,7 @@ class LinkQualityTest {
         id: String,
         clock: () -> Long,
     ): GuestSession<CounterState, CounterMove> {
-        val guest = GuestSession(CounterGame, net.guest(id), id, Platform.IOS, null, clock)
+        val guest = GuestSession(CounterGame, net.guest(id), id, Platform.IOS, null, clock = clock)
         net.connect(id)
         return guest
     }

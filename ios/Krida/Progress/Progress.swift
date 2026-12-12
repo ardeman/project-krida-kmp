@@ -96,6 +96,18 @@ final class ProgressStore: ObservableObject {
         Progression.shared.levelInfo(totalXp: state.totalXp)
     }
 
+    @discardableResult
+    func spendStars(_ amount: Int32) -> Bool {
+        guard let next = ProgressEngine.shared.spendStars(state: state, amount: amount) else { return false }
+        commit(next)
+        return true
+    }
+
+    func setStarsFromRelay(_ stars: Int32) {
+        guard stars >= 0 else { return }
+        commit(ProgressEngine.shared.withStars(state: state, stars: stars))
+    }
+
     func syncWithAccount() {
         guard let token = Account.shared.sessionToken else { return }
         let body = ProgressEngine.shared.encode(state: state).data(using: .utf8) ?? Data()

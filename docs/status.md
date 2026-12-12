@@ -10,8 +10,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
   on Android and iOS (2026-12-12). Open: check on the Pixel and the iPhone; optional pit /
   token bounce.   Phase 2 stars / XP / missions ([mockups/stars.md](mockups/stars.md)) built 2026-12-12
   (shared + Android + iOS + relay handlers). Open: phone checks; push relay for live
-  sync. Next phase when ready: cosmetics. Legal check needed before Plus tournament
-  merch prizes go live.
+  sync. Phase 3 cosmetics Shop/Locker built ([mockups/cosmetics.md](mockups/cosmetics.md));
+  open: phone checks, non-congklak mesh skins, relay deploy. Legal check needed before Plus
+  tournament merch prizes go live.
 - **Balok** (8×8 block puzzle): shared rules, the this-phone screen, and nearby / online
   rooms are in on Android and iOS (2026-12-07, [mockups/balok.md](mockups/balok.md)).
   The relay allows `balok` rooms of 2–4. Line clear is a 3D shatter on the voxel board

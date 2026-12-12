@@ -71,6 +71,10 @@ fun emoteLabel(id: String): String = stringResource(
         "oops" -> R.string.emote_oops
         "hmm" -> R.string.emote_hmm
         "ready" -> R.string.emote_ready
+        "mantap" -> R.string.emote_mantap
+        "sabar" -> R.string.emote_sabar
+        "gas" -> R.string.emote_gas
+        "aduh" -> R.string.emote_aduh
         else -> R.string.emote_nice
     },
 )
@@ -187,7 +191,10 @@ private fun EmotePicker(onPick: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
         maxItemsInEachRow = 3,
     ) {
-        Emotes.ALL.forEach { item ->
+        val pack = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
+            com.ardeman.krida.core.progress.Cosmetics.Slot.EMOTES,
+        )
+        Emotes.forPack(pack).forEach { item ->
             Column(
                 Modifier
                     .widthIn(min = 60.dp)

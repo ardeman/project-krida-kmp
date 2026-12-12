@@ -256,7 +256,10 @@ class NearbyRoom private constructor(
             canStart = session.canStart() && (quickMatchTarget == 0 ||
                 players.size == quickMatchTarget && players.count { !it.bot } >= quickMatchExpectedHumans)
         }
-        session.addLocalPlayer(name, Platform.ANDROID, avatar)
+        session.addLocalPlayer(
+            name, Platform.ANDROID, avatar,
+            com.ardeman.krida.cosmetics.CosmeticsStore.wire(),
+        )
         pickColor = { session.setColor(0, it) }
         return session
     }
@@ -467,7 +470,10 @@ class NearbyRoom private constructor(
             }
             val room = NearbyRoom(code, isHost = false, online = online, lan = useLan, transport = transport)
             // Joining a room this device has a seat in asks for that seat back.
-            val join = GuestJoin(transport, name, Platform.ANDROID, LastRoom.tokenFor(code, online), avatar)
+            val join = GuestJoin(
+                transport, name, Platform.ANDROID, LastRoom.tokenFor(code, online), avatar,
+                com.ardeman.krida.cosmetics.CosmeticsStore.wire(),
+            )
             room.join = join
             join.invite = invite
             join.onConnected = { if (room.stage == Stage.SEARCHING) room.stage = Stage.CONNECTING }

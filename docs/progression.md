@@ -78,11 +78,17 @@ stars, relay `/v1/progress`). Open: phone checks; deploy relay for live sync.
 
 ### 3. Cosmetics
 
-- [ ] Per-game skins: congklak board wood and seeds, ludo pawns, dice, ular tangga board,
-      domino tiles, ship colours; avatar frames and emote packs.
-- [ ] Shop screen (stars prices) and a locker to equip; some items Plus-only.
-- [ ] Equipped skins shown to other players: optional `cosmetics` field in `lobby`
-      ([protocol.md](protocol.md) compatibility rule); unknown ids fall back to default.
+Approved mockup (2026-12-12): [mockups/cosmetics.md](mockups/cosmetics.md). Built 2026-12-12
+on Android and iOS (shared `Cosmetics` / `CosmeticsEngine`, Shop + Locker, congklak board /
+seed skins, avatar frames, emote packs, optional `cosmetics` on `hello` / `players`, relay
+`/v1/cosmetics`). Open: phone checks; other game mesh skins beyond congklak; deploy relay.
+
+- [x] Per-game skins: congklak board wood and seeds applied; catalogue rows for ludo, dice,
+      ular, gaple, kapal, balok, werewolf (mesh tint follow-up); avatar frames and emote packs.
+- [x] Shop screen (stars prices) and a locker to equip; Plus-only items listed as
+      "Coming with Plus".
+- [x] Equipped skins shown to other players: optional `cosmetics` field in `hello` /
+      `players` ([protocol.md](protocol.md)); unknown ids fall back to default.
 
 ### 4. Ranked play and leaderboards
 

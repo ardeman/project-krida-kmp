@@ -232,6 +232,7 @@ class MainActivity : ComponentActivity() {
     private var creatingOnlineRoom by mutableStateOf(false)
     private var showingAccount by mutableStateOf(false)
     private var showingProgress by mutableStateOf(false)
+    private var showingShop by mutableStateOf(false)
     /** Home “What’s New” after a marketing-version bump; cleared on dismiss. */
     private var showingWhatsNew by mutableStateOf(false)
     private var quickMatchTarget by mutableStateOf(4)
@@ -320,7 +321,11 @@ class MainActivity : ComponentActivity() {
         LastRoom.init(this)
         Account.init(this)
         com.ardeman.krida.progress.Progress.init(this)
-        if (Account.user != null) com.ardeman.krida.progress.Progress.syncWithAccount()
+        com.ardeman.krida.cosmetics.CosmeticsStore.init(this)
+        if (Account.user != null) {
+            com.ardeman.krida.progress.Progress.syncWithAccount()
+            com.ardeman.krida.cosmetics.CosmeticsStore.syncWithAccount()
+        }
         GamesPlayedSender.init(this)
         AppUpdate.bind(appUpdateLauncher)
         // Language and theme changes recreate this activity with its original launch intent.
@@ -466,10 +471,14 @@ class MainActivity : ComponentActivity() {
                         lan = joinLan,
                     )
                     showingAccount -> AccountScreen(onBack = { showingAccount = false })
-                    showingProgress -> com.ardeman.krida.progress.ProgressScreen(onBack = { showingProgress = false })
+                    showingProgress -> com.ardeman.krida.progress.ProgressScreen(
+                        onBack = { showingProgress = false },
+                        onOpenShop = { showingProgress = false; showingShop = true },
+                    )
+                    showingShop -> com.ardeman.krida.cosmetics.CosmeticsScreen(onBack = { showingShop = false })
                     else -> menuState.SaveableStateProvider("menu") { Menu() }
                 }
-                if (onMenus && !joining && !showingAccount && !showingProgress && showingWhatsNew) {
+                if (onMenus && !joining && !showingAccount && !showingProgress && !showingShop && showingWhatsNew) {
                     WhatsNewCard(onDismiss = { showingWhatsNew = false })
                 }
                 if (onMenus) Invites.current?.let { invite ->
@@ -646,6 +655,7 @@ class MainActivity : ComponentActivity() {
                         BrandLetters(height = PortraitEars.lettersHeight)
                         Spacer(Modifier.weight(1f))
                         com.ardeman.krida.progress.ProgressPill(onClick = { showingProgress = true })
+                        com.ardeman.krida.cosmetics.ShopPill(onClick = { showingShop = true })
                         AccountMenuButton { showingAccount = true }
                     }
                 }
@@ -668,6 +678,7 @@ class MainActivity : ComponentActivity() {
                                 )
                                 Spacer(Modifier.weight(1f))
                                 com.ardeman.krida.progress.ProgressPill(onClick = { showingProgress = true })
+                                com.ardeman.krida.cosmetics.ShopPill(onClick = { showingShop = true })
                                 AccountMenuButton { showingAccount = true }
                             }
                             GameCard(game, onGame = { game = it }, Modifier.weight(1f), onReady = { menuReady = true })

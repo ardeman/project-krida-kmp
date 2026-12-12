@@ -170,7 +170,10 @@ final class NearbyRoom: ObservableObject {
                 self.players.count == self.quickMatchTarget &&
                 self.players.filter { !$0.bot }.count >= self.quickMatchExpectedHumans)
         }
-        _ = session.addLocalPlayer(name: Self.seatName, platform: .ios, avatar: Self.seatAvatar)
+        _ = session.addLocalPlayer(
+            name: Self.seatName, platform: .ios, avatar: Self.seatAvatar,
+            cosmetics: CosmeticsStore.shared.wire()
+        )
         pickColorAction = { [weak session] in _ = session?.setColor(seat: 0, color: Int32($0)) }
         return session
     }
@@ -355,9 +358,12 @@ final class NearbyRoom: ObservableObject {
         let transport: Transport = (relay as Transport?) ?? (lanGuest as Transport?) ?? ble!
         let room = NearbyRoom(code: code, isHost: false, online: online, lan: useLan, transport: transport)
         // Joining a room this device has a seat in asks for that seat back.
-        let join = GuestJoin(transport: transport, name: seatName, platform: .ios,
-                             rejoinToken: LastRoom.shared.token(for: code, online: online),
-                             avatar: seatAvatar)
+        let join = GuestJoin(
+            transport: transport, name: seatName, platform: .ios,
+            rejoinToken: LastRoom.shared.token(for: code, online: online),
+            avatar: seatAvatar,
+            cosmetics: CosmeticsStore.shared.wire()
+        )
         room.join = join
         join.invite = invite
         join.onConnected = { [weak room] in if room?.stage == .searching { room?.stage = .connecting } }

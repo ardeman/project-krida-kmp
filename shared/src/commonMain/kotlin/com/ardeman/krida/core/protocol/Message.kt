@@ -31,6 +31,11 @@ data class PlayerInfo(
      * seats, bots and older peers. Optional: older guests ignore it.
      */
     val avatar: String? = null,
+    /**
+     * Equipped cosmetics for this seat. Optional: older peers ignore it; missing fields and
+     * unknown ids fall back to the free default on the drawing phone.
+     */
+    val cosmetics: CosmeticsWire? = null,
 )
 
 /** A move as applied by the host: who made it and the game-specific move JSON. */
@@ -56,6 +61,11 @@ sealed class Message {
          * hosts ignore it and show the neutral seat mark.
          */
         val avatar: String? = null,
+        /**
+         * Equipped cosmetics. Optional: older hosts ignore it; the host copies it onto this
+         * seat in `lobby` / `state` `players`.
+         */
+        val cosmetics: CosmeticsWire? = null,
     ) : Message()
 
     /** host -> guest: you got a seat. Keep [rejoinToken] to reconnect. */

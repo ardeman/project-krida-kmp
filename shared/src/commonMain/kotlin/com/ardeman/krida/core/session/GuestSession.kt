@@ -1,6 +1,7 @@
 package com.ardeman.krida.core.session
 
 import com.ardeman.krida.core.protocol.Codec
+import com.ardeman.krida.core.protocol.CosmeticsWire
 import com.ardeman.krida.core.protocol.Emotes
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.core.protocol.Message
@@ -22,6 +23,8 @@ class GuestSession<S, M>(
     private val platform: Platform,
     /** Pass the token from a previous Welcome to reclaim the same seat. */
     rejoinToken: String? = null,
+    private val avatar: String? = null,
+    private val cosmetics: CosmeticsWire? = null,
     private val clock: () -> Long = HostSession.defaultClock(),
 ) : TransportListener {
 
@@ -82,7 +85,7 @@ class GuestSession<S, M>(
      * Welcome and anything after it are replayed here. Set the callbacks, then call [replay].
      */
     constructor(rules: GameRules<S, M>, join: GuestJoin) :
-        this(rules, join.transport, join.name, join.platform, null) {
+        this(rules, join.transport, join.name, join.platform, null, join.avatar, join.cosmetics) {
         this.join = join
     }
 
@@ -162,7 +165,10 @@ class GuestSession<S, M>(
     }
 
     override fun onPeerConnected(peer: String) {
-        val hello = Message.Hello(Krida.PROTOCOL_VERSION, name, platform, rejoinToken)
+        val hello = Message.Hello(
+            Krida.PROTOCOL_VERSION, name, platform, rejoinToken,
+            avatar = avatar, cosmetics = cosmetics,
+        )
         transport.send(null, Codec.encode(hello))
     }
 

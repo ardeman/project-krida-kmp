@@ -461,7 +461,8 @@ struct BalokView: View {
             live: seat == Int(state.turn) && !state.finished,
             mark: "\(scores.indices.contains(seat) ? scores[seat] : 0)",
             linkBars: table.linked ? (table.linkBySeat[seat] ?? 0) : nil,
-            dimmed: gone
+            dimmed: gone,
+            frameId: table.players.frame(of: seat)
         )
     }
 

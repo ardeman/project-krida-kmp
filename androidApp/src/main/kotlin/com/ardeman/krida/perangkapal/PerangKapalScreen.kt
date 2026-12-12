@@ -3,6 +3,7 @@ package com.ardeman.krida.perangkapal
 import com.ardeman.krida.account.AvatarBadge
 import com.ardeman.krida.account.BotFace
 import com.ardeman.krida.account.avatarOf
+import com.ardeman.krida.account.frameOf
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -583,6 +584,7 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
                             avatar = table.players.avatarOf(seat),
                             on = on(seat),
                             linkBars = if (table.canEmote) table.linkBySeat[seat] ?: 0 else null,
+                            frameId = table.players.frameOf(seat),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Box(
@@ -820,6 +822,7 @@ private fun PlayerTile(
     avatar: String?,
     on: Boolean,
     linkBars: Int? = null,
+    frameId: String? = null,
     modifier: Modifier = Modifier,
 ) {
     PlayerSeat(
@@ -831,6 +834,7 @@ private fun PlayerTile(
         mark = ships.toString(),
         detail = detail,
         linkBars = linkBars,
+        frameId = frameId,
         modifier = modifier,
     )
 }

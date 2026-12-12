@@ -920,7 +920,8 @@ private struct PerangKapalBoardView: View {
             live: on,
             mark: "\(ships)",
             detail: [table.botLevel.flatMap { bot ? $0 : nil }, seatStatus(seat)].compactMap { $0 }.joined(separator: " · "),
-            linkBars: table.canEmote ? (table.linkBySeat[seat] ?? 0) : nil
+            linkBars: table.canEmote ? (table.linkBySeat[seat] ?? 0) : nil,
+            frameId: table.players.frame(of: seat)
         )
     }
 

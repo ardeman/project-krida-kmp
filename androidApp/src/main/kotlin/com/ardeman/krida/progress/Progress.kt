@@ -111,6 +111,19 @@ object Progress {
 
     fun levelInfo() = Progression.levelInfo(state.totalXp)
 
+    /** Spends stars for a cosmetic buy. False when the balance is too low. */
+    fun spendStars(amount: Int): Boolean {
+        val next = ProgressEngine.spendStars(state, amount) ?: return false
+        commit(next)
+        return true
+    }
+
+    /** Authoritative stars after a relay cosmetics buy (may be lower than a max-merge). */
+    fun setStarsFromRelay(stars: Int) {
+        if (stars < 0) return
+        commit(state.copy(stars = stars))
+    }
+
     /** After sign-in: pull remote, max-merge, upload. */
     fun syncWithAccount() {
         val token = Account.sessionToken ?: return

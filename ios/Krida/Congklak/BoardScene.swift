@@ -53,11 +53,17 @@ final class BoardScene {
         view.backgroundColor = .clear
         view.isOpaque = false
 
+        let boardId = CosmeticsStore.shared.equipped(.congklakBoard)
+        let seedsId = CosmeticsStore.shared.equipped(.congklakSeeds)
+        let woodPair = Cosmetics.shared.congklakWood(boardId: boardId)
+        let wood = woodPair.first as! KotlinFloatArray
+        let woodDark = woodPair.second as! KotlinFloatArray
+        let seedColors = Cosmetics.shared.congklakSeeds(seedsId: seedsId) as! [KotlinFloatArray]
         let palette = Palette()
-        palette.add(CongklakBoard.shared.boardMesh())
+        palette.add(CongklakBoard.shared.boardMesh(wood: wood, woodDark: woodDark))
         palette.add(CongklakBoard.shared.ringMesh())
         for v in 0..<Int(CongklakBoard.shared.SEED_VARIANTS) {
-            palette.add(CongklakBoard.shared.seedMesh(variant: Int32(v)))
+            palette.add(CongklakBoard.shared.seedMesh(variant: Int32(v), color: seedColors[v]))
         }
         let (descriptors, material) = palette.finish()
         let resources = descriptors.map { try! MeshResource.generate(from: [$0]) }

@@ -91,7 +91,7 @@ fun ProgressPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ProgressScreen(onBack: () -> Unit) {
+fun ProgressScreen(onBack: () -> Unit, onOpenShop: (() -> Unit)? = null) {
     val state = Progress.state
     val info = Progress.levelInfo()
     val tall = LocalTallWindow.current
@@ -119,13 +119,18 @@ fun ProgressScreen(onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(stringResource(R.string.progress_today), style = Theme.font(18, FontWeight.ExtraBold, Theme.ink))
-                    Text(
-                        stringResource(R.string.progress_streak_day, state.streak.coerceAtLeast(0)),
-                        style = Theme.font(13, FontWeight.ExtraBold, Theme.gold),
-                        modifier = Modifier
-                            .clay(RoundedCornerShape(16.dp), Theme.chip, Clay.Tile)
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (onOpenShop != null) {
+                            SecondaryButton(stringResource(R.string.shop_open), onOpenShop, height = 32.dp)
+                        }
+                        Text(
+                            stringResource(R.string.progress_streak_day, state.streak.coerceAtLeast(0)),
+                            style = Theme.font(13, FontWeight.ExtraBold, Theme.gold),
+                            modifier = Modifier
+                                .clay(RoundedCornerShape(16.dp), Theme.chip, Clay.Tile)
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
                 }
                 state.missionIds.forEach { id ->
                     val def = Missions.def(id) ?: return@forEach

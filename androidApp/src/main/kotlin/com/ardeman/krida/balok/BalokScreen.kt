@@ -66,6 +66,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.ardeman.krida.R
 import com.ardeman.krida.account.SeatAvatar
 import com.ardeman.krida.account.avatarOf
+import com.ardeman.krida.account.frameOf
 import com.ardeman.krida.ads.Ads
 import com.ardeman.krida.congklak.VoxelPreview
 import com.ardeman.krida.core.games.BalokGame
@@ -521,6 +522,7 @@ private fun SeatTile(table: BalokTable, state: BalokState, seat: Int, modifier: 
         mark = state.scores[seat].toString(),
         linkBars = if (table.linked) table.linkBySeat[seat] ?: 0 else null,
         dimmed = state.out[seat],
+        frameId = table.players.frameOf(seat),
         modifier = modifier,
     )
 }

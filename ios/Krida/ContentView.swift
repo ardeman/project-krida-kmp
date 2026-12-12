@@ -40,6 +40,7 @@ struct ContentView: View {
     @State private var creatingOnlineRoom = false
     @State private var showingAccount = false
     @State private var showingProgress = false
+    @State private var showingShop = false
     /// Home “What’s New” after a marketing-version bump; cleared on dismiss.
     @State private var showingWhatsNew = WhatsNew.shouldShow
     @State private var playingQuickMatch = false
@@ -186,7 +187,12 @@ struct ContentView: View {
             } else if showingAccount {
                 AccountScreen(onBack: { showingAccount = false })
             } else if showingProgress {
-                ProgressScreen(onBack: { showingProgress = false })
+                ProgressScreen(
+                    onBack: { showingProgress = false },
+                    onOpenShop: { showingProgress = false; showingShop = true }
+                )
+            } else if showingShop {
+                CosmeticsScreen(onBack: { showingShop = false })
             } else {
                 menu
             }
@@ -288,7 +294,7 @@ struct ContentView: View {
         }
         // What’s New once per marketing version, only on the idle home menu.
         .overlay {
-            if onMenus && !joining && !showingAccount && !showingProgress && showingWhatsNew {
+            if onMenus && !joining && !showingAccount && !showingProgress && !showingShop && showingWhatsNew {
                 WhatsNewCard(onDismiss: { showingWhatsNew = false })
             }
         }
@@ -448,6 +454,7 @@ struct ContentView: View {
                             BrandLettersMark(height: PortraitEars.lettersHeight * s)
                             Spacer(minLength: 8 * s)
                             ProgressPill { showingProgress = true }
+                            ShopPill { showingShop = true }
                             accountMenuButton
                         }
                         .frame(height: PortraitEars.rowHeight(scale: s), alignment: .center)
@@ -463,6 +470,7 @@ struct ContentView: View {
                                 .clearPunchHole(hole, .topLeading, already: 24 * s)
                             Spacer(minLength: 8 * s)
                             ProgressPill { showingProgress = true }
+                            ShopPill { showingShop = true }
                             accountMenuButton
                         }
                         GameCard(game: $game) { menuReady = true }

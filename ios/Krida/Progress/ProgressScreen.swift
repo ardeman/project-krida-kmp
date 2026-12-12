@@ -40,6 +40,7 @@ struct ProgressPill: View {
 
 struct ProgressScreen: View {
     let onBack: () -> Void
+    var onOpenShop: (() -> Void)? = nil
     @ObservedObject private var store = ProgressStore.shared
     @ObservedObject private var account = Account.shared
     @Environment(\.uiScale) private var s
@@ -82,6 +83,10 @@ struct ProgressScreen: View {
             HStack {
                 Text("Today").font(Theme.font(18 * s, .heavy))
                 Spacer()
+                if let onOpenShop {
+                    Button("Shop", action: onOpenShop)
+                        .buttonStyle(SecondaryButtonStyle(height: 32 * s))
+                }
                 Text(String(format: String(localized: "🔥 Day %d of 7", bundle: .app), Int(state.streak)))
                     .font(Theme.font(13 * s, .heavy))
                     .foregroundStyle(Theme.gold)

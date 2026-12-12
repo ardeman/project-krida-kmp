@@ -788,7 +788,8 @@ private struct UlarTanggaBoardView: View {
             live: on,
             mark: mark,
             linkBars: table.canEmote ? (table.linkBySeat[seat] ?? 0) : nil,
-            dimmed: out
+            dimmed: out,
+            frameId: table.players.frame(of: seat)
         )
     }
 

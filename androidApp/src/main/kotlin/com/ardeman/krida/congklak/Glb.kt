@@ -128,14 +128,21 @@ object CongklakGlb {
     fun seedName(i: Int) = "seed$i"
     fun ringName(pit: Int) = "ring$pit"
 
-    fun build(): ByteBuffer {
+    fun build(
+        boardId: String = "congklak_board_teak",
+        seedsId: String = "congklak_seeds_classic",
+    ): ByteBuffer {
+        val (wood, woodDark) = com.ardeman.krida.core.progress.Cosmetics.congklakWood(boardId)
+        val seedColors = com.ardeman.krida.core.progress.Cosmetics.congklakSeeds(seedsId)
         val glb = GlbWriter()
-        glb.node("board", glb.mesh(CongklakBoard.boardMesh()))
+        glb.node("board", glb.mesh(CongklakBoard.boardMesh(wood, woodDark)))
         val ring = glb.mesh(CongklakBoard.ringMesh())
         for (pit in 0 until CongklakGame.PITS) {
             if (!CongklakGame.isStore(pit)) glb.node(ringName(pit), ring, CongklakBoard.ringOrigin(pit))
         }
-        val seedMeshes = (0 until CongklakBoard.SEED_VARIANTS).map { glb.mesh(CongklakBoard.seedMesh(it)) }
+        val seedMeshes = (0 until CongklakBoard.SEED_VARIANTS).map {
+            glb.mesh(CongklakBoard.seedMesh(it, seedColors[it]))
+        }
         repeat(CongklakBoard.SEED_COUNT) { glb.node(seedName(it), seedMeshes[CongklakBoard.seedVariant(it)]) }
         return glb.build()
     }

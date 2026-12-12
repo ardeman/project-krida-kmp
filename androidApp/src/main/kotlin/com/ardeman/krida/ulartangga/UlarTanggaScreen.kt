@@ -4,6 +4,7 @@ import com.ardeman.krida.account.AvatarBadge
 import com.ardeman.krida.account.BotFace
 import com.ardeman.krida.account.SeatAvatar
 import com.ardeman.krida.account.avatarOf
+import com.ardeman.krida.account.frameOf
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -746,6 +747,7 @@ private fun PlayerTile(
         mark = mark,
         linkBars = if (table.canEmote) table.linkBySeat[seat] ?: 0 else null,
         dimmed = out,
+        frameId = table.players.frameOf(seat),
         modifier = modifier,
     )
 }

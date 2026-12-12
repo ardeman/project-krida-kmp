@@ -1,6 +1,7 @@
 package com.ardeman.krida.ludo
 
 import com.ardeman.krida.account.avatarOf
+import com.ardeman.krida.account.frameOf
 import com.ardeman.krida.account.SeatAvatar
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
@@ -810,6 +811,7 @@ private fun PlayerTile(table: LudoTable, state: LudoState, seat: Int, on: Boolea
         live = on,
         linkBars = if (table.canEmote) table.linkBySeat[seat] ?: 0 else null,
         modifier = modifier,
+        frameId = table.players.frameOf(seat),
     )
 }
 

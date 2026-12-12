@@ -3,6 +3,7 @@ package com.ardeman.krida.gaple
 import com.ardeman.krida.account.AvatarBadge
 import com.ardeman.krida.account.BotFace
 import com.ardeman.krida.account.avatarOf
+import com.ardeman.krida.account.frameOf
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -720,6 +721,7 @@ private fun PlayerTile(table: GapleTable, state: GapleState, seat: Int, on: Bool
         mark = score.toString(),
         detail = stringResource(R.string.gaple_tiles_left, tiles) + team,
         linkBars = if (table.canEmote) table.linkBySeat[seat] ?: 0 else null,
+        frameId = table.players.frameOf(seat),
         modifier = modifier,
     )
 }

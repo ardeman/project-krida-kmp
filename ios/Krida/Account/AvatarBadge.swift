@@ -39,6 +39,11 @@ struct AvatarBadge: View {
 
 extension Array where Element == PlayerInfo {
     /// Wire avatar for `seat`, including computers ([Avatar.botMix] when seated).
+    func frame(of seat: Int) -> String? {
+        first(where: { Int($0.seat) == seat })?.cosmetics?.frame
+            .flatMap { $0 == "frame_default" ? nil : $0 }
+    }
+
     func avatar(of seat: Int) -> String? {
         first(where: { Int($0.seat) == seat })?.avatar
     }
@@ -55,21 +60,35 @@ struct SeatAvatar: View {
     let color: Color
     let size: CGFloat
     var bot: Bool = false
+    /// Cosmetics frame id; nil / default = seat colour ring only.
+    var frameId: String? = nil
     @Environment(\.uiScale) private var s
 
     var body: some View {
+        let ringColor: Color = {
+            if let frameId,
+               let rgb = Cosmetics.shared.frameRgb(frameId: frameId),
+               rgb.size >= 3 {
+                return Color(
+                    red: Double(rgb.get(index: 0)),
+                    green: Double(rgb.get(index: 1)),
+                    blue: Double(rgb.get(index: 2))
+                )
+            }
+            return color
+        }()
         if bot {
             let ring: CGFloat = size < 24 ? 2 : 3
             BotFace(avatar: avatar, size: size - ring * 2)
                 .padding(ring * s)
-                .background(color, in: Circle())
+                .background(ringColor, in: Circle())
         } else if let avatar {
             let ring: CGFloat = size < 24 ? 2 : 3
             AvatarBadge(avatar: avatar, size: size - ring * 2)
                 .padding(ring * s)
-                .background(color, in: Circle())
+                .background(ringColor, in: Circle())
         } else {
-            Circle().fill(color).frame(width: size * s, height: size * s)
+            Circle().fill(ringColor).frame(width: size * s, height: size * s)
         }
     }
 }

@@ -71,6 +71,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS progress_grants (
      user_id TEXT NOT NULL, grant_key TEXT NOT NULL, created_at INTEGER NOT NULL,
      PRIMARY KEY (user_id, grant_key))`,
+  // Phase 3 cosmetics ownership + equipped loadout (JSON CosmeticsState).
+  `CREATE TABLE IF NOT EXISTS cosmetics (
+     user_id TEXT PRIMARY KEY, snapshot TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
   ...PUSH_SCHEMA,
 ];
 
@@ -95,7 +98,8 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   const friends = path === "/v1/friends" || path.startsWith("/v1/friends/");
   const invites = path === "/v1/inbox" || path === "/v1/invites" || path === "/v1/push-token";
   const progress = path === "/v1/progress" || path.startsWith("/v1/progress/");
-  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress) return null;
+  const cosmetics = path === "/v1/cosmetics" || path.startsWith("/v1/cosmetics/");
+  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics) return null;
   const db = env.DB;
   if (!db) return fail(503, "accounts_unavailable");
   try {
@@ -145,6 +149,13 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     if (path === "/v1/progress" && method === "GET") return getProgress(db, user);
     if (path === "/v1/progress/sync" && method === "POST") return syncProgress(db, user, await body(request));
     if (path === "/v1/progress/grant" && method === "POST") return grantProgress(db, user, await body(request));
+  }
+  if (cosmetics) {
+    const user = await authed(db, request);
+    if (!user) return fail(401, "unauthorized");
+    if (path === "/v1/cosmetics" && method === "GET") return getCosmetics(db, user);
+    if (path === "/v1/cosmetics/sync" && method === "POST") return syncCosmetics(db, user, await body(request));
+    if (path === "/v1/cosmetics/buy" && method === "POST") return buyCosmetic(db, user, await body(request));
   }
   return fail(404, "not_found");
 }
@@ -363,6 +374,7 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
     db.prepare("DELETE FROM push_tokens WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM progress_grants WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM progress WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM cosmetics WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
   ]);
   await inbox(env, user.id).fetch(new Request("https://internal/clear", { method: "POST" })).catch(() => undefined);
@@ -717,6 +729,131 @@ function mergeProgress(local: ProgressSnap, remote: ProgressSnap): ProgressSnap 
     dayOnlineFinished: sameDay ? Math.max(num(local.dayOnlineFinished), num(remote.dayOnlineFinished)) : num(primary.dayOnlineFinished),
     hadStreak7: Boolean(local.hadStreak7) || Boolean(remote.hadStreak7),
   };
+}
+
+// Cosmetics (phase 3)
+
+const DEFAULT_OWNED = [
+  "frame_default", "emotes_default", "dice_classic",
+  "congklak_board_teak", "congklak_seeds_classic",
+  "ludo_pawn_classic", "ular_board_classic", "gaple_tile_classic",
+  "kapal_ship_classic", "balok_classic", "werewolf_village_classic",
+];
+
+/** Star prices for purchasable items (matches shared Cosmetics catalog). */
+const COSMETIC_PRICES: Record<string, { stars: number; slot: string }> = {
+  frame_gold: { stars: 60, slot: "frame" },
+  frame_seed: { stars: 80, slot: "frame" },
+  emotes_ramai: { stars: 100, slot: "emotes" },
+  dice_gold: { stars: 60, slot: "dice" },
+  congklak_board_ebony: { stars: 120, slot: "congklakBoard" },
+  congklak_seeds_jade: { stars: 80, slot: "congklakSeeds" },
+  ludo_pawn_clay: { stars: 100, slot: "ludoPawns" },
+  ular_board_batik: { stars: 120, slot: "ularBoard" },
+  gaple_tile_ivory: { stars: 100, slot: "gapleTiles" },
+  kapal_ship_pinisi: { stars: 100, slot: "kapalShips" },
+  balok_candy: { stars: 80, slot: "balokPieces" },
+  werewolf_village_dusk: { stars: 120, slot: "werewolfRing" },
+};
+
+type CosmeticsSnap = { owned: string[]; equipped: Record<string, string> };
+
+const EMPTY_COSMETICS: CosmeticsSnap = {
+  owned: [...DEFAULT_OWNED],
+  equipped: {
+    frame: "frame_default",
+    emotes: "emotes_default",
+    dice: "dice_classic",
+    congklakBoard: "congklak_board_teak",
+    congklakSeeds: "congklak_seeds_classic",
+    ludoPawns: "ludo_pawn_classic",
+    ularBoard: "ular_board_classic",
+    gapleTiles: "gaple_tile_classic",
+    kapalShips: "kapal_ship_classic",
+    balokPieces: "balok_classic",
+    werewolfRing: "werewolf_village_classic",
+  },
+};
+
+async function getCosmetics(db: D1Database, user: User): Promise<Response> {
+  return json(await loadCosmetics(db, user.id));
+}
+
+async function syncCosmetics(db: D1Database, user: User, input: Record<string, unknown>): Promise<Response> {
+  const local = asCosmetics(input) ?? EMPTY_COSMETICS;
+  const remote = await loadCosmetics(db, user.id);
+  const merged = mergeCosmetics(local, remote);
+  await saveCosmetics(db, user.id, merged);
+  return json(merged);
+}
+
+async function buyCosmetic(db: D1Database, user: User, input: Record<string, unknown>): Promise<Response> {
+  const itemId = typeof input.itemId === "string" ? input.itemId.slice(0, 64) : "";
+  const price = COSMETIC_PRICES[itemId];
+  if (!price) return fail(400, "bad_request");
+  const cos = await loadCosmetics(db, user.id);
+  const owned = new Set([...DEFAULT_OWNED, ...cos.owned]);
+  if (owned.has(itemId)) {
+    return json({ cosmetics: cos, stars: num((await loadProgressSnap(db, user.id)).stars) });
+  }
+  const progress = await loadProgressSnap(db, user.id);
+  const stars = num(progress.stars);
+  if (stars < price.stars) return fail(400, "insufficient_stars");
+  owned.add(itemId);
+  const equipped = { ...cos.equipped, [price.slot]: itemId };
+  const nextCos: CosmeticsSnap = { owned: [...owned], equipped };
+  const nextStars = stars - price.stars;
+  const nextProgress = { ...progress, stars: nextStars };
+  await db.batch([
+    db.prepare(
+      "INSERT INTO cosmetics (user_id, snapshot, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at",
+    ).bind(user.id, JSON.stringify(nextCos), Date.now()),
+    db.prepare(
+      "INSERT INTO progress (user_id, snapshot, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at",
+    ).bind(user.id, JSON.stringify(nextProgress), Date.now()),
+  ]);
+  return json({ cosmetics: nextCos, stars: nextStars });
+}
+
+async function loadCosmetics(db: D1Database, userId: string): Promise<CosmeticsSnap> {
+  const row = await db.prepare("SELECT snapshot FROM cosmetics WHERE user_id = ?").bind(userId).first<{ snapshot: string }>();
+  return asCosmetics(row?.snapshot ? JSON.parse(row.snapshot) : null) ?? EMPTY_COSMETICS;
+}
+
+async function loadProgressSnap(db: D1Database, userId: string): Promise<ProgressSnap> {
+  const row = await db.prepare("SELECT snapshot FROM progress WHERE user_id = ?").bind(userId).first<{ snapshot: string }>();
+  return parseSnap(row?.snapshot) ?? { ...EMPTY_PROGRESS };
+}
+
+async function saveCosmetics(db: D1Database, userId: string, snap: CosmeticsSnap): Promise<void> {
+  await db.prepare(
+    "INSERT INTO cosmetics (user_id, snapshot, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at",
+  ).bind(userId, JSON.stringify(snap), Date.now()).run();
+}
+
+function asCosmetics(v: unknown): CosmeticsSnap | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const owned = strList(o.owned);
+  const eq = (o.equipped && typeof o.equipped === "object") ? o.equipped as Record<string, unknown> : {};
+  const equipped: Record<string, string> = { ...EMPTY_COSMETICS.equipped };
+  for (const k of Object.keys(equipped)) {
+    if (typeof eq[k] === "string" && (eq[k] as string).length > 0) equipped[k] = eq[k] as string;
+  }
+  return { owned: [...new Set([...DEFAULT_OWNED, ...owned])], equipped };
+}
+
+function mergeCosmetics(local: CosmeticsSnap, remote: CosmeticsSnap): CosmeticsSnap {
+  const owned = [...new Set([...local.owned, ...remote.owned, ...DEFAULT_OWNED])];
+  const localPaid = local.owned.filter((id) => COSMETIC_PRICES[id]).length;
+  const remotePaid = remote.owned.filter((id) => COSMETIC_PRICES[id]).length;
+  const base = remotePaid > localPaid ? remote : local;
+  const equipped: Record<string, string> = { ...EMPTY_COSMETICS.equipped };
+  for (const k of Object.keys(equipped)) {
+    const id = base.equipped[k] ?? EMPTY_COSMETICS.equipped[k];
+    equipped[k] = owned.includes(id) ? id : EMPTY_COSMETICS.equipped[k];
+  }
+  return { owned, equipped };
 }
 
 // Helpers

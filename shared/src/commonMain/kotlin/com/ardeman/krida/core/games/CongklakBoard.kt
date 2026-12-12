@@ -65,6 +65,11 @@ object CongklakBoard {
     private val WOOD_DARK = floatArrayOf(0.44f, 0.27f, 0.15f)
     private val GOLD = floatArrayOf(0.95f, 0.72f, 0.29f)
 
+    /** Teak / classic wood. Cosmetics may pass another pair for ebony etc. */
+    fun defaultWood(): Pair<FloatArray, FloatArray> = WOOD to WOOD_DARK
+
+    fun defaultSeedColors(): Array<FloatArray> = arrayOf(SEED_COLORS[0].copyOf(), SEED_COLORS[1].copyOf())
+
     val boardTop: Float = BOARD_LAYERS * CELL
 
     private val centers: Array<FloatArray> = Array(CongklakGame.PITS) { pit ->
@@ -160,12 +165,19 @@ object CongklakBoard {
      * stack the same: a cream oval pebble (0) or a rounder brown seed (1). A few hundred
      * triangles each, built once. Seeds spin around y, so the highlight sits on top.
      */
-    fun seedMesh(variant: Int): VoxelMesh =
-        seedMeshes[variant] ?: buildSeed(variant).also { seedMeshes[variant] = it }
+    fun seedMesh(variant: Int): VoxelMesh = seedMesh(variant, SEED_COLORS[variant])
+
+    fun seedMesh(variant: Int, color: FloatArray): VoxelMesh {
+        val cacheKey = variant
+        if (color.contentEquals(SEED_COLORS[variant])) {
+            return seedMeshes[cacheKey] ?: buildSeed(variant, color).also { seedMeshes[cacheKey] = it }
+        }
+        return buildSeed(variant, color)
+    }
 
     private val seedMeshes = arrayOfNulls<VoxelMesh>(SEED_VARIANTS)
 
-    private fun buildSeed(variant: Int): VoxelMesh {
+    private fun buildSeed(variant: Int, color: FloatArray): VoxelMesh {
         val h = SEED_SIZE / 2
         val r = if (variant == 0) floatArrayOf(h, h * 0.9f, h * 0.76f) else floatArrayOf(h * 0.92f, h * 0.94f, h * 0.92f)
         return SmoothShape(
@@ -173,7 +185,7 @@ object CongklakBoard {
             max = floatArrayOf(h, h, h),
             cell = SEED_CELL,
             distance = { x, y, z -> Sdf.ellipsoid(x, y, z, r[0], r[1], r[2]) },
-            base = SEED_COLORS[variant],
+            base = color,
             highlight = SmoothShape.TOP_HIGHLIGHT,
         ).mesh()
     }
@@ -181,19 +193,28 @@ object CongklakBoard {
     /**
      * The carved wooden boat: rounded top edges, the holes and stores as soft-rimmed bowls in
      * darker wood, a faint grain along its length. Smooth ([SmoothShape]), about 45k triangles,
-     * built once.
+     * built once for the default teak colours.
      */
-    fun boardMesh(): VoxelMesh = board ?: SmoothShape(
+    fun boardMesh(): VoxelMesh = boardMesh(WOOD, WOOD_DARK)
+
+    fun boardMesh(wood: FloatArray, woodDark: FloatArray): VoxelMesh {
+        if (wood.contentEquals(WOOD) && woodDark.contentEquals(WOOD_DARK)) {
+            return board ?: buildBoard(wood, woodDark).also { board = it }
+        }
+        return buildBoard(wood, woodDark)
+    }
+
+    private var board: VoxelMesh? = null
+
+    private fun buildBoard(wood: FloatArray, woodDark: FloatArray): VoxelMesh = SmoothShape(
         min = floatArrayOf(-HALF_X, 0f, -HALF_Z),
         max = floatArrayOf(HALF_X, boardTop, HALF_Z),
         cell = BOARD_CELL,
         distance = ::boardDistance,
-        base = WOOD,
-        tone = ::boardTone,
+        base = wood,
+        tone = { x, y, z -> boardTone(x, y, z, wood, woodDark) },
         shine = 0.2f,
-    ).mesh().also { board = it }
-
-    private var board: VoxelMesh? = null
+    ).mesh()
 
     /** Signed distance to the board solid (approximate, which surface nets tolerate). */
     private fun boardDistance(x: Float, y: Float, z: Float): Float {
@@ -220,11 +241,12 @@ object CongklakBoard {
     }
 
     /** Darker inside the bowls, with a faint grain running along the board. */
-    private fun boardTone(x: Float, y: Float, z: Float): Float {
+    private fun boardTone(x: Float, y: Float, z: Float, wood: FloatArray, woodDark: FloatArray): Float {
         // Wide, soft fades: a narrow one darkens single vertex rows on the rim into thin lines.
         val nearBowl = 1f - smooth(0.1f, 0.5f, abs(bowls(x, y, z)))
         val below = 1f - smooth(boardTop - 0.6f, boardTop - 0.1f, y)
-        val dark = 1f - (1f - WOOD_DARK[0] / WOOD[0]) * nearBowl * below
+        val ratio = if (wood[0] <= 0.001f) 0.5f else woodDark[0] / wood[0]
+        val dark = 1f - (1f - ratio) * nearBowl * below
         val grain = 1f + 0.035f * sin(z * 7f + sin(x * 0.8f) * 1.6f)
         return dark * grain
     }

@@ -42,6 +42,7 @@ fun PlayerSeat(
     detail: String? = null,
     linkBars: Int? = null,
     dimmed: Boolean = false,
+    frameId: String? = null,
 ) {
     val shape = RoundedCornerShape(12.dp)
     val ink = if (color.luminance() > 0.6f) Theme.inkOnLight else Color.White
@@ -54,7 +55,7 @@ fun PlayerSeat(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box {
-            SeatAvatar(avatar, color, 28.dp, bot = bot)
+            SeatAvatar(avatar, color, 28.dp, bot = bot, frameId = frameId)
             if (mark != null) {
                 Box(
                     Modifier

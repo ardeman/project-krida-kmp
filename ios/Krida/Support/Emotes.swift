@@ -5,6 +5,10 @@ import SwiftUI
 func emoteLabel(_ id: String) -> String {
     switch id {
     case "nice": return String(localized: "Nice!", bundle: .app)
+    case "mantap": return String(localized: "Mantap!", bundle: .app)
+    case "sabar": return String(localized: "Sabar…", bundle: .app)
+    case "gas": return String(localized: "Gas!", bundle: .app)
+    case "aduh": return String(localized: "Aduh", bundle: .app)
     case "lets_go": return String(localized: "Let's go!", bundle: .app)
     case "awesome": return String(localized: "Awesome!", bundle: .app)
     case "oops": return String(localized: "Oops!", bundle: .app)
@@ -148,7 +152,7 @@ private struct EmotePicker: View {
 
     var body: some View {
         LazyVGrid(columns: columns, spacing: 6 * s) {
-            ForEach(Array(Emotes.shared.ALL), id: \.id) { item in
+            ForEach(Array(Emotes.shared.forPack(packId: CosmeticsStore.shared.equipped(.emotes))), id: \.id) { item in
                 Button {
                     Sounds.shared.play(.tap)
                     onPick(item.id)

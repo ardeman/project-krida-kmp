@@ -1,6 +1,7 @@
 package com.ardeman.krida.core.session
 
 import com.ardeman.krida.core.protocol.Codec
+import com.ardeman.krida.core.protocol.CosmeticsWire
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.core.protocol.Message
 import com.ardeman.krida.core.protocol.Platform
@@ -21,12 +22,22 @@ class GuestJoin(
     rejoinToken: String?,
     /** Drawn avatar mix or Google picture URL; null when signed out. */
     val avatar: String?,
+    /** Equipped cosmetics; null when all defaults. */
+    val cosmetics: CosmeticsWire?,
 ) : TransportListener {
     constructor(transport: Transport, name: String, platform: Platform) :
-        this(transport, name, platform, null, null)
+        this(transport, name, platform, null, null, null)
 
     constructor(transport: Transport, name: String, platform: Platform, rejoinToken: String?) :
-        this(transport, name, platform, rejoinToken, null)
+        this(transport, name, platform, rejoinToken, null, null)
+
+    constructor(
+        transport: Transport,
+        name: String,
+        platform: Platform,
+        rejoinToken: String?,
+        avatar: String?,
+    ) : this(transport, name, platform, rejoinToken, avatar, null)
 
     private val received = mutableListOf<Pair<String, ByteArray>>()
     private var handedOver = false
@@ -72,7 +83,15 @@ class GuestJoin(
     }
 
     override fun onPeerConnected(peer: String) {
-        transport.send(null, Codec.encode(Message.Hello(Krida.PROTOCOL_VERSION, name, platform, rejoinToken, invite, avatar)))
+        transport.send(
+            null,
+            Codec.encode(
+                Message.Hello(
+                    Krida.PROTOCOL_VERSION, name, platform, rejoinToken, invite, avatar,
+                    cosmetics = cosmetics,
+                ),
+            ),
+        )
         onConnected?.invoke()
     }
 

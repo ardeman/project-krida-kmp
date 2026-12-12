@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1796" height="948" viewBox="0 0 1796 948">
+<rect width="1796" height="948" fill="#191512"/>
+<defs>
+  <radialGradient id="bg0" cx="35%" cy="25%" r="90%"><stop stop-color="#F7D7B5"/><stop offset="1" stop-color="#E39A5C"/></radialGradient>
+  <radialGradient id="bg1" cx="35%" cy="25%" r="90%"><stop stop-color="#3A2A1E"/><stop offset="1" stop-color="#120E0B"/></radialGradient>
+  <radialGradient id="bg2" cx="35%" cy="25%" r="90%"><stop stop-color="#F7D7B5"/><stop offset="1" stop-color="#E39A5C"/></radialGradient>
+  <radialGradient id="bg3" cx="35%" cy="25%" r="90%"><stop stop-color="#3A2A1E"/><stop offset="1" stop-color="#120E0B"/></radialGradient>
+</defs>
+
+<!-- 1 Shop light -->
+<text x="16" y="38" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="700">1 · Shop tab / Light</text>
+<g transform="translate(16,52)">
+  <rect width="874" height="402" rx="12" fill="url(#bg0)"/>
+  <circle cx="46" cy="38" r="22" fill="#FFF7EC" stroke="#E2CFB7"/>
+  <text x="46" y="45" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="28" font-weight="700" text-anchor="middle">‹</text>
+  <text x="80" y="32" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="20" font-weight="700">Shop</text>
+  <text x="80" y="54" fill="#5A4537" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="700">★ 128 · spend on looks only</text>
+  <rect x="700" y="18" width="72" height="36" rx="12" fill="#C9783A"/>
+  <text x="736" y="42" fill="#FFFFFF" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="700" text-anchor="middle">Shop</text>
+  <rect x="780" y="18" width="72" height="36" rx="12" fill="#FFF7EC" stroke="#E2CFB7"/>
+  <text x="816" y="42" fill="#5A4537" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="700" text-anchor="middle">Locker</text>
+  <!-- filters -->
+  <rect x="24" y="78" width="52" height="28" rx="14" fill="#C9783A"/>
+  <text x="50" y="97" fill="#FFFFFF" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700" text-anchor="middle">All</text>
+  <rect x="84" y="78" width="78" height="28" rx="14" fill="#FFF7EC" stroke="#E2CFB7"/>
+  <text x="123" y="97" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Congklak</text>
+  <rect x="170" y="78" width="56" height="28" rx="14" fill="#FFF7EC" stroke="#E2CFB7"/>
+  <text x="198" y="97" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Ludo</text>
+  <rect x="234" y="78" width="58" height="28" rx="14" fill="#FFF7EC" stroke="#E2CFB7"/>
+  <text x="263" y="97" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Frame</text>
+  <!-- cards -->
+  <rect x="24" y="120" width="200" height="250" rx="20" fill="#FFF7EC" stroke="#E2CFB7"/>
+  <rect x="44" y="140" width="160" height="100" rx="12" fill="#8F552A"/>
+  <circle cx="84" cy="180" r="14" fill="#E3A66B"/>
+  <circle cx="124" cy="200" r="10" fill="#E3A66B"/>
+  <text x="124" y="268" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="800" text-anchor="middle">Ebony board</text>
+  <text x="124" y="292" fill="#5A4537" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Congklak · 120 ★</text>
+  <rect x="44" y="312" width="160" height="40" rx="14" fill="#C9783A"/>
+  <text x="124" y="338" fill="#FFFFFF" font-family="ui-rounded, system-ui, sans-serif" font-size="15" font-weight="700" text-anchor="middle">Buy</text>
+
+  <rect x="240" y="120" width="200" height="250" rx="20" fill="#FFF7EC" stroke="#E2CFB7"/>
+  <rect x="260" y="140" width="160" height="100" rx="12" fill="#F6E6D3"/>
+  <circle cx="340" cy="190" r="28" fill="#3E9A4F"/>
+  <text x="340" y="268" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="800" text-anchor="middle">Jade seeds</text>
+  <text x="340" y="292" fill="#5A4537" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Congklak · 80 ★</text>
+  <rect x="260" y="312" width="160" height="40" rx="14" fill="#C9783A"/>
+  <text x="340" y="338" fill="#FFFFFF" font-family="ui-rounded, system-ui, sans-serif" font-size="15" font-weight="700" text-anchor="middle">Buy</text>
+
+  <rect x="456" y="120" width="200" height="250" rx="20" fill="#FFF7EC" stroke="#E2CFB7"/>
+  <rect x="476" y="140" width="160" height="100" rx="12" fill="#F6E6D3"/>
+  <circle cx="556" cy="190" r="32" fill="none" stroke="#F0B429" stroke-width="5"/>
+  <circle cx="556" cy="190" r="18" fill="#D6453D"/>
+  <text x="556" y="268" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="800" text-anchor="middle">Gold ring</text>
+  <text x="556" y="292" fill="#5A4537" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Frame · 60 ★</text>
+  <rect x="476" y="312" width="160" height="40" rx="14" fill="#FFFFFF" stroke="#C9783A"/>
+  <text x="556" y="338" fill="#C9783A" font-family="ui-rounded, system-ui, sans-serif" font-size="15" font-weight="700" text-anchor="middle">Owned</text>
+
+  <rect x="672" y="120" width="178" height="250" rx="20" fill="#FFF7EC" stroke="#E2CFB7"/>
+  <rect x="690" y="140" width="142" height="100" rx="12" fill="#F6E6D3"/>
+  <text x="761" y="198" fill="#C9783A" font-family="ui-rounded, system-ui, sans-serif" font-size="22" font-weight="800" text-anchor="middle">+</text>
+  <text x="761" y="268" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="800" text-anchor="middle">Plus badge</text>
+  <text x="761" y="292" fill="#5A4537" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Frame · Plus</text>
+  <rect x="690" y="312" width="142" height="40" rx="14" fill="#F6E6D3"/>
+  <text x="761" y="338" fill="#5A4537" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Coming with Plus</text>
+</g>
+
+<!-- 2 Locker dark -->
+<text x="906" y="38" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="700">2 · Locker tab / Dark</text>
+<g transform="translate(906,52)">
+  <rect width="874" height="402" rx="12" fill="url(#bg1)"/>
+  <circle cx="46" cy="38" r="22" fill="#2A221C" stroke="#3A3027"/>
+  <text x="46" y="45" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="28" font-weight="700" text-anchor="middle">‹</text>
+  <text x="80" y="32" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="20" font-weight="700">Shop</text>
+  <text x="80" y="54" fill="#B7A593" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="700">Equip what you own</text>
+  <rect x="700" y="18" width="72" height="36" rx="12" fill="#2A221C" stroke="#3A3027"/>
+  <text x="736" y="42" fill="#B7A593" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="700" text-anchor="middle">Shop</text>
+  <rect x="780" y="18" width="72" height="36" rx="12" fill="#C9783A"/>
+  <text x="816" y="42" fill="#FFFFFF" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="700" text-anchor="middle">Locker</text>
+
+  <text x="24" y="100" fill="#B7A593" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="800">FRAME</text>
+  <rect x="24" y="112" width="260" height="72" rx="14" fill="#2A221C" stroke="#C9783A" stroke-width="2"/>
+  <circle cx="60" cy="148" r="20" fill="none" stroke="#F0B429" stroke-width="3"/>
+  <circle cx="60" cy="148" r="12" fill="#D6453D"/>
+  <text x="96" y="144" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="15" font-weight="700">Gold ring</text>
+  <text x="96" y="164" fill="#E39A5C" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">Equipped</text>
+  <rect x="300" y="112" width="260" height="72" rx="14" fill="#2A221C" stroke="#3A3027"/>
+  <circle cx="336" cy="148" r="20" fill="none" stroke="#8F552A" stroke-width="3"/>
+  <circle cx="336" cy="148" r="12" fill="#D6453D"/>
+  <text x="372" y="144" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="15" font-weight="700">None</text>
+  <text x="372" y="164" fill="#B7A593" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">Equip</text>
+
+  <text x="24" y="220" fill="#B7A593" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="800">CONGKLAK</text>
+  <rect x="24" y="232" width="260" height="72" rx="14" fill="#2A221C" stroke="#C9783A" stroke-width="2"/>
+  <rect x="44" y="248" width="40" height="40" rx="8" fill="#8F552A"/>
+  <text x="96" y="264" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="15" font-weight="700">Ebony board</text>
+  <text x="96" y="284" fill="#E39A5C" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">Equipped</text>
+  <rect x="300" y="232" width="260" height="72" rx="14" fill="#2A221C" stroke="#3A3027"/>
+  <circle cx="336" cy="268" r="16" fill="#3E9A4F"/>
+  <text x="372" y="264" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="15" font-weight="700">Jade seeds</text>
+  <text x="372" y="284" fill="#B7A593" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">Equip</text>
+
+  <text x="24" y="340" fill="#B7A593" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="800">EMOTES</text>
+  <rect x="24" y="352" width="260" height="36" rx="12" fill="#2A221C" stroke="#C9783A"/>
+  <text x="154" y="376" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="700" text-anchor="middle">Classic · Equipped</text>
+  <rect x="300" y="352" width="260" height="36" rx="12" fill="#2A221C" stroke="#3A3027"/>
+  <text x="430" y="376" fill="#B7A593" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="700" text-anchor="middle">Ramai · Equip</text>
+</g>
+
+<!-- 3 Home with shop pill -->
+<text x="16" y="508" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="700">3 · Home: Progress + Shop pills / Light</text>
+<g transform="translate(16,522)">
+  <rect width="874" height="402" rx="12" fill="url(#bg2)"/>
+  <rect x="24" y="18" width="36" height="36" rx="8" fill="#C9783A"/>
+  <rect x="30" y="24" width="24" height="24" rx="3" fill="#FFF7EC"/>
+  <text x="70" y="44" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="22" font-weight="800">Krida</text>
+  <rect x="480" y="16" width="168" height="44" rx="22" fill="#FFF7EC" stroke="#E2CFB7"/>
+  <text x="498" y="36" fill="#C9783A" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="800">Lv 7</text>
+  <rect x="538" y="30" width="48" height="8" rx="4" fill="#F6E6D3"/>
+  <rect x="538" y="30" width="30" height="8" rx="4" fill="#F0B429"/>
+  <text x="598" y="43" fill="#2B1D14" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="800">★128</text>
+  <rect x="658" y="16" width="72" height="44" rx="22" fill="#FFF7EC" stroke="#E2CFB7"/>
+  <text x="694" y="44" fill="#C9783A" font-family="ui-rounded, system-ui, sans-serif" font-size="14" font-weight="800" text-anchor="middle">Shop</text>
+  <circle cx="770" cy="38" r="20" fill="#FFF7EC" stroke="#E2CFB7"/>
+  <text x="770" y="44" fill="#C9783A" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="800" text-anchor="middle">♛</text>
+  <rect x="24" y="90" width="236" height="220" rx="20" fill="#8F552A"/>
+  <text x="142" y="210" fill="#FFF7EC" font-family="ui-rounded, system-ui, sans-serif" font-size="18" font-weight="800" text-anchor="middle">Congklak</text>
+  <rect x="276" y="90" width="574" height="220" rx="20" fill="#FFF7EC" stroke="#E2CFB7"/>
+  <rect x="296" y="180" width="534" height="52" rx="14" fill="#C9783A"/>
+  <text x="563" y="212" fill="#FFFFFF" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="700" text-anchor="middle">Play</text>
+  <text x="296" y="280" fill="#5A4537" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="700">Shop pill opens the catalogue; Locker equips owned skins</text>
+</g>
+
+<!-- 4 Seat with frame in lobby -->
+<text x="906" y="508" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="700">4 · Lobby seat with gold frame / Dark</text>
+<g transform="translate(906,522)">
+  <rect width="874" height="402" rx="12" fill="url(#bg3)"/>
+  <circle cx="46" cy="38" r="22" fill="#2A221C" stroke="#3A3027"/>
+  <text x="46" y="45" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="28" font-weight="700" text-anchor="middle">‹</text>
+  <text x="80" y="32" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="20" font-weight="700">Congklak</text>
+  <text x="80" y="54" fill="#B7A593" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="700">Online · over the internet</text>
+  <rect x="24" y="82" width="290" height="296" rx="20" fill="#2A221C" stroke="#3A3027"/>
+  <text x="44" y="120" fill="#B7A593" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="800">CODE</text>
+  <text x="44" y="160" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="28" font-weight="800">K7M2XQ</text>
+  <rect x="328" y="82" width="522" height="296" rx="20" fill="#2A221C" stroke="#3A3027"/>
+  <text x="348" y="120" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="20" font-weight="700">Players · 2 of 2</text>
+  <rect x="348" y="150" width="240" height="80" rx="14" fill="#3A2C20"/>
+  <circle cx="388" cy="190" r="24" fill="none" stroke="#F0B429" stroke-width="4"/>
+  <circle cx="388" cy="190" r="16" fill="#D6453D"/>
+  <text x="424" y="186" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="800">You</text>
+  <text x="424" y="206" fill="#B7A593" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">Gold ring · Ebony board</text>
+  <rect x="604" y="150" width="220" height="80" rx="14" fill="#3A2C20"/>
+  <circle cx="644" cy="190" r="20" fill="#2F6FD1"/>
+  <text x="678" y="186" fill="#F6EADC" font-family="ui-rounded, system-ui, sans-serif" font-size="16" font-weight="800">Sari</text>
+  <text x="678" y="206" fill="#B7A593" font-family="ui-rounded, system-ui, sans-serif" font-size="12" font-weight="700">Default look</text>
+  <text x="348" y="280" fill="#B7A593" font-family="ui-rounded, system-ui, sans-serif" font-size="13" font-weight="700">Optional cosmetics on hello / players; unknown ids → default</text>
+</g>
+</svg>

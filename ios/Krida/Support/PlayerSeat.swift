@@ -14,13 +14,14 @@ struct PlayerSeat: View {
     var detail: String? = nil
     var linkBars: Int? = nil
     var dimmed: Bool = false
+    var frameId: String? = nil
     @Environment(\.uiScale) private var s
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12 * s)
         VStack(spacing: 3 * s) {
             ZStack(alignment: .bottomTrailing) {
-                SeatAvatar(avatar: avatar, color: color, size: 28, bot: bot)
+                SeatAvatar(avatar: avatar, color: color, size: 28, bot: bot, frameId: frameId)
                 if let mark {
                     Text(verbatim: mark)
                         .font(Theme.font(10 * s, .black))

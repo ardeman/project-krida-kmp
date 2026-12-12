@@ -291,6 +291,7 @@ object Account {
         user = decoded
         prefs().edit().putString(KEY_TOKEN, session).putString(KEY_USER, signedIn.toString()).apply()
         com.ardeman.krida.progress.Progress.syncWithAccount()
+        com.ardeman.krida.cosmetics.CosmeticsStore.syncWithAccount()
     }
 
     private fun clear() {

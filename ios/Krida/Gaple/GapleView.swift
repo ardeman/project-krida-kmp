@@ -630,7 +630,8 @@ private struct GapleBoardView: View {
             live: on,
             mark: "\(score)",
             detail: tiles + team,
-            linkBars: table.canEmote ? (table.linkBySeat[seat] ?? 0) : nil
+            linkBars: table.canEmote ? (table.linkBySeat[seat] ?? 0) : nil,
+            frameId: table.players.frame(of: seat)
         )
     }
 

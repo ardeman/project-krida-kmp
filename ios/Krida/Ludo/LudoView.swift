@@ -840,7 +840,8 @@ private struct LudoBoardView: View {
             avatar: table.players.avatar(of: seat),
             bot: table.botSeats.contains(seat),
             live: on,
-            linkBars: table.canEmote ? (table.linkBySeat[seat] ?? 0) : nil
+            linkBars: table.canEmote ? (table.linkBySeat[seat] ?? 0) : nil,
+            frameId: table.players.frame(of: seat)
         )
     }
 

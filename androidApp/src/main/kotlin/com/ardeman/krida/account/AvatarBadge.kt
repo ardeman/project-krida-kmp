@@ -77,6 +77,10 @@ fun AvatarBadge(
 /** Wire avatar for [seat], including computers (they get [Avatar.botMix] when seated). */
 fun List<PlayerInfo>.avatarOf(seat: Int): String? = firstOrNull { it.seat == seat }?.avatar
 
+/** Equipped frame id for [seat], or null when default / absent. */
+fun List<PlayerInfo>.frameOf(seat: Int): String? =
+    firstOrNull { it.seat == seat }?.cosmetics?.frame?.takeUnless { it == "frame_default" }
+
 fun List<PlayerInfo>.isBot(seat: Int): Boolean = firstOrNull { it.seat == seat }?.bot == true
 
 /**
@@ -84,17 +88,28 @@ fun List<PlayerInfo>.isBot(seat: Int): Boolean = firstOrNull { it.seat == seat }
  * colour dot when the seat has no avatar (signed out, pass-and-play). Computers use [BotFace].
  */
 @Composable
-fun SeatAvatar(avatar: String?, color: Color, size: Dp, modifier: Modifier = Modifier, bot: Boolean = false) {
+fun SeatAvatar(
+    avatar: String?,
+    color: Color,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    bot: Boolean = false,
+    /** Cosmetics frame id; null / default = seat colour ring only. */
+    frameId: String? = null,
+) {
+    val frameRgb = frameId?.let { com.ardeman.krida.core.progress.Cosmetics.frameRgb(it) }
+        ?.let { Color(it[0], it[1], it[2]) }
+    val ringColor = frameRgb ?: color
     if (bot) {
         val ring = if (size < 24.dp) 2.dp else 3.dp
-        Box(modifier.size(size).background(color, CircleShape).padding(ring), contentAlignment = Alignment.Center) {
+        Box(modifier.size(size).background(ringColor, CircleShape).padding(ring), contentAlignment = Alignment.Center) {
             BotFace(avatar, size - ring * 2)
         }
     } else if (avatar == null) {
-        Box(modifier.size(size).clip(CircleShape).background(color))
+        Box(modifier.size(size).clip(CircleShape).background(ringColor))
     } else {
         val ring = if (size < 24.dp) 2.dp else 3.dp
-        Box(modifier.size(size).background(color, CircleShape).padding(ring), contentAlignment = Alignment.Center) {
+        Box(modifier.size(size).background(ringColor, CircleShape).padding(ring), contentAlignment = Alignment.Center) {
             AvatarBadge(avatar, size = size - ring * 2)
         }
     }
