@@ -32,10 +32,11 @@ const copy = {
     install: "Pasang",
     installLead: "Gratis. Pilih HP yang kamu pakai.",
     ios: "iPhone (App Store)",
-    androidTitle: "Android (uji tertutup)",
+    android: "Android (uji tertutup)",
+    androidTitle: "Android, langkah singkat",
     androidSteps: [
-      { text: "Gabung Google Group — pilih Gmail yang sama dengan Play Store di HP.", link: "Gabung grup (pilih akun)", href: testerGroupUrl },
-      { text: "Buka di Play Store, lalu Install. Kalau belum muncul, tunggu beberapa menit.", link: "Buka di Play Store", href: playUrl },
+      { text: "Gabung Google Group dengan Gmail yang sama dengan Play Store di HP.", link: "Gabung grup", href: testerGroupUrl },
+      { text: "Buka di Play Store, lalu Install. Kalau belum muncul, tunggu beberapa menit.", link: "Buka Play Store", href: playUrl },
       { text: "Main sesekali ±14 hari, jangan dihapus dulu." },
       { text: "Masuk di situs ini, lalu kirim laporan. Itu yang membuatmu penguji." },
     ],
@@ -90,10 +91,11 @@ const copy = {
     install: "Install",
     installLead: "Free. Pick the phone you use.",
     ios: "iPhone (App Store)",
-    androidTitle: "Android (closed testing)",
+    android: "Android (closed testing)",
+    androidTitle: "Android, short steps",
     androidSteps: [
-      { text: "Join the Google Group — pick the same Gmail as Play Store on that phone.", link: "Join group (pick account)", href: testerGroupUrl },
-      { text: "Open it in the Play Store, then Install. If it’s missing, wait a few minutes.", link: "Open in Play Store", href: playUrl },
+      { text: "Join the Google Group with the same Gmail as Play Store on that phone.", link: "Join the group", href: testerGroupUrl },
+      { text: "Open it in the Play Store, then Install. If it’s missing, wait a few minutes.", link: "Open Play Store", href: playUrl },
       { text: "Open it now and then for about 14 days — don’t uninstall yet." },
       { text: "Sign in on this site, then send a report. That makes you a tester." },
     ],
@@ -165,17 +167,21 @@ const year = new Date().getFullYear();
         <p>{copy.installLead}</p>
         <div class="uji-actions">
           <a class="install-link" href={appStoreUrl} rel="noopener noreferrer" target="_blank">{copy.ios}</a>
+          <a class="install-link" href={playUrl} rel="noopener noreferrer" target="_blank">{copy.android}</a>
         </div>
         <h3 class="uji-sub">{copy.androidTitle}</h3>
-        <ol class="install-steps">
+        <ol class="uji-steps">
           {
             copy.androidSteps.map((step) => (
               <li>
-                <span>{step.text}</span>
+                {step.text}
                 {"href" in step && step.href && (
-                  <a class="install-link" href={step.href} rel="noopener noreferrer" target="_blank">
-                    {step.link}
-                  </a>
+                  <>
+                    {" "}
+                    <a href={step.href} rel="noopener noreferrer" target="_blank">
+                      {step.link}
+                    </a>
+                  </>
                 )}
               </li>
             ))
@@ -273,13 +279,10 @@ const year = new Date().getFullYear();
         <ul class="uji-names" id="uji-names">
           <li class="uji-empty">{copy.namesEmpty}</li>
         </ul>
-      </section>
-
-      <section class="uji-card">
-        <p>{copy.inviteLead}</p>
-        <div class="uji-actions">
-          <a class="install-link" href={ajak}>{copy.inviteLink}</a>
-        </div>
+        <p class="uji-muted" style="margin: 12px 0 0;">
+          {copy.inviteLead}{" "}
+          <a href={ajak}>{copy.inviteLink}</a>
+        </p>
       </section>
     </article>
 
