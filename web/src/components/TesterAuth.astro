@@ -83,6 +83,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
           <form
             class="uji-form uji-card"
             id="uji-auth"
+            novalidate
             data-mode="login"
             data-lang={lang}
             data-relay={relay}
@@ -127,7 +128,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
         </div>
       ) : (
         <div id="uji-auth" data-mode="reset" data-lang={lang} data-relay={relay} data-next={uji}>
-          <form class="uji-form uji-card uji-card--narrow" id="uji-forgot">
+          <form class="uji-form uji-card uji-card--narrow" id="uji-forgot" novalidate>
             <label for="auth-mail">{copy.email}</label>
             <input
               class="uji-field"
@@ -146,7 +147,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
             </div>
             <p class="uji-result" id="uji-auth-result" hidden></p>
           </form>
-          <form class="uji-form uji-card uji-card--narrow" id="uji-reset" hidden>
+          <form class="uji-form uji-card uji-card--narrow" id="uji-reset" hidden novalidate>
             <label for="auth-next">{copy.next}</label>
             <input
               class="uji-field"

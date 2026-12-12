@@ -190,7 +190,7 @@ const copy = {
       <section class="uji-card">
         <h2>{copy.report}</h2>
         <p>{copy.reportLead}</p>
-        <form class="uji-form" id="uji-form" data-lang={lang} data-relay={relay} data-login={loginPath}>
+        <form class="uji-form" id="uji-form" novalidate data-lang={lang} data-relay={relay} data-login={loginPath}>
           <div class="uji-grid">
             <div>
               <label for="uji-name">{copy.name}</label>
@@ -238,7 +238,7 @@ const copy = {
 
       <section class="uji-card" id="uji-change-card" hidden>
         <h2>{copy.change}</h2>
-        <form class="uji-form" id="uji-change">
+        <form class="uji-form" id="uji-change" novalidate>
           <div class="uji-grid">
             <div class="uji-span">
               <label for="uji-current">{copy.current}</label>

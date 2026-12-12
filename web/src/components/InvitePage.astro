@@ -112,7 +112,7 @@ ${site}`,
         <h2>{copy.codeTitle}</h2>
         <p>{copy.codeLead}</p>
         <p class="uji-code" id="ajak-code" hidden></p>
-        <form class="uji-form" id="ajak-form" data-lang={lang} data-relay={relay}>
+        <form class="uji-form" id="ajak-form" novalidate data-lang={lang} data-relay={relay}>
           <div class="uji-grid">
             <div>
               <label for="promo-name">{copy.name}</label>
@@ -140,7 +140,7 @@ ${site}`,
 
       <section class="uji-card" id="ajak-change-card" hidden>
         <h2>{copy.change}</h2>
-        <form class="uji-form" id="ajak-change">
+        <form class="uji-form" id="ajak-change" novalidate>
           <div class="uji-grid">
             <div class="uji-span">
               <label for="ajak-current">{copy.current}</label>

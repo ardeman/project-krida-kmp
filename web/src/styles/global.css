@@ -933,6 +933,15 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+.uji-field.is-bad { border-color: #c45c3e; }
+.uji-field-err {
+  margin: 4px 0 10px;
+  color: #c45c3e;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.uji-field-err[hidden] { display: none !important; }
+.uji-grid .uji-field-err { margin-bottom: 8px; }
 .uji-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

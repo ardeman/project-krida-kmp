@@ -71,5 +71,6 @@ const abs = (path: string) => new URL(`${root}/${path}`, Astro.site);
   </head>
   <body>
     <slot />
+    {authHint && <script src={`${root}/uji-form.js`} defer></script>}
   </body>
 </html>
