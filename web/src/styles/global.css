@@ -188,6 +188,11 @@ h1 {
   gap: 12px 12px;
   margin: 0 0 14px;
 }
+.hero-uji {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+.hero-uji a { color: var(--accent); }
 .store-slot {
   display: flex;
   flex-direction: column;
@@ -611,6 +616,38 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
 .doc ul { padding-left: 20px; }
 .doc a, .footer a { color: var(--accent); }
 .doc-date { color: var(--muted); font-size: 15px; }
+.uji-sub { font-size: 18px; margin: 8px 0 8px; }
+.uji-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+button.install-link {
+  font: inherit;
+  cursor: pointer;
+  background: transparent;
+  margin-top: 0;
+}
+.uji-form label { display: block; font-weight: 700; margin: 0 0 4px; }
+.uji-field {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.uji-share pre {
+  white-space: pre-wrap;
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 14px;
+}
+.uji-result { font-weight: 700; }
+.uji-empty { color: var(--muted); }
 
 .lang-switch {
   display: inline-flex;

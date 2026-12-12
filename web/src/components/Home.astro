@@ -84,6 +84,9 @@ const copy = {
     privacyPath: "privasi/",
     terms: "Ketentuan",
     termsPath: "ketentuan/",
+    uji: "Ikut menguji — namamu bisa masuk daftar penguji",
+    ujiShort: "Ikut menguji",
+    ujiPath: "uji/",
     changelog: "Catatan perubahan",
     changelogPath: "catatan/",
     portfolio: "Ardeman",
@@ -145,6 +148,9 @@ const copy = {
     privacyPath: "en/privacy/",
     terms: "Terms",
     termsPath: "en/terms/",
+    uji: "Help test — your name can join the testers list",
+    ujiShort: "Help test",
+    ujiPath: "en/test/",
     changelog: "Changelog",
     changelogPath: "en/changelog/",
     portfolio: "Ardeman",
@@ -209,6 +215,7 @@ const year = new Date().getFullYear();
             </p>
           </div>
         </div>
+        <p class="hero-uji"><a href={`${root}/${copy.ujiPath}`}>{copy.uji}</a></p>
       </div>
       <div class="hero-art"><Board /></div>
     </section>
@@ -307,7 +314,8 @@ const year = new Date().getFullYear();
       </p>
       <span class="footer-copy"
         >© {year} <a href={portfolioUrl} rel="noopener noreferrer">{copy.portfolio}</a> · <a
-          href={`${root}/${copy.changelogPath}`}>{copy.changelog}</a
+          href={`${root}/${copy.ujiPath}`}>{copy.ujiShort}</a
+        > · <a href={`${root}/${copy.changelogPath}`}>{copy.changelog}</a
         > · <a href={`${root}/${copy.privacyPath}`}>{copy.privacy}</a> · <a
           href={`${root}/${copy.termsPath}`}>{copy.terms}</a></span
       >

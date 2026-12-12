@@ -2,6 +2,7 @@ export { GroupMatchmaker } from "./group-matchmaker";
 export { Inbox } from "./inbox";
 export { Stats } from "./stats";
 import { cleanUpAccounts, handleAccounts } from "./accounts";
+import { handleTesters } from "./testers";
 import { STATS_REFRESH_MS } from "./stats";
 /**
  * Krida online relay: one Durable Object per room forwards bytes between the host phone
@@ -39,6 +40,8 @@ export interface Env {
   APNS_URL?: string;
   /** Test override for how long an unused session lasts, in ms. */
   SESSION_TTL_MS?: string;
+  /** Bearer token that lists a tester name on the site. `wrangler secret put TESTER_REVIEW_TOKEN`. */
+  TESTER_REVIEW_TOKEN?: string;
 }
 
 /** Same alphabet as RoomCode in shared/; online codes are 6 chars. */
@@ -86,6 +89,8 @@ export default {
 
     const account = await handleAccounts(request, env, url);
     if (account) return account;
+    const tester = await handleTesters(request, env, url);
+    if (tester) return tester;
 
     if (url.pathname === "/v1/stats" && request.method === "GET") {
       const stats = await env.STATS.get(env.STATS.idFromName("global")).fetch(new Request("https://internal/"));

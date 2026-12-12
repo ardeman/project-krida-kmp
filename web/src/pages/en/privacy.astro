@@ -21,7 +21,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
     <article class="doc">
       <h1>Privacy Policy</h1>
-      <p class="doc-date">Effective 12 November 2026</p>
+      <p class="doc-date">Effective 12 December 2026</p>
 
       <p>
         Krida is a collection of board games for Android and iPhone, made by Ardeman. This page explains what data
@@ -40,6 +40,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
           nothing that identifies you or your device.</li>
         <li>Ads in Krida are provided by Google AdMob, which collects some device data as described below.</li>
         <li>Payments are processed by Google Play or the App Store; we never see your payment details.</li>
+        <li>If you send a test note on the site, we store the name, email, device type, and the text of that note.</li>
       </ul>
 
       <h2>Data stored on your device</h2>
@@ -126,6 +127,14 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         email, or payment details.
       </p>
 
+      <h2>Test notes</h2>
+      <p>
+        The <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/test/`}>Help test</a> page takes a voluntary
+        note: a name that may be listed with the testers, an email for a reply, a device type, and the finding.
+        That email is not a game account. The name appears on the page only after the note is accepted. Notes are
+        stored in the relay database (Cloudflare D1). We do not sell this data or use it for ads.
+      </p>
+
       <h2>Children</h2>
       <p>
         Krida is intended for users aged 13 and over and does not knowingly collect personal data from children under
@@ -171,6 +180,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         Without an account, uninstalling the app deletes all Krida data on your device; an account is deleted from
         the app as described above. Data Google
         collects for ads is managed by Google; you can manage it in your device's ad settings or your Google account.
+        To delete a test note, email the address in Contact.
       </p>
 
       <h2>Changes</h2>

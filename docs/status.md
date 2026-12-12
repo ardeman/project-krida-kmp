@@ -189,8 +189,12 @@ Real users will try online play first; don't push for these, ask whether feedbac
   (2026-11-16, `https://apps.apple.com/app/id6832093929`). Landing page hero links there;
   Hero store CTAs are code buttons (black/white with theme), App Store → listing, Play
   button and status line → steps dialog like Bilah Aksara (join `google-tester-indonesia`
-  group → Play listing → keep ±14 days), no TesBareng. When Play is live: drop the dialog,
-  link the button to the Play listing.
+  group → Play listing → keep ±14 days), no TesBareng. The hero and footer also link to
+  the tester page (`/uji/`, `/en/test/`), adapted from Bilah Aksara's latest tester call:
+  install, play, send a note, accepted names listed on the page. iPhone stays the public
+  App Store. No points and no invite-code payout. Listing a name needs the relay secret
+  `TESTER_REVIEW_TOKEN` (`wrangler secret put` in `relay/`). A relay deploy drops open
+  games. When Play is live: drop the dialog, link the button to the Play listing.
 - Play: create the app, upload the AAB to closed testing, the `hapus_iklan` product. Enter
   Data safety from `docs/store.md` (AdMob + online relay rows) when uploading.
 - Check the card counters on a phone: "2–4 players · N online" on one line and "N played"

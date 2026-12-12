@@ -507,6 +507,15 @@ invite then also goes to those tokens through APNs as "NAME invites you to play 
 two minutes. A token APNs refuses is dropped. Without the APNs key the relay sends nothing.
 Android gets no push.
 
+## Tester notes
+
+The marketing site posts a voluntary test note to `POST /v1/testers/reports` with
+`name`, `contact` (email), `device` (`android`, `iphone`, or `other`), `summary` and
+`detail`. The relay stores it and returns `{id}`. The same email can send 8 notes per
+day. `GET /v1/testers` returns `{names}`: display names whose notes were accepted.
+`POST /v1/testers/review` with `Authorization: Bearer <TESTER_REVIEW_TOKEN>` and
+`{id, listed}` sets that. Notes are not part of a game room and do not change play.
+
 ## Compatibility rule
 
 Never change the meaning of an existing field. Add optional fields only. Bump

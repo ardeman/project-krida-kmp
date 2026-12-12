@@ -1,0 +1,309 @@
+---
+import Base, { type Lang } from "../layouts/Base.astro";
+import LangSwitch from "./LangSwitch.astro";
+import Wordmark from "./Wordmark.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const root = import.meta.env.BASE_URL.replace(/\/$/, "");
+const home = lang === "en" ? `${root}/en/` : `${root}/`;
+const alternates = { id: "uji/", en: "en/test/" };
+const appStoreUrl = "https://apps.apple.com/app/id6832093929";
+const testerGroupUrl =
+  "https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fgroups.google.com%2Fg%2Fgoogle-tester-indonesia";
+const playUrl = "https://play.google.com/store/apps/details?id=com.ardeman.krida";
+const relay = "https://krida-relay.ardeman.com";
+
+const copy = {
+  id: {
+    title: "Ikut menguji — Krida",
+    description: "Pasang Krida, main, kirim catatan. Nama yang lolos tertulis di halaman ini.",
+    h1: "Ikut menguji",
+    lede: "Pasang, main, kirim catatan. Nama yang lolos tertulis di halaman ini.",
+    intro: [
+      "Krida di iPhone sudah ada di App Store. Di Android masih uji tertutup. Kami butuh orang yang mau main di HP sendiri, lalu cerita apa yang macet dan apa yang enak.",
+      "Hadiahnya catatan nama di halaman ini, bukan barang. Tidak ada poin yang bisa ditukar.",
+    ],
+    install: "Pasang",
+    installLead: "Gratis. Pilih HP yang kamu pakai.",
+    ios: "iPhone (App Store)",
+    androidTitle: "Android (uji tertutup)",
+    androidSteps: [
+      { text: "Gabung Google Group — pilih Gmail yang sama dengan Play Store di HP.", link: "Gabung grup (pilih akun)", href: testerGroupUrl },
+      { text: "Buka di Play Store, lalu Install. Kalau belum muncul, tunggu beberapa menit.", link: "Buka di Play Store", href: playUrl },
+      { text: "Main sesekali ±14 hari, jangan dihapus dulu." },
+    ],
+    play: "Yang dimainkan",
+    playItems: [
+      "Main satu ronde lawan komputer, lalu satu ronde bersama orang lain: gantian di satu HP, nearby, atau online.",
+      "Coba bahasa Indonesia dan Inggris.",
+      "Di Android, buka sesekali selama sekitar 14 hari, dan jangan dihapus dulu.",
+    ],
+    report: "Laporkan temuan",
+    reportLead: "Email dipakai untuk membalas catatan ini, bukan untuk akun permainan.",
+    name: "Nama untuk daftar",
+    email: "Email",
+    device: "Perangkat",
+    devices: [
+      { value: "android", label: "Android" },
+      { value: "iphone", label: "iPhone" },
+      { value: "other", label: "Lainnya" },
+    ],
+    summary: "Judul temuan",
+    detail: "Apa yang terjadi",
+    send: "Kirim catatan",
+    names: "Penguji",
+    namesEmpty: "Belum ada nama.",
+    shareTitle: "Ajak orang lain",
+    shareLead: "Salin teks ini ke WhatsApp atau Instagram.",
+    share: `Krida mencari penguji. Permainan papan dari Indonesia: congklak, ular tangga, ludo, perang kapal, gaple, dan werewolf. iPhone sudah di App Store. Android masih uji tertutup. Pasang, main, kirim catatan.
+
+https://krida.ardeman.com/uji/`,
+    copy: "Salin ajakan",
+    copied: "Tersalin. Tempel di WhatsApp atau Instagram.",
+    home: "Beranda",
+    changelog: "Catatan perubahan",
+    privacy: "Kebijakan privasi",
+    terms: "Ketentuan",
+    changelogPath: "catatan/",
+    privacyPath: "privasi/",
+    termsPath: "ketentuan/",
+  },
+  en: {
+    title: "Help test — Krida",
+    description: "Install Krida, play, send a note. A name that passes is listed on this page.",
+    h1: "Help test",
+    lede: "Install, play, send a note. A name that passes is listed on this page.",
+    intro: [
+      "Krida on iPhone is on the App Store. On Android it is still in closed testing. We need people who will play on their own phone, then say what broke and what felt good.",
+      "The reward is your name on this page, not a prize. There are no points to redeem.",
+    ],
+    install: "Install",
+    installLead: "Free. Pick the phone you use.",
+    ios: "iPhone (App Store)",
+    androidTitle: "Android (closed testing)",
+    androidSteps: [
+      { text: "Join the Google Group — pick the same Gmail as Play Store on that phone.", link: "Join group (pick account)", href: testerGroupUrl },
+      { text: "Open it in the Play Store, then Install. If it’s missing, wait a few minutes.", link: "Open in Play Store", href: playUrl },
+      { text: "Open it now and then for about 14 days — don’t uninstall yet." },
+    ],
+    play: "What to play",
+    playItems: [
+      "Play one round against the computer, then one round with another person: pass-and-play, nearby, or online.",
+      "Try both Indonesian and English.",
+      "On Android, open it now and then for about 14 days, and don’t uninstall yet.",
+    ],
+    report: "Report a finding",
+    reportLead: "The email is for a reply to this note. It is not a game account.",
+    name: "Name for the list",
+    email: "Email",
+    device: "Device",
+    devices: [
+      { value: "android", label: "Android" },
+      { value: "iphone", label: "iPhone" },
+      { value: "other", label: "Other" },
+    ],
+    summary: "Title",
+    detail: "What happened",
+    send: "Send the note",
+    names: "Testers",
+    namesEmpty: "No names yet.",
+    shareTitle: "Invite someone",
+    shareLead: "Copy this for WhatsApp or Instagram.",
+    share: `Krida needs testers. Board games from Indonesia: congklak, snakes & ladders, ludo, battleship, gaple and werewolf. iPhone is on the App Store. Android is still in closed testing. Install, play, send a note.
+
+https://krida.ardeman.com/en/test/`,
+    copy: "Copy the invite",
+    copied: "Copied. Paste it on WhatsApp or Instagram.",
+    home: "Home",
+    changelog: "Changelog",
+    privacy: "Privacy policy",
+    terms: "Terms",
+    changelogPath: "en/changelog/",
+    privacyPath: "en/privacy/",
+    termsPath: "en/terms/",
+  },
+}[lang];
+const year = new Date().getFullYear();
+---
+
+<Base title={copy.title} description={copy.description} lang={lang} alternates={alternates}>
+  <main>
+    <header class="nav">
+      <a class="logo" href={home}><Wordmark height={30} /></a>
+      <LangSwitch lang={lang} alternates={alternates} />
+    </header>
+
+    <article class="doc">
+      <h1>{copy.h1}</h1>
+      <p class="doc-date">{copy.lede}</p>
+      {copy.intro.map((p) => <p>{p}</p>)}
+
+      <h2>{copy.install}</h2>
+      <p>{copy.installLead}</p>
+      <div class="uji-actions">
+        <a class="install-link" href={appStoreUrl} rel="noopener noreferrer" target="_blank">{copy.ios}</a>
+      </div>
+      <h3 class="uji-sub">{copy.androidTitle}</h3>
+      <ol class="install-steps">
+        {
+          copy.androidSteps.map((step) => (
+            <li>
+              <span>{step.text}</span>
+              {"href" in step && step.href && (
+                <a class="install-link" href={step.href} rel="noopener noreferrer" target="_blank">
+                  {step.link}
+                </a>
+              )}
+            </li>
+          ))
+        }
+      </ol>
+
+      <h2>{copy.play}</h2>
+      <ul>
+        {copy.playItems.map((item) => <li>{item}</li>)}
+      </ul>
+
+      <h2>{copy.report}</h2>
+      <p>{copy.reportLead}</p>
+      <form class="uji-form" id="uji-form" data-lang={lang} data-relay={relay}>
+        <label for="uji-name">{copy.name}</label>
+        <input class="uji-field" id="uji-name" name="name" required maxlength="40" autocomplete="name" />
+        <label for="uji-mail">{copy.email}</label>
+        <input class="uji-field" id="uji-mail" name="contact" type="email" required maxlength="80" autocomplete="email" />
+        <label for="uji-device">{copy.device}</label>
+        <select class="uji-field" id="uji-device" name="device" required>
+          {copy.devices.map((d) => <option value={d.value}>{d.label}</option>)}
+        </select>
+        <label for="uji-summary">{copy.summary}</label>
+        <input class="uji-field" id="uji-summary" name="summary" required maxlength="120" />
+        <label for="uji-detail">{copy.detail}</label>
+        <textarea class="uji-field" id="uji-detail" name="detail" required maxlength="2000" rows="5"></textarea>
+        <div class="uji-actions">
+          <button class="install-link" type="submit">{copy.send}</button>
+        </div>
+        <p class="uji-result" id="uji-result" hidden></p>
+      </form>
+
+      <h2>{copy.names}</h2>
+      <ul class="uji-names" id="uji-names">
+        <li class="uji-empty">{copy.namesEmpty}</li>
+      </ul>
+
+      <h2>{copy.shareTitle}</h2>
+      <p>{copy.shareLead}</p>
+      <div class="uji-share">
+        <pre id="uji-share">{copy.share}</pre>
+        <button type="button" class="install-link" id="uji-copy">{copy.copy}</button>
+        <p class="uji-result" id="uji-copied" hidden>{copy.copied}</p>
+      </div>
+    </article>
+
+    <footer class="footer">
+      <span class="footer-copy">
+        <a href={home}>{copy.home}</a>
+        {" · "}
+        <a href={`${root}/${copy.changelogPath}`}>{copy.changelog}</a>
+        {" · "}
+        <a href={`${root}/${copy.privacyPath}`}>{copy.privacy}</a>
+        {" · "}
+        <a href={`${root}/${copy.termsPath}`}>{copy.terms}</a>
+        {" · "}
+        <a href="https://ardeman.com" rel="noopener noreferrer">© {year} Ardeman</a>
+      </span>
+    </footer>
+  </main>
+<script is:inline>
+  const form = document.getElementById("uji-form");
+  const lang = (form && form.dataset.lang) || "id";
+  const relay = (form && form.dataset.relay) || "";
+  const result = document.getElementById("uji-result");
+  const say = (id, en) => {
+    if (!result) return;
+    result.hidden = false;
+    result.textContent = lang === "en" ? en : id;
+  };
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const button = form.querySelector("button[type=submit]");
+    if (button) button.disabled = true;
+    fetch(relay + "/v1/testers/reports", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: data.get("name"),
+        contact: data.get("contact"),
+        device: data.get("device"),
+        summary: data.get("summary"),
+        detail: data.get("detail"),
+      }),
+    })
+      .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
+      .then((out) => {
+        if (!out.ok) {
+          if (out.body && out.body.error === "rate") {
+            say(
+              "Catatan dari email ini sudah cukup untuk hari ini. Coba lagi besok, atau kirim ke mail@ardeman.com.",
+              "This email has sent enough notes today. Try again tomorrow, or email mail@ardeman.com.",
+            );
+          } else {
+            say(
+              "Belum terkirim. Periksa nama, email, dan isi catatan, atau kirim ke mail@ardeman.com.",
+              "Not sent. Check the name, email and the note, or email mail@ardeman.com.",
+            );
+          }
+          return;
+        }
+        say(
+          "Catatan " + out.body.id + " masuk. Kalau lolos, namamu tertulis di daftar ini.",
+          "Note " + out.body.id + " is in. If it passes, your name is added to this list.",
+        );
+        form.reset();
+      })
+      .catch(() => {
+        say(
+          "Jaringan gagal. Coba lagi, atau kirim ke mail@ardeman.com.",
+          "The network failed. Try again, or email mail@ardeman.com.",
+        );
+      })
+      .then(() => {
+        if (button) button.disabled = false;
+      });
+  });
+
+  const names = document.getElementById("uji-names");
+  fetch(relay + "/v1/testers")
+    .then((res) => (res.ok ? res.json() : null))
+    .then((body) => {
+      if (!names || !body || !Array.isArray(body.names) || body.names.length === 0) return;
+      names.replaceChildren();
+      body.names.forEach((name) => {
+        const li = document.createElement("li");
+        li.textContent = name;
+        names.appendChild(li);
+      });
+    })
+    .catch(() => {});
+
+  const copyBtn = document.getElementById("uji-copy");
+  const copied = document.getElementById("uji-copied");
+  const share = document.getElementById("uji-share");
+  copyBtn?.addEventListener("click", () => {
+    const text = (share?.textContent || "").replace(/^\n+|\n+$/g, "");
+    const show = () => {
+      if (copied) copied.hidden = false;
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(show).catch(() => {
+        window.prompt(lang === "en" ? "Copy this invite:" : "Salin ajakan ini:", text);
+      });
+      return;
+    }
+    window.prompt(lang === "en" ? "Copy this invite:" : "Salin ajakan ini:", text);
+  });
+</script>
+</Base>
