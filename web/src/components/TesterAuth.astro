@@ -60,10 +60,9 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
 <Base title={title} description={title} lang={lang} alternates={alternates}>
   <main>
     <header class="nav" data-tester>
-      <a class="logo" href={home}><Wordmark height={30} /></a>
-      <TesterNav lang={lang} current="login">
-        <LangSwitch lang={lang} alternates={alternates} />
-      </TesterNav>
+      <a class="logo" href={home}><Wordmark height={26} /></a>
+      <TesterNav lang={lang} current="login" />
+      <LangSwitch lang={lang} alternates={alternates} />
     </header>
     <article class="doc doc-wide">
       <h1>{mode === "login" ? copy.loginH1 : copy.resetH1}</h1>

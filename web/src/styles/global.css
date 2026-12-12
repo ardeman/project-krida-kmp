@@ -162,14 +162,10 @@ main > .nav {
   outline-offset: 3px;
 }
 .nav .pill[aria-current="page"] {
-  background:
-    linear-gradient(var(--surface), var(--surface)) padding-box,
-    var(--clay-rim) border-box;
-  border: 2px solid transparent;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   box-shadow:
-    2px 3px 6px var(--clay-drop),
-    -1px -1px 3px var(--clay-hi),
-    inset 1px 1px 1px var(--clay-inset-hi);
+    inset 2px 2px 5px var(--clay-inset-lo),
+    inset -1px -1px 3px var(--clay-inset-hi);
 }
 .nav .pill[hidden] {
   display: none !important;
@@ -177,6 +173,32 @@ main > .nav {
 button.pill {
   font: inherit;
   cursor: pointer;
+}
+/* Tester pages: logo + lang on the first row when wrapped; section pills stay clear of the wordmark. */
+.nav[data-tester] {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px 8px;
+}
+.nav[data-tester] .logo {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+.nav[data-tester] .lang-switch {
+  margin-left: auto;
+  flex: none;
+}
+.nav[data-tester] .nav-links {
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: flex-end;
+}
+.nav[data-tester] .pill {
+  min-height: 36px;
+  padding: 0 11px;
+  flex: none;
 }
 
 /* —— Hero —— */
@@ -646,7 +668,27 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
   .nav .pill { padding: 8px 10px; font-size: 13px; }
   .nav .pill[href="#games"] { display: none; }
   .lang-switch a, .lang-current { min-width: 32px; padding: 0 6px; }
-  .nav[data-tester] .pill { min-height: 36px; padding: 0 10px; }
+  .nav[data-tester] {
+    flex-wrap: wrap;
+    border-radius: 22px;
+    row-gap: 2px;
+  }
+  .nav[data-tester] .wordmark {
+    height: 24px;
+    width: auto;
+  }
+  .nav[data-tester] .nav-links {
+    order: 3;
+    flex: 1 1 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .nav[data-tester] .pill {
+    flex: 1 1 auto;
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
