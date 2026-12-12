@@ -173,13 +173,13 @@ const year = new Date().getFullYear();
   <main>
     <div class="nav-wrap">
       <header class="nav">
-        <a class="logo" href={`${root}/${alternates[lang]}`}><Wordmark height={30} /></a>
+        <a class="logo" href={`${root}/${alternates[lang]}`}><Wordmark height={26} /></a>
         <nav class="nav-links" aria-label="Krida">
           <a class="pill" href="#games">{copy.gamesNav}</a>
           <a class="pill" href="#modes">{copy.modesTitle}</a>
           <a class="pill" href="#why">{copy.whyNav}</a>
-          <LangSwitch lang={lang} alternates={alternates} />
         </nav>
+        <LangSwitch lang={lang} alternates={alternates} />
       </header>
     </div>
 
@@ -330,4 +330,66 @@ const year = new Date().getFullYear();
       >
     </footer>
   </main>
+  <script is:inline>
+    (function () {
+      var nav = document.querySelector(".nav-links");
+      if (!nav) return;
+      var links = [].slice.call(nav.querySelectorAll('a[href^="#"]'));
+      if (!links.length) return;
+
+      function targetId(a) {
+        var href = a.getAttribute("href") || "";
+        return href.charAt(0) === "#" ? href.slice(1) : "";
+      }
+
+      function setCurrent(id) {
+        links.forEach(function (a) {
+          if (targetId(a) === id) a.setAttribute("aria-current", "page");
+          else a.removeAttribute("aria-current");
+        });
+      }
+
+      nav.addEventListener("click", function (e) {
+        var a = e.target.closest('a[href^="#"]');
+        if (!a || !nav.contains(a)) return;
+        var id = targetId(a);
+        var el = id && document.getElementById(id);
+        if (!el) return;
+        e.preventDefault();
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (history.replaceState) history.replaceState(null, "", "#" + id);
+        else location.hash = id;
+        setCurrent(id);
+      });
+
+      if (!("IntersectionObserver" in window)) return;
+      var sections = links
+        .map(function (a) {
+          return document.getElementById(targetId(a));
+        })
+        .filter(Boolean);
+      var visible = new Map();
+      var obs = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            visible.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
+          });
+          var best = "";
+          var bestRatio = 0;
+          visible.forEach(function (ratio, id) {
+            if (ratio > bestRatio) {
+              bestRatio = ratio;
+              best = id;
+            }
+          });
+          if (best) setCurrent(best);
+        },
+        { rootMargin: "-20% 0px -55% 0px", threshold: [0, 0.1, 0.25, 0.5, 1] }
+      );
+      sections.forEach(function (s) {
+        visible.set(s.id, 0);
+        obs.observe(s);
+      });
+    })();
+  </script>
 </Base>

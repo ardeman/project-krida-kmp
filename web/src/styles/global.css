@@ -105,9 +105,9 @@ main > .nav {
 }
 .nav {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
-  gap: 12px;
+  gap: 6px 8px;
   padding: 8px 10px 8px 16px;
   border: 2px solid transparent;
   border-radius: 999px;
@@ -122,6 +122,12 @@ main > .nav {
   color: var(--ink);
   text-decoration: none;
   flex: none;
+  position: relative;
+  z-index: 1;
+}
+.nav > .lang-switch {
+  margin-left: auto;
+  flex: none;
 }
 .nav-links {
   display: inline-flex;
@@ -129,6 +135,7 @@ main > .nav {
   gap: 8px;
   flex-wrap: nowrap;
   justify-content: flex-end;
+  flex: 1 1 auto;
   min-width: 0;
 }
 .pill {
@@ -174,27 +181,8 @@ button.pill {
   font: inherit;
   cursor: pointer;
 }
-/* Tester pages: logo + lang on the first row when wrapped; section pills stay clear of the wordmark. */
-.nav[data-tester] {
-  justify-content: flex-start;
-  align-items: center;
-  gap: 6px 8px;
-}
-.nav[data-tester] .logo {
-  position: relative;
-  z-index: 1;
-  flex: none;
-}
-.nav[data-tester] .lang-switch {
-  margin-left: auto;
-  flex: none;
-}
-.nav[data-tester] .nav-links {
-  gap: 4px;
-  flex: 1 1 auto;
-  min-width: 0;
-  justify-content: flex-end;
-}
+/* Tester section pills stay a bit tighter than landing anchors. */
+.nav[data-tester] .nav-links { gap: 4px; }
 .nav[data-tester] .pill {
   min-height: 36px;
   padding: 0 11px;
@@ -628,12 +616,15 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
   line-height: 1.6;
   text-align: right;
 }
+.footer-copy a {
+  white-space: nowrap;
+}
 .footer-doc {
-  justify-content: center;
+  justify-content: flex-end;
 }
 .footer-doc .footer-copy {
-  margin-left: 0;
-  text-align: center;
+  margin-left: auto;
+  text-align: right;
 }
 .lema-head b { font-weight: 700; }
 .lema-say, .lema-head i { color: var(--muted); font-size: 16px; }
@@ -643,9 +634,6 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
 /* —— Responsive —— */
 @media (max-width: 960px) {
   .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* Side panels / tablets: drop secondary nav so pills + lang stay one row. */
-  .nav .pill[href="#modes"],
-  .nav .pill[href="#why"] { display: none; }
 }
 
 @media (max-width: 860px) {
@@ -663,32 +651,40 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
   .modes { grid-template-columns: 1fr; }
   .features { grid-template-columns: 1fr; }
   .game { padding: 14px 12px 16px; }
-  .footer-copy { margin-left: 0; text-align: left; }
-  .nav-links { gap: 4px; }
-  .nav .pill { padding: 8px 10px; font-size: 13px; }
-  .nav .pill[href="#games"] { display: none; }
-  .lang-switch a, .lang-current { min-width: 32px; padding: 0 6px; }
-  .nav[data-tester] {
-    flex-wrap: wrap;
-    border-radius: 22px;
-    row-gap: 2px;
+  .footer-copy,
+  .footer-doc .footer-copy {
+    margin-left: 0;
+    text-align: left;
   }
-  .nav[data-tester] .wordmark {
+  .footer-doc {
+    justify-content: flex-start;
+  }
+  .nav {
+    flex-wrap: wrap;
+    align-items: center;
+    border-radius: 22px;
+    row-gap: 0;
+    padding: 6px 8px 6px 12px;
+  }
+  .nav .wordmark {
     height: 24px;
     width: auto;
   }
-  .nav[data-tester] .nav-links {
+  .nav-links {
     order: 3;
     flex: 1 1 100%;
     justify-content: space-between;
     gap: 4px;
+    margin-top: 2px;
   }
+  .nav .pill,
   .nav[data-tester] .pill {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-height: 34px;
     padding: 0 10px;
     font-size: 13px;
   }
+  .lang-switch a, .lang-current { min-width: 32px; padding: 0 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -746,7 +742,8 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
 }
 .uji-auth-wrap .uji-card { margin-bottom: 0; }
 .uji-auth-hint {
-  margin: 12px 0 0;
+  margin: 0;
+  padding-top: 16px;
   color: var(--muted);
   font-size: 15px;
   line-height: 1.45;
