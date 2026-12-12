@@ -1,0 +1,41 @@
+---
+import type { Lang } from "../layouts/Base.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const root = import.meta.env.BASE_URL.replace(/\/$/, "");
+const year = new Date().getFullYear();
+const copy =
+  lang === "en"
+    ? {
+        changelog: "Changelog",
+        changelogPath: "en/changelog/",
+        privacy: "Privacy policy",
+        privacyPath: "en/privacy/",
+        terms: "Terms",
+        termsPath: "en/terms/",
+      }
+    : {
+        changelog: "Catatan perubahan",
+        changelogPath: "catatan/",
+        privacy: "Kebijakan privasi",
+        privacyPath: "privasi/",
+        terms: "Ketentuan",
+        termsPath: "ketentuan/",
+      };
+---
+
+<footer class="footer footer-doc">
+  <span class="footer-copy"
+    >© {year}{" "}
+    <a href="https://ardeman.com" rel="noopener noreferrer">Ardeman</a>
+    {" · "}
+    <a href={`${root}/${copy.changelogPath}`}>{copy.changelog}</a>
+    {" · "}
+    <a href={`${root}/${copy.privacyPath}`}>{copy.privacy}</a>
+    {" · "}
+    <a href={`${root}/${copy.termsPath}`}>{copy.terms}</a></span
+  >
+</footer>

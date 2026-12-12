@@ -1,5 +1,6 @@
 ---
 import Base, { type Lang } from "../layouts/Base.astro";
+import DocFooter from "./DocFooter.astro";
 import LangSwitch from "./LangSwitch.astro";
 import TesterNav from "./TesterNav.astro";
 import Wordmark from "./Wordmark.astro";
@@ -34,7 +35,6 @@ const copy = {
     save: "Simpan kata sandi",
     forgot: "Lupa kata sandi",
     back: "Kembali ke uji",
-    home: "Beranda",
   },
   en: {
     loginTitle: "Sign in — Krida",
@@ -52,10 +52,8 @@ const copy = {
     save: "Save password",
     forgot: "Forgot password",
     back: "Back to testing",
-    home: "Home",
   },
 }[lang];
-const year = new Date().getFullYear();
 const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
 ---
 
@@ -67,7 +65,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
         <LangSwitch lang={lang} alternates={alternates} />
       </TesterNav>
     </header>
-    <article class="doc">
+    <article class="doc doc-wide">
       <h1>{mode === "login" ? copy.loginH1 : copy.resetH1}</h1>
       <p class="doc-date">{mode === "login" ? copy.loginLede : copy.resetLede}</p>
 
@@ -110,13 +108,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
       )}
       <p><a href={uji}>{copy.back}</a></p>
     </article>
-    <footer class="footer">
-      <span class="footer-copy">
-        <a href={home}>{copy.home}</a>
-        {" · "}
-        <a href="https://ardeman.com" rel="noopener noreferrer">© {year} Ardeman</a>
-      </span>
-    </footer>
+    <DocFooter lang={lang} />
   </main>
 <script is:inline>
   const rootEl = document.getElementById("uji-auth");

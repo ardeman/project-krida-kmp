@@ -1,5 +1,6 @@
 ---
 import Base, { type Lang } from "../layouts/Base.astro";
+import DocFooter from "./DocFooter.astro";
 import LangSwitch from "./LangSwitch.astro";
 import TesterNav from "./TesterNav.astro";
 import Wordmark from "./Wordmark.astro";
@@ -46,13 +47,6 @@ Kode ajakan: (tulis kodemu)
 ${site}`,
     copy: "Salin teks",
     copied: "Tersalin. Tempel di WhatsApp atau Instagram.",
-    home: "Beranda",
-    changelog: "Catatan perubahan",
-    privacy: "Kebijakan privasi",
-    terms: "Ketentuan",
-    changelogPath: "catatan/",
-    privacyPath: "privasi/",
-    termsPath: "ketentuan/",
   },
   en: {
     title: "Invite players — Krida",
@@ -85,16 +79,8 @@ Invite code: (write your code)
 ${site}`,
     copy: "Copy the text",
     copied: "Copied. Paste it on WhatsApp or Instagram.",
-    home: "Home",
-    changelog: "Changelog",
-    privacy: "Privacy policy",
-    terms: "Terms",
-    changelogPath: "en/changelog/",
-    privacyPath: "en/privacy/",
-    termsPath: "en/terms/",
   },
 }[lang];
-const year = new Date().getFullYear();
 ---
 
 <Base title={copy.title} description={copy.description} lang={lang} alternates={alternates}>
@@ -106,7 +92,7 @@ const year = new Date().getFullYear();
       </TesterNav>
     </header>
 
-    <article class="doc">
+    <article class="doc doc-wide">
       <h1>{copy.h1}</h1>
       <p class="doc-date">{copy.lede}</p>
 
@@ -188,19 +174,7 @@ const year = new Date().getFullYear();
       </section>
     </article>
 
-    <footer class="footer">
-      <span class="footer-copy">
-        <a href={home}>{copy.home}</a>
-        {" · "}
-        <a href={`${root}/${copy.changelogPath}`}>{copy.changelog}</a>
-        {" · "}
-        <a href={`${root}/${copy.privacyPath}`}>{copy.privacy}</a>
-        {" · "}
-        <a href={`${root}/${copy.termsPath}`}>{copy.terms}</a>
-        {" · "}
-        <a href="https://ardeman.com" rel="noopener noreferrer">© {year} Ardeman</a>
-      </span>
-    </footer>
+    <DocFooter lang={lang} />
   </main>
 <script is:inline>
   const form = document.getElementById("ajak-form");

@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import DocFooter from "../components/DocFooter.astro";
 import Wordmark from "../components/Wordmark.astro";
 import LangSwitch from "../components/LangSwitch.astro";
 const home = import.meta.env.BASE_URL;
@@ -19,7 +20,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
       <LangSwitch lang="id" alternates={alternates} />
     </header>
 
-    <article class="doc">
+    <article class="doc doc-wide">
       <h1>Kebijakan Privasi</h1>
       <p class="doc-date">Berlaku sejak 12 Desember 2026</p>
 
@@ -198,13 +199,6 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
       <p>Pertanyaan tentang privasi? Kirim email ke <a href={`mailto:${contact}`}>{contact}</a>.</p>
     </article>
 
-    <footer class="footer">
-      <a href={home}>Kembali ke Krida</a>
-      <span class="footer-copy"
-        >© {new Date().getFullYear()} <a href="https://ardeman.com" rel="noopener noreferrer">Ardeman</a> · <a
-          href={`${home.replace(/\/$/, "")}/catatan/`}>Catatan perubahan</a
-        ></span
-      >
-    </footer>
+    <DocFooter lang="id" />
   </main>
 </Base>

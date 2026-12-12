@@ -1,9 +1,9 @@
 ---
 import Base from "../../layouts/Base.astro";
+import DocFooter from "../../components/DocFooter.astro";
 import Wordmark from "../../components/Wordmark.astro";
 import LangSwitch from "../../components/LangSwitch.astro";
 const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/`;
-const root = import.meta.env.BASE_URL.replace(/\/$/, "");
 const alternates = { id: "catatan/", en: "en/changelog/" };
 ---
 
@@ -19,7 +19,7 @@ const alternates = { id: "catatan/", en: "en/changelog/" };
       <LangSwitch lang="en" alternates={alternates} />
     </header>
 
-    <article class="doc">
+    <article class="doc doc-wide">
       <h1>Changelog</h1>
       <p class="doc-date">Newest first. Same version on Google Play and the App Store.</p>
 
@@ -125,13 +125,6 @@ const alternates = { id: "catatan/", en: "en/changelog/" };
       </ul>
     </article>
 
-    <footer class="footer">
-      <a href={home}>Back to Krida</a>
-      <span class="footer-copy"
-        >© {new Date().getFullYear()} <a href="https://ardeman.com" rel="noopener noreferrer">Ardeman</a> · <a
-          href={`${root}/en/privacy/`}>Privacy</a
-        ></span
-      >
-    </footer>
+    <DocFooter lang="en" />
   </main>
 </Base>
