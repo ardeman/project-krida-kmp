@@ -1,0 +1,87 @@
+---
+import Base from "../../layouts/Base.astro";
+import Wordmark from "../../components/Wordmark.astro";
+import LangSwitch from "../../components/LangSwitch.astro";
+const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/`;
+const root = import.meta.env.BASE_URL.replace(/\/$/, "");
+const contact = "mail@ardeman.com";
+const alternates = { id: "ketentuan/", en: "en/terms/" };
+---
+
+<Base
+  title="Terms — Krida"
+  description="Terms for using Krida and the Krida Plus subscription."
+  lang="en"
+  alternates={alternates}
+>
+  <main>
+    <header class="nav">
+      <a class="logo" href={home}><Wordmark height={30} /></a>
+      <LangSwitch lang="en" alternates={alternates} />
+    </header>
+
+    <article class="doc">
+      <h1>Terms</h1>
+      <p class="doc-date">Effective 12 December 2026</p>
+
+      <p>
+        These terms cover Krida, the board-game app from Ardeman, and the Krida Plus subscription. What we
+        store is described in the <a href={`${root}/en/privacy/`}>privacy policy</a>.
+      </p>
+
+      <h2>Playing</h2>
+      <p>
+        Krida is free to play. Nothing is staked on a game. Stars are earned by playing. They are not sold,
+        not cashed out, and not transferred.
+      </p>
+
+      <h2>Remove ads</h2>
+      <p>
+        Remove ads is a one-time purchase. It turns off banners and interstitials and makes hints free. It
+        does not include Krida Plus. If you already own it, you keep it whether or not you subscribe.
+      </p>
+
+      <h2>Krida Plus</h2>
+      <p>
+        Krida Plus is an optional monthly subscription. Google Play or the App Store bills it. We do not see
+        your payment details.
+      </p>
+      <ul>
+        <li>The price is the price on the subscribe button, in your store's currency.</li>
+        <li>The subscription lasts one month and renews until you cancel it.</li>
+        <li>Your store account is charged for renewal within 24 hours before the current period ends.</li>
+        <li>
+          Cancel any time in your store account settings. Cancellation takes effect at the end of the period
+          you already paid for. Uninstalling the app does not cancel the subscription.
+        </li>
+        <li>There is no free trial.</li>
+        <li>
+          Each paid period includes 40 stars, once. Stars already granted stay if the subscription ends.
+        </li>
+        <li>
+          While the subscription is active: no banner or interstitial ads, free hints, and the Plus badge and
+          emote pack. Those looks are removed when the subscription ends. Other cosmetics you own stay.
+        </li>
+        <li>The voluntary star ad on the Progress screen still plays.</li>
+        <li>
+          Plus tournaments are not available yet. When they are, the rules are shown before you enter. Apple
+          and Google are not sponsors of Krida prizes.
+        </li>
+        <li>Krida Plus is tied to your Krida account. Sign in before you subscribe.</li>
+      </ul>
+      <p>Refunds follow the store's policy.</p>
+
+      <h2>Contact</h2>
+      <p>Questions about these terms? Email <a href={`mailto:${contact}`}>{contact}</a>.</p>
+    </article>
+
+    <footer class="footer">
+      <a href={home}>Back to Krida</a>
+      <span class="footer-copy"
+        >© {new Date().getFullYear()} <a href="https://ardeman.com" rel="noopener noreferrer">Ardeman</a> · <a
+          href={`${root}/en/privacy/`}>Privacy</a
+        ></span
+      >
+    </footer>
+  </main>
+</Base>

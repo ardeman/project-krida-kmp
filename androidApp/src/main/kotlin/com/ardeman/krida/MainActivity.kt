@@ -484,7 +484,10 @@ class MainActivity : ComponentActivity() {
                         game = quickMatchGame,
                         onBack = { showingRanks = false; showingProgress = true },
                     )
-                    showingShop -> com.ardeman.krida.cosmetics.CosmeticsScreen(onBack = { showingShop = false })
+                    showingShop -> com.ardeman.krida.cosmetics.CosmeticsScreen(
+                        onBack = { showingShop = false },
+                        onSignIn = { showingAccount = true },
+                    )
                     else -> menuState.SaveableStateProvider("menu") { Menu() }
                 }
                 if (onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingShop && showingWhatsNew) {

@@ -1,6 +1,9 @@
 # Krida Plus mockup
 
-Approved for phase 5 of [progression.md](../progression.md) (2026-12-12). Open
+Approved for phase 5 of [progression.md](../progression.md) (2026-12-12). The Shop card
+is in on Android and iOS (offer state). Subscribe stays muted until
+`krida_plus_monthly` is in the stores. "You're on Plus" waits for relay
+verification. Open
 [the light and dark mockup](plus.svg). Landscape panels are 874 × 402. English is shown
 for review; Indonesian copy is below.
 

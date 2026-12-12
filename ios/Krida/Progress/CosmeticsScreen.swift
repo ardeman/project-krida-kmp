@@ -22,15 +22,23 @@ struct ShopPill: View {
 
 struct CosmeticsScreen: View {
     let onBack: () -> Void
+    let onSignIn: () -> Void
     @ObservedObject private var store = CosmeticsStore.shared
     @ObservedObject private var progress = ProgressStore.shared
+    @ObservedObject private var account = Account.shared
+    @ObservedObject private var ads = Ads.shared
+    @ObservedObject private var language = Language.shared
     @Environment(\.uiScale) private var s
     @Environment(\.tallWindow) private var tall
+    @Environment(\.openURL) private var openURL
     @State private var tab: ShopTab = .shop
     @State private var filter: Cosmetics.Filter = .all
     @State private var confirmId: String?
+    @State private var restoreNote: String?
 
     private enum ShopTab { case shop, locker }
+    /// Offer until the relay reports a verified subscription. A store receipt alone never flips this.
+    private enum PlusCardStatus { case offer, active, grace }
 
     var body: some View {
         let stars = Int(progress.state.stars)
@@ -42,15 +50,25 @@ struct CosmeticsScreen: View {
             onBack: onBack
         ) {
             VStack(spacing: 10 * s) {
-                tabBar
-                filterRow
-                ScrollView {
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: (tall ? 140 : 160) * s), spacing: 10 * s)],
-                        spacing: 10 * s
-                    ) {
-                        ForEach(catalog, id: \.id) { item in
-                            card(item)
+                if tall && tab == .shop {
+                    plusCard(wide: false)
+                }
+                HStack(alignment: .top, spacing: 10 * s) {
+                    if !tall && tab == .shop {
+                        plusCard(wide: true)
+                    }
+                    VStack(spacing: 10 * s) {
+                        tabBar
+                        filterRow
+                        ScrollView {
+                            LazyVGrid(
+                                columns: [GridItem(.adaptive(minimum: (tall ? 140 : 160) * s), spacing: 10 * s)],
+                                spacing: 10 * s
+                            ) {
+                                ForEach(catalog, id: \.id) { item in
+                                    card(item)
+                                }
+                            }
                         }
                     }
                 }
@@ -157,6 +175,10 @@ struct CosmeticsScreen: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
             if item.price == .plus {
+                Text("Krida Plus")
+                    .font(Theme.font(12 * s, .heavy))
+                    .foregroundStyle(Theme.accent)
+                    .multilineTextAlignment(.center)
                 Text("Coming with Plus")
                     .font(Theme.font(11 * s, .bold))
                     .foregroundStyle(Theme.muted)
@@ -263,5 +285,124 @@ struct CosmeticsScreen: View {
         case "werewolf_village_dusk": return String(localized: "Dusk lights", bundle: .app)
         default: return id
         }
+    }
+
+    private var plusStatus: PlusCardStatus { .offer }
+
+    @ViewBuilder
+    private func plusCard(wide: Bool) -> some View {
+        let stars = Int(Plus.shared.MONTHLY_STARS)
+        let subscribed = plusStatus != .offer
+        let cardWidth: CGFloat? = wide ? 280 * s : nil
+        VStack(alignment: .leading, spacing: 6 * s) {
+            Group {
+                if subscribed {
+                    Text("You're on Plus")
+                } else {
+                    Text("Krida Plus")
+                }
+            }
+            .font(Theme.font(18 * s, .heavy))
+            .foregroundStyle(Theme.ink)
+            if subscribed {
+                Text(String(format: String(localized: "Renews monthly. %d ★ each period.", bundle: .app), stars))
+                    .font(Theme.font(13 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                if plusStatus == .grace {
+                    Text("Renew to keep Plus")
+                        .font(Theme.font(13 * s, .bold))
+                        .foregroundStyle(Theme.muted)
+                }
+                plusAction("Manage subscription", enabled: true) {
+                    openPage("https://apps.apple.com/account/subscriptions")
+                }
+            } else {
+                plusLine("No ads", already: ads.removed)
+                plusLine("Free hints", already: ads.removed)
+                Text(String(format: String(localized: "%d ★ every month", bundle: .app), stars))
+                    .font(Theme.font(13 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                Text("Plus badge and emotes")
+                    .font(Theme.font(13 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                Text("Plus tournaments")
+                    .font(Theme.font(13 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                if account.user == nil {
+                    plusAction("Sign in to subscribe", enabled: true, action: onSignIn)
+                } else {
+                    plusAction("Subscriptions aren't available", enabled: false) {}
+                }
+                Text("Auto-renews monthly until you cancel.")
+                    .font(Theme.font(11 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 0) {
+                plusLink("Restore purchases") {
+                    restoreNote = String(localized: "No subscription found", bundle: .app)
+                }
+                Text(verbatim: " · ")
+                plusLink("Privacy") { openPage(language.code == .id ? Krida.shared.PRIVACY_URL_ID : Krida.shared.PRIVACY_URL_EN) }
+                Text(verbatim: " · ")
+                plusLink("Terms") { openPage(language.code == .id ? Krida.shared.TERMS_URL_ID : Krida.shared.TERMS_URL_EN) }
+            }
+            .font(Theme.font(11 * s, .bold))
+            .foregroundStyle(Theme.accent)
+            if let restoreNote {
+                Text(restoreNote)
+                    .font(Theme.font(11 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+            }
+        }
+        .padding(.horizontal, 20 * s)
+        .padding(.vertical, 16 * s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(width: cardWidth, alignment: .top)
+        .clay(RoundedRectangle(cornerRadius: 20 * s, style: .continuous), fill: Theme.surface, size: .card)
+    }
+
+    private func plusLine(_ key: String, already: Bool) -> some View {
+        let label = String(localized: String.LocalizationValue(key), bundle: .app)
+        let text = already
+            ? "\(label) · \(String(localized: "already yours", bundle: .app))"
+            : label
+        return Text(text)
+            .font(Theme.font(13 * s, .bold))
+            .foregroundStyle(Theme.muted)
+    }
+
+    private func plusLink(_ title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            Sounds.shared.play(.tap)
+            action()
+        } label: {
+            Text(String(localized: String.LocalizationValue(title), bundle: .app))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func plusAction(_ title: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            Sounds.shared.play(.tap)
+            action()
+        } label: {
+            Text(String(localized: String.LocalizationValue(title), bundle: .app))
+                .font(Theme.font(15 * s, .heavy))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+                .frame(height: 44 * s)
+        }
+        .buttonStyle(.plain)
+        .clay(RoundedRectangle(cornerRadius: 14 * s, style: .continuous), fill: Theme.accent, size: .control)
+        .opacity(enabled ? 1 : 0.5)
+        .disabled(!enabled)
+        .padding(.top, 4 * s)
+    }
+
+    private func openPage(_ url: String) {
+        if let link = URL(string: url) { openURL(link) }
     }
 }

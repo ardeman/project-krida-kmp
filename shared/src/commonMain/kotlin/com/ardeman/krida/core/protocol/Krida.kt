@@ -46,6 +46,9 @@ object Krida {
     const val SITE_URL: String = "https://krida.ardeman.com"
     const val PRIVACY_URL_ID: String = "$SITE_URL/privasi/"
     const val PRIVACY_URL_EN: String = "$SITE_URL/en/privacy/"
+    /** Terms linked from the Krida Plus card. */
+    const val TERMS_URL_ID: String = "$SITE_URL/ketentuan/"
+    const val TERMS_URL_EN: String = "$SITE_URL/en/terms/"
 
     /** Store listings opened by "Check for update" (menu). */
     const val PLAY_STORE_URL: String = "https://play.google.com/store/apps/details?id=com.ardeman.krida"

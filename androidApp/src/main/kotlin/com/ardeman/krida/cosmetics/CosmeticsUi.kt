@@ -1,5 +1,7 @@
 package com.ardeman.krida.cosmetics
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,7 +22,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -31,7 +35,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -41,12 +47,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ardeman.krida.R
+import com.ardeman.krida.account.Account
+import com.ardeman.krida.ads.Ads
 import com.ardeman.krida.core.progress.Cosmetics
 import com.ardeman.krida.core.progress.CosmeticsEngine
+import com.ardeman.krida.core.progress.Plus
 import com.ardeman.krida.core.progress.Season
+import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.nearby.NearbyFrame
 import com.ardeman.krida.progress.Progress
 import com.ardeman.krida.ui.Clay
+import com.ardeman.krida.ui.Language
 import com.ardeman.krida.ui.LocalTallWindow
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
@@ -75,7 +86,7 @@ fun ShopPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun CosmeticsScreen(onBack: () -> Unit) {
+fun CosmeticsScreen(onBack: () -> Unit, onSignIn: () -> Unit) {
     var tab by remember { mutableStateOf(ShopTab.Shop) }
     var filter by remember { mutableStateOf(Cosmetics.Filter.ALL) }
     var confirmId by remember { mutableStateOf<String?>(null) }
@@ -89,6 +100,16 @@ fun CosmeticsScreen(onBack: () -> Unit) {
         onBack = onBack,
     ) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (tall && tab == ShopTab.Shop) PlusCard(wide = false, onSignIn = onSignIn)
+            Row(
+                Modifier.weight(1f).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (!tall && tab == ShopTab.Shop) PlusCard(wide = true, onSignIn = onSignIn)
+                Column(
+                    Modifier.weight(1f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -147,6 +168,8 @@ fun CosmeticsScreen(onBack: () -> Unit) {
                     )
                 }
             }
+                }
+            }
         }
     }
 }
@@ -203,6 +226,11 @@ private fun CosmeticsCard(
         )
         when {
             item.price == Cosmetics.Price.PLUS -> {
+                Text(
+                    stringResource(R.string.plus_title),
+                    style = Theme.font(12, FontWeight.ExtraBold, Theme.accent),
+                    textAlign = TextAlign.Center,
+                )
                 Text(
                     stringResource(R.string.shop_coming_plus),
                     style = Theme.font(11, FontWeight.Bold, Theme.muted),
@@ -349,3 +377,127 @@ fun itemTitle(id: String): String = stringResource(
         else -> R.string.shop_title
     },
 )
+
+/** Offer until the relay reports a verified subscription. A store receipt alone never flips this. */
+private enum class PlusCardStatus { Offer, Active, Grace }
+
+@Composable
+private fun PlusCard(wide: Boolean, onSignIn: () -> Unit) {
+    val context = LocalContext.current
+    val signedIn = Account.user != null
+    val adsRemoved = Ads.removed
+    val stars = Plus.MONTHLY_STARS
+    val status = remember { PlusCardStatus.Offer }
+    var restoreNote by remember { mutableStateOf<String?>(null) }
+    val scroll = rememberScrollState()
+    val subscribed = status != PlusCardStatus.Offer
+    Column(
+        Modifier
+            .then(if (wide) Modifier.width(280.dp).fillMaxHeight() else Modifier.fillMaxWidth())
+            .clay(RoundedCornerShape(20.dp), Theme.surface, Clay.Card)
+            .then(if (wide) Modifier.verticalScroll(scroll) else Modifier)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            stringResource(if (subscribed) R.string.plus_active else R.string.plus_title),
+            style = Theme.font(18, FontWeight.ExtraBold, Theme.ink),
+        )
+        if (subscribed) {
+            Text(
+                stringResource(R.string.plus_renews, stars),
+                style = Theme.font(13, FontWeight.Bold, Theme.muted),
+            )
+            if (status == PlusCardStatus.Grace) {
+                Text(stringResource(R.string.plus_grace), style = Theme.font(13, FontWeight.Bold, Theme.muted))
+            }
+            Spacer(Modifier.height(4.dp))
+            PlusAction(stringResource(R.string.plus_manage), enabled = true) { openPage(context, plusManageUrl()) }
+        } else {
+            PlusLine(stringResource(R.string.plus_no_ads), adsRemoved)
+            PlusLine(stringResource(R.string.plus_hints), adsRemoved)
+            Text(
+                stringResource(R.string.plus_monthly_stars, stars),
+                style = Theme.font(13, FontWeight.Bold, Theme.muted),
+            )
+            Text(stringResource(R.string.plus_looks), style = Theme.font(13, FontWeight.Bold, Theme.muted))
+            Text(stringResource(R.string.plus_tournaments), style = Theme.font(13, FontWeight.Bold, Theme.muted))
+            Spacer(Modifier.height(4.dp))
+            if (signedIn) {
+                PlusAction(stringResource(R.string.plus_unavailable), enabled = false) {}
+            } else {
+                PlusAction(stringResource(R.string.plus_sign_in), enabled = true, onClick = onSignIn)
+            }
+            Text(stringResource(R.string.plus_fine), style = Theme.font(11, FontWeight.Bold, Theme.muted))
+        }
+        val id = Language.current(context) == Language.Lang.ID
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PlusLink(stringResource(R.string.plus_restore)) {
+                // Nothing to restore until the store product and relay verification exist.
+                restoreNote = context.getString(restoreMessage(found = false))
+            }
+            Text(" · ", style = Theme.font(11, FontWeight.Bold, Theme.accent))
+            PlusLink(stringResource(R.string.plus_privacy)) {
+                openPage(context, if (id) Krida.PRIVACY_URL_ID else Krida.PRIVACY_URL_EN)
+            }
+            Text(" · ", style = Theme.font(11, FontWeight.Bold, Theme.accent))
+            PlusLink(stringResource(R.string.plus_terms)) {
+                openPage(context, if (id) Krida.TERMS_URL_ID else Krida.TERMS_URL_EN)
+            }
+        }
+        restoreNote?.let { Text(it, style = Theme.font(11, FontWeight.Bold, Theme.muted)) }
+    }
+}
+
+private fun restoreMessage(found: Boolean): Int =
+    if (found) R.string.plus_restored else R.string.plus_none
+
+private fun plusManageUrl(): String =
+    "https://play.google.com/store/account/subscriptions?sku=${Plus.PRODUCT_ID}&package=com.ardeman.krida"
+
+private fun openPage(context: android.content.Context, url: String) {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+}
+
+@Composable
+private fun PlusLine(label: String, already: Boolean) {
+    val text = if (already) "$label · ${stringResource(R.string.plus_already)}" else label
+    Text(text, style = Theme.font(13, FontWeight.Bold, Theme.muted))
+}
+
+@Composable
+private fun PlusLink(text: String, onClick: () -> Unit) {
+    Text(
+        text,
+        style = Theme.font(11, FontWeight.Bold, Theme.accent),
+        modifier = Modifier.clickable(role = Role.Button) {
+            Sounds.play(Sounds.Effect.Tap)
+            onClick()
+        },
+    )
+}
+
+@Composable
+private fun PlusAction(text: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .alpha(if (enabled) 1f else 0.5f)
+            .clay(RoundedCornerShape(14.dp), Theme.accent, Clay.Control)
+            .clickable(enabled = enabled, role = Role.Button) {
+                Sounds.play(Sounds.Effect.Tap)
+                onClick()
+            }
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = Theme.font(15, color = Color.White),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}

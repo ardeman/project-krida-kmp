@@ -19,10 +19,13 @@ file in the same commit when an item is done or a new one comes up. Last updated
   100 of any game when the quarter closes. Relay code, including ranked and season
   rewards, deployed 2026-12-12. Watch an ad on Progress grants 10 stars, 3 times a day,
   and Remove ads buyers can still watch it (stars only after the ad plays). Relay
-  deployed with that daily cap (`5ab1d2b`). Open: phone checks. Plus paywall mockup
-  approved ([mockups/plus.md](mockups/plus.md)): monthly, 40 ★ per period, Remove ads
-  stays on sale. Next: build that card. Legal check needed before Plus
-  tournament merch prizes go live.
+  deployed with that daily cap (`5ab1d2b`). Open: phone checks. Plus paywall card is on
+  the Shop screen (Android + iOS, 2026-12-12, [mockups/plus.md](mockups/plus.md)):
+  monthly, 40 ★ per period, Remove ads stays on sale. Subscribe stays muted until the
+  store product exists; the card does not show "You're on Plus" from a local receipt.
+  Terms pages are in the site (`/ketentuan/`, `/en/terms/`) and go live on the next web
+  deploy. Next: `krida_plus_monthly` on Play and the App Store, then relay verification.
+  Legal check needed before Plus tournament merch prizes go live.
 - **Balok** (8×8 block puzzle): shared rules, the this-phone screen, and nearby / online
   rooms are in on Android and iOS (2026-12-07, [mockups/balok.md](mockups/balok.md)).
   The relay allows `balok` rooms of 2–4. Line clear is a 3D shatter on the voxel board

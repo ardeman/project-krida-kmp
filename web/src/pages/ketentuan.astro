@@ -1,0 +1,90 @@
+---
+import Base from "../layouts/Base.astro";
+import Wordmark from "../components/Wordmark.astro";
+import LangSwitch from "../components/LangSwitch.astro";
+const home = import.meta.env.BASE_URL;
+const contact = "mail@ardeman.com";
+const alternates = { id: "ketentuan/", en: "en/terms/" };
+---
+
+<Base
+  title="Ketentuan — Krida"
+  description="Ketentuan memakai Krida dan langganan Krida Plus."
+  lang="id"
+  alternates={alternates}
+>
+  <main>
+    <header class="nav">
+      <a class="logo" href={home}><Wordmark height={30} /></a>
+      <LangSwitch lang="id" alternates={alternates} />
+    </header>
+
+    <article class="doc">
+      <h1>Ketentuan</h1>
+      <p class="doc-date">Berlaku sejak 12 Desember 2026</p>
+
+      <p>
+        Ketentuan ini berlaku untuk Krida, kumpulan permainan papan dari Ardeman, dan untuk langganan
+        Krida Plus. Data yang kami simpan dijelaskan di <a href={`${home}privasi/`}>kebijakan privasi</a>.
+      </p>
+
+      <h2>Bermain</h2>
+      <p>
+        Krida bisa dimainkan gratis. Tidak ada yang dipertaruhkan pada permainan. Bintang diperoleh dengan
+        bermain. Bintang tidak dijual, tidak bisa dicairkan, dan tidak bisa dipindahtangankan.
+      </p>
+
+      <h2>Hapus iklan</h2>
+      <p>
+        Hapus iklan adalah pembelian sekali. Pembelian itu mematikan spanduk dan iklan selingan, dan membuat
+        petunjuk gratis. Hapus iklan tidak termasuk Krida Plus. Kalau kamu sudah membelinya, pembelian itu
+        tetap milikmu, baik kamu berlangganan Plus maupun tidak.
+      </p>
+
+      <h2>Krida Plus</h2>
+      <p>
+        Krida Plus adalah langganan bulanan opsional. Pembayaran diproses oleh Google Play atau App Store.
+        Kami tidak melihat data pembayaranmu.
+      </p>
+      <ul>
+        <li>Harganya adalah harga yang tampil di tombol berlangganan, dalam mata uang toko.</li>
+        <li>Langganan berlaku satu bulan dan diperpanjang otomatis sampai kamu membatalkannya.</li>
+        <li>
+          Akun tokomu ditagih untuk perpanjangan dalam 24 jam sebelum periode berjalan berakhir.
+        </li>
+        <li>
+          Batalkan kapan saja lewat pengaturan akun toko. Pembatalan berlaku di akhir periode yang sudah
+          dibayar. Menghapus aplikasi tidak membatalkan langganan.
+        </li>
+        <li>Tidak ada uji coba gratis.</li>
+        <li>
+          Setiap periode yang dibayar mencakup 40 bintang, sekali. Bintang yang sudah diberikan tetap ada
+          kalau langganan berakhir.
+        </li>
+        <li>
+          Selama langganan aktif: tanpa iklan spanduk dan selingan, petunjuk gratis, serta lencana dan emot
+          Plus. Tampilan Plus itu dilepas saat langganan berakhir. Kosmetik lain yang kamu miliki tetap ada.
+        </li>
+        <li>Iklan bintang sukarela di layar Progres tetap bisa diputar.</li>
+        <li>
+          Turnamen Plus belum tersedia. Kalau nanti ada, aturannya ditampilkan sebelum kamu ikut. Apple dan
+          Google bukan sponsor hadiah Krida.
+        </li>
+        <li>Krida Plus terkait dengan akun Krida. Masuk dulu sebelum berlangganan.</li>
+      </ul>
+      <p>Pengembalian dana mengikuti kebijakan toko.</p>
+
+      <h2>Kontak</h2>
+      <p>Pertanyaan tentang ketentuan ini? Kirim email ke <a href={`mailto:${contact}`}>{contact}</a>.</p>
+    </article>
+
+    <footer class="footer">
+      <a href={home}>Kembali ke Krida</a>
+      <span class="footer-copy"
+        >© {new Date().getFullYear()} <a href="https://ardeman.com" rel="noopener noreferrer">Ardeman</a> · <a
+          href={`${home}privasi/`}>Privasi</a
+        ></span
+      >
+    </footer>
+  </main>
+</Base>

@@ -82,6 +82,8 @@ const copy = {
     lemaSrcGloss: "bermain",
     privacy: "Kebijakan privasi",
     privacyPath: "privasi/",
+    terms: "Ketentuan",
+    termsPath: "ketentuan/",
     changelog: "Catatan perubahan",
     changelogPath: "catatan/",
     portfolio: "Ardeman",
@@ -141,6 +143,8 @@ const copy = {
     lemaSrcGloss: "play",
     privacy: "Privacy policy",
     privacyPath: "en/privacy/",
+    terms: "Terms",
+    termsPath: "en/terms/",
     changelog: "Changelog",
     changelogPath: "en/changelog/",
     portfolio: "Ardeman",
@@ -304,7 +308,8 @@ const year = new Date().getFullYear();
       <span class="footer-copy"
         >© {year} <a href={portfolioUrl} rel="noopener noreferrer">{copy.portfolio}</a> · <a
           href={`${root}/${copy.changelogPath}`}>{copy.changelog}</a
-        > · <a href={`${root}/${copy.privacyPath}`}>{copy.privacy}</a></span
+        > · <a href={`${root}/${copy.privacyPath}`}>{copy.privacy}</a> · <a
+          href={`${root}/${copy.termsPath}`}>{copy.terms}</a></span
       >
     </footer>
   </main>

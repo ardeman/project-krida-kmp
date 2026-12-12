@@ -114,12 +114,16 @@ Android, iOS and the relay, including season rewards. Relay deployed 2026-12-12.
 Mockup approved 2026-12-12: [mockups/plus.md](mockups/plus.md). Monthly only, 40 ★ per
 paid period, `hapus_iklan` stays on sale. Price is the store's localized price.
 
-- [ ] Monthly (and maybe yearly) auto-renewable product on Play and App Store; paywall and
-      "Manage subscription" / "Restore purchases" on both platforms.
+- [x] Paywall card on Shop (Android + iOS, 2026-12-12): offer layout, guest sign-in,
+      `hapus_iklan` "already yours", Restore / Privacy / Terms. Subscribe stays muted
+      ("Subscriptions aren't available") until the store returns a price. The subscribed
+      layout is in the card and only shown from a verified status, which is still absent.
+- [ ] `krida_plus_monthly` on Play and the App Store; wire Subscribe, Manage and Restore
+      to those stores. Do not mark Plus active from the receipt alone.
 - [ ] Relay verifies and tracks status server side (Play Developer API + RTDN, App Store
       Server API + server notifications): active, grace period, expired, refunded.
-- [ ] Ads code checks "Plus active or `hapus_iklan` owned"; decide whether `hapus_iklan`
-      stays on sale once Plus exists.
+- [x] `hapus_iklan` stays on sale (owner, 2026-12-12). Ads still key off that purchase
+      until Plus status is verified.
 
 ### 6. Tournaments
 

@@ -199,7 +199,7 @@ struct ContentView: View {
                     onOpenRanks: { showingProgress = false; showingRanks = true }
                 )
             } else if showingShop {
-                CosmeticsScreen(onBack: { showingShop = false })
+                CosmeticsScreen(onBack: { showingShop = false }, onSignIn: { showingAccount = true })
             } else {
                 menu
             }

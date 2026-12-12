@@ -11062,6 +11062,114 @@
           }
         }
       }
+    },
+    "Krida Plus": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Krida Plus" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Krida Plus" } }
+      }
+    },
+    "You're on Plus": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "You're on Plus" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Kamu berlangganan Plus" } }
+      }
+    },
+    "Renews monthly. %d ★ each period.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Renews monthly. %d ★ each period." } },
+        "id": { "stringUnit": { "state": "translated", "value": "Diperpanjang tiap bulan. %d ★ tiap periode." } }
+      }
+    },
+    "Renew to keep Plus": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Renew to keep Plus" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Perpanjang agar Plus tetap aktif" } }
+      }
+    },
+    "Manage subscription": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Manage subscription" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Kelola langganan" } }
+      }
+    },
+    "No ads": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No ads" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Tanpa iklan" } }
+      }
+    },
+    "Free hints": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Free hints" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Petunjuk gratis" } }
+      }
+    },
+    "%d ★ every month": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%d ★ every month" } },
+        "id": { "stringUnit": { "state": "translated", "value": "%d ★ setiap bulan" } }
+      }
+    },
+    "Plus badge and emotes": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Plus badge and emotes" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Lencana dan emot Plus" } }
+      }
+    },
+    "Plus tournaments": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Plus tournaments" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Turnamen Plus" } }
+      }
+    },
+    "Sign in to subscribe": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Sign in to subscribe" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Masuk untuk berlangganan" } }
+      }
+    },
+    "Subscriptions aren't available": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Subscriptions aren't available" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Langganan belum tersedia" } }
+      }
+    },
+    "Auto-renews monthly until you cancel.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Auto-renews monthly until you cancel." } },
+        "id": { "stringUnit": { "state": "translated", "value": "Diperpanjang tiap bulan sampai dibatalkan." } }
+      }
+    },
+    "already yours": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "already yours" } },
+        "id": { "stringUnit": { "state": "translated", "value": "sudah kamu punya" } }
+      }
+    },
+    "No subscription found": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "No subscription found" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Tidak ada langganan" } }
+      }
+    },
+    "Restored": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Restored" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Dipulihkan" } }
+      }
+    },
+    "Privacy": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Privacy" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Privasi" } }
+      }
+    },
+    "Terms": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Terms" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Ketentuan" } }
+      }
     }
   },
   "version": "1.0"
