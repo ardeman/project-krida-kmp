@@ -250,6 +250,10 @@ deleted with it; it uses the same name, avatar and user id, so it adds no new da
 (iPhone only): the APNs device token is stored with the session until sign-out or account
 deletion. On the App Store label add Identifiers → Device ID under **Data Linked to You**,
 App Functionality (agent's reading; Android stores no token, so the Play form does not change).
+Progress / stars (2026-12-12): for signed-in players the relay also keeps XP, stars, mission
+and achievement ids (App activity → Other user-generated content / App interactions as already
+listed for the account; no new type). Guests keep progress on device only. Deleted with the
+account.
 
 Not collected by us: personal info other than the optional account's name, id and avatar
 choice (no email, phone), financial info (Play Billing handles payment; the app keeps only an

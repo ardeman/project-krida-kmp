@@ -231,7 +231,7 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
                     if (shot) {
                         Sounds.play(Sounds.Effect.Capture)
                         Sounds.say(Sounds.Line.Shoot)
-                        Haptics.light(hapticView)
+                        Haptics.light(hapticView); com.ardeman.krida.progress.Progress.captured()
                     }
                     seeds.settle(update.state.pits); push()
                 }
@@ -639,6 +639,10 @@ private fun GameOver(table: CongklakTable, seats: Seats, state: CongklakState, o
         detail = detail,
         note = note,
         draw = draw,
+        gameId = "congklak",
+        mySeat = me,
+        online = table.canEmote,
+        grantKey = state,
         content = {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ScoreTile(seats, seats.near, CongklakGame.score(state, seats.near), winner == seats.near, me == seats.near)

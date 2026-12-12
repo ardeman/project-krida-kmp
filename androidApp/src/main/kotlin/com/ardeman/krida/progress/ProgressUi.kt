@@ -1,0 +1,368 @@
+package com.ardeman.krida.progress
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.ardeman.krida.R
+import com.ardeman.krida.account.Account
+import com.ardeman.krida.ads.Ads
+import com.ardeman.krida.core.progress.Achievements
+import com.ardeman.krida.core.progress.Missions
+import com.ardeman.krida.core.progress.Progression
+import com.ardeman.krida.nearby.NearbyFrame
+import com.ardeman.krida.nearby.card
+import com.ardeman.krida.ui.Clay
+import com.ardeman.krida.ui.LocalTallWindow
+import com.ardeman.krida.ui.PrimaryButton
+import com.ardeman.krida.ui.SecondaryButton
+import com.ardeman.krida.ui.Sounds
+import com.ardeman.krida.ui.Theme
+import com.ardeman.krida.ui.clay
+import com.ardeman.krida.ui.countUp
+import com.ardeman.krida.ui.reduceMotion
+
+/** Compact home pill: level, XP bar, star balance. Opens Progress. */
+@Composable
+fun ProgressPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val info = Progress.levelInfo()
+    val stars = Progress.state.stars
+    val label = stringResource(R.string.progress_title)
+    Row(
+        modifier
+            .height(44.dp)
+            .clay(RoundedCornerShape(22.dp), Theme.surface, Clay.Control)
+            .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onClick() }
+            .padding(horizontal = 12.dp)
+            .semantics { contentDescription = label },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            stringResource(R.string.progress_level_short, info.level),
+            style = Theme.font(13, FontWeight.ExtraBold, Theme.accent),
+        )
+        Box(
+            Modifier.width(56.dp).height(8.dp).background(Theme.chip, RoundedCornerShape(4.dp)),
+        ) {
+            val frac = if (info.need <= 0) 0f else info.into.toFloat() / info.need
+            Box(
+                Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(frac.coerceIn(0f, 1f))
+                    .background(Theme.gold, RoundedCornerShape(4.dp)),
+            )
+        }
+        StarGlyph(Modifier.size(14.dp))
+        Text("$stars", style = Theme.font(14, FontWeight.ExtraBold, Theme.ink))
+    }
+}
+
+@Composable
+fun ProgressScreen(onBack: () -> Unit) {
+    val state = Progress.state
+    val info = Progress.levelInfo()
+    val tall = LocalTallWindow.current
+    val signedIn = Account.user != null
+    NearbyFrame(
+        title = stringResource(R.string.progress_title),
+        subtitle = stringResource(R.string.progress_subtitle, info.level, info.into, info.need, state.stars),
+        online = true,
+        backLabel = stringResource(R.string.congklak_back),
+        onBack = onBack,
+    ) {
+        val todayMod = if (tall) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxHeight()
+        val achMod = if (tall) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxHeight()
+        val today = @Composable {
+            Column(
+                todayMod
+                    .card()
+                    .padding(16.dp)
+                    .then(if (tall) Modifier else Modifier.verticalScroll(rememberScrollState())),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.progress_today), style = Theme.font(18, FontWeight.ExtraBold, Theme.ink))
+                    Text(
+                        stringResource(R.string.progress_streak_day, state.streak.coerceAtLeast(0)),
+                        style = Theme.font(13, FontWeight.ExtraBold, Theme.gold),
+                        modifier = Modifier
+                            .clay(RoundedCornerShape(16.dp), Theme.chip, Clay.Tile)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+                state.missionIds.forEach { id ->
+                    val def = Missions.def(id) ?: return@forEach
+                    val count = state.missionCounts[id] ?: 0
+                    val claimed = id in state.missionClaimed
+                    val ready = count >= def.target && !claimed
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clay(RoundedCornerShape(12.dp), Theme.chip, Clay.Tile)
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(missionTitle(id), style = Theme.font(15, FontWeight.Bold, Theme.ink))
+                            Text(
+                                when {
+                                    claimed -> stringResource(R.string.progress_done)
+                                    else -> "$count/${def.target} · +${Progression.MISSION_STARS} ★"
+                                },
+                                style = Theme.font(12, FontWeight.Bold, Theme.muted),
+                            )
+                        }
+                        if (ready) {
+                            PrimaryButton(stringResource(R.string.progress_claim), { Progress.claimMission(id) }, height = 36.dp)
+                        }
+                    }
+                }
+                Text(stringResource(R.string.progress_resets), style = Theme.font(12, FontWeight.Bold, Theme.muted))
+                if (!signedIn) {
+                    Text(stringResource(R.string.progress_sign_in_hint), style = Theme.font(12, FontWeight.Bold, Theme.muted))
+                }
+            }
+        }
+        val achievements = @Composable {
+            Column(
+                achMod
+                    .card()
+                    .padding(16.dp)
+                    .then(if (tall) Modifier else Modifier.verticalScroll(rememberScrollState())),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(stringResource(R.string.progress_achievements), style = Theme.font(18, FontWeight.ExtraBold, Theme.ink))
+                Achievements.ALL.forEach { def ->
+                    val unlocked = def.id in state.achievements
+                    val progress = achievementProgress(def.id, state)
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clay(
+                                RoundedCornerShape(12.dp),
+                                if (unlocked) Theme.chip else Theme.surfaceSoft,
+                                Clay.Tile,
+                            )
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(Modifier.size(24.dp).background(if (unlocked) Theme.accent else Theme.border, CircleShape))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                achievementTitle(def.id),
+                                style = Theme.font(14, FontWeight.Bold, if (unlocked) Theme.ink else Theme.muted),
+                            )
+                            Text(
+                                when {
+                                    unlocked -> stringResource(R.string.progress_ach_done, Progression.ACHIEVEMENT_STARS)
+                                    else -> progress
+                                },
+                                style = Theme.font(11, FontWeight.Bold, Theme.muted),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (tall) {
+            today()
+            achievements()
+        } else {
+            today()
+            achievements()
+        }
+    }
+}
+
+/**
+ * Rewards row + optional Double stars for the result card. Call once per finished game
+ * with a stable [key]. Skip when [mySeat] is null (pass-and-play).
+ */
+@Composable
+fun ColumnScope.ResultRewards(
+    gameId: String,
+    mySeat: Int?,
+    won: Boolean,
+    online: Boolean,
+    key: Any,
+) {
+    if (mySeat == null) return
+    val context = LocalContext.current
+    val reduce = reduceMotion()
+    val delta = remember(key) {
+        Progress.finish(gameId, mySeat, won, online)
+    } ?: return
+    DisposableEffect(key) {
+        onDispose { Progress.clearCardGrant() }
+    }
+    var doubled by remember(key) { mutableStateOf(false) }
+    var showLevel by remember(key) { mutableStateOf(delta.leveledUpTo != null) }
+    val xp = countUp(delta.xpGained, reduce)
+    val stars = countUp(delta.starsGained, reduce)
+    val missionChip = if (delta.missionsReady.isNotEmpty()) {
+        " · " + stringResource(R.string.progress_mission_chip, Progression.MISSION_STARS)
+    } else ""
+    if (delta.xpGained > 0 || delta.starsGained > 0 || missionChip.isNotEmpty()) {
+        Text(
+            buildString {
+                if (delta.xpGained > 0) append("+$xp XP")
+                if (delta.starsGained > 0) {
+                    if (isNotEmpty()) append(" · ")
+                    append("+$stars ★")
+                }
+                append(missionChip)
+            },
+            style = Theme.font(14, FontWeight.ExtraBold, Theme.accent),
+            modifier = Modifier
+                .clay(RoundedCornerShape(12.dp), Theme.chip, Clay.Tile)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!doubled && Progress.lastCardStars > 0) {
+            SecondaryButton(
+                stringResource(R.string.progress_double_stars),
+                {
+                    val activity = context as? android.app.Activity
+                    if (activity != null && !Ads.removed) {
+                        Ads.rewarded(activity) {
+                            Progress.doubleStars()
+                            doubled = true
+                        }
+                    } else {
+                        Progress.doubleStars()
+                        doubled = true
+                    }
+                },
+                height = 40.dp,
+            )
+        }
+        val leveled = delta.leveledUpTo
+        if (showLevel && leveled != null) {
+            Text(
+                stringResource(R.string.progress_level_up, leveled),
+                style = Theme.font(14, FontWeight.Bold, Theme.muted),
+                modifier = Modifier
+                    .clay(RoundedCornerShape(12.dp), Theme.chip, Clay.Tile)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .clickable { showLevel = false },
+            )
+        }
+    }
+}
+
+@Composable
+private fun StarGlyph(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val r = size.minDimension / 2f
+        val path = Path()
+        for (i in 0 until 5) {
+            val a = Math.toRadians(-90.0 + i * 72.0)
+            val b = Math.toRadians(-90.0 + i * 72.0 + 36.0)
+            val ox = (cx + kotlin.math.cos(a) * r).toFloat()
+            val oy = (cy + kotlin.math.sin(a) * r).toFloat()
+            val ix = (cx + kotlin.math.cos(b) * r * 0.45f).toFloat()
+            val iy = (cy + kotlin.math.sin(b) * r * 0.45f).toFloat()
+            if (i == 0) path.moveTo(ox, oy) else path.lineTo(ox, oy)
+            path.lineTo(ix, iy)
+        }
+        path.close()
+        drawPath(path, Theme.gold)
+    }
+}
+
+@Composable
+private fun missionTitle(id: String): String = stringResource(
+    when (id) {
+        "play_any_1" -> R.string.progress_mission_play_any
+        "win_any_1" -> R.string.progress_mission_win_any
+        "win_congklak_1" -> R.string.progress_mission_win_congklak
+        "win_ludo_1" -> R.string.progress_mission_win_ludo
+        "win_ular_1" -> R.string.progress_mission_win_ular
+        "win_gaple_1" -> R.string.progress_mission_win_gaple
+        "win_kapal_1" -> R.string.progress_mission_win_kapal
+        "win_balok_1" -> R.string.progress_mission_win_balok
+        "win_werewolf_1" -> R.string.progress_mission_win_werewolf
+        "roll_six_3" -> R.string.progress_mission_roll_six
+        "clear_line_2" -> R.string.progress_mission_clear_line
+        "capture_3" -> R.string.progress_mission_capture
+        "play_online_1" -> R.string.progress_mission_play_online
+        else -> R.string.progress_mission_play_any
+    },
+)
+
+@Composable
+private fun achievementTitle(id: String): String {
+    val def = Achievements.def(id) ?: return id
+    return when (def.kind) {
+        Achievements.Kind.FIRST_WIN -> stringResource(R.string.progress_ach_first, gameName(def.gameId!!))
+        Achievements.Kind.WINS_10 -> stringResource(R.string.progress_ach_wins10, gameName(def.gameId!!))
+        Achievements.Kind.PLAY_ALL -> stringResource(R.string.progress_ach_play_all)
+        Achievements.Kind.STREAK_7 -> stringResource(R.string.progress_ach_streak)
+    }
+}
+
+@Composable
+private fun gameName(id: String): String = stringResource(
+    when (id) {
+        "congklak" -> R.string.congklak_title
+        "ludo" -> R.string.ludo_title
+        "ular_tangga" -> R.string.ular_title
+        "gaple" -> R.string.gaple_title
+        "perang_kapal" -> R.string.perang_kapal_title
+        "balok" -> R.string.balok_title
+        "werewolf" -> R.string.werewolf_title
+        else -> R.string.app_name
+    },
+)
+
+private fun achievementProgress(id: String, state: com.ardeman.krida.core.progress.ProgressState): String {
+    val def = Achievements.def(id) ?: return ""
+    return when (def.kind) {
+        Achievements.Kind.FIRST_WIN -> "0/1"
+        Achievements.Kind.WINS_10 -> "${state.lifetimeWins[def.gameId] ?: 0}/10"
+        Achievements.Kind.PLAY_ALL -> "${state.lifetimePlayed.size}/${Achievements.gameIds.size}"
+        Achievements.Kind.STREAK_7 -> if (state.hadStreak7) "7/7" else "${state.streak}/7"
+    }
+}

@@ -248,7 +248,7 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
                     val seconds = renderer?.throwDie(roll, toss, origin, seat) ?: 0f
                     delay((seconds * 1000).toLong() + 200)
                     Sounds.sayDie(roll)
-                    if (roll == 6) Haptics.light(hapticView)
+                    if (roll == 6) { Haptics.light(hapticView); com.ardeman.krida.progress.Progress.rolledSix() }
                     die = roll
                     val play = UlarTanggaGame.play(state, seat, roll)
                     val r = renderer
@@ -770,7 +770,7 @@ private fun GameOver(table: UlarTanggaTable, state: UlarTanggaState, onExit: () 
     val focus = me ?: winner
     val detail = stringResource(R.string.result_ular_detail, ResultFeel.ularSquare(state, focus))
     val note = rememberGameNote("ular_tangga", me, me?.let { ResultFeel.ularPlace(state, it) }, null, won, state)
-    ResultPanel(title = title, won = won, detail = detail, note = note, content = {
+    ResultPanel(title = title, won = won, detail = detail, note = note, gameId = "ular_tangga", mySeat = me, online = table.canEmote, grantKey = state, content = {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             ranking.forEachIndexed { i, seat ->
                 Row(

@@ -705,7 +705,7 @@ struct BalokView: View {
             score: you.map { Int(ResultFeel.shared.balokScore(state: state, seat: Int32($0))) },
             won: won
         )
-        return ResultPanel(title: title, won: won, detail: detail, note: note) {
+        return ResultPanel(title: title, won: won, detail: detail, note: note, gameId: "balok", mySeat: you, online: table.linked, grantKey: "balok") {
             ForEach(Array(ranking.enumerated()), id: \.offset) { index, seat in
                 HStack(spacing: 10 * s) {
                     Text("\(index + 1). \(seat == you ? String(localized: "You", bundle: .app) : table.name(seat))")

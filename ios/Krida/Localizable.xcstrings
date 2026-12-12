@@ -3,128 +3,338 @@
   "strings": {
     "Turn vibration on": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Turn vibration on" } },
-        "id": { "stringUnit": { "state": "translated", "value": "Nyalakan getar" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn vibration on"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyalakan getar"
+          }
+        }
       }
     },
     "Turn vibration off": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Turn vibration off" } },
-        "id": { "stringUnit": { "state": "translated", "value": "Matikan getar" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn vibration off"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matikan getar"
+          }
+        }
       }
     },
     "Vibration": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Vibration" } },
-        "id": { "stringUnit": { "state": "translated", "value": "Getar" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibration"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getar"
+          }
+        }
       }
     },
     "So close!": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "So close!" } },
-        "id": { "stringUnit": { "state": "translated", "value": "Nyaris!" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So close!"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyaris!"
+          }
+        }
       }
     },
     "new best!": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "new best!" } },
-        "id": { "stringUnit": { "state": "translated", "value": "rekor baru!" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "new best!"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rekor baru!"
+          }
+        }
       }
     },
     "Best: %@ · keep going": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Best: %@ · keep going" } },
-        "id": { "stringUnit": { "state": "translated", "value": "Terbaik: %@ · terus coba" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best: %@ · keep going"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terbaik: %@ · terus coba"
+          }
+        }
       }
     },
     "%d wins so far": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "%d wins so far" } },
-        "id": { "stringUnit": { "state": "translated", "value": "Sudah %d kali menang" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d wins so far"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sudah %d kali menang"
+          }
+        }
       }
     },
     "1st": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "1st" } },
-        "id": { "stringUnit": { "state": "translated", "value": "ke-1" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1st"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ke-1"
+          }
+        }
       }
     },
     "2nd": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "2nd" } },
-        "id": { "stringUnit": { "state": "translated", "value": "ke-2" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2nd"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ke-2"
+          }
+        }
       }
     },
     "3rd": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "3rd" } },
-        "id": { "stringUnit": { "state": "translated", "value": "ke-3" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3rd"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ke-3"
+          }
+        }
       }
     },
     "%dth": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "%dth" } },
-        "id": { "stringUnit": { "state": "translated", "value": "ke-%d" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%dth"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ke-%d"
+          }
+        }
       }
     },
     "%d seeds · %d ahead": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "%d seeds · %d ahead" } },
-        "id": { "stringUnit": { "state": "translated", "value": "%d biji · unggul %d" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d seeds · %d ahead"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d biji · unggul %d"
+          }
+        }
       }
     },
     "%d seeds · %d behind": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "%d seeds · %d behind" } },
-        "id": { "stringUnit": { "state": "translated", "value": "%d biji · kalah %d" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d seeds · %d behind"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d biji · kalah %d"
+          }
+        }
       }
     },
     "%d home": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "%d home" } },
-        "id": { "stringUnit": { "state": "translated", "value": "%d di rumah" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d home"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d di rumah"
+          }
+        }
       }
     },
     "square %d": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "square %d" } },
-        "id": { "stringUnit": { "state": "translated", "value": "kotak %d" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "square %d"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kotak %d"
+          }
+        }
       }
     },
     "%d points": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "%d points" } },
-        "id": { "stringUnit": { "state": "translated", "value": "%d poin" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d points"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d poin"
+          }
+        }
       }
     },
     "%d ships · %d%% hits": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "%d ships · %d%% hits" } },
-        "id": { "stringUnit": { "state": "translated", "value": "%d kapal · %d%% kena" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d ships · %d%% hits"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d kapal · %d%% kena"
+          }
+        }
       }
     },
     "You · Champion": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "You · Champion" } },
-        "id": { "stringUnit": { "state": "translated", "value": "Kamu · Juara" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You · Champion"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamu · Juara"
+          }
+        }
       }
     },
     "%@ · Champion": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "%@ · Champion" } },
-        "id": { "stringUnit": { "state": "translated", "value": "%@ · Juara" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Champion"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Juara"
+          }
+        }
       }
     },
     "Town": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Town" } },
-        "id": { "stringUnit": { "state": "translated", "value": "Desa" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Town"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desa"
+          }
+        }
       }
     },
     "Wolves": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Wolves" } },
-        "id": { "stringUnit": { "state": "translated", "value": "Serigala" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wolves"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serigala"
+          }
+        }
       }
     },
     "Balok: a new 8×8 block puzzle for 2–4 players, on one phone, nearby or online.": {
@@ -5573,62 +5783,162 @@
     },
     "Game cards show how many people are playing online now and how many times each game has been played.": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Game cards show how many people are playing online now and how many times each game has been played." } },
-        "id": { "stringUnit": { "state": "translated", "value": "Kartu permainan menunjukkan berapa orang yang sedang main online dan berapa kali tiap permainan sudah dimainkan." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game cards show how many people are playing online now and how many times each game has been played."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu permainan menunjukkan berapa orang yang sedang main online dan berapa kali tiap permainan sudah dimainkan."
+          }
+        }
       }
     },
     "Smoother pieces and boards in every game, and blocks shatter in 3D when Balok clears a line.": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Smoother pieces and boards in every game, and blocks shatter in 3D when Balok clears a line." } },
-        "id": { "stringUnit": { "state": "translated", "value": "Bidak dan papan lebih halus di semua permainan, dan balok pecah 3D saat Balok menghapus satu baris." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smoother pieces and boards in every game, and blocks shatter in 3D when Balok clears a line."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bidak dan papan lebih halus di semua permainan, dan balok pecah 3D saat Balok menghapus satu baris."
+          }
+        }
       }
     },
     "Werewolf: name plates on the board, a narrator for each phase, and discussion ends early once everyone is ready.": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Werewolf: name plates on the board, a narrator for each phase, and discussion ends early once everyone is ready." } },
-        "id": { "stringUnit": { "state": "translated", "value": "Werewolf: papan nama di papan, narator di tiap fase, dan diskusi selesai lebih cepat begitu semua siap." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werewolf: name plates on the board, a narrator for each phase, and discussion ends early once everyone is ready."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werewolf: papan nama di papan, narator di tiap fase, dan diskusi selesai lebih cepat begitu semua siap."
+          }
+        }
       }
     },
     "Perang kapal: an optional rule to keep firing after a hit.": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Perang kapal: an optional rule to keep firing after a hit." } },
-        "id": { "stringUnit": { "state": "translated", "value": "Perang kapal: aturan pilihan untuk terus menembak setelah kena." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perang kapal: an optional rule to keep firing after a hit."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perang kapal: aturan pilihan untuk terus menembak setelah kena."
+          }
+        }
       }
     },
     "Computer players now have Indonesian names.": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Computer players now have Indonesian names." } },
-        "id": { "stringUnit": { "state": "translated", "value": "Pemain komputer kini punya nama Indonesia." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Computer players now have Indonesian names."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pemain komputer kini punya nama Indonesia."
+          }
+        }
       }
     },
     "Every game has its own music, and werewolf music follows night, day and the vote.": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Every game has its own music, and werewolf music follows night, day and the vote." } },
-        "id": { "stringUnit": { "state": "translated", "value": "Setiap permainan punya musik sendiri, dan musik werewolf ikut malam, siang dan voting." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every game has its own music, and werewolf music follows night, day and the vote."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setiap permainan punya musik sendiri, dan musik werewolf ikut malam, siang dan voting."
+          }
+        }
       }
     },
     "New sound effects: werewolf votes and shots, balok blocks, gaple dominoes and the dice.": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "New sound effects: werewolf votes and shots, balok blocks, gaple dominoes and the dice." } },
-        "id": { "stringUnit": { "state": "translated", "value": "Efek suara baru: voting dan tembakan werewolf, balok, kartu gaple dan dadu." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New sound effects: werewolf votes and shots, balok blocks, gaple dominoes and the dice."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efek suara baru: voting dan tembakan werewolf, balok, kartu gaple dan dadu."
+          }
+        }
       }
     },
     "More voice lines in Werewolf, Gaple, Balok and the dice throw.": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "More voice lines in Werewolf, Gaple, Balok and the dice throw." } },
-        "id": { "stringUnit": { "state": "translated", "value": "Lebih banyak suara narator di Werewolf, Gaple, Balok dan saat lempar dadu." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More voice lines in Werewolf, Gaple, Balok and the dice throw."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebih banyak suara narator di Werewolf, Gaple, Balok dan saat lempar dadu."
+          }
+        }
       }
     },
     "Werewolf seats show the name with a small number, like “Budi #3”.": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Werewolf seats show the name with a small number, like “Budi #3”." } },
-        "id": { "stringUnit": { "state": "translated", "value": "Kursi werewolf menampilkan nama dengan nomor kecil, misalnya “Budi #3”." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werewolf seats show the name with a small number, like “Budi #3”."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kursi werewolf menampilkan nama dengan nomor kecil, misalnya “Budi #3”."
+          }
+        }
       }
     },
     "Softer Balok colours, and small fixes for the dice throw and full-screen ads.": {
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Softer Balok colours, and small fixes for the dice throw and full-screen ads." } },
-        "id": { "stringUnit": { "state": "translated", "value": "Warna Balok lebih lembut, plus perbaikan kecil saat lempar dadu dan iklan layar penuh." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Softer Balok colours, and small fixes for the dice throw and full-screen ads."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warna Balok lebih lembut, plus perbaikan kecil saat lempar dadu dan iklan layar penuh."
+          }
+        }
       }
     },
     "%@ played": {
@@ -9277,6 +9587,486 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kena, main lagi: kena memberi tembakan lagi sampai meleset."
+          }
+        }
+      }
+    },
+    "Progress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progres"
+          }
+        }
+      }
+    },
+    "Lv %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lv %d"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lv %d"
+          }
+        }
+      }
+    },
+    "Lv %d · %d / %d XP · ★ %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lv %d · %d / %d XP · ★ %d"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lv %d · %d / %d XP · ★ %d"
+          }
+        }
+      }
+    },
+    "Level %d!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level %d!"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level %d!"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hari ini"
+          }
+        }
+      }
+    },
+    "Achievements": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Achievements"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lencana"
+          }
+        }
+      }
+    },
+    "🔥 Day %d of 7": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🔥 Day %d of 7"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🔥 Hari ke-%d dari 7"
+          }
+        }
+      }
+    },
+    "Resets at midnight": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resets at midnight"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset tengah malam"
+          }
+        }
+      }
+    },
+    "Claim": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claim"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ambil"
+          }
+        }
+      }
+    },
+    "Double stars": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double stars"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gandakan bintang"
+          }
+        }
+      }
+    },
+    "Mission · +%d ★": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mission · +%d ★"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Misi · +%d ★"
+          }
+        }
+      }
+    },
+    "Sign in to keep stars on every phone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to keep stars on every phone"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masuk agar bintang tersimpan di setiap ponsel"
+          }
+        }
+      }
+    },
+    "Play 1 game": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play 1 game"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Main 1 kali"
+          }
+        }
+      }
+    },
+    "Win 1 game": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win 1 game"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menang 1 kali"
+          }
+        }
+      }
+    },
+    "Win 1 congklak": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win 1 congklak"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menang 1 congklak"
+          }
+        }
+      }
+    },
+    "Win 1 ludo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win 1 ludo"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menang 1 ludo"
+          }
+        }
+      }
+    },
+    "Win 1 snakes & ladders": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win 1 snakes & ladders"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menang 1 ular tangga"
+          }
+        }
+      }
+    },
+    "Win 1 gaple": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win 1 gaple"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menang 1 gaple"
+          }
+        }
+      }
+    },
+    "Win 1 battleship": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win 1 battleship"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menang 1 perang kapal"
+          }
+        }
+      }
+    },
+    "Win 1 balok": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win 1 balok"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menang 1 balok"
+          }
+        }
+      }
+    },
+    "Win 1 werewolf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win 1 werewolf"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menang 1 werewolf"
+          }
+        }
+      }
+    },
+    "Roll 3 sixes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roll 3 sixes"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lempar 3 angka 6"
+          }
+        }
+      }
+    },
+    "Clear 2 lines": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear 2 lines"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hapus 2 baris"
+          }
+        }
+      }
+    },
+    "Capture 3 times": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture 3 times"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tangkap 3 kali"
+          }
+        }
+      }
+    },
+    "Finish 1 online game": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish 1 online game"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selesaikan 1 main online"
+          }
+        }
+      }
+    },
+    "First %@ win": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First %@ win"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menang %@ pertama"
+          }
+        }
+      }
+    },
+    "10 %@ wins": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 %@ wins"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 kali menang %@"
+          }
+        }
+      }
+    },
+    "Play every game once": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play every game once"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mainkan semua permainan"
+          }
+        }
+      }
+    },
+    "7-day streak": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7-day streak"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streak 7 hari"
+          }
+        }
+      }
+    },
+    "Done · +%d ★": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done · +%d ★"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selesai · +%d ★"
           }
         }
       }

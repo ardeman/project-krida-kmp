@@ -8,6 +8,10 @@ struct ResultPanel<Content: View, Buttons: View>: View {
     var detail: String? = nil
     var note: GameRecords.Note? = nil
     var draw: Bool = false
+    var gameId: String? = nil
+    var mySeat: Int? = nil
+    var online: Bool = false
+    var grantKey: String? = nil
     @ViewBuilder let content: () -> Content
     @ViewBuilder let buttons: () -> Buttons
     @Environment(\.uiScale) private var s
@@ -35,6 +39,9 @@ struct ResultPanel<Content: View, Buttons: View>: View {
                     Text(line).font(Theme.font(15 * s, .bold)).foregroundStyle(Theme.muted)
                 }
                 content()
+                if let gameId, let grantKey {
+                    ResultRewards(gameId: gameId, mySeat: mySeat, won: won, online: online, grantKey: grantKey)
+                }
                 if let chip = historyText {
                     Text(chip)
                         .font(Theme.font(13 * s, .bold))

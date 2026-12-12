@@ -1191,7 +1191,7 @@ private struct WerewolfBoardView: View {
             gameId: "werewolf", mySeat: model.me,
             place: mine ? 1 : 2, score: nil, won: mine
         )
-        return ResultPanel(title: title, won: mine, detail: detail, note: note) {
+        return ResultPanel(title: title, won: mine, detail: detail, note: note, gameId: "werewolf", mySeat: table.mySeat, online: table.canEmote, grantKey: "werewolf") {
             Text(mine ? String(localized: "You won", bundle: .app) : String(localized: "You lost", bundle: .app))
                 .font(Theme.font(15 * s, .bold))
                 .foregroundStyle(Theme.muted)

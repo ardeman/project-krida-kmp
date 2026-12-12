@@ -290,6 +290,7 @@ object Account {
         token = session
         user = decoded
         prefs().edit().putString(KEY_TOKEN, session).putString(KEY_USER, signedIn.toString()).apply()
+        com.ardeman.krida.progress.Progress.syncWithAccount()
     }
 
     private fun clear() {

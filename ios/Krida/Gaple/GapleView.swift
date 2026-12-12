@@ -811,7 +811,7 @@ private struct GapleBoardView: View {
             score: meOpt.map { Int(ResultFeel.shared.gapleScore(state: state, seat: Int32($0))) },
             won: won
         )
-        return ResultPanel(title: title, won: won, detail: detail.isEmpty ? nil : detail, note: note) {
+        return ResultPanel(title: title, won: won, detail: detail.isEmpty ? nil : detail, note: note, gameId: "gaple", mySeat: meOpt, online: table.canEmote, grantKey: "gaple") {
             scoreTable(scoreRows(state).sorted { $0.total > $1.total })
         } buttons: {
             HStack(spacing: 10 * s) {

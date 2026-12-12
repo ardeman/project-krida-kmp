@@ -1036,7 +1036,7 @@ private struct PerangKapalBoardView: View {
             score: you.map { Int(ResultFeel.shared.perangHitRate(state: st, seat: Int32($0))) },
             won: won
         )
-        return ResultPanel(title: title, won: won, detail: detail, note: note) {
+        return ResultPanel(title: title, won: won, detail: detail, note: note, gameId: "perang_kapal", mySeat: you, online: table.canEmote, grantKey: "kapal") {
             Text("Fleet sunk").font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.muted)
         } buttons: {
             HStack(spacing: 10 * s) {

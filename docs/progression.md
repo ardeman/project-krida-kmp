@@ -64,12 +64,17 @@ is in; next progression phase is stars / XP when you pick it up.
 
 ### 2. Profile, stars and missions
 
-- [ ] Player level from XP (every finished game; more for a win), shown on the home card.
-- [ ] Stars for wins, 3 daily missions ("Win 1 congklak", "Roll 3 sixes"), 7-day login
+Approved mockup (2026-12-12): [mockups/stars.md](mockups/stars.md). Built 2026-12-12 on
+Android and iOS (shared `progress/`, home pill, Progress screen, result rewards + Double
+stars, relay `/v1/progress`). Open: phone checks; deploy relay for live sync.
+
+- [x] Player level from XP (every finished game; more for a win), shown on the home pill.
+- [x] Stars for wins, 3 daily missions ("Win 1 congklak", "Roll 3 sixes"), 7-day login
       streak, achievements per game. Mission counters come from shared game events, so both
       platforms count the same.
-- [ ] Rewarded ad: "double stars" once per game (no gap, keeps its gate).
-- [ ] Relay: profile + stars ledger in D1, synced on sign-in; device-only for guests.
+- [x] Rewarded ad: "double stars" once per game (no gap, keeps its gate).
+- [x] Relay: profile + stars ledger in D1, synced on sign-in; device-only for guests.
+      Deploy with the next relay push to `main`.
 
 ### 3. Cosmetics
 

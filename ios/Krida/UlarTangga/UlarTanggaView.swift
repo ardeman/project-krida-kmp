@@ -820,7 +820,7 @@ private struct UlarTanggaBoardView: View {
             place: me.flatMap { ResultFeel.shared.ularPlace(state: st, seat: Int32($0)).map { Int($0.intValue) } },
             score: nil, won: won
         )
-        return ResultPanel(title: title, won: won, detail: detail, note: note) {
+        return ResultPanel(title: title, won: won, detail: detail, note: note, gameId: "ular_tangga", mySeat: me, online: table.canEmote, grantKey: "ular") {
             VStack(spacing: 4 * s) {
                 ForEach(Array(ranking.enumerated()), id: \.offset) { i, seat in
                     let square = st.positions[seat].intValue

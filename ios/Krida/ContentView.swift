@@ -39,6 +39,7 @@ struct ContentView: View {
     @State private var nearbyLink: NearbyLink = .bluetooth
     @State private var creatingOnlineRoom = false
     @State private var showingAccount = false
+    @State private var showingProgress = false
     /// Home “What’s New” after a marketing-version bump; cleared on dismiss.
     @State private var showingWhatsNew = WhatsNew.shouldShow
     @State private var playingQuickMatch = false
@@ -184,6 +185,8 @@ struct ContentView: View {
                 JoinScreen(code: $roomCode, online: joinOnline, lan: joinLan, error: joinError, onScan: scanRoomQr, onJoin: joinRoom, onBack: { joining = false; joinError = nil })
             } else if showingAccount {
                 AccountScreen(onBack: { showingAccount = false })
+            } else if showingProgress {
+                ProgressScreen(onBack: { showingProgress = false })
             } else {
                 menu
             }
@@ -285,7 +288,7 @@ struct ContentView: View {
         }
         // What’s New once per marketing version, only on the idle home menu.
         .overlay {
-            if onMenus && !joining && !showingAccount && showingWhatsNew {
+            if onMenus && !joining && !showingAccount && !showingProgress && showingWhatsNew {
                 WhatsNewCard(onDismiss: { showingWhatsNew = false })
             }
         }
@@ -444,6 +447,7 @@ struct ContentView: View {
                                 .clearPunchHole(hole, .topLeading, already: side)
                             BrandLettersMark(height: PortraitEars.lettersHeight * s)
                             Spacer(minLength: 8 * s)
+                            ProgressPill { showingProgress = true }
                             accountMenuButton
                         }
                         .frame(height: PortraitEars.rowHeight(scale: s), alignment: .center)
@@ -454,10 +458,11 @@ struct ContentView: View {
             } else {
                 HStack(alignment: .top, spacing: 24 * s) {
                     VStack(alignment: .leading, spacing: 14 * s) {
-                        HStack {
+                        HStack(spacing: 8 * s) {
                             Image("Wordmark").resizable().scaledToFit().frame(height: 40 * s).accessibilityLabel("Krida")
                                 .clearPunchHole(hole, .topLeading, already: 24 * s)
                             Spacer(minLength: 8 * s)
+                            ProgressPill { showingProgress = true }
                             accountMenuButton
                         }
                         GameCard(game: $game) { menuReady = true }

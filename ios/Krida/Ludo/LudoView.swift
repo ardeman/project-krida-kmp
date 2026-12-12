@@ -874,7 +874,7 @@ private struct LudoBoardView: View {
             place: you.flatMap { ResultFeel.shared.ludoPlace(state: st, seat: Int32($0)).map { Int($0.intValue) } },
             score: nil, won: won
         )
-        return ResultPanel(title: title, won: won, detail: detail, note: note) {
+        return ResultPanel(title: title, won: won, detail: detail, note: note, gameId: "ludo", mySeat: you, online: table.canEmote, grantKey: "ludo") {
             VStack(spacing: 6 * s) {
                 ForEach(Array(ranking.enumerated()), id: \.offset) { i, seat in
                     HStack(spacing: 10 * s) {

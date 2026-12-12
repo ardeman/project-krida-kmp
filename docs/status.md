@@ -8,7 +8,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
 - **Progression and Krida Plus** (owner, 2026-12-12): phased plan in
   [progression.md](progression.md). Phase 1 juice (finale, result card, Getar haptics) is in
   on Android and iOS (2026-12-12). Open: check on the Pixel and the iPhone; optional pit /
-  token bounce. Next phase when ready: stars / XP. Legal check needed before Plus tournament
+  token bounce.   Phase 2 stars / XP / missions ([mockups/stars.md](mockups/stars.md)) built 2026-12-12
+  (shared + Android + iOS + relay handlers). Open: phone checks; push relay for live
+  sync. Next phase when ready: cosmetics. Legal check needed before Plus tournament
   merch prizes go live.
 - **Balok** (8×8 block puzzle): shared rules, the this-phone screen, and nearby / online
   rooms are in on Android and iOS (2026-12-07, [mockups/balok.md](mockups/balok.md)).

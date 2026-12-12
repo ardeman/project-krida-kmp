@@ -639,4 +639,36 @@
     <string name="result_gaple_detail">%1$d points</string>
     <string name="result_perang_detail">%1$d ships · %2$d%% hits</string>
     <string name="result_werewolf_detail">Day %1$d</string>
+    <!-- Progress / stars (phase 2) -->
+    <string name="progress_title">Progress</string>
+    <string name="progress_subtitle">Lv %1$d · %2$d / %3$d XP · ★ %4$d</string>
+    <string name="progress_level_short">Lv %1$d</string>
+    <string name="progress_level_up">Level %1$d!</string>
+    <string name="progress_today">Today</string>
+    <string name="progress_achievements">Achievements</string>
+    <string name="progress_streak_day">🔥 Day %1$d of 7</string>
+    <string name="progress_resets">Resets at midnight</string>
+    <string name="progress_claim">Claim</string>
+    <string name="progress_done">Done</string>
+    <string name="progress_double_stars">Double stars</string>
+    <string name="progress_mission_chip">Mission · +%1$d ★</string>
+    <string name="progress_sign_in_hint">Sign in to keep stars on every phone</string>
+    <string name="progress_mission_play_any">Play 1 game</string>
+    <string name="progress_mission_win_any">Win 1 game</string>
+    <string name="progress_mission_win_congklak">Win 1 congklak</string>
+    <string name="progress_mission_win_ludo">Win 1 ludo</string>
+    <string name="progress_mission_win_ular">Win 1 snakes &amp; ladders</string>
+    <string name="progress_mission_win_gaple">Win 1 gaple</string>
+    <string name="progress_mission_win_kapal">Win 1 battleship</string>
+    <string name="progress_mission_win_balok">Win 1 balok</string>
+    <string name="progress_mission_win_werewolf">Win 1 werewolf</string>
+    <string name="progress_mission_roll_six">Roll 3 sixes</string>
+    <string name="progress_mission_clear_line">Clear 2 lines</string>
+    <string name="progress_mission_capture">Capture 3 times</string>
+    <string name="progress_mission_play_online">Finish 1 online game</string>
+    <string name="progress_ach_first">First %1$s win</string>
+    <string name="progress_ach_wins10">10 %1$s wins</string>
+    <string name="progress_ach_play_all">Play every game once</string>
+    <string name="progress_ach_streak">7-day streak</string>
+    <string name="progress_ach_done">Done · +%1$d ★</string>
 </resources>

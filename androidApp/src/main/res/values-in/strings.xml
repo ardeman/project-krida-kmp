@@ -623,4 +623,36 @@
     <string name="result_gaple_detail">%1$d poin</string>
     <string name="result_perang_detail">%1$d kapal · %2$d%% kena</string>
     <string name="result_werewolf_detail">Hari %1$d</string>
+    <!-- Progress / stars (phase 2) -->
+    <string name="progress_title">Progres</string>
+    <string name="progress_subtitle">Lv %1$d · %2$d / %3$d XP · ★ %4$d</string>
+    <string name="progress_level_short">Lv %1$d</string>
+    <string name="progress_level_up">Level %1$d!</string>
+    <string name="progress_today">Hari ini</string>
+    <string name="progress_achievements">Lencana</string>
+    <string name="progress_streak_day">🔥 Hari ke-%1$d dari 7</string>
+    <string name="progress_resets">Reset tengah malam</string>
+    <string name="progress_claim">Ambil</string>
+    <string name="progress_done">Selesai</string>
+    <string name="progress_double_stars">Gandakan bintang</string>
+    <string name="progress_mission_chip">Misi · +%1$d ★</string>
+    <string name="progress_sign_in_hint">Masuk agar bintang tersimpan di setiap ponsel</string>
+    <string name="progress_mission_play_any">Main 1 kali</string>
+    <string name="progress_mission_win_any">Menang 1 kali</string>
+    <string name="progress_mission_win_congklak">Menang 1 congklak</string>
+    <string name="progress_mission_win_ludo">Menang 1 ludo</string>
+    <string name="progress_mission_win_ular">Menang 1 ular tangga</string>
+    <string name="progress_mission_win_gaple">Menang 1 gaple</string>
+    <string name="progress_mission_win_kapal">Menang 1 perang kapal</string>
+    <string name="progress_mission_win_balok">Menang 1 balok</string>
+    <string name="progress_mission_win_werewolf">Menang 1 werewolf</string>
+    <string name="progress_mission_roll_six">Lempar 3 angka 6</string>
+    <string name="progress_mission_clear_line">Hapus 2 baris</string>
+    <string name="progress_mission_capture">Tangkap 3 kali</string>
+    <string name="progress_mission_play_online">Selesaikan 1 main online</string>
+    <string name="progress_ach_first">Menang %1$s pertama</string>
+    <string name="progress_ach_wins10">10 kali menang %1$s</string>
+    <string name="progress_ach_play_all">Mainkan semua permainan</string>
+    <string name="progress_ach_streak">Streak 7 hari</string>
+    <string name="progress_ach_done">Selesai · +%1$d ★</string>
 </resources>

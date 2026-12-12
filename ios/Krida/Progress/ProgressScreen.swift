@@ -1,0 +1,308 @@
+import SwiftUI
+import Shared
+
+/// Compact home pill: level, XP bar, star balance.
+struct ProgressPill: View {
+    let onClick: () -> Void
+    @ObservedObject private var store = ProgressStore.shared
+    @Environment(\.uiScale) private var s
+
+    var body: some View {
+        let info = store.levelInfo()
+        Button(action: { Sounds.shared.play(.tap); onClick() }) {
+            HStack(spacing: 8 * s) {
+                Text(String(format: String(localized: "Lv %d", bundle: .app), Int(info.level)))
+                    .font(Theme.font(13 * s, .heavy))
+                    .foregroundStyle(Theme.accent)
+                GeometryReader { geo in
+                    let frac = info.need <= 0 ? 0 : CGFloat(info.into) / CGFloat(info.need)
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Theme.chip)
+                        Capsule().fill(Theme.gold).frame(width: geo.size.width * min(max(frac, 0), 1))
+                    }
+                }
+                .frame(width: 56 * s, height: 8 * s)
+                Image(systemName: "star.fill")
+                    .font(.system(size: 12 * s, weight: .bold))
+                    .foregroundStyle(Theme.gold)
+                Text("\(store.state.stars)")
+                    .font(Theme.font(14 * s, .heavy))
+                    .foregroundStyle(Theme.ink)
+            }
+            .padding(.horizontal, 12 * s)
+            .frame(height: 44 * s)
+            .clay(Capsule(), fill: Theme.surface, size: .control)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Progress"))
+    }
+}
+
+struct ProgressScreen: View {
+    let onBack: () -> Void
+    @ObservedObject private var store = ProgressStore.shared
+    @ObservedObject private var account = Account.shared
+    @Environment(\.uiScale) private var s
+    @Environment(\.tallWindow) private var tall
+
+    var body: some View {
+        let info = store.levelInfo()
+        let state = store.state
+        let subtitle = String(
+            format: String(localized: "Lv %d · %d / %d XP · ★ %d", bundle: .app),
+            Int(info.level), Int(info.into), Int(info.need), Int(state.stars)
+        )
+        NearbyFrame(
+            title: Text("Progress"),
+            subtitle: Text(verbatim: subtitle),
+            online: true,
+            backLabel: "Back",
+            onBack: onBack
+        ) {
+            Group {
+                if tall {
+                    VStack(spacing: 10 * s) {
+                        todayCard
+                        achievementsCard
+                    }
+                } else {
+                    HStack(spacing: 14 * s) {
+                        todayCard
+                        achievementsCard
+                    }
+                }
+            }
+        }
+    }
+
+    private var todayCard: some View {
+        let state = store.state
+        let ids = ProgressEngine.shared.missionIds(state: state) as? [String] ?? []
+        return VStack(alignment: .leading, spacing: 10 * s) {
+            HStack {
+                Text("Today").font(Theme.font(18 * s, .heavy))
+                Spacer()
+                Text(String(format: String(localized: "🔥 Day %d of 7", bundle: .app), Int(state.streak)))
+                    .font(Theme.font(13 * s, .heavy))
+                    .foregroundStyle(Theme.gold)
+                    .padding(.horizontal, 10 * s)
+                    .padding(.vertical, 6 * s)
+                    .clay(Capsule(), fill: Theme.chip, size: .tile)
+            }
+            ForEach(ids, id: \.self) { id in
+                missionRow(id: id, state: state)
+            }
+            Text("Resets at midnight")
+                .font(Theme.font(12 * s, .bold))
+                .foregroundStyle(Theme.muted)
+            if account.user == nil {
+                Text("Sign in to keep stars on every phone")
+                    .font(Theme.font(12 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16 * s)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .clay(RoundedRectangle(cornerRadius: 20 * s), fill: Theme.surface, size: .card)
+    }
+
+    private var achievementsCard: some View {
+        let state = store.state
+        let ids = ProgressEngine.shared.achievementIds() as? [String] ?? []
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 8 * s) {
+                Text("Achievements").font(Theme.font(18 * s, .heavy))
+                ForEach(ids, id: \.self) { id in
+                    achievementRow(id: id, state: state)
+                }
+            }
+            .padding(16 * s)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clay(RoundedRectangle(cornerRadius: 20 * s), fill: Theme.surface, size: .card)
+    }
+
+    private func missionRow(id: String, state: ProgressState) -> some View {
+        let def = Missions.shared.def(id: id)
+        let count = Int(ProgressEngine.shared.missionCount(state: state, id: id))
+        let target = Int(def?.target ?? 1)
+        let claimed = ProgressEngine.shared.missionClaimed(state: state, id: id)
+        let ready = count >= target && !claimed
+        return HStack {
+            VStack(alignment: .leading, spacing: 2 * s) {
+                Text(missionTitle(id)).font(Theme.font(15 * s, .bold))
+                Text(claimed
+                     ? String(localized: "Done", bundle: .app)
+                     : "\(count)/\(target) · +\(Progression.shared.MISSION_STARS) ★")
+                    .font(Theme.font(12 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+            }
+            Spacer()
+            if ready {
+                Button("Claim") { _ = store.claimMission(id) }
+                    .buttonStyle(PrimaryButtonStyle(height: 36))
+            }
+        }
+        .padding(12 * s)
+        .clay(RoundedRectangle(cornerRadius: 12 * s), fill: Theme.chip, size: .tile)
+    }
+
+    private func achievementRow(id: String, state: ProgressState) -> some View {
+        let unlocked = ProgressEngine.shared.hasAchievement(state: state, id: id)
+        let def = Achievements.shared.def(id: id)
+        return HStack(spacing: 10 * s) {
+            Circle()
+                .fill(unlocked ? Theme.accent : Theme.border)
+                .frame(width: 24 * s, height: 24 * s)
+            VStack(alignment: .leading, spacing: 2 * s) {
+                Text(achievementTitle(id, def?.gameId))
+                    .font(Theme.font(14 * s, .bold))
+                    .foregroundStyle(unlocked ? Theme.ink : Theme.muted)
+                Text(unlocked
+                     ? String(format: String(localized: "Done · +%d ★", bundle: .app), Int(Progression.shared.ACHIEVEMENT_STARS))
+                     : achievementProgress(id, state))
+                    .font(Theme.font(11 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12 * s)
+        .clay(RoundedRectangle(cornerRadius: 12 * s), fill: unlocked ? Theme.chip : Theme.surfaceSoft, size: .tile)
+    }
+
+    private func missionTitle(_ id: String) -> LocalizedStringKey {
+        switch id {
+        case "play_any_1": return "Play 1 game"
+        case "win_any_1": return "Win 1 game"
+        case "win_congklak_1": return "Win 1 congklak"
+        case "win_ludo_1": return "Win 1 ludo"
+        case "win_ular_1": return "Win 1 snakes & ladders"
+        case "win_gaple_1": return "Win 1 gaple"
+        case "win_kapal_1": return "Win 1 battleship"
+        case "win_balok_1": return "Win 1 balok"
+        case "win_werewolf_1": return "Win 1 werewolf"
+        case "roll_six_3": return "Roll 3 sixes"
+        case "clear_line_2": return "Clear 2 lines"
+        case "capture_3": return "Capture 3 times"
+        case "play_online_1": return "Finish 1 online game"
+        default: return LocalizedStringKey(id)
+        }
+    }
+
+    private func achievementTitle(_ id: String, _ gameId: String?) -> String {
+        let game = gameId.map(gameName) ?? ""
+        if id.hasPrefix("first_") {
+            return String(format: String(localized: "First %@ win", bundle: .app), game)
+        }
+        if id.hasPrefix("wins10_") {
+            return String(format: String(localized: "10 %@ wins", bundle: .app), game)
+        }
+        if id == "play_all" { return String(localized: "Play every game once", bundle: .app) }
+        if id == "streak_7" { return String(localized: "7-day streak", bundle: .app) }
+        return id
+    }
+
+    private func gameName(_ id: String) -> String {
+        switch id {
+        case "congklak": return String(localized: "Congklak", bundle: .app)
+        case "ludo": return String(localized: "Ludo", bundle: .app)
+        case "ular_tangga": return String(localized: "Snakes & ladders", bundle: .app)
+        case "gaple": return String(localized: "Gaple", bundle: .app)
+        case "perang_kapal": return String(localized: "Battleship", bundle: .app)
+        case "balok": return "Balok"
+        case "werewolf": return String(localized: "Werewolf", bundle: .app)
+        default: return id
+        }
+    }
+
+    private func achievementProgress(_ id: String, _ state: ProgressState) -> String {
+        if id.hasPrefix("first_") { return "0/1" }
+        if id.hasPrefix("wins10_"), let game = Achievements.shared.def(id: id)?.gameId {
+            return "\(ProgressEngine.shared.lifetimeWin(state: state, gameId: game))/10"
+        }
+        if id == "play_all" {
+            return "\(ProgressEngine.shared.lifetimePlayedCount(state: state))/\(Achievements.shared.gameIds.count)"
+        }
+        if id == "streak_7" {
+            return state.hadStreak7 ? "7/7" : "\(state.streak)/7"
+        }
+        return ""
+    }
+}
+
+/// Rewards row for the result card.
+struct ResultRewards: View {
+    let gameId: String
+    let mySeat: Int?
+    let won: Bool
+    var online: Bool = false
+    let grantKey: String
+    @ObservedObject private var store = ProgressStore.shared
+    @State private var delta: ProgressDelta?
+    @State private var doubled = false
+    @State private var showLevel = false
+    @Environment(\.uiScale) private var s
+
+    var body: some View {
+        Group {
+            if mySeat != nil, let delta {
+                VStack(spacing: 10 * s) {
+                    let line = rewardLine(delta)
+                    if !line.isEmpty {
+                        Text(line)
+                            .font(Theme.font(14 * s, .heavy))
+                            .foregroundStyle(Theme.accent)
+                            .padding(.horizontal, 12 * s)
+                            .padding(.vertical, 8 * s)
+                            .clay(RoundedRectangle(cornerRadius: 12 * s), fill: Theme.chip, size: .tile)
+                    }
+                    HStack(spacing: 10 * s) {
+                        if !doubled && store.lastCardStars > 0 {
+                            Button("Double stars") {
+                                if Ads.shared.removed {
+                                    _ = store.doubleStars()
+                                    doubled = true
+                                } else {
+                                    Ads.shared.rewarded {
+                                        _ = store.doubleStars()
+                                        doubled = true
+                                    }
+                                }
+                            }
+                            .buttonStyle(SecondaryButtonStyle(height: 40))
+                        }
+                        if showLevel, let level = delta.leveledUpTo?.intValue {
+                            Text(String(format: String(localized: "Level %d!", bundle: .app), level))
+                                .font(Theme.font(14 * s, .bold))
+                                .foregroundStyle(Theme.muted)
+                                .padding(.horizontal, 12 * s)
+                                .padding(.vertical, 8 * s)
+                                .clay(RoundedRectangle(cornerRadius: 12 * s), fill: Theme.chip, size: .tile)
+                                .onTapGesture { showLevel = false }
+                        }
+                    }
+                }
+                .onDisappear { store.clearCardGrant() }
+            }
+        }
+        .onAppear {
+            if delta == nil {
+                delta = store.finish(gameId: gameId, mySeat: mySeat, won: won, online: online)
+                showLevel = delta?.leveledUpTo != nil
+            }
+        }
+        .id(grantKey)
+    }
+
+    private func rewardLine(_ delta: ProgressDelta) -> String {
+        var parts: [String] = []
+        if delta.xpGained > 0 { parts.append("+\(delta.xpGained) XP") }
+        if delta.starsGained > 0 { parts.append("+\(delta.starsGained) ★") }
+        if delta.missionsReady.count > 0 {
+            parts.append(String(format: String(localized: "Mission · +%d ★", bundle: .app), Int(Progression.shared.MISSION_STARS)))
+        }
+        return parts.joined(separator: " · ")
+    }
+}

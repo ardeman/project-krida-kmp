@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import android.provider.Settings
 import com.ardeman.krida.R
+import com.ardeman.krida.progress.ResultRewards
 import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.coroutines.android.awaitFrame
@@ -55,6 +56,11 @@ fun ResultPanel(
     detail: String? = null,
     note: GameRecords.Note? = null,
     draw: Boolean = false,
+    /** When set with [mySeat], records XP / stars for this finish (phase 2). */
+    gameId: String? = null,
+    mySeat: Int? = null,
+    online: Boolean = false,
+    grantKey: Any? = null,
     content: @Composable ColumnScope.() -> Unit,
     buttons: @Composable ColumnScope.() -> Unit,
 ) {
@@ -97,6 +103,15 @@ fun ResultPanel(
                 Text(detailText, style = Theme.font(15, FontWeight.Bold, Theme.muted))
             }
             content()
+            if (gameId != null && grantKey != null) {
+                ResultRewards(
+                    gameId = gameId,
+                    mySeat = mySeat,
+                    won = won,
+                    online = online,
+                    key = grantKey,
+                )
+            }
             historyChip(note, won)
             buttons()
         }

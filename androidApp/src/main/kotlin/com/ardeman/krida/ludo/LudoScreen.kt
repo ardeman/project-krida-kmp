@@ -213,7 +213,7 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
             val flight = r.throwDie(roll, toss, origin, seat)
             delay((flight * 1000).toLong() + 200L)
             Sounds.sayDie(roll)
-            if (roll == 6) Haptics.light(hapticView)
+            if (roll == 6) { Haptics.light(hapticView); com.ardeman.krida.progress.Progress.rolledSix() }
             placeAll(after)
             r.recallDie(if (table.isLocal(after.turn)) null else playerOrigins[after.turn])
             delay(180L)
@@ -234,7 +234,7 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
             // Small buffer so the last throw frame can mark Landed before we hop (and recall).
             delay((flight * 1000).toLong() + 200L)
             Sounds.sayDie(roll)
-            if (roll == 6) Haptics.light(hapticView)
+            if (roll == 6) { Haptics.light(hapticView); com.ardeman.krida.progress.Progress.rolledSix() }
         }
 
         val pawn = after.lastPawn
@@ -270,7 +270,7 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
                 Sounds.say(Sounds.Line.Captured)
                 val me = table.mySeat
                 if (me != null && after.lastCaptures.any { it.seat == me }) Haptics.softDouble(hapticView)
-                else Haptics.light(hapticView)
+                else { Haptics.light(hapticView); com.ardeman.krida.progress.Progress.captured() }
                 delay(400L)
             }
             // Let "Kena!" / "Masuk rumah!" finish before the turn line cuts in.
@@ -829,7 +829,7 @@ private fun ResultCard(table: LudoTable, state: LudoState, onExit: () -> Unit, o
     val home = focus?.let { ResultFeel.ludoHome(state, it) }
     val detail = home?.let { stringResource(R.string.result_ludo_detail, it) }
     val note = rememberGameNote("ludo", you, you?.let { ResultFeel.ludoPlace(state, it) }, null, won, state)
-    ResultPanel(title = title, won = won, detail = detail, note = note, content = {
+    ResultPanel(title = title, won = won, detail = detail, note = note, gameId = "ludo", mySeat = you, online = table.canEmote, grantKey = state, content = {
         ranking.forEachIndexed { i, seat ->
             Row(
                 Modifier.fillMaxWidth().resultMine(seat == you).padding(vertical = 2.dp),

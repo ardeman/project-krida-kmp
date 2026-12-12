@@ -231,6 +231,7 @@ class MainActivity : ComponentActivity() {
     private var joinLan by mutableStateOf(false)
     private var creatingOnlineRoom by mutableStateOf(false)
     private var showingAccount by mutableStateOf(false)
+    private var showingProgress by mutableStateOf(false)
     /** Home “What’s New” after a marketing-version bump; cleared on dismiss. */
     private var showingWhatsNew by mutableStateOf(false)
     private var quickMatchTarget by mutableStateOf(4)
@@ -318,6 +319,8 @@ class MainActivity : ComponentActivity() {
         BalokSettings.init(this)
         LastRoom.init(this)
         Account.init(this)
+        com.ardeman.krida.progress.Progress.init(this)
+        if (Account.user != null) com.ardeman.krida.progress.Progress.syncWithAccount()
         GamesPlayedSender.init(this)
         AppUpdate.bind(appUpdateLauncher)
         // Language and theme changes recreate this activity with its original launch intent.
@@ -463,9 +466,10 @@ class MainActivity : ComponentActivity() {
                         lan = joinLan,
                     )
                     showingAccount -> AccountScreen(onBack = { showingAccount = false })
+                    showingProgress -> com.ardeman.krida.progress.ProgressScreen(onBack = { showingProgress = false })
                     else -> menuState.SaveableStateProvider("menu") { Menu() }
                 }
-                if (onMenus && !joining && !showingAccount && showingWhatsNew) {
+                if (onMenus && !joining && !showingAccount && !showingProgress && showingWhatsNew) {
                     WhatsNewCard(onDismiss = { showingWhatsNew = false })
                 }
                 if (onMenus) Invites.current?.let { invite ->
@@ -641,6 +645,7 @@ class MainActivity : ComponentActivity() {
                         BrandDie(height = PortraitEars.dieHeight)
                         BrandLetters(height = PortraitEars.lettersHeight)
                         Spacer(Modifier.weight(1f))
+                        com.ardeman.krida.progress.ProgressPill(onClick = { showingProgress = true })
                         AccountMenuButton { showingAccount = true }
                     }
                 }
@@ -654,7 +659,7 @@ class MainActivity : ComponentActivity() {
                         horizontalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
                         Column(Modifier.width(236.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Image(
                                     rememberWordmark(),
                                     contentDescription = stringResource(R.string.app_name),
@@ -662,6 +667,7 @@ class MainActivity : ComponentActivity() {
                                     alignment = Alignment.CenterStart,
                                 )
                                 Spacer(Modifier.weight(1f))
+                                com.ardeman.krida.progress.ProgressPill(onClick = { showingProgress = true })
                                 AccountMenuButton { showingAccount = true }
                             }
                             GameCard(game, onGame = { game = it }, Modifier.weight(1f), onReady = { menuReady = true })

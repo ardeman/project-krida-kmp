@@ -409,6 +409,9 @@ creation time; no email.
 | `POST /v1/invites` | Bearer, `{friendId, code, key}` | `{id, ttlMs}`; or `not_friends` or `not_host` (403), `room_closed` or `already_invited` (409), `too_many_invites` (429) |
 | `GET /v1/inbox` | Bearer, WebSocket upgrade | the account's invites inbox (below) |
 | `POST /v1/push-token` | Bearer, `{token, env?, lang?}` | 204; stores an iPhone's APNs device token with that session (below) |
+| `GET /v1/progress` | Bearer | Progress snapshot (XP, stars, missions, achievements) |
+| `POST /v1/progress/sync` | Bearer, Progress snapshot JSON | Max-merged snapshot (first sign-in / reinstall) |
+| `POST /v1/progress/grant` | Bearer, `{key, xp?, stars?}` | Snapshot after applying the grant; duplicate `key` is a no-op |
 
 `user` is `{id, name, provider, avatar?, picture?}` with `provider` `"apple"` or `"google"`;
 `name` may be empty (the apps then show "Player"). `avatar` is absent until the player picks
@@ -424,6 +427,12 @@ browser with the relay as the OAuth client; the app's code works once, for two m
 only together with the verifier, so another app receiving the `krida://auth` redirect cannot
 use it. With the Sign in with Apple key configured, deletion also revokes the app's access at
 Apple.
+
+Progress (phase 2, [mockups/stars.md](mockups/stars.md)): the relay keeps one JSON snapshot
+per account (`totalXp`, `stars`, streak, daily missions, achievements, lifetime counters)
+and a set of grant keys for idempotency. Guests keep progress on the device only. Deleting
+the account deletes the ledger. Privacy: XP, stars and achievement ids for signed-in
+players.
 
 Friends (step 10b): every account has one friend code, 8 chars from the `RoomCode` alphabet,
 made on the first `GET /v1/friends` and never changed. `POST /v1/friends` accepts the code in

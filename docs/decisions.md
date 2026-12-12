@@ -491,6 +491,10 @@ in the same commit as the code.
 - **Referral (owner, 2026-12-12, later phase):** the inviter gets a percentage of the
   invitee's first purchase (`hapus_iklan` or the first paid Plus period), claimed on the web
   as prize points for merch or a free Plus month. Cash payout only for verified adults (18+).
+- **Stars / XP (owner, 2026-12-12):** phase 2 mockup approved
+  ([mockups/stars.md](mockups/stars.md)): home level pill, Progress screen (missions,
+  streak, achievements), result-card XP/stars and Double stars (rewarded), device ledger
+  for guests and D1 sync when signed in.
 
 ## Release
 

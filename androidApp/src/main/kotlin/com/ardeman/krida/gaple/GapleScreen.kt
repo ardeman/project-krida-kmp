@@ -854,7 +854,7 @@ private fun ResultCard(table: GapleTable, state: GapleState, onExit: () -> Unit,
         "gaple", me, me?.let { ResultFeel.gaplePlace(state, it) },
         me?.let { ResultFeel.gapleScore(state, it) }, won, state,
     )
-    ResultPanel(title = title, won = won, detail = detail, note = note, content = {
+    ResultPanel(title = title, won = won, detail = detail, note = note, gameId = "gaple", mySeat = me, online = table.canEmote, grantKey = state, content = {
         ScoreTable(table, state, scoreRows(state).sortedByDescending { it.total })
     }, buttons = {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {

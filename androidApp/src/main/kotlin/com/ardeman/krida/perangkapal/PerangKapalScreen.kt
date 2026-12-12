@@ -1095,7 +1095,7 @@ private fun ResultCard(table: PerangKapalTable, state: PerangKapalState, onExit:
         },
         you?.let { ResultFeel.perangHitRate(state, it) }, won, state,
     )
-    ResultPanel(title = title, won = won, detail = detail, note = note, content = {
+    ResultPanel(title = title, won = won, detail = detail, note = note, gameId = "perang_kapal", mySeat = you, online = table.canEmote, grantKey = state, content = {
         Text(stringResource(R.string.perang_kapal_fleet_sunk), style = Theme.font(14, FontWeight.Bold, Theme.muted))
     }, buttons = {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {

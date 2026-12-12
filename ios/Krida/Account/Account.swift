@@ -329,6 +329,7 @@ final class Account: NSObject, ObservableObject {
         Self.saveToken(token)
         UserDefaults.standard.set(try? JSONEncoder().encode(user), forKey: Self.userKey)
         Push.shared.upload()
+        ProgressStore.shared.syncWithAccount()
     }
 
     private func clear() {

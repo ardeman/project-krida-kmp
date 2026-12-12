@@ -65,6 +65,12 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS friends_b ON friends (b)`,
   `CREATE TABLE IF NOT EXISTS friend_tries (user_id TEXT PRIMARY KEY, started INTEGER NOT NULL, count INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS invite_tries (user_id TEXT PRIMARY KEY, started INTEGER NOT NULL, count INTEGER NOT NULL)`,
+  // Phase 2 stars / XP snapshot (JSON ProgressState) and idempotent grant keys.
+  `CREATE TABLE IF NOT EXISTS progress (
+     user_id TEXT PRIMARY KEY, snapshot TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS progress_grants (
+     user_id TEXT NOT NULL, grant_key TEXT NOT NULL, created_at INTEGER NOT NULL,
+     PRIMARY KEY (user_id, grant_key))`,
   ...PUSH_SCHEMA,
 ];
 
@@ -88,7 +94,8 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   const path = url.pathname;
   const friends = path === "/v1/friends" || path.startsWith("/v1/friends/");
   const invites = path === "/v1/inbox" || path === "/v1/invites" || path === "/v1/push-token";
-  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites) return null;
+  const progress = path === "/v1/progress" || path.startsWith("/v1/progress/");
+  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress) return null;
   const db = env.DB;
   if (!db) return fail(503, "accounts_unavailable");
   try {
@@ -131,6 +138,13 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
       if (request.headers.get("Upgrade") !== "websocket") return fail(426, "expected_websocket");
       return inbox(env, user.id).fetch(request);
     }
+  }
+  if (progress) {
+    const user = await authed(db, request);
+    if (!user) return fail(401, "unauthorized");
+    if (path === "/v1/progress" && method === "GET") return getProgress(db, user);
+    if (path === "/v1/progress/sync" && method === "POST") return syncProgress(db, user, await body(request));
+    if (path === "/v1/progress/grant" && method === "POST") return grantProgress(db, user, await body(request));
   }
   return fail(404, "not_found");
 }
@@ -347,6 +361,8 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
     db.prepare("DELETE FROM friend_tries WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM invite_tries WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM push_tokens WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM progress_grants WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM progress WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
   ]);
   await inbox(env, user.id).fetch(new Request("https://internal/clear", { method: "POST" })).catch(() => undefined);
@@ -567,6 +583,140 @@ async function sendInvite(env: Env, db: D1Database, user: User, input: Record<st
   await inbox(env, friendId).fetch(new Request("https://internal/deliver", { method: "POST", body: JSON.stringify(invite) }));
   await pushInvite(env, db, friendId, invite);
   return json({ id, ttlMs: INVITE_MS });
+}
+
+// Progress (phase 2)
+
+type ProgressSnap = Record<string, unknown>;
+
+const EMPTY_PROGRESS: ProgressSnap = {
+  totalXp: 0, stars: 0, streak: 0, streakDayKey: "", dayKey: "",
+  missionIds: [], missionCounts: {}, missionClaimed: [], achievements: [],
+  lifetimeWins: {}, lifetimePlayed: [], dayFinished: 0, dayWins: 0,
+  dayWinsByGame: {}, daySixes: 0, dayClears: 0, dayCaptures: 0,
+  dayOnlineFinished: 0, hadStreak7: false,
+};
+
+async function getProgress(db: D1Database, user: User): Promise<Response> {
+  const row = await db.prepare("SELECT snapshot FROM progress WHERE user_id = ?").bind(user.id).first<{ snapshot: string }>();
+  return json(parseSnap(row?.snapshot) ?? EMPTY_PROGRESS);
+}
+
+async function syncProgress(db: D1Database, user: User, input: Record<string, unknown>): Promise<Response> {
+  const local = asSnap(input) ?? EMPTY_PROGRESS;
+  const row = await db.prepare("SELECT snapshot FROM progress WHERE user_id = ?").bind(user.id).first<{ snapshot: string }>();
+  const remote = parseSnap(row?.snapshot) ?? EMPTY_PROGRESS;
+  const merged = mergeProgress(local, remote);
+  await saveProgress(db, user.id, merged);
+  return json(merged);
+}
+
+async function grantProgress(db: D1Database, user: User, input: Record<string, unknown>): Promise<Response> {
+  const key = typeof input.key === "string" ? input.key.slice(0, 120) : "";
+  if (!key) return fail(400, "bad_request");
+  const xp = Math.max(0, Math.min(10_000, Number(input.xp) || 0));
+  const stars = Math.max(0, Math.min(10_000, Number(input.stars) || 0));
+  const existing = await db.prepare(
+    "SELECT 1 AS ok FROM progress_grants WHERE user_id = ? AND grant_key = ?",
+  ).bind(user.id, key).first();
+  const row = await db.prepare("SELECT snapshot FROM progress WHERE user_id = ?").bind(user.id).first<{ snapshot: string }>();
+  let snap = parseSnap(row?.snapshot) ?? { ...EMPTY_PROGRESS };
+  if (!existing && (xp > 0 || stars > 0)) {
+    snap = {
+      ...snap,
+      totalXp: num(snap.totalXp) + xp,
+      stars: num(snap.stars) + stars,
+    };
+    await db.batch([
+      db.prepare(
+        "INSERT OR IGNORE INTO progress_grants (user_id, grant_key, created_at) VALUES (?, ?, ?)",
+      ).bind(user.id, key, Date.now()),
+      db.prepare(
+        "INSERT INTO progress (user_id, snapshot, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at",
+      ).bind(user.id, JSON.stringify(snap), Date.now()),
+    ]);
+  }
+  return json(snap);
+}
+
+async function saveProgress(db: D1Database, userId: string, snap: ProgressSnap): Promise<void> {
+  await db.prepare(
+    "INSERT INTO progress (user_id, snapshot, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at",
+  ).bind(userId, JSON.stringify(snap), Date.now()).run();
+}
+
+function parseSnap(raw: string | undefined): ProgressSnap | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw);
+    return asSnap(v);
+  } catch {
+    return null;
+  }
+}
+
+function asSnap(v: unknown): ProgressSnap | null {
+  if (!v || typeof v !== "object") return null;
+  return v as ProgressSnap;
+}
+
+function num(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) ? v : 0;
+}
+
+function str(v: unknown): string {
+  return typeof v === "string" ? v : "";
+}
+
+function strList(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+}
+
+function numMap(v: unknown): Record<string, number> {
+  if (!v || typeof v !== "object") return {};
+  const out: Record<string, number> = {};
+  for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+    if (typeof val === "number" && Number.isFinite(val)) out[k] = val;
+  }
+  return out;
+}
+
+/** Max-merge matching shared ProgressEngine.merge. */
+function mergeProgress(local: ProgressSnap, remote: ProgressSnap): ProgressSnap {
+  const localDay = str(local.dayKey);
+  const remoteDay = str(remote.dayKey);
+  const dayKey = localDay >= remoteDay ? localDay : remoteDay;
+  const primary = localDay >= remoteDay ? local : remote;
+  const sameDay = localDay === remoteDay && localDay.length > 0;
+  const maxMap = (a: Record<string, number>, b: Record<string, number>) => {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    const out: Record<string, number> = {};
+    for (const k of keys) out[k] = Math.max(a[k] ?? 0, b[k] ?? 0);
+    return out;
+  };
+  return {
+    totalXp: Math.max(num(local.totalXp), num(remote.totalXp)),
+    stars: Math.max(num(local.stars), num(remote.stars)),
+    streak: Math.max(num(local.streak), num(remote.streak)),
+    streakDayKey: str(local.streakDayKey) >= str(remote.streakDayKey) ? str(local.streakDayKey) : str(remote.streakDayKey),
+    dayKey,
+    missionIds: strList(primary.missionIds).length === 3 ? strList(primary.missionIds) : strList(local.missionIds),
+    missionCounts: sameDay ? maxMap(numMap(local.missionCounts), numMap(remote.missionCounts)) : numMap(primary.missionCounts),
+    missionClaimed: sameDay
+      ? [...new Set([...strList(local.missionClaimed), ...strList(remote.missionClaimed)])]
+      : strList(primary.missionClaimed),
+    achievements: [...new Set([...strList(local.achievements), ...strList(remote.achievements)])],
+    lifetimeWins: maxMap(numMap(local.lifetimeWins), numMap(remote.lifetimeWins)),
+    lifetimePlayed: [...new Set([...strList(local.lifetimePlayed), ...strList(remote.lifetimePlayed)])],
+    dayFinished: sameDay ? Math.max(num(local.dayFinished), num(remote.dayFinished)) : num(primary.dayFinished),
+    dayWins: sameDay ? Math.max(num(local.dayWins), num(remote.dayWins)) : num(primary.dayWins),
+    dayWinsByGame: sameDay ? maxMap(numMap(local.dayWinsByGame), numMap(remote.dayWinsByGame)) : numMap(primary.dayWinsByGame),
+    daySixes: sameDay ? Math.max(num(local.daySixes), num(remote.daySixes)) : num(primary.daySixes),
+    dayClears: sameDay ? Math.max(num(local.dayClears), num(remote.dayClears)) : num(primary.dayClears),
+    dayCaptures: sameDay ? Math.max(num(local.dayCaptures), num(remote.dayCaptures)) : num(primary.dayCaptures),
+    dayOnlineFinished: sameDay ? Math.max(num(local.dayOnlineFinished), num(remote.dayOnlineFinished)) : num(primary.dayOnlineFinished),
+    hadStreak7: Boolean(local.hadStreak7) || Boolean(remote.hadStreak7),
+  };
 }
 
 // Helpers
