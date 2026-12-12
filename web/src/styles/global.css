@@ -76,8 +76,7 @@ h1, h2, h3, h4 {
 main {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 0 var(--pad);
-  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  padding: 0 var(--pad) max(12px, env(safe-area-inset-bottom));
 }
 
 /* Clay slabs use a cream fill, a warm rim, a highlight above-left and a shade below-right. */
@@ -89,6 +88,10 @@ main {
   z-index: 20;
   margin: 0 calc(-1 * var(--pad));
   padding: max(12px, env(safe-area-inset-top)) var(--pad) 14px;
+}
+/* Doc pages have no sticky bar. Keep the pill the same distance from the top edge. */
+main > .nav {
+  margin-top: max(12px, env(safe-area-inset-top));
 }
 /* Same glow as the page, fading out so content slides under the bar instead of peeking above it. */
 .nav-wrap::before {
@@ -526,7 +529,6 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
   align-items: flex-end;
   gap: 12px 32px;
   margin-top: 8px;
-  margin-bottom: 28px;
   padding: 20px 22px 22px;
   border: 2px solid transparent;
   border-radius: var(--radius);
