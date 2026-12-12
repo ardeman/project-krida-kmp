@@ -164,6 +164,39 @@ fun ProgressScreen(onBack: () -> Unit, onOpenShop: (() -> Unit)? = null, onOpenR
                         }
                     }
                 }
+                val adLeft = (Progression.AD_PER_DAY - state.dayAdStars).coerceAtLeast(0)
+                var adMissing by remember { mutableStateOf(false) }
+                LaunchedEffect(adLeft) {
+                    if (adLeft > 0) Ads.preloadRewarded()
+                }
+                if (adLeft > 0) {
+                    val activity = LocalContext.current as? android.app.Activity
+                    SecondaryButton(
+                        stringResource(R.string.progress_watch_ad, Progression.AD_STARS),
+                        {
+                            if (activity != null) {
+                                Ads.rewardedForStars(
+                                    activity,
+                                    onReward = {
+                                        Progress.watchAd()
+                                        adMissing = false
+                                    },
+                                    onUnavailable = { adMissing = true },
+                                )
+                            }
+                        },
+                        height = 40.dp,
+                    )
+                    Text(
+                        stringResource(R.string.progress_ad_left, adLeft),
+                        style = Theme.font(12, FontWeight.Bold, Theme.muted),
+                    )
+                } else {
+                    Text(stringResource(R.string.progress_ad_done), style = Theme.font(12, FontWeight.Bold, Theme.muted))
+                }
+                if (adMissing) {
+                    Text(stringResource(R.string.progress_ad_unavailable), style = Theme.font(12, FontWeight.Bold, Theme.muted))
+                }
                 Text(stringResource(R.string.progress_resets), style = Theme.font(12, FontWeight.Bold, Theme.muted))
                 if (!signedIn) {
                     Text(stringResource(R.string.progress_sign_in_hint), style = Theme.font(12, FontWeight.Bold, Theme.muted))

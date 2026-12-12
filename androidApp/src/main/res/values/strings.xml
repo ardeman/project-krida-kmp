@@ -89,6 +89,8 @@
     <string name="ads_gate_rewarded_body">Watch an ad for a hint, or remove ads for free hints.</string>
     <string name="ads_gate_continue">Continue</string>
     <string name="ads_gate_watch">Watch ad</string>
+    <string name="ads_gate_stars_title">Stars</string>
+    <string name="ads_gate_stars_body">Watch an ad for stars.</string>
     <string name="ads_privacy">Ad privacy</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="update_check">Check for update</string>
@@ -675,6 +677,10 @@
     <string name="progress_double_stars">Double stars</string>
     <string name="progress_mission_chip">Mission · +%1$d ★</string>
     <string name="progress_sign_in_hint">Sign in to keep stars on every phone</string>
+    <string name="progress_watch_ad">Watch an ad · +%1$d ★</string>
+    <string name="progress_ad_left">%1$d left today</string>
+    <string name="progress_ad_done">Come back tomorrow</string>
+    <string name="progress_ad_unavailable">Ad isn\'t ready</string>
     <string name="progress_mission_play_any">Play 1 game</string>
     <string name="progress_mission_win_any">Win 1 game</string>
     <string name="progress_mission_win_congklak">Win 1 congklak</string>

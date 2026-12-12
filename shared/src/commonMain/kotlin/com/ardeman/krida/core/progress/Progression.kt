@@ -12,6 +12,10 @@ object Progression {
     const val STREAK_DAY_STARS = 2
     const val STREAK_WEEK_STARS = 15
     const val ACHIEVEMENT_STARS = 20
+    /** Stars for one voluntary rewarded ad. Not granted unless the ad actually plays. */
+    const val AD_STARS = 10
+    /** How many voluntary star ads a player can finish in one local day. */
+    const val AD_PER_DAY = 3
     const val STREAK_LENGTH = 7
 
     /** XP needed to go from [level] to [level] + 1 (`80 + 20×level`). Level starts at 1. */

@@ -97,6 +97,11 @@ in the same commit as the code.
   **Gap (owner, 2026-11-22):** at most one interstitial per 3 minutes, counted from when the
   last one closed (`Krida.INTERSTITIAL_GAP_MS`); a finish inside the gap goes straight on.
   Video creatives felt too long when every finish showed one. Rewarded ads have no gap.
+  **Stars from a voluntary ad (owner, 2026-12-12):** Progress has "Watch an ad", 10 stars,
+  3 times a day. Buying Remove ads turns off banners and interstitials only. That buyer
+  can still watch this ad, and the stars are paid only after it plays — not for free.
+  Hints and Double stars stay free when ads are removed. These stars are what a later
+  weekly cup will charge to enter.
   **Leave-first (owner, 2026-12-04):** `Ads.afterGame` runs its continuation before
   `show`/`present`, so a null creative, gap, remove-ads, or a hung full-screen show cannot
   trap the player on a dead board (second back to leave). The interstitial overlays the

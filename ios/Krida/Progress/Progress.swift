@@ -79,6 +79,16 @@ final class ProgressStore: ObservableObject {
         return delta
     }
 
+    /// After a voluntary rewarded ad has played. Nil when today's cap is used.
+    @discardableResult
+    func watchAd() -> ProgressDelta? {
+        let day = dayKey()
+        guard let delta = ProgressEngine.shared.watchAd(state: state, dayKey: day) else { return nil }
+        commit(delta.state)
+        pushGrant(key: "ad:\(day):\(delta.state.dayAdStars)", delta: delta)
+        return delta
+    }
+
     @discardableResult
     func doubleStars() -> ProgressDelta? {
         let amount = lastCardStars

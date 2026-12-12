@@ -216,6 +216,40 @@ object Ads {
     }
 
     /**
+     * Stars for a voluntary watch. Plays the ad even when "Hapus iklan" is owned, and
+     * grants nothing unless the creative reports a reward. No fill and Cancel do not pay.
+     */
+    fun rewardedForStars(activity: Activity, onReward: () -> Unit, onUnavailable: () -> Unit) {
+        ensureRewarded()
+        val ad = rewarded
+        if (ad == null) {
+            onUnavailable()
+            return
+        }
+        val show = {
+            rewarded = null
+            var earned = false
+            ad.fullScreenContentCallback = closed {
+                loadRewarded(voluntary = true)
+                if (earned) onReward()
+            }
+            ad.show(activity) { earned = true }
+        }
+        if (removed) {
+            show()
+            return
+        }
+        presentGate(
+            activity,
+            title = R.string.ads_gate_stars_title,
+            body = R.string.ads_gate_stars_body,
+            continueLabel = R.string.ads_gate_watch,
+            onContinue = show,
+            onSkip = {},
+        )
+    }
+
+    /**
      * Banner with [trailing] beside it (the menu's "Hapus iklan"). Portrait: width-filling
      * adaptive at banner height. Landscape: fixed BANNER — large adaptive sizes eat the short
      * menu. Nothing when ads are off or not allowed yet.
@@ -288,6 +322,9 @@ object Ads {
             main.removeCallbacksAndMessages(null)
             // Purchase completed while the pre-ad gate is up: skip the creative.
             finishGateAsSkipped()
+            // Banners and interstitials stay off. A rewarded creative can still load
+            // for the voluntary star watch.
+            ensureRewarded()
         }
     }
 
@@ -398,8 +435,22 @@ object Ads {
         )
     }
 
-    private fun loadRewarded(attempt: Int = 0) {
-        if (!started || removed || rewarded != null || loadingRewarded) return
+    /** Loads a rewarded ad for the star watch, including when banners are already off. */
+    fun preloadRewarded() = ensureRewarded()
+
+    /** Starts the SDK if needed and loads a rewarded ad, including for remove-ads owners. */
+    private fun ensureRewarded() {
+        if (!UserMessagingPlatform.getConsentInformation(app).canRequestAds()) return
+        if (!started) {
+            started = true
+            MobileAds.initialize(app) { }
+        }
+        loadRewarded(voluntary = true)
+    }
+
+    private fun loadRewarded(attempt: Int = 0, voluntary: Boolean = false) {
+        if (!started || rewarded != null || loadingRewarded) return
+        if (removed && !voluntary) return
         loadingRewarded = true
         RewardedAd.load(
             app,
@@ -412,17 +463,17 @@ object Ads {
                 }
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     loadingRewarded = false
-                    retryLater(attempt) { loadRewarded(attempt + 1) }
+                    retryLater(attempt, allowRemoved = voluntary) { loadRewarded(attempt + 1, voluntary) }
                 }
             },
         )
     }
 
     /** Back off after a failed load (common while AdMob has no fill yet). */
-    private fun retryLater(attempt: Int, load: () -> Unit) {
+    private fun retryLater(attempt: Int, allowRemoved: Boolean = false, load: () -> Unit) {
         if (attempt >= MAX_LOAD_ATTEMPTS - 1) return
         val delayMs = (8_000L * (1L shl attempt)).coerceAtMost(60_000L)
-        main.postDelayed({ if (started && !removed) load() }, delayMs)
+        main.postDelayed({ if (started && (allowRemoved || !removed)) load() }, delayMs)
     }
 
     /** Calls [done] on the main thread once when a full-screen ad goes away, shown or not. */

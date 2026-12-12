@@ -140,6 +140,38 @@ final class Ads: NSObject, ObservableObject {
         )
     }
 
+    /// Stars for a voluntary watch. Plays even when Remove ads is owned, and grants
+    /// nothing unless the creative reports a reward. No fill and Cancel do not pay.
+    func rewardedForStars(onReward: @escaping () -> Void, onUnavailable: @escaping () -> Void) {
+        ensureRewarded()
+        guard let ad = rewarded else {
+            onUnavailable()
+            return
+        }
+        let show = { [weak self] in
+            guard let self else { return }
+            self.rewarded = nil
+            var earned = false
+            self.onClosed = { [weak self] in
+                self?.loadRewarded(voluntary: true)
+                if earned { onReward() }
+            }
+            self.covering = true
+            ad.present(from: nil) { earned = true }
+        }
+        if removed {
+            show()
+            return
+        }
+        presentGate(
+            title: String(localized: "Stars", bundle: .app),
+            body: String(localized: "Watch an ad for stars.", bundle: .app),
+            continueLabel: String(localized: "Watch ad", bundle: .app),
+            onContinue: show,
+            onSkip: {}
+        )
+    }
+
     /// Continue from the gate into the full-screen ad.
     func continueGate() {
         let action = gate?.onContinue
@@ -169,6 +201,9 @@ final class Ads: NSObject, ObservableObject {
             interstitial = nil
             rewarded = nil
             finishGateAsSkipped()
+            // Banners and interstitials stay off. A rewarded creative can still load
+            // for the voluntary star watch.
+            ensureRewarded()
         } else {
             startAds()
         }
@@ -208,13 +243,31 @@ final class Ads: NSObject, ObservableObject {
         }
     }
 
-    private func loadRewarded() {
-        guard started, !removed, rewarded == nil, !loadingRewarded else { return }
+    /// Loads a rewarded ad for the star watch, including when banners are already off.
+    func preloadRewarded() {
+        ensureRewarded()
+    }
+
+    /// Starts the SDK if needed and loads a rewarded ad, including for Remove ads owners.
+    private func ensureRewarded() {
+        guard ConsentInformation.shared.canRequestAds else { return }
+        if !started {
+            started = true
+            MobileAds.shared.start()
+        }
+        loadRewarded(voluntary: true)
+    }
+
+    private func loadRewarded(voluntary: Bool = false) {
+        guard started, rewarded == nil, !loadingRewarded else { return }
+        if removed && !voluntary { return }
         loadingRewarded = true
         Task {
             let ad = try? await RewardedAd.load(with: AdIds.rewarded, request: Request())
             ad?.fullScreenContentDelegate = self
-            rewarded = removed ? nil : ad
+            // Keep the creative when ads are removed so the voluntary star watch can play it.
+            // Hint and Double stars never present it; they grant without a show.
+            rewarded = ad
             loadingRewarded = false
         }
     }

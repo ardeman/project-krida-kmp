@@ -102,6 +102,12 @@ struct ProgressScreen: View {
             ForEach(ids, id: \.self) { id in
                 missionRow(id: id, state: state)
             }
+            watchAdRow
+                .onAppear {
+                    if max(0, Int(Progression.shared.AD_PER_DAY) - Int(store.state.dayAdStars)) > 0 {
+                        Ads.shared.preloadRewarded()
+                    }
+                }
             Text("Resets at midnight")
                 .font(Theme.font(12 * s, .bold))
                 .foregroundStyle(Theme.muted)
@@ -132,6 +138,37 @@ struct ProgressScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clay(RoundedRectangle(cornerRadius: 20 * s), fill: Theme.surface, size: .card)
+    }
+
+    @State private var adMissing = false
+
+    private var watchAdRow: some View {
+        let left = max(0, Int(Progression.shared.AD_PER_DAY) - Int(store.state.dayAdStars))
+        return VStack(alignment: .leading, spacing: 4 * s) {
+            if left > 0 {
+                Button(String(format: String(localized: "Watch an ad · +%lld ★", bundle: .app), Int64(Progression.shared.AD_STARS))) {
+                    Ads.shared.rewardedForStars {
+                        _ = store.watchAd()
+                        adMissing = false
+                    } onUnavailable: {
+                        adMissing = true
+                    }
+                }
+                .buttonStyle(SecondaryButtonStyle(height: 40 * s))
+                Text(String(format: String(localized: "%lld left today", bundle: .app), Int64(left)))
+                    .font(Theme.font(12 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+            } else {
+                Text("Come back tomorrow")
+                    .font(Theme.font(12 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+            }
+            if adMissing {
+                Text("Ad isn't ready")
+                    .font(Theme.font(12 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+            }
+        }
     }
 
     private func missionRow(id: String, state: ProgressState) -> some View {

@@ -95,6 +95,15 @@ object Progress {
         return delta
     }
 
+    /** After a voluntary rewarded ad has played. Null when today's cap is used. */
+    fun watchAd(): ProgressDelta? {
+        val day = dayKey()
+        val delta = ProgressEngine.watchAd(state, day) ?: return null
+        commit(delta.state)
+        pushGrant("ad:$day:${delta.state.dayAdStars}", delta)
+        return delta
+    }
+
     fun doubleStars(): ProgressDelta? {
         val amount = lastCardStars
         if (amount <= 0) return null

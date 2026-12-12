@@ -121,7 +121,8 @@ Android, iOS and the relay, including season rewards. Relay deploy still pending
 ### 6. Tournaments
 
 - [ ] Free weekly cup and Plus tournaments per game: Swiss or bracket rounds over online
-      rooms, timed check-in, a computer never fills a tournament seat.
+      rooms, timed check-in, a computer never fills a tournament seat. Weekly cup entry
+      spends stars earned from the voluntary rewarded ad (2026-12-12).
 - [ ] Fixed prizes listed before entry; prize points credited after results are confirmed.
 - [ ] Official rules page (in app + web, EN/ID), store listing and age-rating updates.
 - [ ] Depends on result integrity (phase 4) and Plus (phase 5).

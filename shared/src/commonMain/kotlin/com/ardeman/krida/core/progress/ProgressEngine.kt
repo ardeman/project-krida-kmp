@@ -32,6 +32,8 @@ data class ProgressState(
     val dayClears: Int = 0,
     val dayCaptures: Int = 0,
     val dayOnlineFinished: Int = 0,
+    /** Voluntary "watch an ad for stars" finishes today. Resets with the mission day. */
+    val dayAdStars: Int = 0,
     /** True once the player has completed a 7-day streak (achievement). */
     val hadStreak7: Boolean = false,
 )
@@ -96,6 +98,7 @@ object ProgressEngine {
             dayClears = 0,
             dayCaptures = 0,
             dayOnlineFinished = 0,
+            dayAdStars = 0,
         )
     }
 
@@ -128,6 +131,20 @@ object ProgressEngine {
      * Doubles [starsGained] from a finish card (win + any achievement stars that landed
      * with it). Missions claimed separately are not part of the card grant.
      */
+    /**
+     * One voluntary rewarded-ad grant. Null when today's cap is already used.
+     * Call only after the ad has actually played.
+     */
+    fun watchAd(state: ProgressState, dayKey: String): ProgressDelta? {
+        val s = ensureDay(state, dayKey)
+        if (s.dayAdStars >= Progression.AD_PER_DAY) return null
+        val next = s.copy(
+            stars = s.stars + Progression.AD_STARS,
+            dayAdStars = s.dayAdStars + 1,
+        )
+        return ProgressDelta(next, starsGained = Progression.AD_STARS)
+    }
+
     fun doubleStars(state: ProgressState, starsFromCard: Int): ProgressDelta {
         if (starsFromCard <= 0) return ProgressDelta(state)
         return ProgressDelta(
@@ -177,6 +194,7 @@ object ProgressEngine {
             dayClears = if (sameDay) maxOf(local.dayClears, remote.dayClears) else primary.dayClears,
             dayCaptures = if (sameDay) maxOf(local.dayCaptures, remote.dayCaptures) else primary.dayCaptures,
             dayOnlineFinished = if (sameDay) maxOf(local.dayOnlineFinished, remote.dayOnlineFinished) else primary.dayOnlineFinished,
+            dayAdStars = if (sameDay) maxOf(local.dayAdStars, remote.dayAdStars) else primary.dayAdStars,
             hadStreak7 = local.hadStreak7 || remote.hadStreak7 || secondary.hadStreak7,
         )
     }

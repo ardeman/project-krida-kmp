@@ -17,7 +17,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Casual/Ranked on Create and Find a match, result line, ranks from Progress. Season
   rewards (2026-12-12): UTC quarters, gold frame and Top 100 title for the global top
   100 of any game when the quarter closes. Relay code, including ranked and season
-  rewards, is local until the next relay push (that deploy drops open games). Open:
+  rewards, deployed 2026-12-12. Watch an ad on Progress grants 10 stars, 3 times a day,
+  and Remove ads buyers can still watch it (stars only after the ad plays). That relay
+  field is local until the next relay push (that deploy drops open games). Open:
   phone checks. Legal check needed before Plus
   tournament merch prizes go live.
 - **Balok** (8×8 block puzzle): shared rules, the this-phone screen, and nearby / online

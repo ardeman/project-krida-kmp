@@ -618,7 +618,7 @@ const EMPTY_PROGRESS: ProgressSnap = {
   missionIds: [], missionCounts: {}, missionClaimed: [], achievements: [],
   lifetimeWins: {}, lifetimePlayed: [], dayFinished: 0, dayWins: 0,
   dayWinsByGame: {}, daySixes: 0, dayClears: 0, dayCaptures: 0,
-  dayOnlineFinished: 0, hadStreak7: false,
+  dayOnlineFinished: 0, dayAdStars: 0, hadStreak7: false,
 };
 
 async function getProgress(db: D1Database, user: User): Promise<Response> {
@@ -739,6 +739,7 @@ function mergeProgress(local: ProgressSnap, remote: ProgressSnap): ProgressSnap 
     dayClears: sameDay ? Math.max(num(local.dayClears), num(remote.dayClears)) : num(primary.dayClears),
     dayCaptures: sameDay ? Math.max(num(local.dayCaptures), num(remote.dayCaptures)) : num(primary.dayCaptures),
     dayOnlineFinished: sameDay ? Math.max(num(local.dayOnlineFinished), num(remote.dayOnlineFinished)) : num(primary.dayOnlineFinished),
+    dayAdStars: sameDay ? Math.max(num(local.dayAdStars), num(remote.dayAdStars)) : num(primary.dayAdStars),
     hadStreak7: Boolean(local.hadStreak7) || Boolean(remote.hadStreak7),
   };
 }

@@ -8,6 +8,8 @@ import com.ardeman.krida.core.progress.ProgressState
 import com.ardeman.krida.core.progress.Progression
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ProgressionTest {
@@ -91,6 +93,22 @@ class ProgressionTest {
         assertEquals(10, m.stars)
         assertEquals(setOf("first_congklak", "first_ludo"), m.achievements)
         assertEquals(2, m.lifetimeWins["ludo"])
+    }
+
+    @Test
+    fun watchAdCapsPerDay() {
+        var s = ProgressState(stars = 0, dayKey = "2026-12-12", missionIds = listOf("a", "b", "c"))
+        repeat(Progression.AD_PER_DAY) {
+            val delta = ProgressEngine.watchAd(s, "2026-12-12")
+            assertNotNull(delta)
+            s = delta.state
+        }
+        assertEquals(Progression.AD_STARS * Progression.AD_PER_DAY, s.stars)
+        assertEquals(Progression.AD_PER_DAY, s.dayAdStars)
+        assertNull(ProgressEngine.watchAd(s, "2026-12-12"))
+        val next = ProgressEngine.watchAd(s, "2026-12-13")
+        assertNotNull(next)
+        assertEquals(1, next.state.dayAdStars)
     }
 
     @Test

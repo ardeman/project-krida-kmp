@@ -84,6 +84,8 @@
     <string name="ads_gate_rewarded_body">Tonton iklan untuk petunjuk, atau hapus iklan agar petunjuk gratis.</string>
     <string name="ads_gate_continue">Lanjut</string>
     <string name="ads_gate_watch">Tonton iklan</string>
+    <string name="ads_gate_stars_title">Bintang</string>
+    <string name="ads_gate_stars_body">Tonton iklan untuk mendapat bintang.</string>
     <string name="ads_privacy">Privasi iklan</string>
     <string name="privacy_policy">Kebijakan privasi</string>
     <string name="update_check">Cek pembaruan</string>
@@ -659,6 +661,10 @@
     <string name="progress_double_stars">Gandakan bintang</string>
     <string name="progress_mission_chip">Misi · +%1$d ★</string>
     <string name="progress_sign_in_hint">Masuk agar bintang tersimpan di setiap ponsel</string>
+    <string name="progress_watch_ad">Tonton iklan · +%1$d ★</string>
+    <string name="progress_ad_left">Sisa %1$d hari ini</string>
+    <string name="progress_ad_done">Kembali besok</string>
+    <string name="progress_ad_unavailable">Iklan belum siap</string>
     <string name="progress_mission_play_any">Main 1 kali</string>
     <string name="progress_mission_win_any">Menang 1 kali</string>
     <string name="progress_mission_win_congklak">Menang 1 congklak</string>
