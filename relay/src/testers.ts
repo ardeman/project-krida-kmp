@@ -636,7 +636,17 @@ async function readShot(shot: File | null): Promise<{ error: string } | { bytes:
 export async function handleTesters(request: Request, env: TesterEnv, url: URL): Promise<Response | null> {
   const path = url.pathname;
   if (path !== "/v1/testers" && !path.startsWith("/v1/testers/")) return null;
-  if (request.method === "OPTIONS") return json({ ok: true }, 204);
+  if (request.method === "OPTIONS") {
+    // 204 must not carry a body (Workers throw CF 1101 otherwise; CORS preflight dies).
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "access-control-allow-origin": "*",
+        "access-control-allow-headers": "content-type, authorization, x-uji-stepup",
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+      },
+    });
+  }
   if (!env.DB) return json({ error: "unavailable" }, 503);
   await ensureSchema(env);
 
