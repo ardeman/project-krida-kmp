@@ -134,6 +134,77 @@ object Cosmetics {
         "frame_seed" -> floatArrayOf(0.72f, 0.52f, 0.28f)
         else -> null
     }
+
+    /**
+     * Die body / shade / pip colours for [diceId]. Gold keeps the cream body and paints
+     * every pip gold (including the classic four-colour face).
+     */
+    data class DiceColors(
+        val body: FloatArray,
+        val shade: FloatArray,
+        val pip: FloatArray,
+        val pipFour: Array<FloatArray>,
+    )
+
+    fun diceColors(diceId: String): DiceColors = when (diceId) {
+        "dice_gold" -> {
+            val gold = floatArrayOf(0.95f, 0.78f, 0.28f)
+            DiceColors(
+                body = floatArrayOf(1f, 0.969f, 0.925f),
+                shade = floatArrayOf(1f, 0.9f, 0.94f),
+                pip = gold,
+                pipFour = Array(4) { gold.copyOf() },
+            )
+        }
+        else -> DiceColors(
+            body = floatArrayOf(1f, 0.969f, 0.925f),
+            shade = floatArrayOf(1f, 0.9f, 0.94f),
+            pip = floatArrayOf(0.561f, 0.333f, 0.165f),
+            pipFour = arrayOf(
+                floatArrayOf(0.839f, 0.271f, 0.239f),
+                floatArrayOf(0.184f, 0.435f, 0.820f),
+                floatArrayOf(0.941f, 0.706f, 0.161f),
+                floatArrayOf(0.243f, 0.604f, 0.310f),
+            ),
+        )
+    }
+
+    /** Face-up tile base for gaple (classic ivory cream vs warmer ivory skin). */
+    fun gapleTileBase(tilesId: String): FloatArray = when (tilesId) {
+        "gaple_tile_ivory" -> floatArrayOf(0.94f, 0.90f, 0.82f)
+        else -> floatArrayOf(0.98f, 0.95f, 0.88f)
+    }
+
+    /**
+     * Softens a balok seat colour toward pastel candy when [piecesId] is `balok_candy`;
+     * otherwise returns a copy of [seatRgb].
+     */
+    fun balokSeatTint(seatRgb: FloatArray, piecesId: String): FloatArray = when (piecesId) {
+        "balok_candy" -> floatArrayOf(
+            seatRgb[0] * 0.45f + 1.00f * 0.55f,
+            seatRgb[1] * 0.45f + 0.82f * 0.55f,
+            seatRgb[2] * 0.45f + 0.88f * 0.55f,
+        )
+        else -> seatRgb.copyOf()
+    }
+
+    /**
+     * Shop / locker swatch for [id], or null when the row uses a default tan tile.
+     * Keeps Android and iOS on the same RGB as the in-game helpers.
+     */
+    fun previewRgb(id: String): FloatArray? = when (id) {
+        "frame_gold", "frame_seed" -> frameRgb(id)
+        "congklak_board_ebony", "congklak_board_teak" -> congklakWood(id).first
+        "congklak_seeds_jade", "congklak_seeds_classic" -> congklakSeeds(id)[0]
+        "dice_gold" -> diceColors(id).pip
+        "ludo_pawn_clay" -> floatArrayOf(0.85f, 0.55f, 0.40f)
+        "ular_board_batik" -> floatArrayOf(0.55f, 0.35f, 0.55f)
+        "gaple_tile_ivory" -> gapleTileBase(id)
+        "kapal_ship_pinisi" -> floatArrayOf(0.45f, 0.28f, 0.16f)
+        "balok_candy" -> floatArrayOf(0.95f, 0.55f, 0.65f)
+        "werewolf_village_dusk" -> floatArrayOf(0.35f, 0.28f, 0.55f)
+        else -> null
+    }
 }
 
 /**

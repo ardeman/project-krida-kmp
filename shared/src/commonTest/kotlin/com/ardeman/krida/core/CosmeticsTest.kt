@@ -115,6 +115,44 @@ class CosmeticsTest {
         assertTrue(CosmeticsEngine.owns(m, "congklak_seeds_jade"))
     }
 
+    @Test
+    fun diceGoldPips() {
+        val gold = Cosmetics.diceColors("dice_gold")
+        assertEquals(0.95f, gold.pip[0], 0.001f)
+        assertEquals(0.78f, gold.pip[1], 0.001f)
+        assertEquals(0.28f, gold.pip[2], 0.001f)
+        gold.pipFour.forEach { pip ->
+            assertEquals(gold.pip[0], pip[0], 0.001f)
+        }
+        val classic = Cosmetics.diceColors("dice_classic")
+        assertEquals(0.561f, classic.pip[0], 0.001f)
+    }
+
+    @Test
+    fun gapleIvoryAndBalokCandy() {
+        val ivory = Cosmetics.gapleTileBase("gaple_tile_ivory")
+        assertEquals(0.94f, ivory[0], 0.001f)
+        val classic = Cosmetics.gapleTileBase("gaple_tile_classic")
+        assertEquals(0.98f, classic[0], 0.001f)
+        val seat = floatArrayOf(0.81f, 0.38f, 0.35f)
+        val candy = Cosmetics.balokSeatTint(seat, "balok_candy")
+        assertTrue(candy[0] > seat[0])
+        assertTrue(candy[1] > seat[1])
+        val plain = Cosmetics.balokSeatTint(seat, "balok_classic")
+        assertEquals(seat[0], plain[0], 0.001f)
+    }
+
+    @Test
+    fun previewRgbMatchesHelpers() {
+        assertNotNull(Cosmetics.previewRgb("dice_gold"))
+        assertEquals(
+            Cosmetics.gapleTileBase("gaple_tile_ivory")[0],
+            Cosmetics.previewRgb("gaple_tile_ivory")!![0],
+            0.001f,
+        )
+        assertNull(Cosmetics.previewRgb("dice_classic"))
+    }
+
     private fun CosmeticsLoadoutDefaults() =
         com.ardeman.krida.core.progress.CosmeticsLoadout()
 }

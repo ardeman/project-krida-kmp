@@ -8,11 +8,13 @@ file in the same commit when an item is done or a new one comes up. Last updated
 - **Progression and Krida Plus** (owner, 2026-12-12): phased plan in
   [progression.md](progression.md). Phase 1 juice (finale, result card, Getar haptics) is in
   on Android and iOS (2026-12-12). Open: check on the Pixel and the iPhone; optional pit /
-  token bounce.   Phase 2 stars / XP / missions ([mockups/stars.md](mockups/stars.md)) built 2026-12-12
-  (shared + Android + iOS + relay handlers). Open: phone checks; push relay for live
-  sync. Phase 3 cosmetics Shop/Locker built ([mockups/cosmetics.md](mockups/cosmetics.md));
-  open: phone checks, non-congklak mesh skins, relay deploy. Legal check needed before Plus
-  tournament merch prizes go live.
+  token bounce. Phase 2 stars / XP / missions ([mockups/stars.md](mockups/stars.md)) built
+  2026-12-12 (shared + Android + iOS + relay); relay deployed. Open: phone checks.
+  Phase 3 cosmetics Shop/Locker built ([mockups/cosmetics.md](mockups/cosmetics.md));
+  congklak + dice gold + gaple ivory + balok candy apply in play; relay deployed. Open:
+  phone checks; ludo clay / ular batik / kapal pinisi / werewolf dusk; peer seat skins
+  beyond frames. Phase 4 ranked mockup drafted ([mockups/ranked.md](mockups/ranked.md)) —
+  approve before code. Legal check needed before Plus tournament merch prizes go live.
 - **Balok** (8×8 block puzzle): shared rules, the this-phone screen, and nearby / online
   rooms are in on Android and iOS (2026-12-07, [mockups/balok.md](mockups/balok.md)).
   The relay allows `balok` rooms of 2–4. Line clear is a 3D shatter on the voxel board

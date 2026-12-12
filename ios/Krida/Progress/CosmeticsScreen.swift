@@ -221,27 +221,7 @@ struct CosmeticsScreen: View {
     }
 
     private func previewColor(_ id: String) -> Color? {
-        let rgb: KotlinFloatArray?
-        switch id {
-        case "frame_gold", "frame_seed":
-            rgb = Cosmetics.shared.frameRgb(frameId: id)
-        case "congklak_board_ebony", "congklak_board_teak":
-            rgb = Cosmetics.shared.congklakWood(boardId: id).first
-        case "congklak_seeds_jade", "congklak_seeds_classic":
-            rgb = (Cosmetics.shared.congklakSeeds(seedsId: id) as? [KotlinFloatArray])?.first
-        default:
-            return switch id {
-            case "dice_gold": Color(red: 0.95, green: 0.78, blue: 0.28)
-            case "ludo_pawn_clay": Color(red: 0.85, green: 0.55, blue: 0.40)
-            case "ular_board_batik": Color(red: 0.55, green: 0.35, blue: 0.55)
-            case "gaple_tile_ivory": Color(red: 0.94, green: 0.90, blue: 0.82)
-            case "kapal_ship_pinisi": Color(red: 0.45, green: 0.28, blue: 0.16)
-            case "balok_candy": Color(red: 0.95, green: 0.55, blue: 0.65)
-            case "werewolf_village_dusk": Color(red: 0.35, green: 0.28, blue: 0.55)
-            default: nil
-            }
-        }
-        guard let rgb, rgb.size >= 3 else { return nil }
+        guard let rgb = Cosmetics.shared.previewRgb(id: id), rgb.size >= 3 else { return nil }
         return Color(red: Double(rgb.get(index: 0)), green: Double(rgb.get(index: 1)), blue: Double(rgb.get(index: 2)))
     }
 

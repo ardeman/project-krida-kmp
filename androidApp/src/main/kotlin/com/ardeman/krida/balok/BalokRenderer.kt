@@ -42,7 +42,11 @@ class BalokRenderer(textureView: TextureView) : VoxelStage(textureView, BalokGlb
     init {
         val rm = engine.renderableManager
         val source = rm.getMaterialInstanceAt(rm.getInstance(blocks[0]), 0)
-        paints = BalokBoard.SEAT_RGB.map { c ->
+        val piecesId = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
+            com.ardeman.krida.core.progress.Cosmetics.Slot.BALOK_PIECES,
+        )
+        paints = BalokBoard.SEAT_RGB.map { seat ->
+            val c = com.ardeman.krida.core.progress.Cosmetics.balokSeatTint(seat, piecesId)
             source.material.createInstance().also {
                 it.setParameter(
                     "baseColorFactor",

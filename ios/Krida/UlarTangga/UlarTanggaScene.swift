@@ -55,7 +55,7 @@ final class UlarTanggaScene {
         palette.add(board.boardMesh())
         for color in 0..<pieces { palette.add(board.pieceMesh(color: Int32(color))) }
         palette.add(board.dieShadowMesh())
-        palette.add(board.dieMesh())
+        palette.add(board.dieMesh(diceId: CosmeticsStore.shared.equipped(.dice)))
         palette.add(board.startPadMesh(landscape: false))
         palette.add(board.startPadMesh(landscape: true))
         let snakes = board.snakeMeshes()

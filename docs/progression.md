@@ -66,7 +66,7 @@ is in; next progression phase is stars / XP when you pick it up.
 
 Approved mockup (2026-12-12): [mockups/stars.md](mockups/stars.md). Built 2026-12-12 on
 Android and iOS (shared `progress/`, home pill, Progress screen, result rewards + Double
-stars, relay `/v1/progress`). Open: phone checks; deploy relay for live sync.
+stars, relay `/v1/progress`). Relay live on `main` (2026-12-12); open: phone checks.
 
 - [x] Player level from XP (every finished game; more for a win), shown on the home pill.
 - [x] Stars for wins, 3 daily missions ("Win 1 congklak", "Roll 3 sixes"), 7-day login
@@ -74,32 +74,36 @@ stars, relay `/v1/progress`). Open: phone checks; deploy relay for live sync.
       platforms count the same.
 - [x] Rewarded ad: "double stars" once per game (no gap, keeps its gate).
 - [x] Relay: profile + stars ledger in D1, synced on sign-in; device-only for guests.
-      Deploy with the next relay push to `main`.
+      Deployed with the stars / cosmetics pushes to `main` (2026-12-12); accounts smoke
+      covers grant idempotency.
 
 ### 3. Cosmetics
 
 Approved mockup (2026-12-12): [mockups/cosmetics.md](mockups/cosmetics.md). Built 2026-12-12
 on Android and iOS (shared `Cosmetics` / `CosmeticsEngine`, Shop + Locker, congklak board /
 seed skins, avatar frames, emote packs, optional `cosmetics` on `hello` / `players`, relay
-`/v1/cosmetics`). Open: phone checks; other game mesh skins beyond congklak; deploy relay.
+`/v1/cosmetics`). Relay live; dice gold, gaple ivory and balok candy apply in play
+(2026-12-12). Open: phone checks; remaining mesh skins (ludo clay, ular batik, kapal
+pinisi, werewolf dusk); peer seat skins beyond frames.
 
-- [x] Per-game skins: congklak board wood and seeds applied; catalogue rows for ludo, dice,
-      ular, gaple, kapal, balok, werewolf (mesh tint follow-up); avatar frames and emote packs.
+- [x] Per-game skins: congklak board/seeds, dice gold, gaple ivory, balok candy applied
+      locally; catalogue rows for the rest (mesh follow-up); avatar frames and emote packs.
 - [x] Shop screen (stars prices) and a locker to equip; Plus-only items listed as
       "Coming with Plus".
 - [x] Equipped skins shown to other players: optional `cosmetics` field in `hello` /
-      `players` ([protocol.md](protocol.md)); unknown ids fall back to default.
+      `players` ([protocol.md](protocol.md)); unknown ids fall back to default. Frames
+      travel today; other slots await peer mesh wiring.
 
 ### 4. Ranked play and leaderboards
+
+Mockup for approval: [mockups/ranked.md](mockups/ranked.md) (2026-12-12). Not built yet.
 
 - [ ] Rating per game for online rooms with only people (quick match and private rooms
       opted into "Ranked"); computers and nearby games never count.
 - [ ] Weekly and season leaderboards (global and friends), season rewards: frames, titles.
-- [ ] **Result integrity (open design):** the host is a player's phone, so a host could
-      report a fake result. Options: every client reports the end state and the relay accepts
-      only agreeing reports; or the relay replays the moves with the shared rules compiled to
-      JS (relay would then know game rules, which `online.md` avoids today). Decide before
-      ranked or tournaments go live.
+- [ ] **Result integrity (proposed in the mockup):** multi-client consensus — each
+      signed-in client posts an end digest; the relay accepts rating only when all human
+      seats agree. No shared-rules JS on the Worker. Confirm before implementation.
 
 ### 5. Krida Plus subscription
 

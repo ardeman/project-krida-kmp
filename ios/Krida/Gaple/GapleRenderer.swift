@@ -82,9 +82,10 @@ final class GapleRenderer {
         view.isOpaque = false
         view.isUserInteractionEnabled = false
 
+        let tilesId = CosmeticsStore.shared.equipped(.gapleTiles)
         let palette = Palette()
         palette.add(scene.tableMesh())
-        for t in set { palette.add(scene.tileMesh(a: t.a, b: t.b)) }
+        for t in set { palette.add(scene.tileMesh(a: t.a, b: t.b, tilesId: tilesId)) }
         palette.add(scene.backMesh())
         palette.add(scene.ringMesh())
         let (descriptors, material) = palette.finish()

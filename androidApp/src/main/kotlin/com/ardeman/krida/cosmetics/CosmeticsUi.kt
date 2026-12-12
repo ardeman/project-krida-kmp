@@ -282,22 +282,7 @@ private fun ItemPreview(item: Cosmetics.Item) {
 }
 
 private fun previewColor(id: String): Color? {
-    val rgb = when (id) {
-        "frame_gold" -> Cosmetics.frameRgb("frame_gold")
-        "frame_seed" -> Cosmetics.frameRgb("frame_seed")
-        "congklak_board_ebony" -> Cosmetics.congklakWood(id).first
-        "congklak_board_teak" -> Cosmetics.congklakWood(id).first
-        "congklak_seeds_jade" -> Cosmetics.congklakSeeds(id)[0]
-        "congklak_seeds_classic" -> Cosmetics.congklakSeeds(id)[0]
-        "dice_gold" -> floatArrayOf(0.95f, 0.78f, 0.28f)
-        "ludo_pawn_clay" -> floatArrayOf(0.85f, 0.55f, 0.40f)
-        "ular_board_batik" -> floatArrayOf(0.55f, 0.35f, 0.55f)
-        "gaple_tile_ivory" -> floatArrayOf(0.94f, 0.90f, 0.82f)
-        "kapal_ship_pinisi" -> floatArrayOf(0.45f, 0.28f, 0.16f)
-        "balok_candy" -> floatArrayOf(0.95f, 0.55f, 0.65f)
-        "werewolf_village_dusk" -> floatArrayOf(0.35f, 0.28f, 0.55f)
-        else -> null
-    } ?: return null
+    val rgb = Cosmetics.previewRgb(id) ?: return null
     return Color(rgb[0], rgb[1], rgb[2])
 }
 

@@ -31,9 +31,14 @@ object GapleGlb {
     const val HAND_RINGS = GapleGame.HAND
 
     fun build(): ByteBuffer {
+        val tilesId = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
+            com.ardeman.krida.core.progress.Cosmetics.Slot.GAPLE_TILES,
+        )
         val glb = GlbWriter()
         glb.node(TABLE, glb.mesh(GapleScene.tableMesh()))
-        GapleGame.SET.forEachIndexed { i, t -> glb.node(tile(i), glb.mesh(GapleScene.tileMesh(t.a, t.b))) }
+        GapleGame.SET.forEachIndexed { i, t ->
+            glb.node(tile(i), glb.mesh(GapleScene.tileMesh(t.a, t.b, tilesId)))
+        }
         val back = glb.mesh(GapleScene.backMesh())
         for (i in 0 until BACKS) glb.node(back(i), back)
         val ring = glb.mesh(GapleScene.ringMesh())

@@ -35,7 +35,6 @@ object GapleScene {
     private val WOOD = floatArrayOf(0.55f, 0.33f, 0.2f)
     private val FELT = floatArrayOf(0.17f, 0.45f, 0.32f)
     private val FELT_DARK = floatArrayOf(0.14f, 0.39f, 0.28f)
-    private val IVORY = floatArrayOf(0.98f, 0.95f, 0.88f)
     private val PIP_DARK = floatArrayOf(0.16f, 0.13f, 0.12f)
     private val PIP_RED = floatArrayOf(0.75f, 0.16f, 0.18f)
     private val BACK = floatArrayOf(0.48f, 0.18f, 0.23f)
@@ -110,8 +109,19 @@ object GapleScene {
      * Tile [a]|[b] face up, lying along x: the [a] half at x = −0.5, the [b] half at +0.5,
      * centred on the origin, bottom at y = 0. [GapleScene.tileMatrix] turns and moves it.
      */
-    fun tileMesh(a: Int, b: Int): VoxelMesh {
-        val mesh = body(IVORY)
+    fun tileMesh(a: Int, b: Int): VoxelMesh = tileMesh(
+        a, b,
+        com.ardeman.krida.core.progress.Cosmetics.defaultFor(
+            com.ardeman.krida.core.progress.Cosmetics.Slot.GAPLE_TILES,
+        ),
+    )
+
+    /**
+     * Same as [tileMesh], with [tilesId] choosing classic cream or warmer ivory
+     * (`gaple_tile_ivory`). Unknown ids fall back to classic.
+     */
+    fun tileMesh(a: Int, b: Int, tilesId: String): VoxelMesh {
+        val mesh = body(com.ardeman.krida.core.progress.Cosmetics.gapleTileBase(tilesId))
         // Divider across the middle: a thin dark bar set into the face.
         mesh.append(Solid.roundedBox(
             floatArrayOf(-0.024f, TILE_H - 0.02f, -0.36f),

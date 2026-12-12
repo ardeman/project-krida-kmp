@@ -61,7 +61,7 @@ final class LudoScene {
         }
         palette.add(board.ringMesh())
         palette.add(dice.dieShadowMesh())
-        palette.add(dice.dieMesh())
+        palette.add(dice.dieMesh(diceId: CosmeticsStore.shared.equipped(.dice)))
         let (descriptors, material) = palette.finish()
         let resources = descriptors.map { try! MeshResource.generate(from: [$0]) }
 

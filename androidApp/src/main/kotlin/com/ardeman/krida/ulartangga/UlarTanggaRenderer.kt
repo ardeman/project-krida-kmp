@@ -33,7 +33,16 @@ object UlarTanggaGlb {
         glb.node("startPadLeft", glb.mesh(UlarTanggaBoard.startPadMesh(true)))
         repeat(UlarTanggaBoard.PIECES) { glb.node(pieceName(it), glb.mesh(UlarTanggaBoard.pieceMesh(it))) }
         glb.node(DIE_SHADOW, glb.mesh(UlarTanggaBoard.dieShadowMesh()))
-        glb.node(DIE, glb.mesh(UlarTanggaBoard.dieMesh()))
+        glb.node(
+            DIE,
+            glb.mesh(
+                UlarTanggaBoard.dieMesh(
+                    com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
+                        com.ardeman.krida.core.progress.Cosmetics.Slot.DICE,
+                    ),
+                ),
+            ),
+        )
         return glb.build()
     }
 }

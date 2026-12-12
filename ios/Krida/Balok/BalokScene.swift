@@ -215,7 +215,12 @@ final class BalokScene {
 
     private static func tint(_ seat: Int) -> UIColor {
         let colors = BalokBoard.shared.SEAT_RGB
-        let rgb = BoardScene.floats(colors[seat % colors.count])
+        let base = colors[seat % colors.count] as! KotlinFloatArray
+        let tinted = Cosmetics.shared.balokSeatTint(
+            seatRgb: base,
+            piecesId: CosmeticsStore.shared.equipped(.balokPieces)
+        )
+        let rgb = BoardScene.floats(tinted)
         return UIColor(red: CGFloat(rgb[0]), green: CGFloat(rgb[1]), blue: CGFloat(rgb[2]), alpha: 1)
     }
 }

@@ -135,6 +135,50 @@ async function run() {
   assert.equal(ayuProfile.data.user.avatar, "2-12-3");
   assert.equal((await call("GET", "/v1/me", { token: appleAgain.data.token })).data.user.avatar, "2-12-3");
 
+  // Progress + cosmetics (phases 2–3): grant is idempotent; buy spends stars once.
+  assert.equal((await call("GET", "/v1/progress")).status, 401);
+  const emptyProgress = await call("GET", "/v1/progress", { token: appleAgain.data.token });
+  assert.equal(emptyProgress.status, 200);
+  assert.equal(emptyProgress.data.stars, 0);
+  const grant1 = await call("POST", "/v1/progress/grant", {
+    token: appleAgain.data.token,
+    json: { key: "smoke:finish:1", xp: 25, stars: 120 },
+  });
+  assert.equal(grant1.status, 200);
+  assert.equal(grant1.data.stars, 120);
+  assert.equal(grant1.data.totalXp, 25);
+  const grant2 = await call("POST", "/v1/progress/grant", {
+    token: appleAgain.data.token,
+    json: { key: "smoke:finish:1", xp: 25, stars: 120 },
+  });
+  assert.equal(grant2.data.stars, 120, "same grant key is idempotent");
+  const synced = await call("POST", "/v1/progress/sync", {
+    token: appleAgain.data.token,
+    json: { ...grant2.data, stars: 50 },
+  });
+  assert.equal(synced.data.stars, 120, "sync keeps the higher stars");
+  const cos0 = await call("GET", "/v1/cosmetics", { token: appleAgain.data.token });
+  assert.equal(cos0.status, 200);
+  assert.ok(cos0.data.owned.includes("dice_classic"));
+  const buy = await call("POST", "/v1/cosmetics/buy", {
+    token: appleAgain.data.token,
+    json: { itemId: "dice_gold" },
+  });
+  assert.equal(buy.status, 200);
+  assert.equal(buy.data.stars, 60);
+  assert.ok(buy.data.cosmetics.owned.includes("dice_gold"));
+  assert.equal(buy.data.cosmetics.equipped.dice, "dice_gold");
+  const buyAgain = await call("POST", "/v1/cosmetics/buy", {
+    token: appleAgain.data.token,
+    json: { itemId: "dice_gold" },
+  });
+  assert.equal(buyAgain.data.stars, 60, "already owned does not re-spend");
+  const cosSync = await call("POST", "/v1/cosmetics/sync", {
+    token: appleAgain.data.token,
+    json: buy.data.cosmetics,
+  });
+  assert.ok(cosSync.data.owned.includes("dice_gold"));
+
   // Sign out ends that session only.
   assert.equal((await call("POST", "/v1/auth/signout", { token: apple.data.token })).status, 204);
   assert.equal((await call("GET", "/v1/me", { token: apple.data.token })).status, 401);

@@ -41,7 +41,16 @@ object LudoGlb {
         for (i in 0 until RINGS) glb.node(ringName(i), ring)
         // Same dadu as ular tangga so both games match the brand die.
         glb.node(DIE_SHADOW, glb.mesh(UlarTanggaBoard.dieShadowMesh()))
-        glb.node(DIE, glb.mesh(UlarTanggaBoard.dieMesh()))
+        glb.node(
+            DIE,
+            glb.mesh(
+                UlarTanggaBoard.dieMesh(
+                    com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
+                        com.ardeman.krida.core.progress.Cosmetics.Slot.DICE,
+                    ),
+                ),
+            ),
+        )
         return glb.build()
     }
 }

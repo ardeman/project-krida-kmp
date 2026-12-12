@@ -209,11 +209,20 @@ object UlarTanggaBoard {
         }
     }
 
-    /** A white voxel die centered on the origin; the one and the four have red pips, as a dadu. */
-    fun dieMesh(): VoxelMesh {
+    /** Classic brand die (cream body, kayu pips). Prefer [dieMesh] with a cosmetics id. */
+    fun dieMesh(): VoxelMesh = dieMesh(com.ardeman.krida.core.progress.Cosmetics.defaultFor(
+        com.ardeman.krida.core.progress.Cosmetics.Slot.DICE,
+    ))
+
+    /**
+     * Voxel die centered on the origin. [diceId] selects cream + kayu pips or gold pips
+     * (`dice_gold`); unknown ids fall back to classic.
+     */
+    fun dieMesh(diceId: String): VoxelMesh {
+        val colors = com.ardeman.krida.core.progress.Cosmetics.diceColors(diceId)
         val mesh = VoxelMesh()
         val half = DIE / 2
-        mesh.box(floatArrayOf(-half, -half, -half), floatArrayOf(half, half, half), DIE_WHITE, DIE_SHADE, bottom = true)
+        mesh.box(floatArrayOf(-half, -half, -half), floatArrayOf(half, half, half), colors.body, colors.shade, bottom = true)
         val pip = DIE * 0.16f
         val spread = DIE * 0.27f
         DIE_FACES.forEachIndexed { i, n ->
@@ -224,7 +233,7 @@ object UlarTanggaBoard {
             // As on the brand die: a big single pip, and bigger pips on the 4.
             val size = when (value) { 1 -> pip * 2.1f; 4 -> pip * 1.3f; else -> pip }
             DIE_PIPS[i].forEachIndexed { k, (u, v) ->
-                val rgb = if (value == 4) PIP_FOUR[k] else PIP_WOOD
+                val rgb = if (value == 4) colors.pipFour[k] else colors.pip
                 val c = FloatArray(3) { n[it] * (half + 0.01f) + a[it] * u * spread + b[it] * v * spread }
                 val s = size / 2
                 fun corner(du: Float, dv: Float) = FloatArray(3) { c[it] + a[it] * du + b[it] * dv }
