@@ -487,6 +487,10 @@ in the same commit as the code.
   playing, never sold. No paid currency or gem top-up.
 - **Krida Plus (owner, 2026-12-12):** a subscription that removes ads, helps pay for the
   server and is required for Plus tournaments. `hapus_iklan` buyers keep ad-free.
+- **Plus paywall (owner, 2026-12-12):** mockup approved
+  ([mockups/plus.md](mockups/plus.md)). Monthly only (`krida_plus_monthly`); the price
+  is the store's localized price. 40 ★ once per paid period. `hapus_iklan` stays on sale.
+  Plus frame and emotes last only while subscribed. The voluntary star ad still plays.
 - **Tournaments (owner, 2026-12-12):** a free weekly cup for everyone (cosmetic / star
   prizes) and Plus tournaments on every game. Plus winners get prize points redeemed on the
   website for Krida merch only (t-shirts, stickers, souvenirs), never pulsa, vouchers or

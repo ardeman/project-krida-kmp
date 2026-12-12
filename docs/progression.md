@@ -97,7 +97,7 @@ pinisi, werewolf dusk); peer seat skins beyond frames.
 ### 4. Ranked play and leaderboards
 
 Mockup: [mockups/ranked.md](mockups/ranked.md) (approved 2026-12-12). Built on shared,
-Android, iOS and the relay, including season rewards. Relay deploy still pending a push.
+Android, iOS and the relay, including season rewards. Relay deployed 2026-12-12.
 
 - [x] Rating per game for online rooms with only people (quick match and private rooms
       opted into "Ranked"); computers and nearby games never count.
@@ -110,6 +110,9 @@ Android, iOS and the relay, including season rewards. Relay deploy still pending
       No shared-rules JS on the Worker.
 
 ### 5. Krida Plus subscription
+
+Mockup approved 2026-12-12: [mockups/plus.md](mockups/plus.md). Monthly only, 40 ★ per
+paid period, `hapus_iklan` stays on sale. Price is the store's localized price.
 
 - [ ] Monthly (and maybe yearly) auto-renewable product on Play and App Store; paywall and
       "Manage subscription" / "Restore purchases" on both platforms.
@@ -153,7 +156,6 @@ Android, iOS and the relay, including season rewards. Relay deploy still pending
 
 ## Open questions for the owner
 
-- Plus price (monthly / yearly) and the monthly stars bonus.
+- The store price for `krida_plus_monthly` (set in Play Console and App Store Connect).
 - Prize points per placing, and the merch catalogue with point prices.
-- Whether `hapus_iklan` stays on sale after Plus launches.
 - Referral percentage, pending period, minimum cash payout.
