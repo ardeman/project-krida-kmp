@@ -38,45 +38,80 @@ const warmPaths = [homePath, ujiPath, ajakPath, loginPath, privacyPath, termsPat
     {
       authHint && (
         <>
-          <script is:inline>
-            (function () {
-              try {
-                var m = /(?:^|;\s*)uji_ui=(1|admin)(?:;|$)/.exec(document.cookie || "");
-                if (!m) return;
-                // Token lives in sessionStorage; a leftover cookie alone must not hide Masuk.
-                if (!sessionStorage.getItem("kridaUji")) {
-                  var secure = location.protocol === "https:" ? "; Secure" : "";
-                  document.cookie = "uji_ui=; Path=/; Max-Age=0; SameSite=Lax" + secure;
-                  return;
-                }
-                document.documentElement.dataset.in = m[1];
-                document.documentElement.dataset.auth = "wait";
-              } catch (e) { /* keep guest chrome */ }
-            })();
-          </script>
-          {/* Critical: beat late stylesheets so Uji ↔ Ajakan ↔ Masuk never paints guest chrome. */}
+          {/* Style first: hide session UI until the boot script sets data-auth (no guest flash). */}
           <style is:inline>
+            html:not([data-auth]) .uji-guest,
+            html:not([data-auth]) [data-guest-tab],
+            html:not([data-auth]) .nav [data-logout],
+            html:not([data-auth]) .uji-who,
+            html:not([data-auth]) #uji-pass,
+            html:not([data-auth]) #ajak-pass-fields,
+            html:not([data-auth]) #ajak-pass2-field,
+            html:not([data-auth]) .uji-auth-wrap,
+            html:not([data-auth]) .uji-auth-hint {
+              display: none !important;
+            }
             html[data-in] .uji-guest,
             html[data-in] [data-guest-tab],
-            html[data-auth="wait"] .uji-guest {
+            html[data-auth="wait"] .uji-guest,
+            html[data-auth="wait"] [data-guest-tab] {
               display: none !important;
             }
             html[data-in] .nav [data-logout],
-            html[data-in] .nav [data-logout][hidden] {
+            html[data-in] .nav [data-logout][hidden],
+            html[data-auth="wait"] .nav [data-logout],
+            html[data-auth="wait"] .nav [data-logout][hidden] {
               display: inline-flex !important;
             }
             html[data-in] #uji-pass,
             html[data-in] #ajak-pass-fields,
             html[data-in] #ajak-pass2-field,
             html[data-in] .uji-auth-wrap,
-            html[data-in] .uji-auth-hint {
+            html[data-in] .uji-auth-hint,
+            html[data-auth="wait"] #uji-pass,
+            html[data-auth="wait"] #ajak-pass-fields,
+            html[data-auth="wait"] #ajak-pass2-field,
+            html[data-auth="wait"] .uji-auth-wrap,
+            html[data-auth="wait"] .uji-auth-hint {
               display: none !important;
             }
             html[data-in] .uji-who,
-            html[data-in] .uji-who[hidden] {
+            html[data-in] .uji-who[hidden],
+            html[data-auth="wait"] .uji-who,
+            html[data-auth="wait"] .uji-who[hidden] {
               display: flex !important;
             }
           </style>
+          <script is:inline>
+            (function () {
+              try {
+                var secure = location.protocol === "https:" ? "; Secure" : "";
+                var token = null;
+                try { token = sessionStorage.getItem("kridaUji"); } catch (e1) {}
+                var m = /(?:^|;\s*)uji_ui=(1|admin)(?:;|$)/.exec(document.cookie || "");
+                var ls = null;
+                try { ls = localStorage.getItem("kridaUjiUi"); } catch (e2) {}
+                if (!token) {
+                  if (m) document.cookie = "uji_ui=; Path=/; Max-Age=0; SameSite=Lax" + secure;
+                  try { localStorage.removeItem("kridaUjiUi"); } catch (e3) {}
+                  document.documentElement.dataset.auth = "ready";
+                  return;
+                }
+                // Token is the source of truth; cookie / localStorage only pick admin vs member.
+                var kind = "1";
+                if (m && (m[1] === "1" || m[1] === "admin")) kind = m[1];
+                else if (ls === "1" || ls === "admin") kind = ls;
+                document.documentElement.dataset.in = kind;
+                document.documentElement.dataset.auth = "wait";
+                try { localStorage.setItem("kridaUjiUi", kind); } catch (e4) {}
+                if (!m) {
+                  document.cookie = "uji_ui=" + kind + "; Path=/; Max-Age=" + (60 * 60 * 24 * 30) + "; SameSite=Lax" + secure;
+                }
+              } catch (e) {
+                document.documentElement.dataset.auth = "ready";
+              }
+            })();
+          </script>
         </>
       )
     }

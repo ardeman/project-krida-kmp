@@ -195,11 +195,13 @@ ${site}`,
     const secure = location.protocol === "https:" ? "; Secure" : "";
     if (!value) {
       document.cookie = "uji_ui=; Path=/; Max-Age=0; SameSite=Lax" + secure;
+      try { localStorage.removeItem("kridaUjiUi"); } catch (e) {}
       delete document.documentElement.dataset.in;
       document.documentElement.dataset.auth = "ready";
       return;
     }
     document.cookie = "uji_ui=" + value + "; Path=/; Max-Age=" + (60 * 60 * 24 * 30) + "; SameSite=Lax" + secure;
+    try { localStorage.setItem("kridaUjiUi", value); } catch (e) {}
     document.documentElement.dataset.in = value;
     document.documentElement.dataset.auth = "ready";
   };

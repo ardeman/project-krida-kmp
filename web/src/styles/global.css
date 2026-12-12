@@ -751,28 +751,37 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
 }
 .uji-auth-hint a { color: var(--accent); font-weight: 700; }
 
-/* Hint cookie uji_ui → data-in: hide guest chrome before /me returns.
-   Logout / who must beat `[hidden]` rules or the nav and identity bar
-   only appear after /me (flash when switching Uji ↔ Ajakan ↔ Masuk).
-   A matching critical <style> in Base.astro runs before fonts/CSS. */
+/* Signed-in chrome before /me. Boot script keys off the session token (not only
+   the uji_ui cookie). Critical <style> in Base.astro mirrors these rules and also
+   hides session UI while html:not([data-auth]) so the guest copy never paints. */
 html[data-in] .uji-guest,
 html[data-in] [data-guest-tab],
-html[data-auth="wait"] .uji-guest {
+html[data-auth="wait"] .uji-guest,
+html[data-auth="wait"] [data-guest-tab] {
   display: none !important;
 }
 html[data-in] .nav [data-logout],
-html[data-in] .nav [data-logout][hidden] {
+html[data-in] .nav [data-logout][hidden],
+html[data-auth="wait"] .nav [data-logout],
+html[data-auth="wait"] .nav [data-logout][hidden] {
   display: inline-flex !important;
 }
 html[data-in] #uji-pass,
 html[data-in] #ajak-pass-fields,
 html[data-in] #ajak-pass2-field,
 html[data-in] .uji-auth-wrap,
-html[data-in] .uji-auth-hint {
+html[data-in] .uji-auth-hint,
+html[data-auth="wait"] #uji-pass,
+html[data-auth="wait"] #ajak-pass-fields,
+html[data-auth="wait"] #ajak-pass2-field,
+html[data-auth="wait"] .uji-auth-wrap,
+html[data-auth="wait"] .uji-auth-hint {
   display: none !important;
 }
 html[data-in] .uji-who,
-html[data-in] .uji-who[hidden] {
+html[data-in] .uji-who[hidden],
+html[data-auth="wait"] .uji-who,
+html[data-auth="wait"] .uji-who[hidden] {
   display: flex !important;
 }
 
