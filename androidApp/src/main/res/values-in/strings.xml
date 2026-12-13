@@ -96,11 +96,11 @@
     <string name="whats_new_title">Yang Baru</string>
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">
-        <item>Setiap permainan punya musik sendiri, dan musik werewolf ikut malam, siang dan voting.</item>
-        <item>Efek suara baru: voting dan tembakan werewolf, balok, kartu gaple dan dadu.</item>
-        <item>Lebih banyak suara narator di Werewolf, Gaple, Balok dan saat lempar dadu.</item>
-        <item>Kursi werewolf menampilkan nama dengan nomor kecil, misalnya “Budi #3”.</item>
-        <item>Warna Balok lebih lembut, plus perbaikan kecil saat lempar dadu dan iklan layar penuh.</item>
+        <item>Progres, bintang, XP, misi harian, dan lencana pencapaian di tiap permainan.</item>
+        <item>Toko &amp; Loker kosmetik: tema papan, dadu, bidak, bingkai, gelar, dan emote baru.</item>
+        <item>Mode Ranked online dan peringkat musim (100 besar tiap kuartal).</item>
+        <item>Piala (Cups): turnamen mingguan gratis dan piala harian dengan pengingat jadwal.</item>
+        <item>Krida Plus (bulanan &amp; tahunan): bebas iklan, 100 bintang/bulan, kosmetik eksklusif, dan statistik lengkap.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
     <string name="hint">Petunjuk (tonton iklan)</string>

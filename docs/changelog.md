@@ -11,6 +11,24 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.12 (Android build 13 / iOS build 14) — 2026-12-14
+
+### id
+
+- Progres, bintang, XP, misi harian, dan lencana pencapaian di tiap permainan.
+- Toko & Loker kosmetik: tema papan, dadu, bidak, bingkai, gelar, dan emote baru.
+- Mode Ranked online dan peringkat musim (100 besar tiap kuartal).
+- Piala (Cups): turnamen mingguan gratis dan piala harian dengan pengingat jadwal.
+- Krida Plus (bulanan & tahunan): bebas iklan, 100 bintang/bulan, kosmetik eksklusif, dan statistik lengkap.
+
+### en-US
+
+- Progress, stars, XP, daily missions, and achievement badges for every game.
+- Cosmetics Shop & Locker: new board, dice and piece skins, frames, titles, and emotes.
+- Online Ranked mode and quarterly seasonal leaderboards (top 100).
+- Cups: free weekly tournaments and daily Plus cups with local schedule reminders.
+- Krida Plus (monthly & yearly): ad-free play, 100 stars/month, exclusive cosmetics, and detailed stats.
+
 ## 1.0.11 (Android build 12 / iOS build 13) — 2026-12-11
 
 ### id

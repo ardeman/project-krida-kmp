@@ -35,11 +35,11 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "Every game has its own music, and werewolf music follows night, day and the vote.",
-        "New sound effects: werewolf votes and shots, balok blocks, gaple dominoes and the dice.",
-        "More voice lines in Werewolf, Gaple, Balok and the dice throw.",
-        "Werewolf seats show the name with a small number, like “Budi #3”.",
-        "Softer Balok colours, and small fixes for the dice throw and full-screen ads.",
+        "Progress, stars, XP, daily missions, and achievement badges for every game.",
+        "Cosmetics Shop & Locker: new board, dice and piece skins, frames, titles, and emotes.",
+        "Online Ranked mode and quarterly seasonal leaderboards (top 100).",
+        "Cups: free weekly tournaments and daily Plus cups with local schedule reminders.",
+        "Krida Plus (monthly & yearly): ad-free play, 100 stars/month, exclusive cosmetics, and detailed stats.",
     ]
 }
 

@@ -158,26 +158,26 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.11`, Android `versionCode` `12` / iOS build `13` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.12`, Android `versionCode` `13` / iOS build `14` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
 
-### What’s New — 1.0.11 (id)
+### What’s New — 1.0.12 (id)
 
-> Setiap permainan punya musik sendiri, dan musik werewolf ikut malam, siang dan voting.
-> Efek suara baru: voting dan tembakan werewolf, balok, kartu gaple dan dadu.
-> Lebih banyak suara narator di Werewolf, Gaple, Balok dan saat lempar dadu.
-> Kursi werewolf menampilkan nama dengan nomor kecil, misalnya “Budi #3”.
-> Warna Balok lebih lembut, plus perbaikan kecil saat lempar dadu dan iklan layar penuh.
+> Progres, bintang, XP, misi harian, dan lencana pencapaian di tiap permainan.
+> Toko & Loker kosmetik: tema papan, dadu, bidak, bingkai, gelar, dan emote baru.
+> Mode Ranked online dan peringkat musim (100 besar tiap kuartal).
+> Piala (Cups): turnamen mingguan gratis dan piala harian dengan pengingat jadwal.
+> Krida Plus (bulanan & tahunan): bebas iklan, 100 bintang/bulan, kosmetik eksklusif, dan statistik lengkap.
 
-### What’s New — 1.0.11 (en-US)
+### What’s New — 1.0.12 (en-US)
 
-> Every game has its own music, and werewolf music follows night, day and the vote.
-> New sound effects: werewolf votes and shots, balok blocks, gaple dominoes and the dice.
-> More voice lines in Werewolf, Gaple, Balok and the dice throw.
-> Werewolf seats show the name with a small number, like “Budi #3”.
-> Softer Balok colours, and small fixes for the dice throw and full-screen ads.
+> Progress, stars, XP, daily missions, and achievement badges for every game.
+> Cosmetics Shop & Locker: new board, dice and piece skins, frames, titles, and emotes.
+> Online Ranked mode and quarterly seasonal leaderboards (top 100).
+> Cups: free weekly tournaments and daily Plus cups with local schedule reminders.
+> Krida Plus (monthly & yearly): ad-free play, 100 stars/month, exclusive cosmetics, and detailed stats.
 
 **Graphics:** shipping files in `docs/brand/store/` (Play icon 512×512, feature graphic
 1024×500, phone screenshots). The screenshot editor lives in Pamer Studio at

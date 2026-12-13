@@ -12887,6 +12887,91 @@
           }
         }
       }
+    },
+    "Progress, stars, XP, daily missions, and achievement badges for every game.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress, stars, XP, daily missions, and achievement badges for every game."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progres, bintang, XP, misi harian, dan lencana pencapaian di tiap permainan."
+          }
+        }
+      }
+    },
+    "Cosmetics Shop & Locker: new board, dice and piece skins, frames, titles, and emotes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosmetics Shop & Locker: new board, dice and piece skins, frames, titles, and emotes."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toko & Loker kosmetik: tema papan, dadu, bidak, bingkai, gelar, dan emote baru."
+          }
+        }
+      }
+    },
+    "Online Ranked mode and quarterly seasonal leaderboards (top 100).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online Ranked mode and quarterly seasonal leaderboards (top 100)."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode Ranked online dan peringkat musim (100 besar tiap kuartal)."
+          }
+        }
+      }
+    },
+    "Cups: free weekly tournaments and daily Plus cups with local schedule reminders.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cups: free weekly tournaments and daily Plus cups with local schedule reminders."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piala (Cups): turnamen mingguan gratis dan piala harian dengan pengingat jadwal."
+          }
+        }
+      }
+    },
+    "Krida Plus (monthly & yearly): ad-free play, 100 stars/month, exclusive cosmetics, and detailed stats.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krida Plus (monthly & yearly): ad-free play, 100 stars/month, exclusive cosmetics, and detailed stats."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krida Plus (bulanan & tahunan): bebas iklan, 100 bintang/bulan, kosmetik eksklusif, dan statistik lengkap."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
