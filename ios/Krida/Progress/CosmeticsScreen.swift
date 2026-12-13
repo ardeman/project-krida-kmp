@@ -335,6 +335,8 @@ struct CosmeticsScreen: View {
                 }
                 if let onOpenCups {
                     plusLink("Cups", action: onOpenCups)
+                        .font(Theme.font(13 * s, .bold))
+                        .foregroundStyle(Theme.accent)
                 }
                 plusAction("Manage subscription", enabled: true) {
                     openPage("https://apps.apple.com/account/subscriptions")
@@ -350,6 +352,8 @@ struct CosmeticsScreen: View {
                     .foregroundStyle(Theme.muted)
                 if let onOpenCups {
                     plusLink("Cups", action: onOpenCups)
+                        .font(Theme.font(13 * s, .bold))
+                        .foregroundStyle(Theme.accent)
                 } else {
                     Text("Plus tournaments")
                         .font(Theme.font(13 * s, .bold))

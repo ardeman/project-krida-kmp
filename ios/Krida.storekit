@@ -24,6 +24,36 @@
     "_storefront" : "IDN",
     "_storeKitErrors" : []
   },
-  "subscriptionGroups" : [],
+  "subscriptionGroups" : [
+    {
+      "id" : "6A1C2E40",
+      "localizations" : [],
+      "name" : "Krida Plus",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "19000",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6846652589",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Tanpa iklan, 40 bintang tiap bulan, bingkai dan emote Plus.",
+              "displayName" : "Krida Plus",
+              "locale" : "id_ID"
+            }
+          ],
+          "productID" : "krida_plus_monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Krida Plus Bulanan",
+          "subscriptionGroupID" : "6A1C2E40",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        }
+      ]
+    }
+  ],
   "version" : { "major" : 4, "minor" : 0 }
 }
