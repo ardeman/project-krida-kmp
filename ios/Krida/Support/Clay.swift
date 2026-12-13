@@ -16,6 +16,11 @@ enum Clay {
     var glow: CGFloat { switch self { case .card: 1; case .control: 0.5; case .tile: 0.35 } }
     var blur: CGFloat { switch self { case .card: 1; case .control: 0.55; case .tile: 0.4 } }
 
+    /// Room a scroll view needs around clay content so it doesn't clip the shadows
+    /// (unscaled points): a card's shade reaches about 19 below, a chip's about 8.
+    static let cardRoom: CGFloat = 20
+    static let chipRoom: CGFloat = 10
+
     static let soft = Color(light: 0xFFF7EC, 0.85, dark: 0x5A4030, 0.55)
     static let drop = Color(light: 0x5A3012, 0.22, dark: 0x000000, 0.55)
     static let insetHi = Color(light: 0xFFFFFF, 0.75, dark: 0xFFD6AA, 0.08)

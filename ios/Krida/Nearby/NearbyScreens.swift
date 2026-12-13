@@ -66,10 +66,14 @@ struct NearbyFrame<Content: View>: View {
                 .frame(minHeight: PortraitEars.iconSize * s, alignment: .center)
                 .padding(.top, earTop)
 
+                // A scroll view clips at its edges, so the content gets room for the clay
+                // shadows inside it and the scroll view grows by the same amount.
                 ScrollView {
                     VStack(spacing: 14 * s) { content }
                         .frame(maxWidth: .infinity)
+                        .padding(Clay.cardRoom * s)
                 }
+                .padding(-Clay.cardRoom * s)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .padding(.horizontal, side)

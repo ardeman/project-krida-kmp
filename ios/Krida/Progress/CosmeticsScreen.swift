@@ -75,7 +75,9 @@ struct CosmeticsScreen: View {
                                     card(item)
                                 }
                             }
+                            .padding(Clay.cardRoom * s)
                         }
+                        .padding(-Clay.cardRoom * s)
                     }
                 }
             }
@@ -141,7 +143,9 @@ struct CosmeticsScreen: View {
                     .buttonStyle(.plain)
                 }
             }
+            .padding(Clay.chipRoom * s)
         }
+        .padding(-Clay.chipRoom * s)
     }
 
     private var filterCases: [Cosmetics.Filter] {
