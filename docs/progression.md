@@ -135,12 +135,13 @@ paid period, `hapus_iklan` stays on sale. Price is the store's localized price.
 ### 6. Tournaments
 
 Approved mockup (2026-12-13): [mockups/tournaments.md](mockups/tournaments.md) (+ SVG).
-First slice: Cups hub/detail + `GET /v1/cups` (browse/eligibility chrome). Entry,
-check-in and pairing are next.
+Hub/detail browse + entry / check-in / cancel (`GET|POST /v1/cups…`) are in. Pairing
+into private online rooms and standings/bracket are next.
 
 - [ ] Free weekly cup and Plus tournaments per game: Swiss or bracket rounds over online
       rooms, timed check-in, a computer never fills a tournament seat. Weekly cup entry
-      spends stars earned from the voluntary rewarded ad (2026-12-12).
+      spends stars earned from the voluntary rewarded ad (2026-12-12). Entry and
+      check-in APIs ship ahead of pairing.
 - [ ] Fixed prizes listed before entry; prize points credited after results are confirmed.
 - [ ] Official rules page (in app + web, EN/ID), store listing and age-rating updates.
 - [ ] Depends on result integrity (phase 4) and Plus (phase 5).

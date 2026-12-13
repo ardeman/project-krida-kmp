@@ -31,8 +31,8 @@ file in the same commit when an item is done or a new one comes up. Last updated
   secrets, and point RTDN / ASN at the relay ([store.md](store.md)). Relay Plus
   verify code is in (2026-12-13); push deploys it. Legal check needed before Plus
   tournament merch prizes go live. **Cups** mockup approved 2026-12-13
-  ([mockups/tournaments.md](mockups/tournaments.md)); hub/detail browse is the first
-  build slice (`GET /v1/cups`). Entry/check-in/pairing next.
+  ([mockups/tournaments.md](mockups/tournaments.md)); hub/detail browse +
+  `POST` enter / check-in / cancel are in. Pairing into online rooms next.
 - **Balok** (8×8 block puzzle): shared rules, the this-phone screen, and nearby / online
   rooms are in on Android and iOS (2026-12-07, [mockups/balok.md](mockups/balok.md)).
   The relay allows `balok` rooms of 2–4. Line clear is a 3D shatter on the voxel board

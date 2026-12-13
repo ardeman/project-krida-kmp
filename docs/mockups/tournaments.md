@@ -2,8 +2,8 @@
 
 Approved by the owner 2026-12-13: phase 6 of [progression.md](../progression.md). Open
 [the light and dark mockup](tournaments.svg). Landscape panels are 874 × 402. English is
-shown for review; Indonesian copy is below. First build: Cups hub/detail browse
-(`GET /v1/cups`); entry/check-in/pairing come next.
+shown for review; Indonesian copy is below. Hub/detail + entry/check-in/cancel are in;
+pairing into online rooms comes next.
 
 Free **weekly cup** for every signed-in player (stars + cosmetics) and **Plus tournaments**
 per game (prize points for website merch). No wagering, no bots, fixed prizes shown before

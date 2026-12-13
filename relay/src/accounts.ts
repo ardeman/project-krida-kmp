@@ -13,7 +13,7 @@
 import type { Env } from "./index";
 import { INVITE_MS, type Invite } from "./inbox";
 import { PUSH_SCHEMA, pushInvite, savePushToken } from "./push";
-import { routeCups } from "./cups";
+import { CUPS_SCHEMA, routeCups } from "./cups";
 import { PLUS_SCHEMA, routePlus } from "./plus";
 import { RANKED_SCHEMA, routeRanked } from "./ranked";
 
@@ -80,6 +80,7 @@ const SCHEMA = [
   ...PUSH_SCHEMA,
   ...RANKED_SCHEMA,
   ...PLUS_SCHEMA,
+  ...CUPS_SCHEMA,
 ];
 
 interface User {
@@ -177,7 +178,12 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     if (needsAuth && !user) return fail(401, "unauthorized");
     return routePlus(env, db, user, request, path, method, method === "POST" ? await body(request) : {});
   }
-  if (cups) return routeCups(request, path, method);
+  if (cups) {
+    // Browse is public; enter / check-in / cancel need a session.
+    const user = await authed(db, request);
+    if (method === "POST" && !user) return fail(401, "unauthorized");
+    return routeCups(db, user, request, path, method);
+  }
   return fail(404, "not_found");
 }
 

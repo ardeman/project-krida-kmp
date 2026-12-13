@@ -374,6 +374,13 @@
     <string name="cups_need_plus">Perlu Krida Plus</string>
     <string name="cups_need_stars">Butuh %1$d ★</string>
     <string name="cups_opens_at_check_in">Buka saat absen</string>
+    <string name="cups_check_in">Absen</string>
+    <string name="cups_checked_in">Sudah absen</string>
+    <string name="cups_checked_in_count">%1$d sudah absen</string>
+    <string name="cups_check_in_left">Sisa %1$s</string>
+    <string name="cups_youre_in">Sudah daftar · absen %1$s</string>
+    <string name="cups_youre_in_short">Sudah daftar</string>
+    <string name="cups_cancel">Batal</string>
     <string name="cups_schedule">Jadwal</string>
     <string name="cups_check_in_window">Absen %1$s – %2$s</string>
     <string name="cups_prizes">Hadiah</string>

@@ -388,6 +388,13 @@
     <string name="cups_need_plus">Krida Plus required</string>
     <string name="cups_need_stars">Need %1$d ★</string>
     <string name="cups_opens_at_check_in">Opens at check-in</string>
+    <string name="cups_check_in">Check in</string>
+    <string name="cups_checked_in">Checked in</string>
+    <string name="cups_checked_in_count">%1$d checked in</string>
+    <string name="cups_check_in_left">%1$s left</string>
+    <string name="cups_youre_in">You\'re in · check-in %1$s</string>
+    <string name="cups_youre_in_short">You\'re in</string>
+    <string name="cups_cancel">Cancel</string>
     <string name="cups_schedule">Schedule</string>
     <string name="cups_check_in_window">Check-in %1$s – %2$s</string>
     <string name="cups_prizes">Prizes</string>

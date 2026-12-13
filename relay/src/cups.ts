@@ -1,4 +1,17 @@
-/** Cups catalogue (tournaments phase 6). Browse-only; entry/check-in come later. */
+/** Cups catalogue + entry / check-in (tournaments phase 6). Pairing comes later. */
+
+export const CUPS_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS cup_entries (
+     cup_id TEXT NOT NULL,
+     user_id TEXT NOT NULL,
+     kind TEXT NOT NULL,
+     entered_at INTEGER NOT NULL,
+     checked_in_at INTEGER,
+     cancelled_at INTEGER,
+     stars_spent INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (cup_id, user_id))`,
+  `CREATE INDEX IF NOT EXISTS cup_entries_cup ON cup_entries (cup_id)`,
+];
 
 const GAMES = [
   "congklak", "ular_tangga", "ludo", "gaple", "perang_kapal", "balok", "werewolf",
@@ -27,6 +40,23 @@ export type Cup = {
   entryStars: number;
   prizes: { place: number; label: string }[];
   status: "upcoming" | "check_in" | "live" | "ended";
+};
+
+type User = { id: string; name: string; avatar: string; picture: string | null };
+
+type EntryRow = {
+  cup_id: string;
+  user_id: string;
+  kind: string;
+  entered_at: number;
+  checked_in_at: number | null;
+  cancelled_at: number | null;
+  stars_spent: number;
+};
+
+type CupView = Cup & {
+  checkedInCount: number;
+  me?: { entered: boolean; checkedIn: boolean; cancelled: boolean };
 };
 
 /** ISO week key YYYY-Www in UTC. */
@@ -126,16 +156,218 @@ export function cupById(id: string, now = Date.now()): Cup | null {
   return plus.find((c) => c.id === id) ?? null;
 }
 
-export async function routeCups(request: Request, path: string, method: string): Promise<Response> {
-  if (method !== "GET") return fail(405, "method_not_allowed");
-  const now = Date.now();
-  if (path === "/v1/cups") return json(catalogue(now));
-  if (path.startsWith("/v1/cups/")) {
-    const id = decodeURIComponent(path.slice("/v1/cups/".length));
-    const cup = cupById(id, now);
-    return cup ? json(cup) : fail(404, "not_found");
+/** `/v1/cups`, `/v1/cups/:id`, `/v1/cups/:id/enter|check-in|cancel`. */
+export function parseCupPath(path: string): { id: string | null; action: string | null } | null {
+  if (path === "/v1/cups") return { id: null, action: null };
+  if (!path.startsWith("/v1/cups/")) return null;
+  const rest = path.slice("/v1/cups/".length);
+  if (!rest) return null;
+  const parts = rest.split("/").map((p) => {
+    try {
+      return decodeURIComponent(p);
+    } catch {
+      return p;
+    }
+  });
+  if (parts.length === 1) return { id: parts[0], action: null };
+  if (parts.length === 2 && (parts[1] === "enter" || parts[1] === "check-in" || parts[1] === "cancel")) {
+    return { id: parts[0], action: parts[1] };
   }
-  return fail(404, "not_found");
+  return null;
+}
+
+export async function routeCups(
+  db: D1Database,
+  user: User | null,
+  _request: Request,
+  path: string,
+  method: string,
+): Promise<Response> {
+  const parsed = parseCupPath(path);
+  if (!parsed) return fail(404, "not_found");
+  const now = Date.now();
+
+  if (method === "GET" && parsed.id == null) {
+    const cat = catalogue(now);
+    return json({
+      weekly: await enrich(db, user, cat.weekly, now),
+      plus: await Promise.all(cat.plus.map((c) => enrich(db, user, c, now))),
+    });
+  }
+
+  if (method === "GET" && parsed.id && !parsed.action) {
+    const cup = cupById(parsed.id, now);
+    return cup ? json(await enrich(db, user, cup, now)) : fail(404, "not_found");
+  }
+
+  if (method === "POST" && parsed.id && parsed.action) {
+    if (!user) return fail(401, "unauthorized");
+    const cup = cupById(parsed.id, now);
+    if (!cup) return fail(404, "not_found");
+    if (parsed.action === "enter") return enterCup(db, user, cup, now);
+    if (parsed.action === "check-in") return checkInCup(db, user, cup, now);
+    if (parsed.action === "cancel") return cancelCup(db, user, cup, now);
+  }
+
+  return fail(405, "method_not_allowed");
+}
+
+async function enrich(db: D1Database, user: User | null, cup: Cup, _now: number): Promise<CupView> {
+  const countRow = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM cup_entries
+       WHERE cup_id = ? AND checked_in_at IS NOT NULL AND cancelled_at IS NULL`,
+    )
+    .bind(cup.id)
+    .first<{ n: number }>();
+  const checkedInCount = Number(countRow?.n ?? 0);
+  const view: CupView = { ...cup, checkedInCount };
+  if (!user) return view;
+  const entry = await loadEntry(db, cup.id, user.id);
+  if (entry && entry.cancelled_at == null) {
+    view.me = {
+      entered: true,
+      checkedIn: entry.checked_in_at != null,
+      cancelled: false,
+    };
+  } else if (entry?.cancelled_at != null) {
+    view.me = { entered: false, checkedIn: false, cancelled: true };
+  } else {
+    view.me = { entered: false, checkedIn: false, cancelled: false };
+  }
+  return view;
+}
+
+async function enterCup(db: D1Database, user: User, cup: Cup, now: number): Promise<Response> {
+  if (cup.status === "ended" || cup.status === "live") return fail(400, "cup_closed");
+  const existing = await loadEntry(db, cup.id, user.id);
+  if (existing && existing.cancelled_at == null) {
+    return json(await enterResponse(db, user, cup, existing, now));
+  }
+  if (cup.kind === "plus") {
+    if (!(await hasPlusAccess(db, user.id))) return fail(403, "plus_required");
+  }
+  let starsSpent = 0;
+  let nextStars: number | undefined;
+  let progressSnap: Record<string, unknown> | null = null;
+  if (cup.kind === "weekly" && cup.entryStars > 0) {
+    progressSnap = await loadProgressSnap(db, user.id);
+    const stars = num(progressSnap.stars);
+    if (stars < cup.entryStars) return fail(400, "insufficient_stars");
+    starsSpent = cup.entryStars;
+    nextStars = stars - cup.entryStars;
+    progressSnap = { ...progressSnap, stars: nextStars };
+  }
+  const stmts = [
+    db.prepare(
+      `INSERT INTO cup_entries (cup_id, user_id, kind, entered_at, checked_in_at, cancelled_at, stars_spent)
+       VALUES (?, ?, ?, ?, NULL, NULL, ?)
+       ON CONFLICT(cup_id, user_id) DO UPDATE SET
+         kind = excluded.kind,
+         entered_at = excluded.entered_at,
+         checked_in_at = NULL,
+         cancelled_at = NULL,
+         stars_spent = excluded.stars_spent`,
+    ).bind(cup.id, user.id, cup.kind, now, starsSpent),
+  ];
+  if (progressSnap && nextStars != null) {
+    stmts.push(
+      db.prepare(
+        `INSERT INTO progress (user_id, snapshot, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at`,
+      ).bind(user.id, JSON.stringify(progressSnap), now),
+    );
+  }
+  await db.batch(stmts);
+  const entry = await loadEntry(db, cup.id, user.id);
+  const body = await enterResponse(db, user, cup, entry!, now);
+  if (nextStars != null) (body as { stars?: number }).stars = nextStars;
+  return json(body);
+}
+
+async function checkInCup(db: D1Database, user: User, cup: Cup, now: number): Promise<Response> {
+  if (cup.status !== "check_in") return fail(400, "check_in_closed");
+  const entry = await loadEntry(db, cup.id, user.id);
+  if (!entry || entry.cancelled_at != null) return fail(400, "not_entered");
+  if (entry.checked_in_at == null) {
+    await db
+      .prepare(`UPDATE cup_entries SET checked_in_at = ? WHERE cup_id = ? AND user_id = ? AND cancelled_at IS NULL`)
+      .bind(now, cup.id, user.id)
+      .run();
+  }
+  const refreshed = await loadEntry(db, cup.id, user.id);
+  return json(await enterResponse(db, user, cup, refreshed!, now));
+}
+
+async function cancelCup(db: D1Database, user: User, cup: Cup, now: number): Promise<Response> {
+  if (cup.status === "ended") return fail(400, "cup_closed");
+  const entry = await loadEntry(db, cup.id, user.id);
+  if (!entry || entry.cancelled_at != null) return fail(400, "not_entered");
+  // Stars are not refunded in v1 (mockup / Rules).
+  await db
+    .prepare(
+      `UPDATE cup_entries SET cancelled_at = ?, checked_in_at = NULL
+       WHERE cup_id = ? AND user_id = ? AND cancelled_at IS NULL`,
+    )
+    .bind(now, cup.id, user.id)
+    .run();
+  return json(await enrich(db, user, cup, now));
+}
+
+async function enterResponse(
+  db: D1Database,
+  user: User,
+  cup: Cup,
+  entry: EntryRow,
+  now: number,
+): Promise<CupView> {
+  return enrich(db, user, cup, now).then((view) => {
+    view.me = {
+      entered: entry.cancelled_at == null,
+      checkedIn: entry.checked_in_at != null && entry.cancelled_at == null,
+      cancelled: entry.cancelled_at != null,
+    };
+    return view;
+  });
+}
+
+async function loadEntry(db: D1Database, cupId: string, userId: string): Promise<EntryRow | null> {
+  return (
+    (await db
+      .prepare(
+        `SELECT cup_id, user_id, kind, entered_at, checked_in_at, cancelled_at, stars_spent
+         FROM cup_entries WHERE cup_id = ? AND user_id = ?`,
+      )
+      .bind(cupId, userId)
+      .first<EntryRow>()) ?? null
+  );
+}
+
+async function hasPlusAccess(db: D1Database, userId: string): Promise<boolean> {
+  const row = await db
+    .prepare(`SELECT status FROM plus WHERE user_id = ?`)
+    .bind(userId)
+    .first<{ status: string }>();
+  return row?.status === "active" || row?.status === "grace";
+}
+
+async function loadProgressSnap(db: D1Database, userId: string): Promise<Record<string, unknown>> {
+  const row = await db
+    .prepare(`SELECT snapshot FROM progress WHERE user_id = ?`)
+    .bind(userId)
+    .first<{ snapshot: string }>();
+  if (!row?.snapshot) return { totalXp: 0, stars: 0 };
+  try {
+    const parsed = JSON.parse(row.snapshot) as Record<string, unknown>;
+    return parsed && typeof parsed === "object" ? parsed : { totalXp: 0, stars: 0 };
+  } catch {
+    return { totalXp: 0, stars: 0 };
+  }
+}
+
+function num(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
 }
 
 function json(body: unknown, status = 200): Response {

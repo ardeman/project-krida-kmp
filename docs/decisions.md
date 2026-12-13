@@ -503,8 +503,10 @@ in the same commit as the code.
   Weekly: one featured game per UTC week, entry **10 ★**, Swiss standings UI, stars +
   cosmetics prizes. Plus: per game, no star fee (subscription is the ticket), bracket UI
   for ≤16, prize points for website merch. Timed check-in, humans only, fixed prizes
-  before Enter, Apple/Google not sponsors. Hub/detail browse ships first; entry and
-  pairing later.
+  before Enter, Apple/Google not sponsors. Hub/detail browse, enter, check-in and
+  cancel (no star refund on cancel) ship before pairing rooms.
+- **Cups entry (owner, 2026-12-13):** enter while `upcoming` or `check_in`; check-in only
+  in the window; cancel forfeits weekly stars (v1).
 - **Tester page (owner, 2026-12-12):** the site follows Bilah Aksara's tester ledger: a
   line under the store buttons, a footer link, pages `/uji/` and `/en/test/`, and a
   sign-in (`/masuk/`, `/en/login/`) with a 30-minute password reset. iPhone uses the

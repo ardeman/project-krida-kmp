@@ -487,8 +487,17 @@ Cups / tournaments (phase 6, [mockups/tournaments.md](mockups/tournaments.md)): 
 public. `GET /v1/cups` returns `{weekly, plus[]}` cup summaries. `GET /v1/cups/:id` returns
 one cup. Each cup has `id`, `kind` (`weekly`|`plus`), `game`, `title`, `checkInAt`,
 `checkInEnd` (Unix ms), `entryStars`, `prizes` (`[{place, label}]`), `status`
-(`upcoming`|`check_in`|`live`|`ended`). Auth is optional for GET. Entry, check-in and
-standings POSTs are not in this revision.
+(`upcoming`|`check_in`|`live`|`ended`), and `checkedInCount`. With a Bearer session, each
+cup also includes `me: {entered, checkedIn, cancelled}`. Auth is optional for GET.
+
+`POST /v1/cups/:id/enter` (Bearer) registers the player while status is `upcoming` or
+`check_in`. Weekly cups debit `entryStars` from the progress snapshot (`insufficient_stars`
+when short). Plus cups require Plus `active` or `grace` (`plus_required`). Idempotent if
+already entered. Response is the enriched cup; weekly also returns `stars` (authoritative
+balance after the debit). `POST /v1/cups/:id/check-in` (Bearer) sets `checkedIn` only while
+status is `check_in` (`check_in_closed` / `not_entered` otherwise). `POST /v1/cups/:id/cancel`
+(Bearer) forfeits the entry; weekly stars are not refunded in v1. Pairing / standings are
+not in this revision.
 
 Friends (step 10b): every account has one friend code, 8 chars from the `RoomCode` alphabet,
 made on the first `GET /v1/friends` and never changed. `POST /v1/friends` accepts the code in

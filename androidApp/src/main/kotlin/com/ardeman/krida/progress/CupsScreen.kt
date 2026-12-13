@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,9 +29,13 @@ import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.Theme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.DateFormat
@@ -102,8 +107,17 @@ private fun CupCard(cup: JSONObject, onOpen: (String) -> Unit) {
 @Composable
 private fun CupDetailScreen(id: String, onBack: () -> Unit) {
     var cup by remember { mutableStateOf<JSONObject?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var tick by remember { mutableStateOf(0L) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(id) {
         cup = withContext(Dispatchers.IO) { loadCup(id) }
+    }
+    LaunchedEffect(cup?.optString("status")) {
+        while (cup?.optString("status") == "check_in") {
+            tick = System.currentTimeMillis()
+            delay(1_000)
+        }
     }
     val c = cup
     NearbyFrame(
@@ -117,6 +131,11 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit) {
             Text(stringResource(R.string.cups_loading), style = Theme.font(14, FontWeight.Bold, Theme.muted))
             return@NearbyFrame
         }
+        val me = c.optJSONObject("me")
+        val entered = me?.optBoolean("entered") == true
+        val checkedIn = me?.optBoolean("checkedIn") == true
+        val status = c.optString("status")
+        val count = c.optInt("checkedInCount")
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -132,6 +151,23 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit) {
                     style = Theme.font(15, FontWeight.Bold, Theme.ink),
                 )
                 Text(statusLine(c), style = Theme.font(14, FontWeight.Bold, Theme.muted))
+                if (status == "check_in") {
+                    val now = if (tick > 0L) tick else System.currentTimeMillis()
+                    Text(
+                        stringResource(R.string.cups_check_in_left, formatLeft(c.optLong("checkInEnd") - now)),
+                        style = Theme.font(14, FontWeight.Bold, Theme.accent),
+                    )
+                    Text(
+                        stringResource(R.string.cups_checked_in_count, count),
+                        style = Theme.font(14, FontWeight.Bold, Theme.muted),
+                    )
+                }
+                if (entered && !checkedIn && status == "upcoming") {
+                    Text(
+                        stringResource(R.string.cups_youre_in, formatTime(c.optLong("checkInAt"))),
+                        style = Theme.font(14, FontWeight.Bold, Theme.accent),
+                    )
+                }
                 Text(stringResource(R.string.cups_sponsors), style = Theme.font(12, FontWeight.Bold, Theme.muted))
             }
             Column(Modifier.fillMaxWidth().card().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -148,11 +184,85 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit) {
                     Text(stringResource(R.string.cups_merch_note), style = Theme.font(12, FontWeight.Bold, Theme.muted))
                 }
             }
+            val action = detailAction(c)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SecondaryButton(stringResource(R.string.cups_rules), {}, Modifier.weight(1f), height = 48.dp)
-                PrimaryButton(enterActionLabel(c), {}, Modifier.weight(1f), enabled = false, height = 48.dp)
+                if (entered && status != "ended" && status != "live") {
+                    SecondaryButton(
+                        stringResource(R.string.cups_cancel),
+                        {
+                            if (busy) return@SecondaryButton
+                            busy = true
+                            scope.launch {
+                                val next = withContext(Dispatchers.IO) { postCup(id, "cancel") }
+                                if (next != null) cup = next
+                                busy = false
+                            }
+                        },
+                        Modifier.weight(1f),
+                        height = 48.dp,
+                    )
+                } else {
+                    SecondaryButton(stringResource(R.string.cups_rules), {}, Modifier.weight(1f), height = 48.dp)
+                }
+                PrimaryButton(
+                    action.label,
+                    {
+                        if (!action.enabled || busy) return@PrimaryButton
+                        when (action.kind) {
+                            DetailKind.Enter, DetailKind.CheckIn -> {
+                                busy = true
+                                scope.launch {
+                                    val path = if (action.kind == DetailKind.Enter) "enter" else "check-in"
+                                    val next = withContext(Dispatchers.IO) { postCup(id, path) }
+                                    if (next != null) {
+                                        next.optInt("stars", -1).takeIf { it >= 0 }?.let { Progress.setStarsFromRelay(it) }
+                                        cup = next
+                                    }
+                                    busy = false
+                                }
+                            }
+                            else -> {}
+                        }
+                    },
+                    Modifier.weight(1f),
+                    enabled = action.enabled && !busy,
+                    height = 48.dp,
+                )
             }
         }
+    }
+}
+
+private enum class DetailKind { Muted, Enter, CheckIn }
+
+private data class DetailAction(val label: String, val enabled: Boolean, val kind: DetailKind)
+
+@Composable
+private fun detailAction(cup: JSONObject): DetailAction {
+    val signedIn = Account.user != null
+    val stars = Progress.state.stars
+    val plusOk = PlusStore.status == Plus.Status.ACTIVE || PlusStore.status == Plus.Status.GRACE
+    val kind = cup.optString("kind")
+    val need = cup.optInt("entryStars")
+    val status = cup.optString("status")
+    val me = cup.optJSONObject("me")
+    val entered = me?.optBoolean("entered") == true
+    val checkedIn = me?.optBoolean("checkedIn") == true
+    return when {
+        !signedIn -> DetailAction(stringResource(R.string.cups_sign_in), false, DetailKind.Muted)
+        kind == "plus" && !plusOk && !entered ->
+            DetailAction(stringResource(R.string.cups_need_plus), false, DetailKind.Muted)
+        kind == "weekly" && !entered && stars < need ->
+            DetailAction(stringResource(R.string.cups_need_stars, need), false, DetailKind.Muted)
+        entered && checkedIn ->
+            DetailAction(stringResource(R.string.cups_checked_in), false, DetailKind.Muted)
+        entered && status == "check_in" ->
+            DetailAction(stringResource(R.string.cups_check_in), true, DetailKind.CheckIn)
+        entered ->
+            DetailAction(stringResource(R.string.cups_youre_in_short), false, DetailKind.Muted)
+        status == "ended" || status == "live" ->
+            DetailAction(stringResource(R.string.cups_status_ended), false, DetailKind.Muted)
+        else -> DetailAction(enterLabel(cup), true, DetailKind.Enter)
     }
 }
 
@@ -171,34 +281,46 @@ private fun enterLabel(cup: JSONObject): String {
     else stringResource(R.string.cups_enter)
 }
 
-@Composable
-private fun enterActionLabel(cup: JSONObject): String {
-    val signedIn = Account.user != null
-    val stars = Progress.state.stars
-    val plusOk = PlusStore.status == Plus.Status.ACTIVE || PlusStore.status == Plus.Status.GRACE
-    val kind = cup.optString("kind")
-    val need = cup.optInt("entryStars")
-    return when {
-        !signedIn -> stringResource(R.string.cups_sign_in)
-        kind == "plus" && !plusOk -> stringResource(R.string.cups_need_plus)
-        kind == "weekly" && stars < need -> stringResource(R.string.cups_need_stars, need)
-        else -> stringResource(R.string.cups_opens_at_check_in)
-    }
-}
-
 private fun formatTime(ms: Long): String =
     if (ms <= 0L) "—" else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ms))
 
+private fun formatLeft(ms: Long): String {
+    val clamped = ms.coerceAtLeast(0L)
+    val m = clamped / 60_000
+    val s = (clamped % 60_000) / 1000
+    return "%d:%02d".format(m, s)
+}
+
 private val http = OkHttpClient()
+private val EMPTY_JSON = "".toRequestBody("application/json".toMediaType())
 
 private fun loadCups(): JSONObject? = getJson("${Krida.RELAY_URL}/v1/cups")
 
 private fun loadCup(id: String): JSONObject? =
     getJson("${Krida.RELAY_URL}/v1/cups/${java.net.URLEncoder.encode(id, Charsets.UTF_8)}")
 
+private fun postCup(id: String, action: String): JSONObject? {
+    val token = Account.sessionToken ?: return null
+    val encoded = java.net.URLEncoder.encode(id, Charsets.UTF_8)
+    return try {
+        val req = Request.Builder()
+            .url("${Krida.RELAY_URL}/v1/cups/$encoded/$action")
+            .header("Authorization", "Bearer $token")
+            .post(EMPTY_JSON)
+            .build()
+        http.newCall(req).execute().use { res ->
+            if (!res.isSuccessful) return null
+            JSONObject(res.body?.string() ?: return null)
+        }
+    } catch (_: Exception) {
+        null
+    }
+}
+
 private fun getJson(url: String): JSONObject? = try {
-    val req = Request.Builder().url(url).get().build()
-    http.newCall(req).execute().use { res ->
+    val b = Request.Builder().url(url).get()
+    Account.sessionToken?.let { b.header("Authorization", "Bearer $it") }
+    http.newCall(b.build()).execute().use { res ->
         if (!res.isSuccessful) return null
         JSONObject(res.body?.string() ?: return null)
     }

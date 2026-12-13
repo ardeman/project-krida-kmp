@@ -1,4 +1,4 @@
-/** Unit tests for the Cups catalogue (no Worker). */
+/** Unit tests for the Cups catalogue and path parsing (no Worker / D1). */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
@@ -36,11 +36,29 @@ test("cupById finds weekly and plus", () => {
   assert.equal(cups.cupById("missing", now), null);
 });
 
-test("GET /v1/cups JSON shape", async () => {
-  const res = await cups.routeCups(new Request("https://x/v1/cups"), "/v1/cups", "GET");
-  assert.equal(res.status, 200);
-  const body = await res.json();
-  assert.ok(body.weekly?.id);
-  assert.ok(Array.isArray(body.plus));
-  assert.ok(body.weekly.prizes[0].place === 1);
+test("parseCupPath covers list, detail and actions", () => {
+  assert.deepEqual(cups.parseCupPath("/v1/cups"), { id: null, action: null });
+  assert.deepEqual(cups.parseCupPath("/v1/cups/weekly-2026-W50"), {
+    id: "weekly-2026-W50",
+    action: null,
+  });
+  assert.deepEqual(cups.parseCupPath("/v1/cups/weekly-2026-W50/enter"), {
+    id: "weekly-2026-W50",
+    action: "enter",
+  });
+  assert.deepEqual(cups.parseCupPath("/v1/cups/plus-ludo-2026-W50/check-in"), {
+    id: "plus-ludo-2026-W50",
+    action: "check-in",
+  });
+  assert.deepEqual(cups.parseCupPath("/v1/cups/weekly-2026-W50/cancel"), {
+    id: "weekly-2026-W50",
+    action: "cancel",
+  });
+  assert.equal(cups.parseCupPath("/v1/cups/x/y/z"), null);
+  assert.equal(cups.parseCupPath("/v1/other"), null);
+});
+
+test("CUPS_SCHEMA creates cup_entries", () => {
+  assert.ok(Array.isArray(cups.CUPS_SCHEMA));
+  assert.ok(cups.CUPS_SCHEMA.some((s) => s.includes("cup_entries")));
 });
