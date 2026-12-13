@@ -1610,7 +1610,7 @@ private struct GameCardFace: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let played = online.played[game.id], played > 0 {
                     let count = GamesPlayed.shared.compact(count: played, indonesian: language.code == .id)
-                    Text("\(count) played").font(Theme.font(13 * s, .bold)).lineLimit(1).fixedSize()
+                    Text(played == 1 ? "\(count) play" : "\(count) plays").font(Theme.font(13 * s, .bold)).lineLimit(1).fixedSize()
                 }
             }
             .foregroundStyle(Color(hex: 0xF3DDBE))

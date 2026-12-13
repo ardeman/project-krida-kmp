@@ -5941,13 +5941,30 @@
         }
       }
     },
-    "%@ played": {
-      "comment": "Games of this kind played on every phone so far, shortened, e.g. \"1.2k played\".",
+    "%@ play": {
+      "comment": "A game card's play count when it is exactly one: \"1 play\".",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ played"
+            "value": "%@ play"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dimainkan"
+          }
+        }
+      }
+    },
+    "%@ plays": {
+      "comment": "Games of this kind played on every phone so far, shortened, e.g. \"1.2k plays\".",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ plays"
           }
         },
         "id": {

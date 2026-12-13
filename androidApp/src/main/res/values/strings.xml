@@ -186,7 +186,10 @@
     <!-- A game card's player range and the people in its online rooms now, e.g. "2–4 players · 12 online". -->
     <string name="card_players_online">%1$s · %2$d online</string>
     <!-- Games of this kind played on every phone so far, shortened, e.g. "1.2k played". -->
-    <string name="card_played">%1$s played</string>
+    <plurals name="card_played">
+        <item quantity="one">%1$s play</item>
+        <item quantity="other">%1$s plays</item>
+    </plurals>
     <string name="ular_card_tagline">Climb the ladders, dodge the snakes.</string>
     <!-- Ludo -->
     <string name="ludo_title">Ludo</string>

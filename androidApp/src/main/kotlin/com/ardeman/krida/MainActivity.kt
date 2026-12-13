@@ -109,6 +109,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -1849,7 +1850,7 @@ private fun GameCardFace(game: Game, onReady: () -> Unit, modifier: Modifier = M
                 if (played > 0) {
                     val language = LocalContext.current.resources.configuration.locales[0].language
                     val count = GamesPlayed.compact(played, indonesian = language == "in" || language == "id")
-                    Text(stringResource(R.string.card_played, count), style = Theme.font(13, FontWeight.Bold, cream), maxLines = 1)
+                    Text(pluralStringResource(R.plurals.card_played, played.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), count), style = Theme.font(13, FontWeight.Bold, cream), maxLines = 1)
                 }
             }
         }
