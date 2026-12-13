@@ -483,6 +483,13 @@ per paid period (40 ★), and grants / revokes `frame_plus` and `emotes_plus` ow
 `POST /v1/plus/play-rtdn` and `POST /v1/plus/apple` take store notifications (no Bearer).
 A local store receipt never means the Shop card says "You're on Plus".
 
+Cups / tournaments (phase 6, [mockups/tournaments.md](mockups/tournaments.md)): browse is
+public. `GET /v1/cups` returns `{weekly, plus[]}` cup summaries. `GET /v1/cups/:id` returns
+one cup. Each cup has `id`, `kind` (`weekly`|`plus`), `game`, `title`, `checkInAt`,
+`checkInEnd` (Unix ms), `entryStars`, `prizes` (`[{place, label}]`), `status`
+(`upcoming`|`check_in`|`live`|`ended`). Auth is optional for GET. Entry, check-in and
+standings POSTs are not in this revision.
+
 Friends (step 10b): every account has one friend code, 8 chars from the `RoomCode` alphabet,
 made on the first `GET /v1/friends` and never changed. `POST /v1/friends` accepts the code in
 any case, with spaces or hyphens. Adding is instant and mutual: one stored pair puts each

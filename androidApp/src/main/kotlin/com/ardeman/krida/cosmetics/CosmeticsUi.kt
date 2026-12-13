@@ -87,7 +87,7 @@ fun ShopPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun CosmeticsScreen(onBack: () -> Unit, onSignIn: () -> Unit) {
+fun CosmeticsScreen(onBack: () -> Unit, onSignIn: () -> Unit, onOpenCups: (() -> Unit)? = null) {
     var tab by remember { mutableStateOf(ShopTab.Shop) }
     var filter by remember { mutableStateOf(Cosmetics.Filter.ALL) }
     var confirmId by remember { mutableStateOf<String?>(null) }
@@ -101,12 +101,12 @@ fun CosmeticsScreen(onBack: () -> Unit, onSignIn: () -> Unit) {
         onBack = onBack,
     ) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (tall && tab == ShopTab.Shop) PlusCard(wide = false, onSignIn = onSignIn)
+            if (tall && tab == ShopTab.Shop) PlusCard(wide = false, onSignIn = onSignIn, onOpenCups = onOpenCups)
             Row(
                 Modifier.weight(1f).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (!tall && tab == ShopTab.Shop) PlusCard(wide = true, onSignIn = onSignIn)
+                if (!tall && tab == ShopTab.Shop) PlusCard(wide = true, onSignIn = onSignIn, onOpenCups = onOpenCups)
                 Column(
                     Modifier.weight(1f).fillMaxHeight(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -393,7 +393,7 @@ fun itemTitle(id: String): String = stringResource(
 private enum class PlusCardStatus { Offer, Active, Grace }
 
 @Composable
-private fun PlusCard(wide: Boolean, onSignIn: () -> Unit) {
+private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Unit)? = null) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val signedIn = Account.user != null
@@ -429,6 +429,9 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit) {
             if (status == PlusCardStatus.Grace) {
                 Text(stringResource(R.string.plus_grace), style = Theme.font(13, FontWeight.Bold, Theme.muted))
             }
+            if (onOpenCups != null) {
+                PlusLink(stringResource(R.string.plus_cups_link), onOpenCups)
+            }
             Spacer(Modifier.height(4.dp))
             PlusAction(stringResource(R.string.plus_manage), enabled = true) { openPage(context, plusManageUrl()) }
         } else {
@@ -439,7 +442,11 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit) {
                 style = Theme.font(13, FontWeight.Bold, Theme.muted),
             )
             Text(stringResource(R.string.plus_looks), style = Theme.font(13, FontWeight.Bold, Theme.muted))
-            Text(stringResource(R.string.plus_tournaments), style = Theme.font(13, FontWeight.Bold, Theme.muted))
+            if (onOpenCups != null) {
+                PlusLink(stringResource(R.string.plus_cups_link), onOpenCups)
+            } else {
+                Text(stringResource(R.string.plus_tournaments), style = Theme.font(13, FontWeight.Bold, Theme.muted))
+            }
             Spacer(Modifier.height(4.dp))
             when {
                 !signedIn -> PlusAction(stringResource(R.string.plus_sign_in), enabled = true, onClick = onSignIn)

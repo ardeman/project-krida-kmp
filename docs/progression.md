@@ -134,8 +134,9 @@ paid period, `hapus_iklan` stays on sale. Price is the store's localized price.
 
 ### 6. Tournaments
 
-Draft mockup (2026-12-13): [mockups/tournaments.md](mockups/tournaments.md) (+ SVG).
-**Not approved yet** — no Cups UI or relay tournament code until signed off.
+Approved mockup (2026-12-13): [mockups/tournaments.md](mockups/tournaments.md) (+ SVG).
+First slice: Cups hub/detail + `GET /v1/cups` (browse/eligibility chrome). Entry,
+check-in and pairing are next.
 
 - [ ] Free weekly cup and Plus tournaments per game: Swiss or bracket rounds over online
       rooms, timed check-in, a computer never fills a tournament seat. Weekly cup entry

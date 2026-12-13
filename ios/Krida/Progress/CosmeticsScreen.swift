@@ -23,6 +23,7 @@ struct ShopPill: View {
 struct CosmeticsScreen: View {
     let onBack: () -> Void
     let onSignIn: () -> Void
+    var onOpenCups: (() -> Void)? = nil
     @ObservedObject private var store = CosmeticsStore.shared
     @ObservedObject private var progress = ProgressStore.shared
     @ObservedObject private var account = Account.shared
@@ -327,6 +328,9 @@ struct CosmeticsScreen: View {
                         .font(Theme.font(13 * s, .bold))
                         .foregroundStyle(Theme.muted)
                 }
+                if let onOpenCups {
+                    plusLink("Cups", action: onOpenCups)
+                }
                 plusAction("Manage subscription", enabled: true) {
                     openPage("https://apps.apple.com/account/subscriptions")
                 }
@@ -339,9 +343,13 @@ struct CosmeticsScreen: View {
                 Text("Plus badge and emotes")
                     .font(Theme.font(13 * s, .bold))
                     .foregroundStyle(Theme.muted)
-                Text("Plus tournaments")
-                    .font(Theme.font(13 * s, .bold))
-                    .foregroundStyle(Theme.muted)
+                if let onOpenCups {
+                    plusLink("Cups", action: onOpenCups)
+                } else {
+                    Text("Plus tournaments")
+                        .font(Theme.font(13 * s, .bold))
+                        .foregroundStyle(Theme.muted)
+                }
                 if account.user == nil {
                     plusAction("Sign in to subscribe", enabled: true, action: onSignIn)
                 } else if let price = ads.plusPrice {

@@ -92,7 +92,12 @@ fun ProgressPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ProgressScreen(onBack: () -> Unit, onOpenShop: (() -> Unit)? = null, onOpenRanks: (() -> Unit)? = null) {
+fun ProgressScreen(
+    onBack: () -> Unit,
+    onOpenShop: (() -> Unit)? = null,
+    onOpenRanks: (() -> Unit)? = null,
+    onOpenCups: (() -> Unit)? = null,
+) {
     val state = Progress.state
     val info = Progress.levelInfo()
     val tall = LocalTallWindow.current
@@ -123,6 +128,9 @@ fun ProgressScreen(onBack: () -> Unit, onOpenShop: (() -> Unit)? = null, onOpenR
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (onOpenRanks != null) {
                             SecondaryButton(stringResource(R.string.ranks_open), onOpenRanks, height = 32.dp)
+                        }
+                        if (onOpenCups != null) {
+                            SecondaryButton(stringResource(R.string.cups_open), onOpenCups, height = 32.dp)
                         }
                         if (onOpenShop != null) {
                             SecondaryButton(stringResource(R.string.shop_open), onOpenShop, height = 32.dp)

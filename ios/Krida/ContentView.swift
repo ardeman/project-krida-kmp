@@ -41,6 +41,7 @@ struct ContentView: View {
     @State private var showingAccount = false
     @State private var showingProgress = false
     @State private var showingRanks = false
+    @State private var showingCups = false
     @State private var showingShop = false
     /// Home “What’s New” after a marketing-version bump; cleared on dismiss.
     @State private var showingWhatsNew = WhatsNew.shouldShow
@@ -192,14 +193,21 @@ struct ContentView: View {
                 AccountScreen(onBack: { showingAccount = false })
             } else if showingRanks {
                 RanksScreen(game: quickMatchGame, onBack: { showingRanks = false; showingProgress = true })
+            } else if showingCups {
+                CupsScreen(onBack: { showingCups = false; showingProgress = true })
             } else if showingProgress {
                 ProgressScreen(
                     onBack: { showingProgress = false },
                     onOpenShop: { showingProgress = false; showingShop = true },
-                    onOpenRanks: { showingProgress = false; showingRanks = true }
+                    onOpenRanks: { showingProgress = false; showingRanks = true },
+                    onOpenCups: { showingProgress = false; showingCups = true }
                 )
             } else if showingShop {
-                CosmeticsScreen(onBack: { showingShop = false }, onSignIn: { showingAccount = true })
+                CosmeticsScreen(
+                    onBack: { showingShop = false },
+                    onSignIn: { showingAccount = true },
+                    onOpenCups: { showingShop = false; showingCups = true }
+                )
             } else {
                 menu
             }
@@ -301,7 +309,7 @@ struct ContentView: View {
         }
         // What’s New once per marketing version, only on the idle home menu.
         .overlay {
-            if onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingShop && showingWhatsNew {
+            if onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingCups && !showingShop && showingWhatsNew {
                 WhatsNewCard(onDismiss: { showingWhatsNew = false })
             }
         }

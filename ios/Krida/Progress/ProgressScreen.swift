@@ -42,6 +42,7 @@ struct ProgressScreen: View {
     let onBack: () -> Void
     var onOpenShop: (() -> Void)? = nil
     var onOpenRanks: (() -> Void)? = nil
+    var onOpenCups: (() -> Void)? = nil
     @ObservedObject private var store = ProgressStore.shared
     @ObservedObject private var account = Account.shared
     @Environment(\.uiScale) private var s
@@ -86,6 +87,10 @@ struct ProgressScreen: View {
                 Spacer()
                 if let onOpenRanks {
                     Button("Ranks", action: onOpenRanks)
+                        .buttonStyle(SecondaryButtonStyle(height: 32 * s))
+                }
+                if let onOpenCups {
+                    Button("Cups", action: onOpenCups)
                         .buttonStyle(SecondaryButtonStyle(height: 32 * s))
                 }
                 if let onOpenShop {

@@ -13,6 +13,7 @@
 import type { Env } from "./index";
 import { INVITE_MS, type Invite } from "./inbox";
 import { PUSH_SCHEMA, pushInvite, savePushToken } from "./push";
+import { routeCups } from "./cups";
 import { PLUS_SCHEMA, routePlus } from "./plus";
 import { RANKED_SCHEMA, routeRanked } from "./ranked";
 
@@ -105,7 +106,8 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   const cosmetics = path === "/v1/cosmetics" || path.startsWith("/v1/cosmetics/");
   const ranked = path === "/v1/ranked" || path.startsWith("/v1/ranked/");
   const plus = path === "/v1/plus" || path.startsWith("/v1/plus/");
-  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked && !plus) return null;
+  const cups = path === "/v1/cups" || path.startsWith("/v1/cups/");
+  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked && !plus && !cups) return null;
   const db = env.DB;
   if (!db) return fail(503, "accounts_unavailable");
   try {
@@ -175,6 +177,7 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     if (needsAuth && !user) return fail(401, "unauthorized");
     return routePlus(env, db, user, request, path, method, method === "POST" ? await body(request) : {});
   }
+  if (cups) return routeCups(request, path, method);
   return fail(404, "not_found");
 }
 

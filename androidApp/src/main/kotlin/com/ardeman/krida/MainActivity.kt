@@ -238,6 +238,7 @@ class MainActivity : ComponentActivity() {
     private var quickMatchTarget by mutableStateOf(4)
     private var quickMatchRanked by mutableStateOf(false)
     private var showingRanks by mutableStateOf(false)
+    private var showingCups by mutableStateOf(false)
     private var playingQuickMatch by mutableStateOf(false)
     private var quickMatchGame by mutableStateOf(CongklakGame.id)
     private var room by mutableStateOf<NearbyRoom?>(null)
@@ -479,18 +480,23 @@ class MainActivity : ComponentActivity() {
                         onBack = { showingProgress = false },
                         onOpenShop = { showingProgress = false; showingShop = true },
                         onOpenRanks = { showingProgress = false; showingRanks = true },
+                        onOpenCups = { showingProgress = false; showingCups = true },
                     )
                     showingRanks -> com.ardeman.krida.progress.RanksScreen(
                         game = quickMatchGame,
                         onBack = { showingRanks = false; showingProgress = true },
                     )
+                    showingCups -> com.ardeman.krida.progress.CupsScreen(
+                        onBack = { showingCups = false; showingProgress = true },
+                    )
                     showingShop -> com.ardeman.krida.cosmetics.CosmeticsScreen(
                         onBack = { showingShop = false },
                         onSignIn = { showingAccount = true },
+                        onOpenCups = { showingShop = false; showingCups = true },
                     )
                     else -> menuState.SaveableStateProvider("menu") { Menu() }
                 }
-                if (onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingShop && showingWhatsNew) {
+                if (onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingCups && !showingShop && showingWhatsNew) {
                     WhatsNewCard(onDismiss = { showingWhatsNew = false })
                 }
                 if (onMenus) Invites.current?.let { invite ->

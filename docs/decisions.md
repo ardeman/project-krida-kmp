@@ -498,6 +498,13 @@ in the same commit as the code.
   money. Prizes are fixed by us, official rules shown before entry. The owner accepted the
   lottery/gambling risk of chance games (ludo, ular tangga, gaple) in Plus tournaments; a
   legal check comes before Plus prizes go live.
+- **Cups mockup (owner, 2026-12-13):** approved
+  ([mockups/tournaments.md](mockups/tournaments.md)). Progress → **Cups** / **Piala**.
+  Weekly: one featured game per UTC week, entry **10 ★**, Swiss standings UI, stars +
+  cosmetics prizes. Plus: per game, no star fee (subscription is the ticket), bracket UI
+  for ≤16, prize points for website merch. Timed check-in, humans only, fixed prizes
+  before Enter, Apple/Google not sponsors. Hub/detail browse ships first; entry and
+  pairing later.
 - **Tester page (owner, 2026-12-12):** the site follows Bilah Aksara's tester ledger: a
   line under the store buttons, a footer link, pages `/uji/` and `/en/test/`, and a
   sign-in (`/masuk/`, `/en/login/`) with a 30-minute password reset. iPhone uses the
