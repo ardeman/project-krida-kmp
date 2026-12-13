@@ -377,7 +377,26 @@ private struct CupDetailScreen: View {
             } else {
                 Text(statusLine(cup)).font(Theme.font(15 * s, .bold))
             }
-            if status == "live" && checkedIn && match == nil {
+            let calledOff = cup["calledOff"] as? Bool == true
+            let minPlayers = (cup["minPlayers"] as? NSNumber)?.intValue ?? 4
+            if calledOff {
+                Text("Not enough players")
+                    .font(Theme.font(14 * s, .bold))
+                    .foregroundStyle(Theme.accent)
+                Text(String(format: String(localized: "Fewer than %lld players checked in, so no tables were drawn.", bundle: .app), Int64(minPlayers)))
+                    .font(Theme.font(13 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                let back = ((cup["me"] as? [String: Any])?["refunded"] as? NSNumber)?.intValue ?? 0
+                if back > 0 {
+                    Text(String(format: String(localized: "Cup called off · %lld ★ back", bundle: .app), Int64(back)))
+                        .font(Theme.font(14 * s, .bold))
+                }
+            } else if status == "upcoming" || status == "check_in" {
+                Text(String(format: String(localized: "Runs with %lld or more players checked in. Fewer, and checked-in players get their stars back.", bundle: .app), Int64(minPlayers)))
+                    .font(Theme.font(13 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+            }
+            if status == "live" && checkedIn && match == nil && !calledOff {
                 Text("Finding table…")
                     .font(Theme.font(14 * s, .bold))
                     .foregroundStyle(Theme.accent)
@@ -524,6 +543,9 @@ private struct CupDetailScreen: View {
         let checkedIn = me?["checkedIn"] as? Bool == true
         let stars = Int(progress.state.stars)
         let plusOk = plusStore.status == .active || plusStore.status == .grace
+        if cup["calledOff"] as? Bool == true {
+            return Action(label: String(localized: "Cup called off", bundle: .app), enabled: false, kind: .muted)
+        }
         if account.user == nil {
             return Action(label: String(localized: "Sign in", bundle: .app), enabled: false, kind: .muted)
         }

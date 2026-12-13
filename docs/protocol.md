@@ -487,8 +487,12 @@ Cups / tournaments (phase 6, [mockups/tournaments.md](mockups/tournaments.md)): 
 public. `GET /v1/cups` returns `{weekly, plus[]}` cup summaries. `GET /v1/cups/:id` returns
 one cup. Each cup has `id`, `kind` (`weekly`|`plus`), `game`, `title`, `checkInAt`,
 `checkInEnd` (Unix ms), `entryStars`, `prizes` (`[{place, label}]`), `status`
-(`upcoming`|`check_in`|`live`|`ended`), `checkedInCount`, and `prizesAwarded`. With a
-Bearer session, each cup also includes `me: {entered, checkedIn, cancelled, match?}`.
+(`upcoming`|`check_in`|`live`|`ended`), `checkedInCount`, `minPlayers` (check-ins the cup
+needs to run), `prizesAwarded`, and optional `calledOff: true` when fewer than `minPlayers`
+checked in (no tables are drawn). With a Bearer session, each cup also includes
+`me: {entered, checkedIn, cancelled, match?, refunded?}`; `refunded` is the stars given
+back to a checked-in player when the cup was called off (the balance arrives through
+progress sync).
 Auth is optional for GET.
 
 `POST /v1/cups/:id/enter` (Bearer) registers while `upcoming` or `check_in` (weekly debits
@@ -496,7 +500,9 @@ stars; Plus needs `active`/`grace`). `POST /v1/cups/:id/check-in` / `cancel` as 
 A cancel while the cup is still `upcoming` refunds the weekly stars spent: the response then
 adds optional `stars` (new balance) and `refunded` (stars returned). Once check-in opens a
 cancel refunds nothing. Plus check-in opens daily at 13:00 UTC (20.00 WIB); weekly stays
-Saturday 14:00 UTC (21.00 WIB).
+Saturday 14:00 UTC (21.00 WIB). The weekly cup is `live` from check-in close until its ISO
+week ends (Monday 00:00 UTC); Plus cups are one per game per UTC day
+(`plus-<game>-YYYY-MM-DD`), `live` from check-in close until the day ends.
 
 When status is `live`/`ended`, GET lazily pairs round 1 (2 seats; werewolf 5; Plus capped
 at 8) and advances further rounds when every non-bye match in the prior round is `done` or

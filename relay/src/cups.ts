@@ -47,6 +47,9 @@ export const CUPS_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS cup_prizes (
      cup_id TEXT PRIMARY KEY,
      awarded_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS cup_calloffs (
+     cup_id TEXT PRIMARY KEY,
+     called_at INTEGER NOT NULL)`,
 ];
 
 export const TITLE_CUP = "title_cup";
@@ -146,12 +149,18 @@ type MatchInfo = {
 
 type CupView = Cup & {
   checkedInCount: number;
+  /** Check-ins needed for the cup to run ([minField]). */
+  minPlayers: number;
   prizesAwarded?: boolean;
+  /** Fewer than [minField] checked in: no tables, checked-in entries refunded. */
+  calledOff?: boolean;
   me?: {
     entered: boolean;
     checkedIn: boolean;
     cancelled: boolean;
     match?: MatchInfo;
+    /** Stars given back because the cup was called off. */
+    refunded?: number;
   };
 };
 
@@ -172,25 +181,31 @@ function featuredGame(weekKey: string): string {
   return GAMES[h % GAMES.length];
 }
 
+/**
+ * Check-in of the cup for `now`'s ISO week (Monday–Sunday UTC): that week's Saturday 14:00 UTC.
+ * It never rolls on to next Saturday, so after check-in the cup stays `live` until the week ends.
+ */
 function weeklyCheckInWindow(now: number): { start: number; end: number } {
   const d = new Date(now);
   const day = d.getUTCDay();
-  const daysUntilSat = (6 - day + 7) % 7;
-  const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + daysUntilSat, 14, 0, 0);
-  const end = start + CHECK_IN_MS;
-  if (now > end) {
-    const next = start + 7 * 86_400_000;
-    return { start: next, end: next + CHECK_IN_MS };
-  }
-  return { start, end };
+  const toSaturday = day === 0 ? -1 : 6 - day;
+  const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + toSaturday, 14, 0, 0);
+  return { start, end: start + CHECK_IN_MS };
 }
 
-function statusFor(now: number, checkInAt: number, checkInEnd: number): Cup["status"] {
+function statusFor(now: number, checkInAt: number, checkInEnd: number, endsAt: number): Cup["status"] {
   if (now < checkInAt) return "upcoming";
   if (now < checkInEnd) return "check_in";
-  const weekEnd = checkInAt + 7 * 86_400_000;
-  if (now < weekEnd) return "live";
+  if (now < endsAt) return "live";
   return "ended";
+}
+
+/** Monday 00:00 UTC after `now`'s ISO week. */
+function weekEndUtc(now: number): number {
+  const d = new Date(now);
+  const day = d.getUTCDay();
+  const toMonday = day === 0 ? 1 : 8 - day;
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + toMonday);
 }
 
 export function weeklyCup(now = Date.now()): Cup {
@@ -210,18 +225,19 @@ export function weeklyCup(now = Date.now()): Cup {
       { place: 2, label: "25 ★", stars: 25 },
       { place: 3, label: "10 ★", stars: 10 },
     ],
-    status: statusFor(now, start, end),
+    status: statusFor(now, start, end, weekEndUtc(now)),
   };
 }
 
 export function plusCups(now = Date.now()): Cup[] {
+  // One cup per game per UTC day; after check-in it stays `live` until the day ends.
   const day = Math.floor(now / 86_400_000);
-  const start = day * 86_400_000 + PLUS_CHECK_IN_UTC_HOUR * 3_600_000;
-  const end = start + CHECK_IN_MS;
-  const checkInAt = now < end ? start : start + 86_400_000;
+  const checkInAt = day * 86_400_000 + PLUS_CHECK_IN_UTC_HOUR * 3_600_000;
   const checkInEnd = checkInAt + CHECK_IN_MS;
+  const dayEnd = (day + 1) * 86_400_000;
+  const date = new Date(day * 86_400_000).toISOString().slice(0, 10);
   return GAMES.map((game) => ({
-    id: `plus-${game}-${utcWeekKey(now)}`,
+    id: `plus-${game}-${date}`,
     kind: "plus" as const,
     game,
     title: `Plus · ${TITLES[game] ?? game}`,
@@ -233,7 +249,7 @@ export function plusCups(now = Date.now()): Cup[] {
       { place: 2, label: "50 prize points", points: 50 },
       { place: 3, label: "25 prize points", points: 25 },
     ],
-    status: statusFor(now, checkInAt, checkInEnd),
+    status: statusFor(now, checkInAt, checkInEnd, dayEnd),
   }));
 }
 
@@ -254,6 +270,11 @@ export function cupById(id: string, now = Date.now()): Cup | null {
 
 export function tableSize(game: string): number {
   return game === "werewolf" ? 5 : 2;
+}
+
+/** Fewest check-ins for a cup to run: 4, or one full table when a table is bigger (owner, 2026-12-13). */
+export function minField(game: string): number {
+  return Math.max(4, tableSize(game));
 }
 
 export function splitTables(playerIds: string[], size: number): { tables: string[][]; byes: string[] } {
@@ -402,11 +423,17 @@ async function enrich(db: D1Database, user: User | null, cup: Cup, now: number):
     .prepare(`SELECT awarded_at FROM cup_prizes WHERE cup_id = ?`)
     .bind(cup.id)
     .first<{ awarded_at: number }>();
+  const calledOff = await db
+    .prepare(`SELECT called_at FROM cup_calloffs WHERE cup_id = ?`)
+    .bind(cup.id)
+    .first<{ called_at: number }>();
   const view: CupView = {
     ...cup,
     checkedInCount: Number(countRow?.n ?? 0),
+    minPlayers: minField(cup.game),
     prizesAwarded: !!awarded,
   };
+  if (calledOff) view.calledOff = true;
   if (!user) return view;
   const entry = await loadEntry(db, cup.id, user.id);
   if (entry && entry.cancelled_at == null) {
@@ -416,6 +443,7 @@ async function enrich(db: D1Database, user: User | null, cup: Cup, now: number):
       cancelled: false,
       match: await matchFor(db, cup.id, user.id),
     };
+    if (calledOff && entry.checked_in_at != null && cup.entryStars > 0) view.me.refunded = cup.entryStars;
   } else if (entry?.cancelled_at != null) {
     view.me = { entered: false, checkedIn: false, cancelled: true };
   } else {
@@ -454,8 +482,37 @@ async function ensureRound1(db: D1Database, cup: Cup, now: number): Promise<void
     .bind(cup.id)
     .all<{ user_id: string }>();
   let ids = (rows.results ?? []).map((r) => r.user_id);
+  if (ids.length < minField(cup.game)) {
+    await callOff(db, cup, ids, now);
+    return;
+  }
   if (cup.kind === "plus") ids = ids.slice(0, PLUS_BRACKET_SIZE);
   await insertRound(db, cup, 1, ids, now);
+}
+
+/**
+ * Too few check-ins: lock round 1 with no tables (so no pairing or prizes follow) and give
+ * every checked-in player their entry stars back. No-shows keep forfeiting theirs.
+ */
+async function callOff(db: D1Database, cup: Cup, checkedIn: string[], now: number): Promise<void> {
+  await db.batch([
+    db.prepare(`INSERT OR IGNORE INTO cup_calloffs (cup_id, called_at) VALUES (?, ?)`).bind(cup.id, now),
+    db.prepare(`INSERT OR IGNORE INTO cup_rounds (cup_id, round, paired_at) VALUES (?, 1, ?)`).bind(cup.id, now),
+  ]);
+  for (const userId of checkedIn) {
+    const row = await db
+      .prepare(`SELECT stars_spent FROM cup_entries WHERE cup_id = ? AND user_id = ?`)
+      .bind(cup.id, userId)
+      .first<{ stars_spent: number }>();
+    const amount = Number(row?.stars_spent ?? 0);
+    if (amount <= 0) continue;
+    // Only the request that zeroes stars_spent pays, so a refund is never doubled.
+    const done = await db
+      .prepare(`UPDATE cup_entries SET stars_spent = 0 WHERE cup_id = ? AND user_id = ? AND stars_spent = ?`)
+      .bind(cup.id, userId, amount)
+      .run();
+    if (done.meta.changes) await addStars(db, userId, amount, now);
+  }
 }
 
 async function tryAdvance(db: D1Database, cup: Cup, round: number, now: number): Promise<boolean> {
@@ -754,7 +811,7 @@ async function swissRows(
   list: MatchRow[],
   names: Map<string, string>,
   user: User | null,
-): Promise<{ userId: string; name: string; w: number; l: number; score: number; you: boolean; rank: number }[]> {
+): Promise<{ userId: string; name: string; w: number; l: number; score: number; played: number; you: boolean; rank: number }[]> {
   const checked = await db
     .prepare(
       `SELECT user_id FROM cup_entries
@@ -763,8 +820,9 @@ async function swissRows(
     )
     .bind(cup.id)
     .all<{ user_id: string }>();
-  const stats = new Map<string, { w: number; l: number; score: number }>();
-  for (const r of checked.results ?? []) stats.set(r.user_id, { w: 0, l: 0, score: 0 });
+  // `played`: wins at a real table; byes count toward score but not toward prizes.
+  const stats = new Map<string, { w: number; l: number; score: number; played: number }>();
+  for (const r of checked.results ?? []) stats.set(r.user_id, { w: 0, l: 0, score: 0, played: 0 });
   for (const m of list) {
     if (m.bye_user_id && stats.has(m.bye_user_id)) {
       const s = stats.get(m.bye_user_id)!;
@@ -775,6 +833,7 @@ async function swissRows(
       const s = stats.get(m.winner_user_id)!;
       s.w += 1;
       s.score += 1;
+      s.played += 1;
       for (const id of parseIds(m.player_ids)) {
         if (id !== m.winner_user_id && stats.has(id)) stats.get(id)!.l += 1;
       }
@@ -790,6 +849,7 @@ async function swissRows(
       w: s.w,
       l: s.l,
       score: s.score,
+      played: s.played,
       you: user?.id === id,
       rank: 0,
     }))
@@ -873,7 +933,8 @@ async function maybeAwardPrizes(db: D1Database, cup: Cup, now: number): Promise<
 async function prizePlaces(db: D1Database, cup: Cup, matches: MatchRow[]): Promise<string[]> {
   if (cup.kind === "weekly") {
     const rows = await swissRows(db, cup, matches, new Map(), null);
-    return rows.slice(0, 3).map((r) => r.userId);
+    // A place needs at least one game won at a table (owner, 2026-12-13).
+    return rows.filter((r) => r.played > 0).slice(0, 3).map((r) => r.userId);
   }
   const maxRound = matches.reduce((m, r) => Math.max(m, Number(r.round)), 0);
   const finals = matches.filter((m) => Number(m.round) === maxRound && !m.bye_user_id && m.status === "done");

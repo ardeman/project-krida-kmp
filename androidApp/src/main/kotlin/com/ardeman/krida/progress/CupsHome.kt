@@ -365,6 +365,7 @@ object CupsHome {
             json.optJSONArray("plus")?.let { a -> for (i in 0 until a.length()) add(a.getJSONObject(i)) }
         }
         cups = list
+        syncRefunds(list)
         CupReminders.refreshAllowed(context)
         if (Account.sessionToken != null) CupReminders.sync(context, list)
     }
@@ -373,6 +374,17 @@ object CupsHome {
      * The one cup the strip shows: yours in play or check-in first, then yours upcoming,
      * then the weekly cup while it can still be entered.
      */
+    private val refundsSynced = mutableSetOf<String>()
+
+    /** A called-off cup gave stars back on the relay: pull them in once (progress sync max-merges). */
+    fun syncRefunds(list: List<JSONObject>) {
+        val fresh = list.filter {
+            it.optBoolean("calledOff") && (it.optJSONObject("me")?.optInt("refunded") ?: 0) > 0 &&
+                refundsSynced.add(it.optString("id"))
+        }
+        if (fresh.isNotEmpty()) Progress.syncWithAccount()
+    }
+
     val featured: JSONObject?
         get() {
             fun mine(c: JSONObject) = c.optJSONObject("me")?.optBoolean("entered") == true
@@ -420,6 +432,12 @@ fun CupsStrip(onOpen: (cupId: String, checkIn: Boolean) -> Unit, onSignIn: () ->
             detail = if (status == "check_in") stringResource(R.string.cups_strip_open_closes, cupClock(context, end))
             else stringResource(R.string.cups_strip_check_in, cupWhenIn(context, start, now))
             button = stringResource(R.string.cups_enter)
+        }
+        cup.optBoolean("calledOff") -> {
+            title = stringResource(R.string.cups_called_off_title)
+            val back = me?.optInt("refunded") ?: 0
+            detail = if (back > 0) stringResource(R.string.cups_called_off_back, back)
+            else stringResource(R.string.cups_called_off)
         }
         status == "upcoming" -> {
             title = stringResource(R.string.cups_strip_youre_in, name)

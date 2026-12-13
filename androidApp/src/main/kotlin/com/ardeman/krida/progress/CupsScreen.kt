@@ -318,7 +318,24 @@ private fun CupDetailScreen(id: String, autoCheckIn: Boolean, onBack: () -> Unit
                     }
                     else -> Text(statusLine(c), style = Theme.font(15, FontWeight.Bold, Theme.ink))
                 }
-                if (status == "live" && checkedIn && match == null) {
+                val calledOff = c.optBoolean("calledOff")
+                if (calledOff) {
+                    Text(stringResource(R.string.cups_called_off_title), style = Theme.font(14, FontWeight.Bold, Theme.accent))
+                    Text(
+                        stringResource(R.string.cups_called_off_why, c.optInt("minPlayers", 4)),
+                        style = Theme.font(13, FontWeight.Bold, Theme.muted),
+                    )
+                    val back = me?.optInt("refunded") ?: 0
+                    if (back > 0) {
+                        Text(stringResource(R.string.cups_called_off_back, back), style = Theme.font(14, FontWeight.Bold, Theme.ink))
+                    }
+                } else if (status == "upcoming" || status == "check_in") {
+                    Text(
+                        stringResource(R.string.cups_min_players, c.optInt("minPlayers", 4)),
+                        style = Theme.font(13, FontWeight.Bold, Theme.muted),
+                    )
+                }
+                if (status == "live" && checkedIn && match == null && !calledOff) {
                     Text(stringResource(R.string.cups_finding_table), style = Theme.font(14, FontWeight.Bold, Theme.accent))
                 }
                 if (match?.optString("role") == "bye") {
@@ -522,6 +539,7 @@ private fun detailAction(cup: JSONObject): DetailAction {
     val entered = me?.optBoolean("entered") == true
     val checkedIn = me?.optBoolean("checkedIn") == true
     return when {
+        cup.optBoolean("calledOff") -> DetailAction(stringResource(R.string.cups_called_off), false, DetailKind.Muted)
         !signedIn -> DetailAction(stringResource(R.string.cups_sign_in), false, DetailKind.Muted)
         kind == "plus" && !plusOk && !entered ->
             DetailAction(stringResource(R.string.cups_need_plus), false, DetailKind.Muted)

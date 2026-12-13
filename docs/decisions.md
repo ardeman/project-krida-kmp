@@ -534,6 +534,15 @@ in the same commit as the code.
   is refunded — this replaces "cancel forfeits weekly stars (v1)". Plus check-in moves to
   13:00 UTC = 20.00 WIB daily; weekly stays Saturday 21.00 WIB. Short of stars, Enter is
   muted ("Need 10 ★ · You have 2 ★") beside **Watch an ad · +10 ★**.
+- **Cups minimum field (owner, 2026-12-13, "go on then"):** a cup runs only when at least
+  `max(4, table size)` players check in (4; werewolf 5). Below that, when check-in closes,
+  the cup is called off: no tables, and every checked-in entry gets its stars back
+  (no-shows still forfeit). A prize place needs at least one match won at a table; a bye
+  still advances but never earns a prize on its own. Fixed with it: the weekly cup stays
+  on its own Saturday and goes `live` after check-in until the ISO week ends (it used to
+  roll on to next Saturday and never went live), and Plus cups are one per game per UTC
+  day (`plus-<game>-YYYY-MM-DD`), `live` after check-in until the day ends. Weekly
+  "Swiss" still advances winners only (a knockout); revisit when fields grow.
 - **Cup rules (owner, 2026-12-13):** canonical EN/ID pages on the site (`/aturan-piala/`,
   `/en/cup-rules/`); Cups detail Rules opens them in the browser (same pattern as Plus terms).
 - **Tester page (owner, 2026-12-12):** the site follows Bilah Aksara's tester ledger: a

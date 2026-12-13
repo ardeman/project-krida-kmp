@@ -401,6 +401,11 @@
     <string name="cups_finding_table">Finding table…</string>
     <string name="cups_open_table">Open table</string>
     <string name="cups_bye">Bye this round</string>
+    <string name="cups_called_off_title">Not enough players</string>
+    <string name="cups_called_off">Cup called off</string>
+    <string name="cups_called_off_back">Cup called off · %1$d ★ back</string>
+    <string name="cups_called_off_why">Fewer than %1$d players checked in, so no tables were drawn.</string>
+    <string name="cups_min_players">Runs with %1$d or more players checked in. Fewer, and checked-in players get their stars back.</string>
     <string name="cups_standings">Standings</string>
     <string name="cups_bracket">Bracket</string>
     <string name="cups_standings_empty">No standings yet</string>

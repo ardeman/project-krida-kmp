@@ -12663,6 +12663,86 @@
           }
         }
       }
+    },
+    "Not enough players": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough players"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pemain kurang"
+          }
+        }
+      }
+    },
+    "Cup called off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cup called off"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piala batal"
+          }
+        }
+      }
+    },
+    "Cup called off · %lld ★ back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cup called off · %lld ★ back"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piala batal · %lld ★ kembali"
+          }
+        }
+      }
+    },
+    "Fewer than %lld players checked in, so no tables were drawn.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fewer than %lld players checked in, so no tables were drawn."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yang absen kurang dari %lld pemain, jadi meja tidak diundi."
+          }
+        }
+      }
+    },
+    "Runs with %lld or more players checked in. Fewer, and checked-in players get their stars back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs with %lld or more players checked in. Fewer, and checked-in players get their stars back."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jalan kalau minimal %lld pemain absen. Kalau kurang, bintang yang sudah absen dikembalikan."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

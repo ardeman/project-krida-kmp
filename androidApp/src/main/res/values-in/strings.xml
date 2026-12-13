@@ -386,6 +386,11 @@
     <string name="cups_finding_table">Mencari meja…</string>
     <string name="cups_open_table">Buka meja</string>
     <string name="cups_bye">Bye putaran ini</string>
+    <string name="cups_called_off_title">Pemain kurang</string>
+    <string name="cups_called_off">Piala batal</string>
+    <string name="cups_called_off_back">Piala batal · %1$d ★ kembali</string>
+    <string name="cups_called_off_why">Yang absen kurang dari %1$d pemain, jadi meja tidak diundi.</string>
+    <string name="cups_min_players">Jalan kalau minimal %1$d pemain absen. Kalau kurang, bintang yang sudah absen dikembalikan.</string>
     <string name="cups_standings">Klasemen</string>
     <string name="cups_bracket">Bagan</string>
     <string name="cups_standings_empty">Belum ada klasemen</string>

@@ -189,7 +189,20 @@ final class CupsHome: ObservableObject {
         if let weekly = json["weekly"] as? [String: Any] { list.append(weekly) }
         list += json["plus"] as? [[String: Any]] ?? []
         cups = list
+        syncRefunds(list)
         if Account.shared.sessionToken != nil { CupReminders.sync(list) }
+    }
+
+    private var refundsSynced: Set<String> = []
+
+    /// A called-off cup gave stars back on the relay: pull them in once (progress sync max-merges).
+    private func syncRefunds(_ list: [[String: Any]]) {
+        var fresh = false
+        for cup in list where cup["calledOff"] as? Bool == true {
+            let back = ((cup["me"] as? [String: Any])?["refunded"] as? NSNumber)?.intValue ?? 0
+            if back > 0, let id = cup["id"] as? String, refundsSynced.insert(id).inserted { fresh = true }
+        }
+        if fresh { ProgressStore.shared.syncWithAccount() }
     }
 
     /// Refreshes while the menu shows (sign-in changes restart it).
@@ -257,6 +270,12 @@ struct CupsStrip: View {
                 detail = String(format: String(localized: "Check-in %@", bundle: .app), cupWhenIn(start, now: now))
             }
             button = String(localized: "Enter", bundle: .app)
+        } else if cup["calledOff"] as? Bool == true {
+            title = String(localized: "Not enough players", bundle: .app)
+            let back = (me?["refunded"] as? NSNumber)?.intValue ?? 0
+            detail = back > 0
+                ? String(format: String(localized: "Cup called off · %lld ★ back", bundle: .app), Int64(back))
+                : String(localized: "Cup called off", bundle: .app)
         } else if status == "upcoming" {
             title = String(format: String(localized: "You're in · %@", bundle: .app), name)
             detail = push.remindersOff
