@@ -120,8 +120,11 @@ paid period, `hapus_iklan` stays on sale. Price is the store's localized price.
       `hapus_iklan` "already yours", Restore / Privacy / Terms. Subscribe stays muted
       ("Subscriptions aren't available") until the store returns a price. The subscribed
       layout is in the card and only shown from a verified status, which is still absent.
-- [ ] `krida_plus_monthly` on Play and the App Store; wire Subscribe, Manage and Restore
-      to those stores. Do not mark Plus active from the receipt alone.
+- [x] Client Subscribe / price / Manage / Restore wired for `krida_plus_monthly`
+      (2026-12-13). Button shows "Subscribe · {price}" when the store returns a product;
+      muted until then. Restore reports found / not found only. Do not mark Plus active
+      from the receipt alone — still waiting on relay verification. Owner still creates
+      the product in Play Console and App Store Connect ([store.md](store.md)).
 - [ ] Relay verifies and tracks status server side (Play Developer API + RTDN, App Store
       Server API + server notifications): active, grace period, expired, refunded.
 - [x] `hapus_iklan` stays on sale (owner, 2026-12-12). Ads still key off that purchase

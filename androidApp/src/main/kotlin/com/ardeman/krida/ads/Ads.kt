@@ -107,6 +107,9 @@ object Ads {
     /** Price of "Hapus iklan" from Play; null hides the button. */
     val removeAdsPrice: String? get() = if (removed) null else Billing.price
 
+    /** Localized Plus subscription price from Play; null while the product is unknown. */
+    val plusPrice: String? get() = Billing.plusPrice
+
     fun init(activity: Activity) {
         app = activity.applicationContext
         // Debug builds only, to test the ad-free layout without a Play purchase:
@@ -148,6 +151,14 @@ object Ads {
     fun refresh() = Billing.refresh()
 
     fun buyRemoveAds(activity: Activity) = Billing.buy(activity)
+
+    fun buyPlus(activity: Activity) = Billing.buyPlus(activity)
+
+    /**
+     * Re-reads Plus from Play and reports whether this account has a subscription.
+     * Does not grant Plus benefits; the relay verifies status before the card says Active.
+     */
+    fun checkPlus(onResult: (Boolean) -> Unit) = Billing.checkPlus(onResult)
 
     fun showPrivacyOptions(activity: Activity) = UserMessagingPlatform.showPrivacyOptionsForm(activity) { }
 

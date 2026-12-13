@@ -330,6 +330,12 @@ struct CosmeticsScreen: View {
                     .foregroundStyle(Theme.muted)
                 if account.user == nil {
                     plusAction("Sign in to subscribe", enabled: true, action: onSignIn)
+                } else if let price = ads.plusPrice {
+                    let label = String(
+                        format: String(localized: "Subscribe · %@", bundle: .app),
+                        price
+                    )
+                    plusAction(label, enabled: true) { ads.buyPlus() }
                 } else {
                     plusAction("Subscriptions aren't available", enabled: false) {}
                 }
@@ -340,7 +346,15 @@ struct CosmeticsScreen: View {
             }
             HStack(spacing: 0) {
                 plusLink("Restore purchases") {
-                    restoreNote = String(localized: "No subscription found", bundle: .app)
+                    Task {
+                        let found = await ads.restorePlus()
+                        restoreNote = String(
+                            localized: String.LocalizationValue(
+                                found ? "Restored" : "No subscription found"
+                            ),
+                            bundle: .app
+                        )
+                    }
                 }
                 Text(verbatim: " · ")
                 plusLink("Privacy") { openPage(language.code == .id ? Krida.shared.PRIVACY_URL_ID : Krida.shared.PRIVACY_URL_EN) }

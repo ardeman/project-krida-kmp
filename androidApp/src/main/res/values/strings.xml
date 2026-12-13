@@ -720,6 +720,7 @@
     <string name="plus_tournaments">Plus tournaments</string>
     <string name="plus_already">already yours</string>
     <string name="plus_sign_in">Sign in to subscribe</string>
+    <string name="plus_subscribe">Subscribe · %1$s</string>
     <string name="plus_unavailable">Subscriptions aren\'t available</string>
     <string name="plus_fine">Auto-renews monthly until you cancel.</string>
     <string name="plus_active">You\'re on Plus</string>

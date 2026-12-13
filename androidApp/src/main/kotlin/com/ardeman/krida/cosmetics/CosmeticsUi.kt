@@ -2,6 +2,7 @@ package com.ardeman.krida.cosmetics
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -384,9 +385,12 @@ private enum class PlusCardStatus { Offer, Active, Grace }
 @Composable
 private fun PlusCard(wide: Boolean, onSignIn: () -> Unit) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val signedIn = Account.user != null
     val adsRemoved = Ads.removed
+    val plusPrice = Ads.plusPrice
     val stars = Plus.MONTHLY_STARS
+    // Offer until the relay reports a verified subscription — never from a store receipt.
     val status = remember { PlusCardStatus.Offer }
     var restoreNote by remember { mutableStateOf<String?>(null) }
     val scroll = rememberScrollState()
@@ -423,18 +427,22 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit) {
             Text(stringResource(R.string.plus_looks), style = Theme.font(13, FontWeight.Bold, Theme.muted))
             Text(stringResource(R.string.plus_tournaments), style = Theme.font(13, FontWeight.Bold, Theme.muted))
             Spacer(Modifier.height(4.dp))
-            if (signedIn) {
-                PlusAction(stringResource(R.string.plus_unavailable), enabled = false) {}
-            } else {
-                PlusAction(stringResource(R.string.plus_sign_in), enabled = true, onClick = onSignIn)
+            when {
+                !signedIn -> PlusAction(stringResource(R.string.plus_sign_in), enabled = true, onClick = onSignIn)
+                plusPrice != null && activity != null -> PlusAction(
+                    stringResource(R.string.plus_subscribe, plusPrice),
+                    enabled = true,
+                ) { Ads.buyPlus(activity) }
+                else -> PlusAction(stringResource(R.string.plus_unavailable), enabled = false) {}
             }
             Text(stringResource(R.string.plus_fine), style = Theme.font(11, FontWeight.Bold, Theme.muted))
         }
         val id = Language.current(context) == Language.Lang.ID
         Row(verticalAlignment = Alignment.CenterVertically) {
             PlusLink(stringResource(R.string.plus_restore)) {
-                // Nothing to restore until the store product and relay verification exist.
-                restoreNote = context.getString(restoreMessage(found = false))
+                Ads.checkPlus { found ->
+                    restoreNote = context.getString(restoreMessage(found))
+                }
             }
             Text(" · ", style = Theme.font(11, FontWeight.Bold, Theme.accent))
             PlusLink(stringResource(R.string.plus_privacy)) {

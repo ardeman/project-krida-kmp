@@ -11129,6 +11129,12 @@
         "id": { "stringUnit": { "state": "translated", "value": "Masuk untuk berlangganan" } }
       }
     },
+    "Subscribe · %@": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Subscribe · %@" } },
+        "id": { "stringUnit": { "state": "translated", "value": "Berlangganan · %@" } }
+      }
+    },
     "Subscriptions aren't available": {
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Subscriptions aren't available" } },

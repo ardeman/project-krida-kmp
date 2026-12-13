@@ -121,6 +121,19 @@ https://krida.ardeman.com/en/privacy/.
 **In-app purchase** `hapus_iklan`, English (U.S.) localization on both stores: display name
 "Remove ads", description "Removes all ads and unlocks hints without ads."
 
+**Subscription** `krida_plus_monthly` (owner checklist — create before Subscribe shows a
+price). Same product id on Play and the App Store. Monthly auto-renewable; no free trial
+in this phase. Localized price from the store. App never treats a receipt alone as Plus;
+relay verification comes next ([progression.md](progression.md), [mockups/plus.md](mockups/plus.md)).
+
+1. **Play Console** → Monetize → Subscriptions → Create: product id `krida_plus_monthly`,
+   base plan monthly, activate. License testers can buy.
+2. **App Store Connect** → Subscriptions → group (or create one) → product id
+   `krida_plus_monthly`, 1 month, submit with the next app version that already wires the
+   client (Shop Plus card).
+3. After both stores return a price, signed-in Shop shows **Subscribe · {price}**. Restore
+   still only reports found / not found until the relay marks Plus active.
+
 **Category:** Play: Games → Board. App Store: Games (primary), Board (sub-category); secondary
 category Family is not used (the app is not in Families / Kids).
 

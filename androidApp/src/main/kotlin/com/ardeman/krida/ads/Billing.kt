@@ -19,33 +19,52 @@ import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import com.ardeman.krida.R
+import com.ardeman.krida.core.progress.Plus
 
 /**
- * Play Billing for the one non-consumable product, "Hapus iklan". Ownership is re-read from
- * Play on every [refresh], so a reinstall or a new device restores it without a button.
- * Callbacks are moved to the main thread, like the transports.
+ * Play Billing for "Hapus iklan" (non-consumable) and Krida Plus (monthly subscription).
+ * Remove-ads ownership is re-read from Play on every [refresh]. Plus purchase / restore
+ * never flips app Plus status — the relay verifies that; this only buys and reports
+ * whether a Plus entitlement exists on the device.
  */
 internal object Billing : PurchasesUpdatedListener {
 
-    /** Localized price from Play, or null while the product is unknown (not set up, offline). */
+    /** Localized price for Remove ads, or null while the product is unknown. */
     var price by mutableStateOf<String?>(null)
+        private set
+
+    /** Localized price for Plus, or null while the subscription product is unknown. */
+    var plusPrice by mutableStateOf<String?>(null)
+        private set
+
+    /** True when Play reports an owned, purchased Plus subscription on this account. */
+    var plusOwned by mutableStateOf(false)
         private set
 
     private val main = Handler(Looper.getMainLooper())
     private var client: BillingClient? = null
-    private var product: ProductDetails? = null
-    /** Activity waiting for [product] so a closed-tester tap still opens Play's sheet. */
+    private var removeAdsProduct: ProductDetails? = null
+    private var plusProduct: ProductDetails? = null
+    private var plusOfferToken: String? = null
+    /** Activity waiting for Remove ads so a closed-tester tap still opens Play's sheet. */
     private var pendingBuy: Activity? = null
-    private lateinit var productId: String
+    private var pendingPlusBuy: Activity? = null
+    private lateinit var removeAdsId: String
     private lateinit var onOwned: (Boolean) -> Unit
+    private var pendingPlusCheck: ((Boolean) -> Unit)? = null
 
     fun connect(context: Context, onOwned: (Boolean) -> Unit) {
         if (client != null) return
         this.onOwned = onOwned
-        productId = context.getString(R.string.iap_remove_ads)
+        removeAdsId = context.getString(R.string.iap_remove_ads)
         client = BillingClient.newBuilder(context.applicationContext)
             .setListener(this)
-            .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+            .enablePendingPurchases(
+                PendingPurchasesParams.newBuilder()
+                    .enableOneTimeProducts()
+                    .enablePrepaidPlans()
+                    .build(),
+            )
             .enableAutoServiceReconnection()
             .build()
             .also {
@@ -53,7 +72,8 @@ internal object Billing : PurchasesUpdatedListener {
                     override fun onBillingSetupFinished(result: BillingResult) {
                         if (result.responseCode == BillingClient.BillingResponseCode.OK) {
                             refresh()
-                            loadProduct()
+                            loadRemoveAds()
+                            loadPlus()
                         }
                     }
 
@@ -62,47 +82,115 @@ internal object Billing : PurchasesUpdatedListener {
             }
     }
 
-    /** Re-reads what this account owns. */
+    /** Re-reads Remove ads and Plus entitlements. */
     fun refresh() {
         val c = client?.takeIf { it.isReady } ?: return
-        val params = QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
-        c.queryPurchasesAsync(params) { result, purchases ->
-            if (result.responseCode == BillingClient.BillingResponseCode.OK) main.post { handle(purchases) }
+        c.queryPurchasesAsync(
+            QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),
+        ) { result, purchases ->
+            if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                main.post { handleInApp(purchases) }
+            }
+        }
+        c.queryPurchasesAsync(
+            QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build(),
+        ) { result, purchases ->
+            if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                main.post { handleSubs(purchases) }
+            }
         }
     }
 
     fun buy(activity: Activity) {
         val c = client ?: return
-        val p = product
+        val p = removeAdsProduct
         if (p == null) {
-            // Closed / first launch: product may still be loading — open the sheet when ready.
             pendingBuy = activity
-            loadProduct()
+            loadRemoveAds()
             refresh()
             return
         }
         pendingBuy = null
         val params = BillingFlowParams.newBuilder()
-            .setProductDetailsParamsList(listOf(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(p).build()))
+            .setProductDetailsParamsList(
+                listOf(
+                    BillingFlowParams.ProductDetailsParams.newBuilder()
+                        .setProductDetails(p)
+                        .build(),
+                ),
+            )
             .build()
         c.launchBillingFlow(activity, params)
     }
 
-    override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
-        when (result.responseCode) {
-            BillingClient.BillingResponseCode.OK -> main.post { handle(purchases.orEmpty()) }
-            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> refresh()
-            else -> Unit // cancelled or failed: nothing changes
+    fun buyPlus(activity: Activity) {
+        val c = client ?: return
+        val p = plusProduct
+        val token = plusOfferToken
+        if (p == null || token == null) {
+            pendingPlusBuy = activity
+            loadPlus()
+            refresh()
+            return
+        }
+        pendingPlusBuy = null
+        val params = BillingFlowParams.newBuilder()
+            .setProductDetailsParamsList(
+                listOf(
+                    BillingFlowParams.ProductDetailsParams.newBuilder()
+                        .setProductDetails(p)
+                        .setOfferToken(token)
+                        .build(),
+                ),
+            )
+            .build()
+        c.launchBillingFlow(activity, params)
+    }
+
+    /**
+     * Re-reads Plus from Play and reports whether this account has an active subscription.
+     * Does not grant Plus benefits in the app.
+     */
+    fun checkPlus(onResult: (Boolean) -> Unit) {
+        val c = client?.takeIf { it.isReady }
+        if (c == null) {
+            onResult(plusOwned)
+            return
+        }
+        pendingPlusCheck = onResult
+        c.queryPurchasesAsync(
+            QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build(),
+        ) { result, purchases ->
+            main.post {
+                if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                    handleSubs(purchases)
+                }
+                val cb = pendingPlusCheck
+                pendingPlusCheck = null
+                cb?.invoke(plusOwned)
+            }
         }
     }
 
-    private fun loadProduct() {
+    override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
+        when (result.responseCode) {
+            BillingClient.BillingResponseCode.OK -> main.post {
+                val list = purchases.orEmpty()
+                handleInApp(list)
+                handleSubs(list)
+            }
+            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> refresh()
+            else -> Unit
+        }
+    }
+
+    private fun loadRemoveAds() {
         val c = client?.takeIf { it.isReady } ?: return
         val params = QueryProductDetailsParams.newBuilder()
             .setProductList(
                 listOf(
                     QueryProductDetailsParams.Product.newBuilder()
-                        .setProductId(productId)
+                        .setProductId(removeAdsId)
                         .setProductType(BillingClient.ProductType.INAPP)
                         .build(),
                 ),
@@ -112,19 +200,61 @@ internal object Billing : PurchasesUpdatedListener {
             if (result.responseCode != BillingClient.BillingResponseCode.OK) return@queryProductDetailsAsync
             val p = details.productDetailsList.firstOrNull()
             main.post {
-                product = p
+                removeAdsProduct = p
                 price = p?.oneTimePurchaseOfferDetails?.formattedPrice
                 pendingBuy?.let { buy(it) }
             }
         }
     }
 
-    private fun handle(purchases: List<Purchase>) {
-        val mine = purchases.filter { productId in it.products && it.purchaseState == Purchase.PurchaseState.PURCHASED }
-        // Unacknowledged purchases are refunded by Play after three days.
-        mine.filterNot { it.isAcknowledged }.forEach { p ->
-            client?.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) { }
+    private fun loadPlus() {
+        val c = client?.takeIf { it.isReady } ?: return
+        val params = QueryProductDetailsParams.newBuilder()
+            .setProductList(
+                listOf(
+                    QueryProductDetailsParams.Product.newBuilder()
+                        .setProductId(Plus.PRODUCT_ID)
+                        .setProductType(BillingClient.ProductType.SUBS)
+                        .build(),
+                ),
+            )
+            .build()
+        c.queryProductDetailsAsync(params) { result, details ->
+            if (result.responseCode != BillingClient.BillingResponseCode.OK) return@queryProductDetailsAsync
+            val p = details.productDetailsList.firstOrNull()
+            val offer = p?.subscriptionOfferDetails?.firstOrNull()
+            main.post {
+                plusProduct = p
+                plusOfferToken = offer?.offerToken
+                plusPrice = offer?.pricingPhases?.pricingPhaseList
+                    ?.firstOrNull()
+                    ?.formattedPrice
+                pendingPlusBuy?.let { buyPlus(it) }
+            }
         }
-        onOwned(mine.isNotEmpty())
+    }
+
+    private fun handleInApp(purchases: List<Purchase>) {
+        val mine = purchases.filter {
+            removeAdsId in it.products && it.purchaseState == Purchase.PurchaseState.PURCHASED
+        }
+        mine.filterNot { it.isAcknowledged }.forEach { p ->
+            client?.acknowledgePurchase(
+                AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build(),
+            ) { }
+        }
+        if (::onOwned.isInitialized) onOwned(mine.isNotEmpty())
+    }
+
+    private fun handleSubs(purchases: List<Purchase>) {
+        val mine = purchases.filter {
+            Plus.PRODUCT_ID in it.products && it.purchaseState == Purchase.PurchaseState.PURCHASED
+        }
+        mine.filterNot { it.isAcknowledged }.forEach { p ->
+            client?.acknowledgePurchase(
+                AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build(),
+            ) { }
+        }
+        plusOwned = mine.isNotEmpty()
     }
 }

@@ -24,6 +24,8 @@ final class Ads: NSObject, ObservableObject {
     @Published private(set) var started = false
     /// Price of "Remove ads" from the App Store; nil hides the buy button.
     @Published private(set) var removeAdsPrice: String?
+    /// Localized Plus subscription price; nil while the product is unknown.
+    @Published private(set) var plusPrice: String?
     /// Pre-ad gate: title/body/continue label and callbacks. Nil when nothing is pending.
     @Published private(set) var gate: AdGate?
 
@@ -82,6 +84,11 @@ final class Ads: NSObject, ObservableObject {
     func refresh() { Task { await store.refresh() } }
 
     func buyRemoveAds() { Task { await store.buy() } }
+
+    func buyPlus() { Task { await store.buyPlus() } }
+
+    /// Syncs purchases and reports whether Plus is owned. Does not grant Plus benefits.
+    func restorePlus() async -> Bool { await store.restore() }
 
     func restorePurchases() { Task { await store.restore() } }
 
@@ -212,6 +219,7 @@ final class Ads: NSObject, ObservableObject {
 
     private func updatePrice() {
         removeAdsPrice = removed ? nil : store.price
+        plusPrice = store.plusPrice
     }
 
     private func presentGate(

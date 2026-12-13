@@ -1,16 +1,23 @@
+import Shared
 import StoreKit
 
-/// StoreKit 2 for the one non-consumable product, "Remove ads". Ownership comes from
-/// `Transaction.currentEntitlements`, re-read on every [refresh]; "Restore purchases" syncs
-/// with the App Store first, as App Review expects a restore button.
+/// StoreKit 2 for "Remove ads" (non-consumable) and Krida Plus (monthly subscription).
+/// Remove-ads ownership comes from `Transaction.currentEntitlements`. Plus purchase /
+/// restore never flips app Plus status — the relay verifies that; this only buys and
+/// reports whether a Plus entitlement exists on device.
 @MainActor
 final class Store {
-    /// Localized price from the App Store, or nil while the product is unknown (not set up, offline).
+    /// Localized price for Remove ads, or nil while the product is unknown.
     private(set) var price: String?
+    /// Localized price for Plus, or nil while the subscription product is unknown.
+    private(set) var plusPrice: String?
+    /// True when StoreKit reports an active Plus entitlement on this Apple ID.
+    private(set) var plusOwned = false
     var onChange: () -> Void = {}
 
     private let onOwned: (Bool) -> Void
-    private var product: Product?
+    private var removeAdsProduct: Product?
+    private var plusProduct: Product?
     private var updates: Task<Void, Never>?
 
     init(onOwned: @escaping (Bool) -> Void) {
@@ -24,37 +31,61 @@ final class Store {
         }
         Task {
             await refresh()
-            await loadProduct()
+            await loadProducts()
         }
     }
 
-    /// Re-reads what this Apple ID owns.
+    /// Re-reads what this Apple ID owns (Remove ads and Plus).
     func refresh() async {
         var owned = false
+        var plus = false
         for await result in Transaction.currentEntitlements {
-            if case .verified(let t) = result, t.productID == AdIds.removeAds, t.revocationDate == nil { owned = true }
+            guard case .verified(let t) = result, t.revocationDate == nil else { continue }
+            if t.productID == AdIds.removeAds { owned = true }
+            if t.productID == Plus.shared.PRODUCT_ID { plus = true }
         }
+        plusOwned = plus
         onOwned(owned)
+        onChange()
     }
 
     func buy() async {
-        if product == nil { await loadProduct() }
-        guard let product else { return }
-        // Cancelled, pending (Ask to Buy) or failed: nothing changes until `Transaction.updates` says so.
+        if removeAdsProduct == nil { await loadProducts() }
+        guard let product = removeAdsProduct else { return }
         guard case .success(.verified(let t)) = try? await product.purchase() else { return }
         await t.finish()
         await refresh()
     }
 
-    func restore() async {
-        try? await AppStore.sync()
+    func buyPlus() async {
+        if plusProduct == nil { await loadProducts() }
+        guard let product = plusProduct else { return }
+        guard case .success(.verified(let t)) = try? await product.purchase() else { return }
+        await t.finish()
         await refresh()
     }
 
-    private func loadProduct() async {
-        guard product == nil, let p = try? await Product.products(for: [AdIds.removeAds]).first else { return }
-        product = p
-        price = p.displayPrice
+    /// Syncs with the App Store, refreshes entitlements, and returns whether Plus is owned.
+    /// Does not grant Plus benefits in the app.
+    @discardableResult
+    func restore() async -> Bool {
+        try? await AppStore.sync()
+        await refresh()
+        return plusOwned
+    }
+
+    private func loadProducts() async {
+        let ids: Set<String> = [AdIds.removeAds, Plus.shared.PRODUCT_ID]
+        guard let products = try? await Product.products(for: ids) else { return }
+        for p in products {
+            if p.id == AdIds.removeAds {
+                removeAdsProduct = p
+                price = p.displayPrice
+            } else if p.id == Plus.shared.PRODUCT_ID {
+                plusProduct = p
+                plusPrice = p.displayPrice
+            }
+        }
         onChange()
     }
 }

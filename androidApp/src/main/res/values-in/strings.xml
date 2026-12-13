@@ -704,6 +704,7 @@
     <string name="plus_tournaments">Turnamen Plus</string>
     <string name="plus_already">sudah kamu punya</string>
     <string name="plus_sign_in">Masuk untuk berlangganan</string>
+    <string name="plus_subscribe">Berlangganan · %1$s</string>
     <string name="plus_unavailable">Langganan belum tersedia</string>
     <string name="plus_fine">Diperpanjang tiap bulan sampai dibatalkan.</string>
     <string name="plus_active">Kamu berlangganan Plus</string>
