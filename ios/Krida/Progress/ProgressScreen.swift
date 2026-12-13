@@ -140,7 +140,7 @@ struct ProgressScreen: View {
                 Spacer(minLength: 8 * s)
                 Text(String(format: String(localized: "🔥 Day %d of 7", bundle: .app), Int(state.streak)))
                     .font(Theme.font(13 * s, .heavy))
-                    .foregroundStyle(Theme.gold)
+                    .foregroundStyle(Theme.accent)
                     .fixedSize()
                     .padding(.horizontal, 10 * s)
                     .padding(.vertical, 6 * s)

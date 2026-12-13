@@ -162,7 +162,7 @@ fun ProgressScreen(
                     Text(stringResource(R.string.progress_today), style = Theme.font(18, FontWeight.ExtraBold, Theme.ink))
                     Text(
                         stringResource(R.string.progress_streak_day, state.streak.coerceAtLeast(0)),
-                        style = Theme.font(13, FontWeight.ExtraBold, Theme.gold),
+                        style = Theme.font(13, FontWeight.ExtraBold, Theme.accent),
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier
