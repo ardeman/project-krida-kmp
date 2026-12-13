@@ -13,12 +13,24 @@ struct CupMatchOpen: Equatable {
 struct CupsScreen: View {
     let onBack: () -> Void
     var onOpenMatch: (CupMatchOpen) -> Void = { _ in }
+    /// Opened from the home strip or a reminder: straight to this cup, back leaves Cups.
+    var initialCupId: String? = nil
+    /// A reminder tap or the strip's Check in: check in as soon as the cup loads.
+    var autoCheckIn = false
     @State private var selectedId: String?
+    @State private var started = false
     @Environment(\.uiScale) private var s
 
     var body: some View {
         if let selectedId {
-            CupDetailScreen(id: selectedId, onBack: { self.selectedId = nil }, onOpenMatch: onOpenMatch)
+            CupDetailScreen(
+                id: selectedId,
+                autoCheckIn: autoCheckIn && selectedId == initialCupId,
+                onBack: { if selectedId == initialCupId { onBack() } else { self.selectedId = nil } },
+                onOpenMatch: onOpenMatch
+            )
+        } else if !started, let initialCupId {
+            Color.clear.onAppear { started = true; selectedId = initialCupId }
         } else {
             CupsHubScreen(onBack: onBack, onOpen: { selectedId = $0 })
         }
@@ -30,6 +42,7 @@ private struct CupsHubScreen: View {
     let onOpen: (String) -> Void
     @State private var weekly: [String: Any]?
     @State private var plusFirst: [String: Any]?
+    @ObservedObject private var progress = ProgressStore.shared
     @Environment(\.uiScale) private var s
 
     var body: some View {
@@ -66,25 +79,65 @@ private struct CupsHubScreen: View {
     private func cupCard(_ cup: [String: Any]) -> some View {
         let id = cup["id"] as? String ?? ""
         let kind = cup["kind"] as? String ?? ""
-        let title = gameName(cup["game"] as? String ?? "")
+        let title = cupGameName(cup["game"] as? String ?? "")
         let entryStars = (cup["entryStars"] as? NSNumber)?.intValue ?? 0
         let prizes = cup["prizes"] as? [[String: Any]] ?? []
         let prize0 = prizes.isEmpty ? nil : prizeText(prizes[0])
+        let status = cup["status"] as? String ?? ""
+        let step = cupStep(cup)
+        let start = cupMs(cup, "checkInAt")
+        let short = kind == "weekly" && step == 0 && Int(progress.state.stars) < entryStars
+        let open = step == 0 && (status == "upcoming" || status == "check_in")
+        let chip: String = switch step {
+        case 2: String(localized: "Checked in", bundle: .app)
+        case 1: String(localized: "You're in", bundle: .app)
+        default: String(localized: "Step 1 of 3", bundle: .app)
+        }
         return VStack(alignment: .leading, spacing: 8 * s) {
-            Text(kind == "weekly" ? "Weekly cup" : "Plus cup")
-                .font(Theme.font(12 * s, .heavy))
-                .foregroundStyle(Theme.muted)
+            HStack {
+                Text(kind == "weekly" ? "Weekly cup" : "Plus cup")
+                    .font(Theme.font(12 * s, .heavy))
+                    .foregroundStyle(Theme.muted)
+                Spacer(minLength: 8 * s)
+                if open || step > 0 {
+                    Text(chip)
+                        .font(Theme.font(11 * s, .heavy))
+                        .foregroundStyle(step > 0 ? Theme.accent : Theme.muted)
+                        .padding(.horizontal, 10 * s)
+                        .frame(height: 22 * s)
+                        .background(Theme.chip, in: Capsule())
+                }
+            }
             Text(title).font(Theme.font(18 * s, .heavy))
-            Text(statusLine(cup)).font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.muted)
+            Text(status == "upcoming" || status == "check_in" ? cupWhenIn(start) : statusLine(cup))
+                .font(Theme.font(14 * s, .bold))
+            if open {
+                Text(String(format: String(localized: "Enter → check in %@ → play", bundle: .app), cupWhen(start)))
+                    .font(Theme.font(13 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+            }
             if let prize0 {
                 Text(prize0).font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.accent)
             }
-            Button(entryStars > 0
-                   ? String(format: String(localized: "Enter · %lld ★", bundle: .app), Int64(entryStars))
-                   : String(localized: "Enter", bundle: .app)) {
-                onOpen(id)
+            if short && open {
+                Button { onOpen(id) } label: {
+                    Text(String(format: String(localized: "Need %lld ★", bundle: .app), Int64(entryStars))).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(SecondaryButtonStyle(height: 44 * s, tint: Theme.muted))
+            } else if open {
+                Button { onOpen(id) } label: {
+                    Text(entryStars > 0
+                         ? String(format: String(localized: "Enter · %lld ★", bundle: .app), Int64(entryStars))
+                         : String(localized: "Enter", bundle: .app))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PrimaryButtonStyle(height: 44 * s))
+            } else {
+                Button { onOpen(id) } label: {
+                    Text(String(localized: "Open", bundle: .app)).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(SecondaryButtonStyle(height: 44 * s, tint: Theme.muted))
             }
-            .buttonStyle(PrimaryButtonStyle(height: 44 * s))
         }
         .padding(16 * s)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -105,6 +158,7 @@ private struct CupsHubScreen: View {
 
 private struct CupDetailScreen: View {
     let id: String
+    var autoCheckIn = false
     let onBack: () -> Void
     let onOpenMatch: (CupMatchOpen) -> Void
     @State private var cup: [String: Any]?
@@ -112,6 +166,10 @@ private struct CupDetailScreen: View {
     @State private var busy = false
     @State private var now = Date()
     @State private var openedMatchId: String?
+    @State private var autoDone = false
+    @State private var refunded = 0
+    @State private var adMissing = false
+    @ObservedObject private var push = Push.shared
     @ObservedObject private var account = Account.shared
     @ObservedObject private var progress = ProgressStore.shared
     @ObservedObject private var plusStore = PlusStore.shared
@@ -121,7 +179,7 @@ private struct CupDetailScreen: View {
 
     var body: some View {
         NearbyFrame(
-            title: cup.map { Text(gameName($0["game"] as? String ?? "")) } ?? Text("Cups"),
+            title: cup.map { Text(cupName($0)) } ?? Text("Cups"),
             subtitle: Text("Prizes before you enter"),
             online: true,
             backLabel: "Back",
@@ -139,8 +197,10 @@ private struct CupDetailScreen: View {
                     let match = me?["match"] as? [String: Any]
                     let action = detailAction(cup)
                     let canCancel = entered && status != "ended" && status != "live"
+                    let spent = (cup["entryStars"] as? NSNumber)?.intValue ?? 0
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12 * s) {
+                            CupSteps(cup: cup)
                             scheduleCard(
                                 cup,
                                 entered: entered,
@@ -156,9 +216,20 @@ private struct CupDetailScreen: View {
                                 standingsCard(standings)
                             }
                             if canCancel {
-                                Button("Cancel") { Task { await post("cancel") } }
-                                    .buttonStyle(SecondaryButtonStyle(height: 40 * s))
-                                    .disabled(busy)
+                                Button(status == "upcoming" && spent > 0
+                                       ? String(format: String(localized: "Cancel · %lld ★ back", bundle: .app), Int64(spent))
+                                       : (status == "upcoming"
+                                          ? String(localized: "Cancel", bundle: .app)
+                                          : String(localized: "Leave cup", bundle: .app))) {
+                                    Task { await post("cancel") }
+                                }
+                                .buttonStyle(SecondaryButtonStyle(height: 40 * s))
+                                .disabled(busy)
+                            }
+                            if refunded > 0 {
+                                Text(String(format: String(localized: "%lld ★ back", bundle: .app), Int64(refunded)))
+                                    .font(Theme.font(13 * s, .bold))
+                                    .foregroundStyle(Theme.accent)
                             }
                             HStack(spacing: 10 * s) {
                                 Button("Rules") { openCupRules() }
@@ -170,6 +241,8 @@ private struct CupDetailScreen: View {
                                         openMatch(match, gameId: cup["game"] as? String ?? "")
                                     }
                                     .buttonStyle(PrimaryButtonStyle(height: 48 * s))
+                                } else if action.kind == .short {
+                                    shortOfStars(need: action.need)
                                 } else {
                                     Button(action.label) {
                                         guard action.enabled, !busy else { return }
@@ -195,7 +268,14 @@ private struct CupDetailScreen: View {
             .padding(16 * s)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .task(id: id) { await load() }
+        .task(id: id) {
+            await load()
+            if autoCheckIn, !autoDone, let cup,
+               cup["status"] as? String == "check_in", cupStep(cup) == 1 {
+                autoDone = true
+                await post("check-in")
+            }
+        }
         .task(id: cupStatusKey) {
             let status = cup?["status"] as? String ?? ""
             let checkedIn = (cup?["me"] as? [String: Any])?["checkedIn"] as? Bool == true
@@ -248,35 +328,54 @@ private struct CupDetailScreen: View {
         checkInEnd: Double,
         match: [String: Any]?
     ) -> some View {
+        let spent = (cup["entryStars"] as? NSNumber)?.intValue ?? 0
         return VStack(alignment: .leading, spacing: 8 * s) {
-            Text("Schedule").font(Theme.font(12 * s, .heavy)).foregroundStyle(Theme.muted)
-            Text(String(
-                format: String(localized: "Check-in %@ – %@", bundle: .app),
-                formatTime(checkInAt), formatTime(checkInEnd)
-            ))
-            .font(Theme.font(15 * s, .bold))
-            Text(statusLine(cup)).font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.muted)
-            if status == "check_in" {
+            Text("When").font(Theme.font(12 * s, .heavy)).foregroundStyle(Theme.muted)
+            if status == "upcoming" {
+                Text(cupWhenIn(checkInAt, now: now)).font(Theme.font(15 * s, .bold))
+                Text(entered
+                     ? String(localized: "You're in. Come back then and tap Check in (20 min).", bundle: .app)
+                     : String(localized: "Enter now, then come back and tap Check in (20 min).", bundle: .app))
+                    .font(Theme.font(13 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                Label(push.remindersOff
+                      ? String(localized: "Reminders off · turn on in Settings", bundle: .app)
+                      : String(localized: "We'll send a reminder when it opens.", bundle: .app),
+                      systemImage: push.remindersOff ? "bell.slash.fill" : "bell.fill")
+                    .font(Theme.font(13 * s, .bold))
+                    .foregroundStyle(entered ? Theme.accent : Theme.muted)
+                if spent > 0 {
+                    Text(String(
+                        format: String(localized: "Cancel before %@ → %lld ★ back", bundle: .app),
+                        cupClock(checkInAt), Int64(spent)
+                    ))
+                    .font(Theme.font(12 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                }
+            } else if status == "check_in" {
+                if checkedIn {
+                    Text("You're checked in").font(Theme.font(18 * s, .heavy))
+                    Text(String(
+                        format: String(localized: "Tables are drawn at %@. Stay nearby — your first table opens here.", bundle: .app),
+                        cupClock(checkInEnd)
+                    ))
+                    .font(Theme.font(13 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                } else {
+                    Text(String(format: String(localized: "Check-in is open · closes %@", bundle: .app), cupClock(checkInEnd)))
+                        .font(Theme.font(15 * s, .bold))
+                }
                 Text(String(
                     format: String(localized: "%@ left", bundle: .app),
                     formatLeft(checkInEnd / 1000 - now.timeIntervalSince1970)
                 ))
                 .font(Theme.font(14 * s, .bold))
                 .foregroundStyle(Theme.accent)
-                Text(String(
-                    format: String(localized: "%lld checked in", bundle: .app),
-                    Int64(count)
-                ))
-                .font(Theme.font(14 * s, .bold))
-                .foregroundStyle(Theme.muted)
-            }
-            if entered && !checkedIn && status == "upcoming" {
-                Text(String(
-                    format: String(localized: "You're in · check-in %@", bundle: .app),
-                    formatTime(checkInAt)
-                ))
-                .font(Theme.font(14 * s, .bold))
-                .foregroundStyle(Theme.accent)
+                Text(String(format: String(localized: "%lld checked in", bundle: .app), Int64(count)))
+                    .font(Theme.font(14 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+            } else {
+                Text(statusLine(cup)).font(Theme.font(15 * s, .bold))
             }
             if status == "live" && checkedIn && match == nil {
                 Text("Finding table…")
@@ -295,6 +394,46 @@ private struct CupDetailScreen: View {
         .padding(16 * s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .nearbyCard(s)
+    }
+
+    /// Enter muted with the stars you have, next to the reward ad (decisions: "Cups join flow").
+    private func shortOfStars(need: Int) -> some View {
+        let left = max(0, Int(Progression.shared.AD_PER_DAY) - Int(progress.state.dayAdStars))
+        return HStack(spacing: 10 * s) {
+            VStack(spacing: 2 * s) {
+                Text(String(format: String(localized: "Need %lld ★", bundle: .app), Int64(need)))
+                    .font(Theme.font(15 * s, .heavy))
+                Text(String(format: String(localized: "You have %lld ★", bundle: .app), Int64(progress.state.stars)))
+                    .font(Theme.font(12 * s, .bold))
+            }
+            .foregroundStyle(Theme.muted)
+            .frame(maxWidth: .infinity, minHeight: 48 * s)
+            .background(Theme.chip, in: RoundedRectangle(cornerRadius: 14 * s, style: .continuous))
+            .accessibilityElement(children: .combine)
+            if left > 0 {
+                Button(String(format: String(localized: "Watch an ad · +%lld ★", bundle: .app), Int64(Progression.shared.AD_STARS))) {
+                    Ads.shared.rewardedForStars {
+                        _ = progress.watchAd()
+                        adMissing = false
+                    } onUnavailable: {
+                        adMissing = true
+                    }
+                }
+                .buttonStyle(PrimaryButtonStyle(height: 48 * s))
+            } else {
+                Text("Come back tomorrow")
+                    .font(Theme.font(12 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if adMissing {
+                Text("Ad isn't ready")
+                    .font(Theme.font(11 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                    .offset(y: 16 * s)
+            }
+        }
     }
 
     private func prizesCard(_ cup: [String: Any]) -> some View {
@@ -373,8 +512,8 @@ private struct CupDetailScreen: View {
         .nearbyCard(s)
     }
 
-    private enum Kind { case muted, enter, checkIn }
-    private struct Action { let label: String; let enabled: Bool; let kind: Kind }
+    private enum Kind { case muted, enter, checkIn, short }
+    private struct Action { let label: String; let enabled: Bool; let kind: Kind; var need = 0 }
 
     private func detailAction(_ cup: [String: Any]) -> Action {
         let kind = cup["kind"] as? String ?? ""
@@ -391,11 +530,12 @@ private struct CupDetailScreen: View {
         if kind == "plus" && !plusOk && !entered {
             return Action(label: String(localized: "Krida Plus required", bundle: .app), enabled: false, kind: .muted)
         }
-        if kind == "weekly" && !entered && stars < need {
+        if kind == "weekly" && !entered && stars < need && (status == "upcoming" || status == "check_in") {
             return Action(
                 label: String(format: String(localized: "Need %lld ★", bundle: .app), Int64(need)),
                 enabled: false,
-                kind: .muted
+                kind: .short,
+                need: need
             )
         }
         if entered && checkedIn {
@@ -465,7 +605,18 @@ private struct CupDetailScreen: View {
         if let stars = json["stars"] as? NSNumber {
             await MainActor.run { progress.setStarsFromRelay(stars.int32Value) }
         }
-        await MainActor.run { cup = json }
+        await MainActor.run {
+            cup = json
+            refunded = (json["refunded"] as? NSNumber)?.intValue ?? 0
+            switch action {
+            case "enter":
+                CupReminders.schedule(json)
+                Push.shared.askForCups()
+            default:
+                CupReminders.cancel(id)
+            }
+            Task { await CupsHome.shared.refresh() }
+        }
     }
 }
 
@@ -489,30 +640,9 @@ private func statusLine(_ cup: [String: Any]) -> String {
     }
 }
 
-private func formatTime(_ ms: Double) -> String {
-    guard ms > 0 else { return "—" }
-    let f = DateFormatter()
-    f.dateStyle = .medium
-    f.timeStyle = .short
-    return f.string(from: Date(timeIntervalSince1970: ms / 1000))
-}
-
 private func formatLeft(_ seconds: TimeInterval) -> String {
     let total = max(0, Int(seconds))
     return String(format: "%d:%02d", total / 60, total % 60)
-}
-
-/// The cup's game in the app's language; the card's small line already says weekly or Plus.
-fileprivate func gameName(_ id: String) -> String {
-    switch id {
-    case UlarTanggaGame.shared.id: String(localized: "Snakes & ladders", bundle: .app)
-    case LudoGame.shared.id: String(localized: "Ludo", bundle: .app)
-    case PerangKapalGame.shared.id: String(localized: "Perang kapal", bundle: .app)
-    case GapleGame.shared.id: String(localized: "Gaple", bundle: .app)
-    case WerewolfGame.shared.id: String(localized: "Werewolf", bundle: .app)
-    case BalokGame.shared.id: String(localized: "Balok", bundle: .app)
-    default: String(localized: "Congklak", bundle: .app)
-    }
 }
 
 /// One prize line in the app's language, from the relay's numbers; the relay's English

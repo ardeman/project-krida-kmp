@@ -56,6 +56,8 @@ const WEEKLY_ENTRY_STARS = 10;
 const CHECK_IN_MS = 20 * 60_000;
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const PLUS_BRACKET_SIZE = 8;
+/** Plus check-in opens daily at 13:00 UTC = 20.00 WIB (owner, 2026-12-13). */
+const PLUS_CHECK_IN_UTC_HOUR = 13;
 
 const WEEKLY_PRIZES = [
   { place: 1, stars: 50, title: true, points: 0 },
@@ -214,7 +216,7 @@ export function weeklyCup(now = Date.now()): Cup {
 
 export function plusCups(now = Date.now()): Cup[] {
   const day = Math.floor(now / 86_400_000);
-  const start = day * 86_400_000 + 16 * 3_600_000;
+  const start = day * 86_400_000 + PLUS_CHECK_IN_UTC_HOUR * 3_600_000;
   const end = start + CHECK_IN_MS;
   const checkInAt = now < end ? start : start + 86_400_000;
   const checkInEnd = checkInAt + CHECK_IN_MS;
@@ -233,6 +235,11 @@ export function plusCups(now = Date.now()): Cup[] {
     ],
     status: statusFor(now, checkInAt, checkInEnd),
   }));
+}
+
+/** Stars returned on cancel: the whole fee before check-in opens, nothing after. */
+export function cancelRefund(status: Cup["status"], starsSpent: number): number {
+  return status === "upcoming" ? Math.max(0, starsSpent) : 0;
 }
 
 export function catalogue(now = Date.now()): { weekly: Cup; plus: Cup[] } {
@@ -1026,14 +1033,33 @@ async function cancelCup(db: D1Database, user: User, cup: Cup, now: number): Pro
   if (cup.status === "ended") return fail(400, "cup_closed");
   const entry = await loadEntry(db, cup.id, user.id);
   if (!entry || entry.cancelled_at != null) return fail(400, "not_entered");
-  await db
-    .prepare(
-      `UPDATE cup_entries SET cancelled_at = ?, checked_in_at = NULL
-       WHERE cup_id = ? AND user_id = ? AND cancelled_at IS NULL`,
-    )
-    .bind(now, cup.id, user.id)
-    .run();
-  return json(await enrich(db, user, cup, now));
+  const refund = cancelRefund(cup.status, entry.stars_spent);
+  const stmts = [
+    db
+      .prepare(
+        `UPDATE cup_entries SET cancelled_at = ?, checked_in_at = NULL, stars_spent = stars_spent - ?
+         WHERE cup_id = ? AND user_id = ? AND cancelled_at IS NULL`,
+      )
+      .bind(now, refund, cup.id, user.id),
+  ];
+  let nextStars: number | undefined;
+  if (refund > 0) {
+    const snap = await loadProgressSnap(db, user.id);
+    nextStars = num(snap.stars) + refund;
+    stmts.push(
+      db
+        .prepare(
+          `INSERT INTO progress (user_id, snapshot, updated_at) VALUES (?, ?, ?)
+           ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at`,
+        )
+        .bind(user.id, JSON.stringify({ ...snap, stars: nextStars }), now),
+    );
+  }
+  await db.batch(stmts);
+  const body = await enrich(db, user, cup, now);
+  if (nextStars != null) (body as { stars?: number; refunded?: number }).stars = nextStars;
+  if (refund > 0) (body as { refunded?: number }).refunded = refund;
+  return json(body);
 }
 
 async function loadEntry(db: D1Database, cupId: string, userId: string): Promise<EntryRow | null> {

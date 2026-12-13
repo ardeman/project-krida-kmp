@@ -512,13 +512,28 @@ in the same commit as the code.
   before Enter, Apple/Google not sponsors. Hub/detail browse, enter, check-in and
   cancel (no star refund on cancel) ship before pairing rooms.
 - **Cups entry (owner, 2026-12-13):** enter while `upcoming` or `check_in`; check-in only
-  in the window; cancel forfeits weekly stars (v1).
+  in the window; cancel forfeits weekly stars (v1; superseded by "Cups join flow": refund
+  before check-in opens).
 - **Cups pairing (owner, 2026-12-13):** after check-in, lazy round-1 pairing into private
   online rooms (2 seats; werewolf 5). Plus bracket field capped at 8. Host opens the
   assigned code; guest joins. Swiss / bracket reads before result reporting.
 - **Cups results (owner, 2026-12-13):** ranked-style digest consensus; void advances neither;
   weekly 4 Swiss rounds then top-3 stars/`title_cup`; Plus prize points to a D1 ledger
   (merch redeem / legal / IARC still open).
+- **Cups join flow (owner, 2026-12-13, "Setujui semua"):** revised flow in
+  [mockups/tournaments.md](mockups/tournaments.md) ("Revised join flow",
+  [tournaments-flow.svg](mockups/tournaments-flow.svg)). A Cups strip under the home
+  header shows the featured cup and the player's next step (Enter → You're in → Check in →
+  Checked in → table ready); Progress → Cups stays. Times are local: "Sab 21.00 WIB" /
+  "Sat 21:00 WIB" (WIB/WITA/WIT in Indonesia, the system short name elsewhere), with
+  "today" / "in 3h". Cup detail shows three steps (Daftar → Absen → Main). Reminders are
+  local notifications scheduled on the phone on both platforms (check-in opens, and 5
+  minutes before it closes), no relay push; a tap opens the cup and checks in. The
+  notification question comes after the first Enter, with the app's own card first. Cancel
+  before check-in opens refunds the 10 ★ in full; after it opens (or a no-show) nothing
+  is refunded — this replaces "cancel forfeits weekly stars (v1)". Plus check-in moves to
+  13:00 UTC = 20.00 WIB daily; weekly stays Saturday 21.00 WIB. Short of stars, Enter is
+  muted ("Need 10 ★ · You have 2 ★") beside **Watch an ad · +10 ★**.
 - **Cup rules (owner, 2026-12-13):** canonical EN/ID pages on the site (`/aturan-piala/`,
   `/en/cup-rules/`); Cups detail Rules opens them in the browser (same pattern as Plus terms).
 - **Tester page (owner, 2026-12-12):** the site follows Bilah Aksara's tester ledger: a

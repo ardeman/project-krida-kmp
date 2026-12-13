@@ -49,7 +49,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   tournament merch prizes go live. **Cups** mockup approved 2026-12-13
   ([mockups/tournaments.md](mockups/tournaments.md)); hub through results,
   Swiss/bracket advance, weekly prizes and Plus prize-point ledger are in.
-  Cup rules pages EN/ID are in; Merch redeem / IARC still open.
+  Cup rules pages EN/ID are in; Merch redeem / IARC still open. Revised join flow
+  (home strip, local times, steps, phone reminders, early-cancel refund, Plus at 20.00
+  WIB) is in on both platforms (2026-12-13); Android reminders use inexact alarms, so
+  they can land a few minutes late in Doze and are re-added when the app opens after a
+  reboot.
 - **Balok** (8×8 block puzzle): shared rules, the this-phone screen, and nearby / online
   rooms are in on Android and iOS (2026-12-07, [mockups/balok.md](mockups/balok.md)).
   The relay allows `balok` rooms of 2–4. Line clear is a 3D shatter on the voxel board

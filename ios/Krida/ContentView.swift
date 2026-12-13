@@ -42,6 +42,9 @@ struct ContentView: View {
     @State private var showingProgress = false
     @State private var showingRanks = false
     @State private var showingCups = false
+    /// Cups opened from the home strip or a reminder: that cup, and whether to check in.
+    @State private var cupsInitialId: String?
+    @State private var cupsAutoCheckIn = false
     @State private var showingShop = false
     /// Home “What’s New” after a marketing-version bump; cleared on dismiss.
     @State private var showingWhatsNew = WhatsNew.shouldShow
@@ -195,10 +198,17 @@ struct ContentView: View {
                 RanksScreen(game: quickMatchGame, onBack: { showingRanks = false; showingProgress = true })
             } else if showingCups {
                 CupsScreen(
-                    onBack: { showingCups = false; showingProgress = true },
+                    onBack: {
+                        showingCups = false
+                        if cupsInitialId == nil { showingProgress = true }
+                        cupsInitialId = nil
+                        cupsAutoCheckIn = false
+                    },
                     onOpenMatch: { match in
                         showingCups = false
                         showingProgress = false
+                        cupsInitialId = nil
+                        cupsAutoCheckIn = false
                         CupMatchRoom.shared.arm(matchId: match.matchId, gameId: match.gameId)
                         let game = roomGame(match.gameId)
                         if match.role == "host" {
@@ -209,7 +219,9 @@ struct ContentView: View {
                         } else {
                             room = NearbyRoom.join(code: match.code, online: true)
                         }
-                    }
+                    },
+                    initialCupId: cupsInitialId,
+                    autoCheckIn: cupsAutoCheckIn
                 )
             } else if showingProgress {
                 ProgressScreen(
@@ -340,6 +352,13 @@ struct ContentView: View {
             showingAccount = false
             joinInvite(opened.invite, code: opened.code)
         }
+        // A tapped cup reminder opens that cup and checks in, from the menus only.
+        .onChange(of: push.openedCup, initial: true) { _, cupId in
+            guard let cupId else { return }
+            push.openedCup = nil
+            guard onMenus, Account.shared.sessionToken != nil else { return }
+            openCup(cupId, checkIn: true)
+        }
         // The app's question before the system one about notifications (after sign-in).
         .overlay { PushAskLayer() }
         .overlay { if starting { LoadingScreen().transition(.opacity) } }
@@ -363,6 +382,21 @@ struct ContentView: View {
     }
 
     /// No game, lobby or search is up; links and notifications only apply here.
+    /// Cups straight on one cup (home strip, reminder); back returns to the menu.
+    private func openCup(_ cupId: String, checkIn: Bool) {
+        showingAccount = false
+        showingProgress = false
+        showingShop = false
+        showingRanks = false
+        cupsInitialId = cupId
+        cupsAutoCheckIn = checkIn
+        showingCups = true
+    }
+
+    private var cupsStrip: some View {
+        CupsStrip(onOpen: { openCup($0, checkIn: $1) }, onSignIn: { showingAccount = true })
+    }
+
     private var onMenus: Bool {
         passAndPlay == nil && ularTable == nil && ludoTable == nil && perangKapalTable == nil && gapleTable == nil && werewolfTable == nil && balokTable == nil && room == nil
             && !creatingOnlineRoom && !playingQuickMatch
@@ -453,6 +487,8 @@ struct ContentView: View {
                     let cardTop = max(top, PortraitEars.brandBlockBottom(band: top, scale: s) + 8 * s)
                     ZStack(alignment: .top) {
                         VStack(spacing: 12 * s) {
+                            cupsStrip
+                                .padding(.horizontal, side)
                             GameCard(game: $game) { menuReady = true }
                                 // Short enough that the rules hint sits above the more-below band.
                                 .frame(maxHeight: 232 * s)
@@ -510,6 +546,7 @@ struct ContentView: View {
                     }
                     .containerRelativeFrame(.horizontal) { width, _ in min(236 * s, width * 0.3) }
                     VStack(spacing: 10 * s) {
+                        cupsStrip
                         menuScroll
                         if !ads.removed && ads.started {
                             HStack(spacing: 8 * s) {
@@ -531,6 +568,8 @@ struct ContentView: View {
         .ignoresSafeArea(.container, edges: .bottom)
         .background(Theme.backdropGradient)
         .foregroundStyle(Theme.ink)
+        // The Cups strip's catalogue and this phone's cup reminders.
+        .task(id: account.sessionToken) { await CupsHome.shared.poll() }
     }
 
     /// How far the clay shadows reach past a card, so the scroll clip doesn't cut them square.

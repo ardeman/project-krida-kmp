@@ -19,6 +19,18 @@ final class Push: NSObject, ObservableObject {
     /// Set by a tap on a notification; ContentView joins the room and clears it.
     @Published var opened: Opened?
 
+    /// A tapped cup reminder (`CupReminders`): ContentView opens that cup and checks in.
+    @Published var openedCup: String?
+
+    /// What the app's own card asks for: friend invites, or cup check-in reminders.
+    enum Reason { case invites, cups }
+    @Published private(set) var reason: Reason = .invites
+
+    /// The player turned notifications off in iOS: cup screens say reminders are off.
+    @Published private(set) var remindersOff = false
+    /// The cups card was shown once (after the first Enter); it doesn't come back.
+    private static let cupsAskedKey = "push.cupsAsked"
+
     /// The app's own question is up (`PushAskLayer`): Not now or Allow.
     @Published private(set) var asking = false
 
@@ -35,6 +47,21 @@ final class Push: NSObject, ObservableObject {
         Task {
             let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
             if status == .authorized { UIApplication.shared.registerForRemoteNotifications() }
+            remindersOff = status == .denied
+        }
+    }
+
+    /// After the first Enter on a cup: the app's card about check-in reminders, then iOS.
+    /// Asked once for cups; a later Enter just reads whether reminders are off.
+    func askForCups() {
+        Task {
+            let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+            remindersOff = status == .denied
+            guard status == .notDetermined, !asking,
+                  !UserDefaults.standard.bool(forKey: Self.cupsAskedKey) else { return }
+            UserDefaults.standard.set(true, forKey: Self.cupsAskedKey)
+            reason = .cups
+            asking = true
         }
     }
 
@@ -47,7 +74,7 @@ final class Push: NSObject, ObservableObject {
         guard byPlayer || !UserDefaults.standard.bool(forKey: Self.laterKey) else { return }
         Task {
             switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
-            case .notDetermined: asking = true
+            case .notDetermined: reason = .invites; asking = true
             case .authorized: UIApplication.shared.registerForRemoteNotifications()
             default: break
             }
@@ -66,13 +93,16 @@ final class Push: NSObject, ObservableObject {
         Task {
             let allowed = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
             if allowed { UIApplication.shared.registerForRemoteNotifications() }
+            remindersOff = !allowed
+            // Reminders added before the answer were dropped; add them again.
+            if allowed { await CupsHome.shared.refresh() }
         }
     }
 
     /// Not now on the app's card: iOS stays unasked.
     func later() {
         asking = false
-        UserDefaults.standard.set(true, forKey: Self.laterKey)
+        if reason == .invites { UserDefaults.standard.set(true, forKey: Self.laterKey) }
     }
 
     /// iOS handed over the device token.
@@ -103,6 +133,10 @@ final class Push: NSObject, ObservableObject {
 extension Push: UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
+        if let cupId = info["cupId"] as? String {
+            await MainActor.run { openedCup = cupId }
+            return
+        }
         guard let code = info["code"] as? String, let invite = info["invite"] as? String else { return }
         await MainActor.run { opened = Opened(code: code, invite: invite) }
     }

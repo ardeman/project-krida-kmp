@@ -242,6 +242,9 @@ class MainActivity : ComponentActivity() {
     private var quickMatchRanked by mutableStateOf(false)
     private var showingRanks by mutableStateOf(false)
     private var showingCups by mutableStateOf(false)
+    /** Cups opened from the home strip or a reminder: that cup, and whether to check in. */
+    private var cupsOpenId by mutableStateOf<String?>(null)
+    private var cupsAutoCheckIn by mutableStateOf(false)
     private var playingQuickMatch by mutableStateOf(false)
     private var quickMatchGame by mutableStateOf(CongklakGame.id)
     private var room by mutableStateOf<NearbyRoom?>(null)
@@ -270,6 +273,13 @@ class MainActivity : ComponentActivity() {
             permissionDenied = !result.values.all { it }
             if (!permissionDenied) pendingAction?.invoke()
             pendingAction = null
+        }
+
+    /** Android's notification question after the app's own cup card (Allow). */
+    private val notifyPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            // Allowed: the home strip refreshes (keyed on this) and adds the reminders again.
+            com.ardeman.krida.progress.CupReminders.answered(this)
         }
 
     private val appUpdateLauncher =
@@ -339,6 +349,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             if (Account.handleLink(intent?.data) || Account.handleFriendLink(intent?.data)) showingAccount = true
             else intent?.data?.toString()?.let(::openRoomLink)
+            intent?.getStringExtra(com.ardeman.krida.progress.CupReminders.EXTRA_CUP_ID)?.let { openCup(it, checkIn = true) }
         }
         showingWhatsNew = WhatsNew.shouldShow(this)
         setContent {
@@ -492,10 +503,19 @@ class MainActivity : ComponentActivity() {
                             onBack = { showingRanks = false; showingProgress = true },
                         )
                         showingCups -> com.ardeman.krida.progress.CupsScreen(
-                            onBack = { showingCups = false; showingProgress = true },
+                            onBack = {
+                                showingCups = false
+                                if (cupsOpenId == null) showingProgress = true
+                                cupsOpenId = null
+                                cupsAutoCheckIn = false
+                            },
+                            openCupId = cupsOpenId,
+                            autoCheckIn = cupsAutoCheckIn,
                             onOpenMatch = { match ->
                                 showingCups = false
                                 showingProgress = false
+                                cupsOpenId = null
+                                cupsAutoCheckIn = false
                                 com.ardeman.krida.progress.CupMatchRoom.arm(match.matchId, match.gameId)
                                 val game = nearbyGame(match.gameId)
                                 room = if (match.role == "host") {
@@ -525,6 +545,13 @@ class MainActivity : ComponentActivity() {
                     if (onMenus) Invites.current?.let { invite ->
                         InviteCard(invite, onNotNow = { Invites.dismiss(invite.id) }, onJoin = { joinInvite(invite) })
                     }
+                    com.ardeman.krida.progress.CupsAskCard(onAllow = {
+                        if (android.os.Build.VERSION.SDK_INT >= 33) {
+                            notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            com.ardeman.krida.progress.CupReminders.answered(this@MainActivity)
+                        }
+                    })
                     StartupCover()
                 }
         }
@@ -540,9 +567,35 @@ class MainActivity : ComponentActivity() {
         if (Account.handleLink(intent.data)) { showingAccount = true; return }
         // A running game or lobby stays; the link only applies from the menus.
         if (room == null && passAndPlay == null && ularTable == null && ludoTable == null && perangKapalTable == null && gapleTable == null && werewolfTable == null && balokTable == null) {
+            intent.getStringExtra(com.ardeman.krida.progress.CupReminders.EXTRA_CUP_ID)?.let {
+                if (!playingQuickMatch) openCup(it, checkIn = true)
+                return
+            }
             if (Account.handleFriendLink(intent.data)) { joining = false; showingAccount = true; return }
             intent.data?.toString()?.let(::openRoomLink)
         }
+    }
+
+    /** Cups straight on one cup (home strip, reminder); back returns to the menu. */
+    private fun openCup(cupId: String, checkIn: Boolean) {
+        if (Account.sessionToken == null) return
+        showingAccount = false
+        showingProgress = false
+        showingShop = false
+        showingRanks = false
+        joining = false
+        cupsOpenId = cupId
+        cupsAutoCheckIn = checkIn
+        showingCups = true
+    }
+
+    @Composable
+    private fun HomeCupsStrip(modifier: Modifier = Modifier) {
+        com.ardeman.krida.progress.CupsStrip(
+            onOpen = { id, checkIn -> openCup(id, checkIn) },
+            onSignIn = { showingAccount = true },
+            modifier = modifier,
+        )
     }
 
     /** Join on a friend's invite: straight into the room, as a room link would after Join. */
@@ -660,6 +713,7 @@ class MainActivity : ComponentActivity() {
                             .padding(top = cardTop, bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
+                        HomeCupsStrip(Modifier.padding(horizontal = frameSide(true)))
                         GameCard(
                             game,
                             onGame = { game = it },
@@ -748,6 +802,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            HomeCupsStrip()
                             MenuScroll(Modifier.weight(1f)) {
                                 LastRoom.current?.let { RejoinCard(it) }
                                 PlayCard(game)

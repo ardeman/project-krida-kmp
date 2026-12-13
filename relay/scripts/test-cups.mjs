@@ -25,6 +25,21 @@ test("catalogue has weekly and plus cups", () => {
   assert.equal(plus.length, 7);
 });
 
+test("plus check-in opens at 13:00 UTC (20.00 WIB)", () => {
+  const now = Date.UTC(2026, 11, 13, 10);
+  const { plus } = cups.catalogue(now);
+  assert.equal(new Date(plus[0].checkInAt).getUTCHours(), 13);
+  const late = cups.catalogue(Date.UTC(2026, 11, 13, 14)).plus[0];
+  assert.equal(late.checkInAt, Date.UTC(2026, 11, 14, 13));
+});
+
+test("cancel refunds stars only before check-in opens", () => {
+  assert.equal(cups.cancelRefund("upcoming", 10), 10);
+  assert.equal(cups.cancelRefund("check_in", 10), 0);
+  assert.equal(cups.cancelRefund("live", 10), 0);
+  assert.equal(cups.cancelRefund("upcoming", 0), 0);
+});
+
 test("parseCupPath covers list, detail, actions and match report", () => {
   assert.deepEqual(cups.parseCupPath("/v1/cups"), { kind: "list" });
   assert.deepEqual(cups.parseCupPath("/v1/cups/weekly-2026-W50"), {

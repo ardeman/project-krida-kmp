@@ -492,8 +492,11 @@ Bearer session, each cup also includes `me: {entered, checkedIn, cancelled, matc
 Auth is optional for GET.
 
 `POST /v1/cups/:id/enter` (Bearer) registers while `upcoming` or `check_in` (weekly debits
-stars; Plus needs `active`/`grace`). `POST /v1/cups/:id/check-in` / `cancel` as before
-(cancel does not refund weekly stars).
+stars; Plus needs `active`/`grace`). `POST /v1/cups/:id/check-in` / `cancel` as before.
+A cancel while the cup is still `upcoming` refunds the weekly stars spent: the response then
+adds optional `stars` (new balance) and `refunded` (stars returned). Once check-in opens a
+cancel refunds nothing. Plus check-in opens daily at 13:00 UTC (20.00 WIB); weekly stays
+Saturday 14:00 UTC (21.00 WIB).
 
 When status is `live`/`ended`, GET lazily pairs round 1 (2 seats; werewolf 5; Plus capped
 at 8) and advances further rounds when every non-bye match in the prior round is `done` or

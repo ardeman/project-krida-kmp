@@ -2,7 +2,16 @@ package com.ardeman.krida.progress
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import com.ardeman.krida.ads.Ads
+import com.ardeman.krida.core.progress.Progression
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,8 +51,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-import java.text.DateFormat
-import java.util.Date
 
 /** Opens an assigned cup table: host or guest of a private online room. */
 data class CupMatchOpen(
@@ -57,12 +64,21 @@ data class CupMatchOpen(
 @Composable
 fun CupsScreen(
     onBack: () -> Unit,
+    /** Opened from the home strip or a reminder: straight to this cup, back leaves Cups. */
     openCupId: String? = null,
+    /** A reminder tap or the strip's Check in: check in as soon as the cup loads. */
+    autoCheckIn: Boolean = false,
     onOpenMatch: (CupMatchOpen) -> Unit = {},
 ) {
     var selected by remember { mutableStateOf(openCupId) }
     if (selected != null) {
-        CupDetailScreen(id = selected!!, onBack = { selected = null }, onOpenMatch = onOpenMatch)
+        val sel = selected!!
+        CupDetailScreen(
+            id = sel,
+            autoCheckIn = autoCheckIn && sel == openCupId,
+            onBack = { if (sel == openCupId) onBack() else selected = null },
+            onOpenMatch = onOpenMatch,
+        )
     } else {
         CupsHubScreen(onBack = onBack, onOpen = { selected = it })
     }
@@ -103,36 +119,93 @@ private fun CupsHubScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
 
 @Composable
 private fun CupCard(cup: JSONObject, onOpen: (String) -> Unit) {
+    val context = LocalContext.current
     val id = cup.optString("id")
     val kind = cup.optString("kind")
+    val status = cup.optString("status")
+    val step = cupStep(cup)
+    val start = cup.optLong("checkInAt")
+    val entryStars = cup.optInt("entryStars")
+    val short = kind == "weekly" && step == 0 && Progress.state.stars < entryStars
+    val open = step == 0 && (status == "upcoming" || status == "check_in")
     Column(
         Modifier.fillMaxWidth().card().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(if (kind == "weekly") R.string.cups_weekly else R.string.cups_plus),
+                style = Theme.font(12, FontWeight.ExtraBold, Theme.muted),
+                modifier = Modifier.weight(1f),
+            )
+            if (open || step > 0) {
+                Box(Modifier.height(22.dp).background(Theme.chip, CircleShape).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        stringResource(
+                            when (step) {
+                                2 -> R.string.cups_checked_in
+                                1 -> R.string.cups_youre_in_short
+                                else -> R.string.cups_step_1_of_3
+                            },
+                        ),
+                        style = Theme.font(11, FontWeight.ExtraBold, if (step > 0) Theme.accent else Theme.muted),
+                    )
+                }
+            }
+        }
+        Text(stringResource(cupGameTitle(cup.optString("game"))), style = Theme.font(18, FontWeight.ExtraBold, Theme.ink))
         Text(
-            stringResource(if (kind == "weekly") R.string.cups_weekly else R.string.cups_plus),
-            style = Theme.font(12, FontWeight.ExtraBold, Theme.muted),
+            if (status == "upcoming" || status == "check_in") cupWhenIn(context, start) else statusLine(cup),
+            style = Theme.font(14, FontWeight.Bold, Theme.ink),
         )
-        Text(stringResource(gameTitle(cup.optString("game"))), style = Theme.font(18, FontWeight.ExtraBold, Theme.ink))
-        Text(statusLine(cup), style = Theme.font(14, FontWeight.Bold, Theme.muted))
+        if (open) {
+            Text(stringResource(R.string.cups_how, cupWhen(context, start)), style = Theme.font(13, FontWeight.Bold, Theme.muted))
+        }
         val prizes = cup.optJSONArray("prizes")
         if (prizes != null && prizes.length() > 0) {
             Text(prizeText(prizes.getJSONObject(0)), style = Theme.font(13, FontWeight.Bold, Theme.accent))
         }
-        PrimaryButton(enterLabel(cup), { onOpen(id) }, height = 44.dp)
+        when {
+            short && open -> SecondaryButton(stringResource(R.string.cups_need_stars, entryStars), { onOpen(id) }, Modifier.fillMaxWidth(), height = 44.dp, tint = Theme.muted)
+            open -> PrimaryButton(enterLabel(cup), { onOpen(id) }, Modifier.fillMaxWidth(), height = 44.dp)
+            else -> SecondaryButton(stringResource(R.string.cups_open_cup), { onOpen(id) }, Modifier.fillMaxWidth(), height = 44.dp, tint = Theme.muted)
+        }
     }
 }
 
 @Composable
-private fun CupDetailScreen(id: String, onBack: () -> Unit, onOpenMatch: (CupMatchOpen) -> Unit) {
+private fun CupDetailScreen(id: String, autoCheckIn: Boolean, onBack: () -> Unit, onOpenMatch: (CupMatchOpen) -> Unit) {
     var cup by remember { mutableStateOf<JSONObject?>(null) }
     var standings by remember { mutableStateOf<JSONObject?>(null) }
     var busy by remember { mutableStateOf(false) }
     var tick by remember { mutableStateOf(0L) }
     var openedMatchId by remember { mutableStateOf<String?>(null) }
+    var refunded by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    /** Enter, check in or cancel; keeps reminders and the home strip in step. */
+    suspend fun act(path: String) {
+        busy = true
+        val next = withContext(Dispatchers.IO) { postCup(id, path) }
+        if (next != null) {
+            next.optInt("stars", -1).takeIf { it >= 0 }?.let { Progress.setStarsFromRelay(it) }
+            refunded = next.optInt("refunded", 0)
+            cup = next
+            if (path == "enter") {
+                CupReminders.schedule(context, next)
+                CupReminders.askAfterEnter(context)
+            } else {
+                CupReminders.cancel(context, id)
+            }
+            CupsHome.refresh(context)
+        }
+        busy = false
+    }
     LaunchedEffect(id) {
         cup = withContext(Dispatchers.IO) { loadCup(id) }
+        CupReminders.refreshAllowed(context)
+        val c = cup
+        if (autoCheckIn && c != null && c.optString("status") == "check_in" && cupStep(c) == 1) act("check-in")
     }
     LaunchedEffect(cup?.optString("status"), cup?.optJSONObject("me")?.optBoolean("checkedIn")) {
         val status = cup?.optString("status")
@@ -174,7 +247,7 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit, onOpenMatch: (CupMat
         )
     }
     NearbyFrame(
-        c?.let { stringResource(gameTitle(it.optString("game"))) } ?: stringResource(R.string.cups_title),
+        c?.let { cupName(context, it) } ?: stringResource(R.string.cups_title),
         stringResource(R.string.cups_detail_subtitle),
         true,
         stringResource(R.string.congklak_back),
@@ -196,33 +269,54 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit, onOpenMatch: (CupMat
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            CupSteps(c)
+            val checkInAt = c.optLong("checkInAt")
+            val checkInEnd = c.optLong("checkInEnd")
+            val spent = c.optInt("entryStars")
             Column(Modifier.fillMaxWidth().card().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.cups_schedule), style = Theme.font(12, FontWeight.ExtraBold, Theme.muted))
-                Text(
-                    stringResource(
-                        R.string.cups_check_in_window,
-                        formatTime(c.optLong("checkInAt")),
-                        formatTime(c.optLong("checkInEnd")),
-                    ),
-                    style = Theme.font(15, FontWeight.Bold, Theme.ink),
-                )
-                Text(statusLine(c), style = Theme.font(14, FontWeight.Bold, Theme.muted))
-                if (status == "check_in") {
-                    val now = if (tick > 0L) tick else System.currentTimeMillis()
-                    Text(
-                        stringResource(R.string.cups_check_in_left, formatLeft(c.optLong("checkInEnd") - now)),
-                        style = Theme.font(14, FontWeight.Bold, Theme.accent),
-                    )
-                    Text(
-                        stringResource(R.string.cups_checked_in_count, count),
-                        style = Theme.font(14, FontWeight.Bold, Theme.muted),
-                    )
-                }
-                if (entered && !checkedIn && status == "upcoming") {
-                    Text(
-                        stringResource(R.string.cups_youre_in, formatTime(c.optLong("checkInAt"))),
-                        style = Theme.font(14, FontWeight.Bold, Theme.accent),
-                    )
+                Text(stringResource(R.string.cups_when), style = Theme.font(12, FontWeight.ExtraBold, Theme.muted))
+                val now = if (tick > 0L) tick else System.currentTimeMillis()
+                when (status) {
+                    "upcoming" -> {
+                        Text(cupWhenIn(context, checkInAt, now), style = Theme.font(15, FontWeight.Bold, Theme.ink))
+                        Text(
+                            stringResource(if (entered) R.string.cups_come_back_entered else R.string.cups_come_back),
+                            style = Theme.font(13, FontWeight.Bold, Theme.muted),
+                        )
+                        Text(
+                            stringResource(if (CupReminders.remindersOff) R.string.cups_reminders_off else R.string.cups_reminder_on),
+                            style = Theme.font(13, FontWeight.Bold, if (entered) Theme.accent else Theme.muted),
+                        )
+                        if (spent > 0) {
+                            Text(
+                                stringResource(R.string.cups_cancel_before, cupClock(context, checkInAt), spent),
+                                style = Theme.font(12, FontWeight.Bold, Theme.muted),
+                            )
+                        }
+                    }
+                    "check_in" -> {
+                        if (checkedIn) {
+                            Text(stringResource(R.string.cups_youre_checked_in), style = Theme.font(18, FontWeight.ExtraBold, Theme.ink))
+                            Text(
+                                stringResource(R.string.cups_tables_drawn, cupClock(context, checkInEnd)),
+                                style = Theme.font(13, FontWeight.Bold, Theme.muted),
+                            )
+                        } else {
+                            Text(
+                                stringResource(R.string.cups_strip_open_closes, cupClock(context, checkInEnd)),
+                                style = Theme.font(15, FontWeight.Bold, Theme.ink),
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.cups_check_in_left, formatLeft(checkInEnd - now)),
+                            style = Theme.font(14, FontWeight.Bold, Theme.accent),
+                        )
+                        Text(
+                            stringResource(R.string.cups_checked_in_count, count),
+                            style = Theme.font(14, FontWeight.Bold, Theme.muted),
+                        )
+                    }
+                    else -> Text(statusLine(c), style = Theme.font(15, FontWeight.Bold, Theme.ink))
                 }
                 if (status == "live" && checkedIn && match == null) {
                     Text(stringResource(R.string.cups_finding_table), style = Theme.font(14, FontWeight.Bold, Theme.accent))
@@ -248,23 +342,24 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit, onOpenMatch: (CupMat
             }
             standings?.let { StandingsCard(it) }
             val action = detailAction(c)
-            val context = LocalContext.current
             val canCancel = entered && status != "ended" && status != "live"
             if (canCancel) {
                 SecondaryButton(
-                    stringResource(R.string.cups_cancel),
+                    when {
+                        status == "upcoming" && spent > 0 -> stringResource(R.string.cups_cancel_refund, spent)
+                        status == "upcoming" -> stringResource(R.string.cups_cancel)
+                        else -> stringResource(R.string.cups_leave)
+                    },
                     {
                         if (busy) return@SecondaryButton
-                        busy = true
-                        scope.launch {
-                            val next = withContext(Dispatchers.IO) { postCup(id, "cancel") }
-                            if (next != null) cup = next
-                            busy = false
-                        }
+                        scope.launch { act("cancel") }
                     },
                     Modifier.fillMaxWidth(),
                     height = 40.dp,
                 )
+            }
+            if (refunded > 0) {
+                Text(stringResource(R.string.cups_refunded, refunded), style = Theme.font(13, FontWeight.Bold, Theme.accent))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SecondaryButton(
@@ -294,24 +389,16 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit, onOpenMatch: (CupMat
                         Modifier.weight(1f),
                         height = 48.dp,
                     )
+                } else if (action.kind == DetailKind.Short) {
+                    ShortOfStars(action.need, Modifier.weight(2f))
                 } else {
                     PrimaryButton(
                         action.label,
                         {
                             if (!action.enabled || busy) return@PrimaryButton
                             when (action.kind) {
-                                DetailKind.Enter, DetailKind.CheckIn -> {
-                                    busy = true
-                                    scope.launch {
-                                        val path = if (action.kind == DetailKind.Enter) "enter" else "check-in"
-                                        val next = withContext(Dispatchers.IO) { postCup(id, path) }
-                                        if (next != null) {
-                                            next.optInt("stars", -1).takeIf { it >= 0 }?.let { Progress.setStarsFromRelay(it) }
-                                            cup = next
-                                        }
-                                        busy = false
-                                    }
-                                }
+                                DetailKind.Enter -> scope.launch { act("enter") }
+                                DetailKind.CheckIn -> scope.launch { act("check-in") }
                                 else -> {}
                             }
                         },
@@ -377,9 +464,51 @@ private fun StandingsCard(standings: JSONObject) {
     }
 }
 
-private enum class DetailKind { Muted, Enter, CheckIn }
+private enum class DetailKind { Muted, Enter, CheckIn, Short }
 
-private data class DetailAction(val label: String, val enabled: Boolean, val kind: DetailKind)
+private data class DetailAction(val label: String, val enabled: Boolean, val kind: DetailKind, val need: Int = 0)
+
+/** Enter muted with the stars you have, next to the reward ad (decisions: "Cups join flow"). */
+@Composable
+private fun ShortOfStars(need: Int, modifier: Modifier) {
+    val adLeft = (Progression.AD_PER_DAY - Progress.state.dayAdStars).coerceAtLeast(0)
+    var adMissing by remember { mutableStateOf(false) }
+    LaunchedEffect(adLeft) { if (adLeft > 0) Ads.preloadRewarded() }
+    val activity = LocalContext.current as? android.app.Activity
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.weight(1f).heightIn(min = 48.dp).background(Theme.chip, RoundedCornerShape(14.dp)).padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(stringResource(R.string.cups_need_stars, need), style = Theme.font(15, FontWeight.ExtraBold, Theme.muted))
+                Text(stringResource(R.string.cups_you_have, Progress.state.stars), style = Theme.font(12, FontWeight.Bold, Theme.muted))
+            }
+            if (adLeft > 0) {
+                PrimaryButton(
+                    stringResource(R.string.progress_watch_ad, Progression.AD_STARS),
+                    {
+                        if (activity != null) {
+                            Ads.rewardedForStars(
+                                activity,
+                                onReward = { Progress.watchAd(); adMissing = false },
+                                onUnavailable = { adMissing = true },
+                            )
+                        }
+                    },
+                    Modifier.weight(1f),
+                    height = 48.dp,
+                )
+            } else {
+                Text(stringResource(R.string.progress_ad_done), style = Theme.font(12, FontWeight.Bold, Theme.muted), modifier = Modifier.weight(1f))
+            }
+        }
+        if (adMissing) {
+            Text(stringResource(R.string.progress_ad_unavailable), style = Theme.font(12, FontWeight.Bold, Theme.muted))
+        }
+    }
+}
 
 @Composable
 private fun detailAction(cup: JSONObject): DetailAction {
@@ -396,8 +525,8 @@ private fun detailAction(cup: JSONObject): DetailAction {
         !signedIn -> DetailAction(stringResource(R.string.cups_sign_in), false, DetailKind.Muted)
         kind == "plus" && !plusOk && !entered ->
             DetailAction(stringResource(R.string.cups_need_plus), false, DetailKind.Muted)
-        kind == "weekly" && !entered && stars < need ->
-            DetailAction(stringResource(R.string.cups_need_stars, need), false, DetailKind.Muted)
+        kind == "weekly" && !entered && stars < need && (status == "upcoming" || status == "check_in") ->
+            DetailAction(stringResource(R.string.cups_need_stars, need), false, DetailKind.Short, need)
         entered && checkedIn ->
             DetailAction(stringResource(R.string.cups_checked_in), false, DetailKind.Muted)
         entered && status == "check_in" ->
@@ -424,9 +553,6 @@ private fun enterLabel(cup: JSONObject): String {
     return if (stars > 0) stringResource(R.string.cups_enter_stars, stars)
     else stringResource(R.string.cups_enter)
 }
-
-private fun formatTime(ms: Long): String =
-    if (ms <= 0L) "—" else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ms))
 
 private fun formatLeft(ms: Long): String {
     val clamped = ms.coerceAtLeast(0L)
@@ -473,17 +599,6 @@ private fun getJson(url: String): JSONObject? = try {
     }
 } catch (_: Exception) {
     null
-}
-
-/** The cup's game in the app's language; the card's small line already says weekly or Plus. */
-private fun gameTitle(id: String): Int = when (id) {
-    "ular_tangga" -> R.string.ular_title
-    "ludo" -> R.string.ludo_title
-    "perang_kapal" -> R.string.perang_kapal_title
-    "gaple" -> R.string.gaple_title
-    "werewolf" -> R.string.werewolf_title
-    "balok" -> R.string.balok_title
-    else -> R.string.congklak_title
 }
 
 /**

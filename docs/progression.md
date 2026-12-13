@@ -138,7 +138,9 @@ paid period, `hapus_iklan` stays on sale. Price is the store's localized price.
 
 Approved mockup (2026-12-13): [mockups/tournaments.md](mockups/tournaments.md) (+ SVG).
 Hub through consensus results, Swiss/bracket advance, weekly star/`title_cup` prizes
-and Plus prize-point ledger are in. Merch redeem, rules page and IARC remain.
+and Plus prize-point ledger are in. Merch redeem and IARC remain. Revised join flow
+(home strip, local times, three steps, phone reminders, refund before check-in) is in
+(2026-12-13).
 
 - [x] Free weekly cup and Plus tournaments per game: Swiss or bracket rounds over online
       rooms, timed check-in, a computer never fills a tournament seat. Weekly cup entry
