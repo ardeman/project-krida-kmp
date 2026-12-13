@@ -54,6 +54,9 @@ private struct CupsHubScreen: View {
                     }
                 }
             }
+            // The frame's own scroll view already leaves room for clay shadows; this inner one
+            // only scrolls, so it must not clip them.
+            .scrollClipDisabled()
             .padding(16 * s)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
@@ -182,6 +185,7 @@ private struct CupDetailScreen: View {
                             }
                         }
                     }
+                    .scrollClipDisabled()
                 } else {
                     Text("Loading cups…")
                         .font(Theme.font(14 * s, .bold))

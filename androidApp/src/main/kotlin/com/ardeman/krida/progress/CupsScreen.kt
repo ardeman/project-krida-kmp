@@ -80,9 +80,11 @@ private fun CupsHubScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
         true,
         stringResource(R.string.congklak_back),
         onBack,
+        scrolls = false,
     ) {
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            // Padding inside the scroll keeps the cards' clay shadows from being clipped.
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val weekly = catalogue?.optJSONObject("weekly")
@@ -177,6 +179,7 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit, onOpenMatch: (CupMat
         true,
         stringResource(R.string.congklak_back),
         onBack,
+        scrolls = false,
     ) {
         if (c == null) {
             Text(stringResource(R.string.cups_loading), style = Theme.font(14, FontWeight.Bold, Theme.muted))
@@ -189,7 +192,8 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit, onOpenMatch: (CupMat
         val count = c.optInt("checkedInCount")
         val match = me?.optJSONObject("match")
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            // Padding inside the scroll keeps the cards' clay shadows from being clipped.
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.fillMaxWidth().card().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
