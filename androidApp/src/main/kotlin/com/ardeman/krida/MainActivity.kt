@@ -87,6 +87,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -339,189 +341,192 @@ class MainActivity : ComponentActivity() {
         }
         showingWhatsNew = WhatsNew.shouldShow(this)
         setContent {
-            // The ad SDK and the banner's WebView take about a second to start on older phones:
-            // start them once the loading screen is on screen, not before the first frame.
-            LaunchedEffect(Unit) {
-                withFrameNanos {}
-                withFrameNanos {}
-                Ads.init(this@MainActivity)
-            }
-            // Keeps the menu's saved state (chosen game, opponent, level) while a game or
-            // lobby covers it, so leaving a game lands back on that game's card.
-            val menuState = rememberSaveableStateHolder()
-            val r = room
-            val table = passAndPlay ?: r?.congklak
-            val ular = ularTable ?: r?.ular
-            val ludo = ludoTable ?: r?.ludo
-            val perang = perangKapalTable ?: r?.perangKapal
-            val gaple = gapleTable ?: r?.gaple
-            val werewolf = werewolfTable ?: r?.werewolf
-            val balok = balokTable ?: r?.balok
-            // Wide boards: lock landscape (and turn the stage if the OS still opens upright).
-            // Else the rotate button can force portrait / landscape when system lock is on.
-            val forceLandscape = table != null || gaple != null
-            Orientation.forceLandscape = forceLandscape
-            val orientPref = Orientation.preferred
-            LaunchedEffect(forceLandscape, orientPref) {
-                Orientation.apply(this@MainActivity)
-            }
-            LandscapeStage(forceLandscape = forceLandscape) {
-                val tall = LocalTallWindow.current
-                // Portrait: show signal / time in the status bar. Landscape boards stay immersive.
-                DisposableEffect(tall) {
-                    applySystemBars(showStatus = tall)
-                    onDispose { }
+            // Nunito for every Text, styled or not (the closest open font to iOS's SF Rounded).
+            CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = Theme.fontFamily)) {
+                // The ad SDK and the banner's WebView take about a second to start on older phones:
+                // start them once the loading screen is on screen, not before the first frame.
+                LaunchedEffect(Unit) {
+                    withFrameNanos {}
+                    withFrameNanos {}
+                    Ads.init(this@MainActivity)
                 }
-                // Games and rooms can sit idle between turns / while waiting for a friend;
-                // keep the screen awake so the phone doesn't sleep mid-session.
-                val keepAwake = balok != null || werewolf != null || gaple != null || perang != null || ludo != null || ular != null || table != null || r != null
-                DisposableEffect(keepAwake) {
-                    val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-                    if (keepAwake) window.addFlags(flag) else window.clearFlags(flag)
-                    onDispose { window.clearFlags(flag) }
+                // Keeps the menu's saved state (chosen game, opponent, level) while a game or
+                // lobby covers it, so leaving a game lands back on that game's card.
+                val menuState = rememberSaveableStateHolder()
+                val r = room
+                val table = passAndPlay ?: r?.congklak
+                val ular = ularTable ?: r?.ular
+                val ludo = ludoTable ?: r?.ludo
+                val perang = perangKapalTable ?: r?.perangKapal
+                val gaple = gapleTable ?: r?.gaple
+                val werewolf = werewolfTable ?: r?.werewolf
+                val balok = balokTable ?: r?.balok
+                // Wide boards: lock landscape (and turn the stage if the OS still opens upright).
+                // Else the rotate button can force portrait / landscape when system lock is on.
+                val forceLandscape = table != null || gaple != null
+                Orientation.forceLandscape = forceLandscape
+                val orientPref = Orientation.preferred
+                LaunchedEffect(forceLandscape, orientPref) {
+                    Orientation.apply(this@MainActivity)
                 }
-                // Friend invites arrive while the app is signed in and shows a menu, never
-                // over a game, a lobby or a match search (same rule as room links).
-                val onMenus = !keepAwake && !playingQuickMatch
-                val listening = onMenus && foreground && Account.user != null
-                DisposableEffect(listening) {
-                    if (listening) Invites.listen()
-                    onDispose { Invites.stop() }
-                }
-                when {
-                    balok != null -> BalokScreen(balok, onExit = { balokTable = null; exitGame() })
-                    werewolf != null -> WerewolfScreen(werewolf, onExit = { werewolfTable = null; exitGame() })
-                    gaple != null -> GapleScreen(gaple, onExit = { gapleTable = null; exitGame() })
-                    perang != null -> PerangKapalScreen(perang, onExit = { perangKapalTable = null; exitGame() })
-                    ludo != null -> LudoScreen(ludo, onExit = { ludoTable = null; exitGame() })
-                    ular != null -> UlarTanggaScreen(ular, onExit = { ularTable = null; exitGame() })
-                    table != null -> CongklakScreen(table, onExit = { passAndPlay = null; exitGame() })
-                    r != null -> Lobby(r)
-                    creatingOnlineRoom -> CreateOnlineRoomScreen(
-                        game = quickMatchGame,
-                        onBack = { creatingOnlineRoom = false },
-                        onCreate = { public, seats, ranked ->
-                            room = NearbyRoom.host(this@MainActivity, myName, nearbyGame(quickMatchGame),
-                                online = true, publicRoom = public, ranked = ranked, seats = seats, avatar = myAvatar)
-                            creatingOnlineRoom = false
-                        },
-                        options = { GameRoomOptions(quickMatchGame) },
-                    )
-                    playingQuickMatch -> PlayOnlineScreen(
-                        game = quickMatchGame,
-                        target = quickMatchTarget,
-                        ranked = quickMatchRanked,
-                        onCancel = { playingQuickMatch = false },
-                        createHost = { code, humans, bots, onReady ->
-                            NearbyRoom.host(this@MainActivity, myName, nearbyGame(quickMatchGame),
-                                online = true, code = code, onOnlineReady = onReady, ranked = quickMatchRanked,
-                                standardRules = true, avatar = myAvatar,
-                            ).also { it.configureQuickMatch(humans, bots) }
-                        },
-                        onHost = { matchedRoom -> room = matchedRoom; playingQuickMatch = false },
-                        onJoin = { code, reservation ->
-                            room = NearbyRoom.join(this@MainActivity, code, myName, online = true, reservation = reservation, avatar = myAvatar)
-                            playingQuickMatch = false
-                        },
-                        onComputer = { count ->
-                            val you = getString(R.string.bot_you)
-                            val bots = BotNames.pick(count - 1, listOf(you))
-                            when (quickMatchGame) {
-                                UlarTanggaGame.id -> ularTable = UlarTanggaHostTable.local(List(count) { seat ->
-                                    LocalPlayer(
-                                        if (seat == 0) you else bots[seat - 1],
-                                        computer = seat != 0,
-                                        color = seat,
+                LandscapeStage(forceLandscape = forceLandscape) {
+                    val tall = LocalTallWindow.current
+                    // Portrait: show signal / time in the status bar. Landscape boards stay immersive.
+                    DisposableEffect(tall) {
+                        applySystemBars(showStatus = tall)
+                        onDispose { }
+                    }
+                    // Games and rooms can sit idle between turns / while waiting for a friend;
+                    // keep the screen awake so the phone doesn't sleep mid-session.
+                    val keepAwake = balok != null || werewolf != null || gaple != null || perang != null || ludo != null || ular != null || table != null || r != null
+                    DisposableEffect(keepAwake) {
+                        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                        if (keepAwake) window.addFlags(flag) else window.clearFlags(flag)
+                        onDispose { window.clearFlags(flag) }
+                    }
+                    // Friend invites arrive while the app is signed in and shows a menu, never
+                    // over a game, a lobby or a match search (same rule as room links).
+                    val onMenus = !keepAwake && !playingQuickMatch
+                    val listening = onMenus && foreground && Account.user != null
+                    DisposableEffect(listening) {
+                        if (listening) Invites.listen()
+                        onDispose { Invites.stop() }
+                    }
+                    when {
+                        balok != null -> BalokScreen(balok, onExit = { balokTable = null; exitGame() })
+                        werewolf != null -> WerewolfScreen(werewolf, onExit = { werewolfTable = null; exitGame() })
+                        gaple != null -> GapleScreen(gaple, onExit = { gapleTable = null; exitGame() })
+                        perang != null -> PerangKapalScreen(perang, onExit = { perangKapalTable = null; exitGame() })
+                        ludo != null -> LudoScreen(ludo, onExit = { ludoTable = null; exitGame() })
+                        ular != null -> UlarTanggaScreen(ular, onExit = { ularTable = null; exitGame() })
+                        table != null -> CongklakScreen(table, onExit = { passAndPlay = null; exitGame() })
+                        r != null -> Lobby(r)
+                        creatingOnlineRoom -> CreateOnlineRoomScreen(
+                            game = quickMatchGame,
+                            onBack = { creatingOnlineRoom = false },
+                            onCreate = { public, seats, ranked ->
+                                room = NearbyRoom.host(this@MainActivity, myName, nearbyGame(quickMatchGame),
+                                    online = true, publicRoom = public, ranked = ranked, seats = seats, avatar = myAvatar)
+                                creatingOnlineRoom = false
+                            },
+                            options = { GameRoomOptions(quickMatchGame) },
+                        )
+                        playingQuickMatch -> PlayOnlineScreen(
+                            game = quickMatchGame,
+                            target = quickMatchTarget,
+                            ranked = quickMatchRanked,
+                            onCancel = { playingQuickMatch = false },
+                            createHost = { code, humans, bots, onReady ->
+                                NearbyRoom.host(this@MainActivity, myName, nearbyGame(quickMatchGame),
+                                    online = true, code = code, onOnlineReady = onReady, ranked = quickMatchRanked,
+                                    standardRules = true, avatar = myAvatar,
+                                ).also { it.configureQuickMatch(humans, bots) }
+                            },
+                            onHost = { matchedRoom -> room = matchedRoom; playingQuickMatch = false },
+                            onJoin = { code, reservation ->
+                                room = NearbyRoom.join(this@MainActivity, code, myName, online = true, reservation = reservation, avatar = myAvatar)
+                                playingQuickMatch = false
+                            },
+                            onComputer = { count ->
+                                val you = getString(R.string.bot_you)
+                                val bots = BotNames.pick(count - 1, listOf(you))
+                                when (quickMatchGame) {
+                                    UlarTanggaGame.id -> ularTable = UlarTanggaHostTable.local(List(count) { seat ->
+                                        LocalPlayer(
+                                            if (seat == 0) you else bots[seat - 1],
+                                            computer = seat != 0,
+                                            color = seat,
+                                        )
+                                    })
+                                    LudoGame.id -> ludoTable = LudoHostTable.local(List(count) { seat ->
+                                        LocalPlayer(
+                                            if (seat == 0) you else bots[seat - 1],
+                                            computer = seat != 0,
+                                            color = seat,
+                                        )
+                                    })
+                                    PerangKapalGame.id -> perangKapalTable = PerangKapalHostTable.vsComputer(
+                                        you, bots.first(), PerangKapalBot.Level.NORMAL, getString(R.string.bot_normal),
                                     )
-                                })
-                                LudoGame.id -> ludoTable = LudoHostTable.local(List(count) { seat ->
-                                    LocalPlayer(
-                                        if (seat == 0) you else bots[seat - 1],
-                                        computer = seat != 0,
-                                        color = seat,
+                                    GapleGame.id -> gapleTable = GapleHostTable.vsComputer(you, count - 1) { n -> bots[n - 1] }
+                                    WerewolfGame.id -> werewolfTable = WerewolfHostTable.vsComputer(you, count) { n -> bots[n - 1] }
+                                    else -> passAndPlay = HostTable.vsComputer(
+                                        you, bots.first(), CongklakBot.Level.NORMAL, getString(R.string.bot_normal),
                                     )
-                                })
-                                PerangKapalGame.id -> perangKapalTable = PerangKapalHostTable.vsComputer(
-                                    you, bots.first(), PerangKapalBot.Level.NORMAL, getString(R.string.bot_normal),
-                                )
-                                GapleGame.id -> gapleTable = GapleHostTable.vsComputer(you, count - 1) { n -> bots[n - 1] }
-                                WerewolfGame.id -> werewolfTable = WerewolfHostTable.vsComputer(you, count) { n -> bots[n - 1] }
-                                else -> passAndPlay = HostTable.vsComputer(
-                                    you, bots.first(), CongklakBot.Level.NORMAL, getString(R.string.bot_normal),
-                                )
-                            }
-                            playingQuickMatch = false
-                        },
-                    )
-                    joining && joinOnline -> JoinOnlineRoomScreen(
-                        game = quickMatchGame,
-                        code = roomCode,
-                        onCode = { roomCode = it; joinError = null },
-                        onScan = ::scanRoomQr,
-                        onJoin = ::joinRoom,
-                        onSearch = { target, ranked -> quickMatchTarget = target; quickMatchRanked = ranked; playingQuickMatch = true },
-                        onBack = { joining = false; joinError = null },
-                        error = joinError,
-                    )
-                    joining -> JoinScreen(
-                        code = roomCode,
-                        onCode = { roomCode = it; joinError = null },
-                        onScan = ::scanRoomQr,
-                        onJoin = ::joinRoom,
-                        onBack = { joining = false; joinError = null },
-                        error = joinError ?: R.string.nearby_permission_denied.takeIf {
-                            permissionDenied && !joinOnline && !joinLan
-                        },
-                        online = joinOnline,
-                        lan = joinLan,
-                    )
-                    showingAccount -> AccountScreen(onBack = { showingAccount = false })
-                    showingProgress -> com.ardeman.krida.progress.ProgressScreen(
-                        onBack = { showingProgress = false },
-                        onOpenShop = { showingProgress = false; showingShop = true },
-                        onOpenRanks = { showingProgress = false; showingRanks = true },
-                        onOpenCups = { showingProgress = false; showingCups = true },
-                    )
-                    showingRanks -> com.ardeman.krida.progress.RanksScreen(
-                        game = quickMatchGame,
-                        onBack = { showingRanks = false; showingProgress = true },
-                    )
-                    showingCups -> com.ardeman.krida.progress.CupsScreen(
-                        onBack = { showingCups = false; showingProgress = true },
-                        onOpenMatch = { match ->
-                            showingCups = false
-                            showingProgress = false
-                            com.ardeman.krida.progress.CupMatchRoom.arm(match.matchId, match.gameId)
-                            val game = nearbyGame(match.gameId)
-                            room = if (match.role == "host") {
-                                NearbyRoom.host(
-                                    this@MainActivity, myName, game,
-                                    online = true, code = match.code, publicRoom = false,
-                                    seats = match.seats, standardRules = true, avatar = myAvatar,
-                                )
-                            } else {
-                                NearbyRoom.join(
-                                    this@MainActivity, match.code, myName,
-                                    online = true, avatar = myAvatar,
-                                )
-                            }
-                        },
-                    )
-                    showingShop -> com.ardeman.krida.cosmetics.CosmeticsScreen(
-                        onBack = { showingShop = false },
-                        onSignIn = { showingAccount = true },
-                        onOpenCups = { showingShop = false; showingCups = true },
-                    )
-                    else -> menuState.SaveableStateProvider("menu") { Menu() }
+                                }
+                                playingQuickMatch = false
+                            },
+                        )
+                        joining && joinOnline -> JoinOnlineRoomScreen(
+                            game = quickMatchGame,
+                            code = roomCode,
+                            onCode = { roomCode = it; joinError = null },
+                            onScan = ::scanRoomQr,
+                            onJoin = ::joinRoom,
+                            onSearch = { target, ranked -> quickMatchTarget = target; quickMatchRanked = ranked; playingQuickMatch = true },
+                            onBack = { joining = false; joinError = null },
+                            error = joinError,
+                        )
+                        joining -> JoinScreen(
+                            code = roomCode,
+                            onCode = { roomCode = it; joinError = null },
+                            onScan = ::scanRoomQr,
+                            onJoin = ::joinRoom,
+                            onBack = { joining = false; joinError = null },
+                            error = joinError ?: R.string.nearby_permission_denied.takeIf {
+                                permissionDenied && !joinOnline && !joinLan
+                            },
+                            online = joinOnline,
+                            lan = joinLan,
+                        )
+                        showingAccount -> AccountScreen(onBack = { showingAccount = false })
+                        showingProgress -> com.ardeman.krida.progress.ProgressScreen(
+                            onBack = { showingProgress = false },
+                            onOpenShop = { showingProgress = false; showingShop = true },
+                            onOpenRanks = { showingProgress = false; showingRanks = true },
+                            onOpenCups = { showingProgress = false; showingCups = true },
+                        )
+                        showingRanks -> com.ardeman.krida.progress.RanksScreen(
+                            game = quickMatchGame,
+                            onBack = { showingRanks = false; showingProgress = true },
+                        )
+                        showingCups -> com.ardeman.krida.progress.CupsScreen(
+                            onBack = { showingCups = false; showingProgress = true },
+                            onOpenMatch = { match ->
+                                showingCups = false
+                                showingProgress = false
+                                com.ardeman.krida.progress.CupMatchRoom.arm(match.matchId, match.gameId)
+                                val game = nearbyGame(match.gameId)
+                                room = if (match.role == "host") {
+                                    NearbyRoom.host(
+                                        this@MainActivity, myName, game,
+                                        online = true, code = match.code, publicRoom = false,
+                                        seats = match.seats, standardRules = true, avatar = myAvatar,
+                                    )
+                                } else {
+                                    NearbyRoom.join(
+                                        this@MainActivity, match.code, myName,
+                                        online = true, avatar = myAvatar,
+                                    )
+                                }
+                            },
+                        )
+                        showingShop -> com.ardeman.krida.cosmetics.CosmeticsScreen(
+                            onBack = { showingShop = false },
+                            onSignIn = { showingAccount = true },
+                            onOpenCups = { showingShop = false; showingCups = true },
+                        )
+                        else -> menuState.SaveableStateProvider("menu") { Menu() }
+                    }
+                    if (onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingCups && !showingShop && showingWhatsNew) {
+                        WhatsNewCard(onDismiss = { showingWhatsNew = false })
+                    }
+                    if (onMenus) Invites.current?.let { invite ->
+                        InviteCard(invite, onNotNow = { Invites.dismiss(invite.id) }, onJoin = { joinInvite(invite) })
+                    }
+                    StartupCover()
                 }
-                if (onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingCups && !showingShop && showingWhatsNew) {
-                    WhatsNewCard(onDismiss = { showingWhatsNew = false })
-                }
-                if (onMenus) Invites.current?.let { invite ->
-                    InviteCard(invite, onNotNow = { Invites.dismiss(invite.id) }, onJoin = { joinInvite(invite) })
-                }
-                StartupCover()
-            }
+        }
         }
     }
 
@@ -833,10 +838,10 @@ class MainActivity : ComponentActivity() {
         Box(
             Modifier
                 .height(if (maxLines > 1) 52.dp else 50.dp)
-                .then(if (maxLines > 1) Modifier.width(72.dp) else Modifier)
+                .then(if (maxLines > 1) Modifier.width(80.dp) else Modifier)
                 .clay(shape, size = Clay.Control, border = BorderStroke(1.5.dp, Theme.accent))
                 .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); Ads.buyRemoveAds(this@MainActivity) }
-                .padding(horizontal = if (maxLines > 1) 10.dp else 14.dp),
+                .padding(horizontal = if (maxLines > 1) 8.dp else 14.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(

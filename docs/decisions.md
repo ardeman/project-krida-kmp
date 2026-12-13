@@ -494,6 +494,10 @@ in the same commit as the code.
   Plus frame and emotes last only while subscribed. The voluntary star ad still plays.
 - **Plus price (owner, 2026-12-13):** Rp19.000 per month is the Indonesia launch
   target on both Google Play and the App Store.
+- **Android font (owner, 2026-12-13):** Android uses Nunito, the closest open rounded face
+  to iOS's SF Rounded, whose license limits it to Apple platforms. One Latin-subset variable
+  font (`res/font/nunito.ttf`, about 84 KB), OFL license shipped in
+  `assets/licenses/nunito-OFL.txt`. iOS keeps SF Rounded.
 - **Tournaments (owner, 2026-12-12):** a free weekly cup for everyone (cosmetic / star
   prizes) and Plus tournaments on every game. Plus winners get prize points redeemed on the
   website for Krida merch only (t-shirts, stickers, souvenirs), never pulsa, vouchers or

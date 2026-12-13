@@ -122,31 +122,37 @@ struct ProgressScreen: View {
         }
     }
 
+    private func todayLink(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title, bundle: .app)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(SecondaryButtonStyle(height: 36 * s))
+    }
+
     private var todayCard: some View {
         let state = store.state
         let ids = ProgressEngine.shared.missionIds(state: state) as? [String] ?? []
         return VStack(alignment: .leading, spacing: 10 * s) {
             HStack {
                 Text("Today").font(Theme.font(18 * s, .heavy))
-                Spacer()
-                if let onOpenRanks {
-                    Button("Ranks", action: onOpenRanks)
-                        .buttonStyle(SecondaryButtonStyle(height: 32 * s))
-                }
-                if let onOpenCups {
-                    Button("Cups", action: onOpenCups)
-                        .buttonStyle(SecondaryButtonStyle(height: 32 * s))
-                }
-                if let onOpenShop {
-                    Button("Shop", action: onOpenShop)
-                        .buttonStyle(SecondaryButtonStyle(height: 32 * s))
-                }
+                Spacer(minLength: 8 * s)
                 Text(String(format: String(localized: "🔥 Day %d of 7", bundle: .app), Int(state.streak)))
                     .font(Theme.font(13 * s, .heavy))
                     .foregroundStyle(Theme.gold)
+                    .fixedSize()
                     .padding(.horizontal, 10 * s)
                     .padding(.vertical, 6 * s)
                     .clay(Capsule(), fill: Theme.chip, size: .tile)
+            }
+            // Links on their own row, sharing the width, so their labels are never cut.
+            if onOpenRanks != nil || onOpenCups != nil || onOpenShop != nil {
+                HStack(spacing: 8 * s) {
+                    if let onOpenRanks { todayLink("Ranks", action: onOpenRanks) }
+                    if let onOpenCups { todayLink("Cups", action: onOpenCups) }
+                    if let onOpenShop { todayLink("Shop", action: onOpenShop) }
+                }
             }
             ForEach(ids, id: \.self) { id in
                 missionRow(id: id, state: state)

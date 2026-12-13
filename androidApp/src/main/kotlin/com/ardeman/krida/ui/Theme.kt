@@ -29,6 +29,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import com.ardeman.krida.R
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -121,8 +126,18 @@ object Theme {
     val gold = Color(0xFFF2B84B)
     val onAccent = Color(0xFFFBE7D3)
 
+    /**
+     * Nunito, bundled as one Latin-subset variable font (`res/font/nunito.ttf`, OFL). iOS uses
+     * SF Rounded, which may not ship on Android; Nunito is the closest open rounded face.
+     */
+    @OptIn(ExperimentalTextApi::class)
+    val fontFamily = FontFamily(
+        listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold, FontWeight.Black)
+            .map { w -> Font(R.font.nunito, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight))) },
+    )
+
     fun font(size: Int, weight: FontWeight = FontWeight.ExtraBold, color: Color = Color.Unspecified) =
-        TextStyle(fontSize = size.sp, fontWeight = weight, color = color)
+        TextStyle(fontSize = size.sp, fontWeight = weight, color = color, fontFamily = fontFamily)
 }
 
 /** Filled terracotta button (Mulai, Buat room, Main lagi). */

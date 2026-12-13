@@ -160,23 +160,28 @@ fun ProgressScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(stringResource(R.string.progress_today), style = Theme.font(18, FontWeight.ExtraBold, Theme.ink))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.progress_streak_day, state.streak.coerceAtLeast(0)),
+                        style = Theme.font(13, FontWeight.ExtraBold, Theme.gold),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier
+                            .clay(RoundedCornerShape(16.dp), Theme.chip, Clay.Tile)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+                // Links on their own row, sharing the width, so their labels are never cut.
+                if (onOpenRanks != null || onOpenCups != null || onOpenShop != null) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (onOpenRanks != null) {
-                            SecondaryButton(stringResource(R.string.ranks_open), onOpenRanks, height = 32.dp)
+                            SecondaryButton(stringResource(R.string.ranks_open), onOpenRanks, Modifier.weight(1f), height = 36.dp)
                         }
                         if (onOpenCups != null) {
-                            SecondaryButton(stringResource(R.string.cups_open), onOpenCups, height = 32.dp)
+                            SecondaryButton(stringResource(R.string.cups_open), onOpenCups, Modifier.weight(1f), height = 36.dp)
                         }
                         if (onOpenShop != null) {
-                            SecondaryButton(stringResource(R.string.shop_open), onOpenShop, height = 32.dp)
+                            SecondaryButton(stringResource(R.string.shop_open), onOpenShop, Modifier.weight(1f), height = 36.dp)
                         }
-                        Text(
-                            stringResource(R.string.progress_streak_day, state.streak.coerceAtLeast(0)),
-                            style = Theme.font(13, FontWeight.ExtraBold, Theme.gold),
-                            modifier = Modifier
-                                .clay(RoundedCornerShape(16.dp), Theme.chip, Clay.Tile)
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                        )
                     }
                 }
                 state.missionIds.forEach { id ->

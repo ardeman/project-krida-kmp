@@ -66,7 +66,9 @@ file that owns them.
 | `error` | Failure icon and its circle (`error` at 14 % alpha) |
 | White on `accent` | Text on primary buttons and selected chips |
 
-Text: `Theme.font(size, weight)` (Android adds the colour as third argument). Sizes in use:
+Text: `Theme.font(size, weight)` (Android adds the colour as third argument). The face is SF
+Rounded on iOS and Nunito on Android (`Theme.fontFamily`, also the default for unstyled `Text`).
+Sizes in use:
 
 | Role | Size / weight |
 |---|---|
