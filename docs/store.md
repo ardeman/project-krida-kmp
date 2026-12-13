@@ -144,10 +144,11 @@ and uses the relay's verified Plus status.
   tester. Check Subscribe, verified Plus status and the first 100 stars.
   Run Restore on the same Krida account and check that it does not award another
   100 stars for the same period.
-- [ ] **Google Play notification and purchase** — with production access granted, link RTDN to
-  `projects/pamer-studio/topics/krida-play-rtdn` and use **Send test message**.
-  Both base plans are drafts. When available to license
-  testers, check purchase and Restore with a Play license tester on the Pixel.
+- [x] **Google Play notification and purchase setup** — RTDN linked to
+  `projects/pamer-studio/topics/krida-play-rtdn` (Subscriptions and voided purchases only),
+  **Send test notification** succeeded (HTTP 200), and both `monthly` and `yearly` base
+  plans on `krida_plus_monthly` are **Active** (2026-12-14). Open: test purchase and
+  Restore with a Play license tester on the Pixel.
 - [ ] **Apple release** — add review screenshots to both subscriptions,
   configure the production V2 notification URL, and submit both subscriptions
   with the next app version.

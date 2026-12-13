@@ -44,7 +44,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
   in the site (`/ketentuan/`, `/en/terms/`) and go live on the next web deploy.
   `krida_plus_monthly` was created in both stores on 2026-12-13
   with Indonesia pricing of Rp19.000 per month. On 2026-12-14 added Rp149.000 yearly.
-  Play base plans `monthly` and `yearly` are drafts. Apple subscriptions `6846652589`
+  Play base plans `monthly` and `yearly` are **Active** (2026-12-14), and Play RTDN
+  is linked to `projects/pamer-studio/topics/krida-play-rtdn` (**Send test notification**
+  succeeded, HTTP 200). Apple subscriptions `6846652589`
   and `6846863349` need review screenshots and submission
   with the next app version ([store.md](store.md)). Relay Plus
   notification routes are live (2026-12-13). All four verification secrets are in
@@ -233,9 +235,8 @@ Real users will try online play first; don't push for these, ask whether feedbac
 - **Path (owner, 2026-11-13):** App Store → production submit (not TestFlight as the goal).
   Play → closed testing first, then production later. **App Store 1.0.4 is public**
   (2026-11-16, `https://apps.apple.com/app/id6832093929`). Landing page hero links there;
-  Direct store links replace closed testing instructions. Publish the community page
-  alongside the public Play release. Deploy the relay first and request GET /v1/testers
-  to freeze Founding Tester membership. The home page links to
+  Relay and web deployed (`6d907fa`, 2026-12-14); `GET /v1/testers` called (HTTP 200)
+  to freeze Founding Tester membership. Direct store links replace closed testing instructions. The home page links to
   the tester page (`/uji/`, `/en/test/`), invite page (`/ajak/`, `/en/invite/`), and
   sign-in (`/masuk/`, `/en/login/`), adapted from Bilah Aksara's tester ledger in Krida
   clay cards: an email and password, your own reports, 1 point and a listed name only
