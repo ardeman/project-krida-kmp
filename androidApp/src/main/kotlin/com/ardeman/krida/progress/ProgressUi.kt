@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -55,39 +56,73 @@ import com.ardeman.krida.ui.clay
 import com.ardeman.krida.ui.countUp
 import com.ardeman.krida.ui.reduceMotion
 
-/** Compact home pill: level, XP bar, star balance. Opens Progress. */
+/**
+ * Level, stars and Shop in one header capsule: the left part opens Progress, the right part
+ * opens the shop. The XP bar is dropped when the header row is too narrow for it.
+ */
 @Composable
-fun ProgressPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ProgressPill(onClick: () -> Unit, onShop: () -> Unit, modifier: Modifier = Modifier) {
     val info = Progress.levelInfo()
     val stars = Progress.state.stars
-    val label = stringResource(R.string.progress_title)
+    val progressLabel = stringResource(R.string.progress_title)
+    val shopLabel = stringResource(R.string.shop_title)
     Row(
         modifier
             .height(44.dp)
-            .clay(RoundedCornerShape(22.dp), Theme.surface, Clay.Control)
-            .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onClick() }
-            .padding(horizontal = 12.dp)
-            .semantics { contentDescription = label },
+            .clay(RoundedCornerShape(22.dp), Theme.surface, Clay.Control),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            stringResource(R.string.progress_level_short, info.level),
-            style = Theme.font(13, FontWeight.ExtraBold, Theme.accent),
-        )
-        Box(
-            Modifier.width(56.dp).height(8.dp).background(Theme.chip, RoundedCornerShape(4.dp)),
+        BoxWithConstraints(
+            Modifier
+                .weight(1f, fill = false)
+                .fillMaxHeight()
+                .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onClick() }
+                .semantics { contentDescription = progressLabel },
+            contentAlignment = Alignment.Center,
         ) {
-            val frac = if (info.need <= 0) 0f else info.into.toFloat() / info.need
-            Box(
-                Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(frac.coerceIn(0f, 1f))
-                    .background(Theme.gold, RoundedCornerShape(4.dp)),
-            )
+            // The bar goes first when space is tight; the numbers never do.
+            val showBar = maxWidth >= 160.dp
+            Row(
+                Modifier.padding(start = 14.dp, end = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    stringResource(R.string.progress_level_short, info.level),
+                    style = Theme.font(13, FontWeight.ExtraBold, Theme.accent),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                if (showBar) {
+                    Box(
+                        Modifier.width(56.dp).height(8.dp).background(Theme.chip, RoundedCornerShape(4.dp)),
+                    ) {
+                        val frac = if (info.need <= 0) 0f else info.into.toFloat() / info.need
+                        Box(
+                            Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(frac.coerceIn(0f, 1f))
+                                .background(Theme.gold, RoundedCornerShape(4.dp)),
+                        )
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StarGlyph(Modifier.size(14.dp))
+                    Text("$stars", style = Theme.font(14, FontWeight.ExtraBold, Theme.ink), maxLines = 1, softWrap = false)
+                }
+            }
         }
-        StarGlyph(Modifier.size(14.dp))
-        Text("$stars", style = Theme.font(14, FontWeight.ExtraBold, Theme.ink))
+        Box(Modifier.width(1.5.dp).height(22.dp).background(Theme.border, RoundedCornerShape(1.dp)))
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onShop() }
+                .semantics { contentDescription = shopLabel }
+                .padding(start = 10.dp, end = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(shopLabel, style = Theme.font(14, FontWeight.ExtraBold, Theme.ink), maxLines = 1, softWrap = false)
+        }
     }
 }
 

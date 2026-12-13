@@ -135,6 +135,8 @@ internal fun NearbyFrame(
     online: Boolean,
     backLabel: String,
     onBack: () -> Unit,
+    /** False for content that scrolls itself (a lazy grid or list) and needs a bounded height. */
+    scrolls: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -154,9 +156,7 @@ internal fun NearbyFrame(
                     .windowInsetsPadding(
                         WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
                             .union(WindowInsets.ime),
-                    )
-                    .padding(bottom = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ),
             ) {
                 // Back inline with title (same ear row as home die / Krida / crown).
                 Row(
@@ -181,8 +181,14 @@ internal fun NearbyFrame(
                         }
                     }
                 }
+                // A scroll container clips at its top and bottom, so the gap below the title and
+                // the bottom margin sit inside it: clay shadows there stay whole.
                 Column(
-                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = side).verticalScroll(rememberScrollState()),
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                        .padding(start = side, end = side, top = 10.dp, bottom = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     TallFrameScope.content()

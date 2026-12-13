@@ -46,7 +46,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.heightIn
 import com.ardeman.krida.R
 import com.ardeman.krida.account.Account
 import com.ardeman.krida.ads.Ads
@@ -69,23 +73,6 @@ import com.ardeman.krida.ui.clayChip
 
 private enum class ShopTab { Shop, Locker }
 
-/** Compact home pill that opens the shop. */
-@Composable
-fun ShopPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.shop_title)
-    Row(
-        modifier
-            .height(44.dp)
-            .clay(RoundedCornerShape(22.dp), Theme.surface, Clay.Control)
-            .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onClick() }
-            .padding(horizontal = 14.dp)
-            .semantics { contentDescription = label },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = Theme.font(14, FontWeight.ExtraBold, Theme.ink))
-    }
-}
-
 @Composable
 fun CosmeticsScreen(onBack: () -> Unit, onSignIn: () -> Unit, onOpenCups: (() -> Unit)? = null) {
     var tab by remember { mutableStateOf(ShopTab.Shop) }
@@ -104,6 +91,7 @@ fun CosmeticsScreen(onBack: () -> Unit, onSignIn: () -> Unit, onOpenCups: (() ->
         online = true,
         backLabel = stringResource(R.string.congklak_back),
         onBack = onBack,
+        scrolls = false,
     ) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (tall && tab == ShopTab.Shop) PlusCard(wide = false, onSignIn = onSignIn, onOpenCups = onOpenCups)
@@ -152,10 +140,12 @@ fun CosmeticsScreen(onBack: () -> Unit, onSignIn: () -> Unit, onOpenCups: (() ->
             val catalog = Cosmetics.forFilter(filter).let { list ->
                 if (tab == ShopTab.Locker) list.filter { CosmeticsStore.owns(it.id) } else list
             }
+            var cardHeight by remember(filter, tab) { mutableStateOf(0.dp) }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = if (tall) 140.dp else 160.dp),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(bottom = 8.dp),
+                // Room inside the grid's clip for the cards' clay shadows.
+                contentPadding = PaddingValues(top = 6.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -171,6 +161,8 @@ fun CosmeticsScreen(onBack: () -> Unit, onSignIn: () -> Unit, onOpenCups: (() ->
                             if (CosmeticsStore.buy(item.id)) confirmId = null
                         },
                         onEquip = { CosmeticsStore.equip(item.id) },
+                        minHeight = cardHeight,
+                        onMeasured = { if (it > cardHeight) cardHeight = it },
                     )
                 }
             }
@@ -209,7 +201,10 @@ private fun CosmeticsCard(
     onConfirmToggle: () -> Unit,
     onBuy: () -> Unit,
     onEquip: () -> Unit,
+    minHeight: Dp,
+    onMeasured: (Dp) -> Unit,
 ) {
+    val density = LocalDensity.current
     val owned = CosmeticsStore.owns(item.id)
     val equipped = CosmeticsStore.equipped(item.slot) == item.id
     val stars = Progress.state.stars
@@ -217,9 +212,12 @@ private fun CosmeticsCard(
     Column(
         Modifier
             .fillMaxWidth()
+            // Every card takes the height of the tallest one shown, so the grid stays even.
+            .heightIn(min = minHeight)
+            .onSizeChanged { onMeasured(with(density) { it.height.toDp() }) }
             .clay(RoundedCornerShape(14.dp), Theme.surface, Clay.Tile)
             .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ItemPreview(item)

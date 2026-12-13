@@ -689,10 +689,19 @@ class MainActivity : ComponentActivity() {
                     ) {
                         BrandDie(height = PortraitEars.dieHeight)
                         BrandLetters(height = PortraitEars.lettersHeight)
-                        Spacer(Modifier.weight(1f))
-                        com.ardeman.krida.progress.ProgressPill(onClick = { showingProgress = true })
-                        com.ardeman.krida.cosmetics.ShopPill(onClick = { showingShop = true })
-                        AccountMenuButton { showingAccount = true }
+                        // The account button is measured first; the pill takes what is left.
+                        Row(
+                            Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        ) {
+                            com.ardeman.krida.progress.ProgressPill(
+                                onClick = { showingProgress = true },
+                                onShop = { showingShop = true },
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            AccountMenuButton { showingAccount = true }
+                        }
                     }
                 }
             } else {
@@ -712,10 +721,18 @@ class MainActivity : ComponentActivity() {
                                     modifier = Modifier.height(40.dp),
                                     alignment = Alignment.CenterStart,
                                 )
-                                Spacer(Modifier.weight(1f))
-                                com.ardeman.krida.progress.ProgressPill(onClick = { showingProgress = true })
-                                com.ardeman.krida.cosmetics.ShopPill(onClick = { showingShop = true })
-                                AccountMenuButton { showingAccount = true }
+                                Row(
+                                    Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                                ) {
+                                    com.ardeman.krida.progress.ProgressPill(
+                                        onClick = { showingProgress = true },
+                                        onShop = { showingShop = true },
+                                        modifier = Modifier.weight(1f, fill = false),
+                                    )
+                                    AccountMenuButton { showingAccount = true }
+                                }
                             }
                             GameCard(game, onGame = { game = it }, Modifier.weight(1f), onReady = { menuReady = true })
                             Row(verticalAlignment = Alignment.CenterVertically) {
