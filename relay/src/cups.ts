@@ -90,7 +90,11 @@ export type Cup = {
   checkInAt: number;
   checkInEnd: number;
   entryStars: number;
-  prizes: { place: number; label: string }[];
+  /**
+   * `label` is English text for old clients. Newer clients build their own localized line
+   * from `stars`, `points` and `item` (optional, added without changing `label`).
+   */
+  prizes: { place: number; label: string; stars?: number; points?: number; item?: string }[];
   status: "upcoming" | "check_in" | "live" | "ended";
 };
 
@@ -200,9 +204,9 @@ export function weeklyCup(now = Date.now()): Cup {
     checkInEnd: end,
     entryStars: WEEKLY_ENTRY_STARS,
     prizes: [
-      { place: 1, label: "50 ★ + title_cup" },
-      { place: 2, label: "25 ★" },
-      { place: 3, label: "10 ★" },
+      { place: 1, label: "50 ★ + title_cup", stars: 50, item: TITLE_CUP },
+      { place: 2, label: "25 ★", stars: 25 },
+      { place: 3, label: "10 ★", stars: 10 },
     ],
     status: statusFor(now, start, end),
   };
@@ -223,9 +227,9 @@ export function plusCups(now = Date.now()): Cup[] {
     checkInEnd,
     entryStars: 0,
     prizes: [
-      { place: 1, label: "100 prize points" },
-      { place: 2, label: "50 prize points" },
-      { place: 3, label: "25 prize points" },
+      { place: 1, label: "100 prize points", points: 100 },
+      { place: 2, label: "50 prize points", points: 50 },
+      { place: 3, label: "25 prize points", points: 25 },
     ],
     status: statusFor(now, checkInAt, checkInEnd),
   }));

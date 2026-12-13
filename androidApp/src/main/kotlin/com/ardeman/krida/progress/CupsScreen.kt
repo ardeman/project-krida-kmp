@@ -113,11 +113,11 @@ private fun CupCard(cup: JSONObject, onOpen: (String) -> Unit) {
             stringResource(if (kind == "weekly") R.string.cups_weekly else R.string.cups_plus),
             style = Theme.font(12, FontWeight.ExtraBold, Theme.muted),
         )
-        Text(cup.optString("title"), style = Theme.font(18, FontWeight.ExtraBold, Theme.ink))
+        Text(stringResource(gameTitle(cup.optString("game"))), style = Theme.font(18, FontWeight.ExtraBold, Theme.ink))
         Text(statusLine(cup), style = Theme.font(14, FontWeight.Bold, Theme.muted))
         val prizes = cup.optJSONArray("prizes")
         if (prizes != null && prizes.length() > 0) {
-            Text(prizes.getJSONObject(0).optString("label"), style = Theme.font(13, FontWeight.Bold, Theme.accent))
+            Text(prizeText(prizes.getJSONObject(0)), style = Theme.font(13, FontWeight.Bold, Theme.accent))
         }
         PrimaryButton(enterLabel(cup), { onOpen(id) }, height = 44.dp)
     }
@@ -174,7 +174,7 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit, onOpenMatch: (CupMat
         )
     }
     NearbyFrame(
-        c?.optString("title") ?: stringResource(R.string.cups_title),
+        c?.let { stringResource(gameTitle(it.optString("game"))) } ?: stringResource(R.string.cups_title),
         stringResource(R.string.cups_detail_subtitle),
         true,
         stringResource(R.string.congklak_back),
@@ -238,7 +238,7 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit, onOpenMatch: (CupMat
                 for (i in 0 until prizes.length()) {
                     val p = prizes.getJSONObject(i)
                     Text(
-                        "${p.optInt("place")}. ${p.optString("label")}",
+                        "${p.optInt("place")}. ${prizeText(p)}",
                         style = Theme.font(15, FontWeight.Bold, Theme.ink),
                     )
                 }
@@ -473,4 +473,29 @@ private fun getJson(url: String): JSONObject? = try {
     }
 } catch (_: Exception) {
     null
+}
+
+/** The cup's game in the app's language; the card's small line already says weekly or Plus. */
+private fun gameTitle(id: String): Int = when (id) {
+    "ular_tangga" -> R.string.ular_title
+    "ludo" -> R.string.ludo_title
+    "perang_kapal" -> R.string.perang_kapal_title
+    "gaple" -> R.string.gaple_title
+    "werewolf" -> R.string.werewolf_title
+    "balok" -> R.string.balok_title
+    else -> R.string.congklak_title
+}
+
+/**
+ * One prize line in the app's language, from the relay's numbers; the relay's English
+ * `label` is only a fallback for an older relay.
+ */
+@Composable
+private fun prizeText(p: JSONObject): String {
+    val parts = buildList {
+        p.optInt("stars").takeIf { it > 0 }?.let { add("$it ★") }
+        if (p.optString("item") == "title_cup") add(stringResource(R.string.shop_item_title_cup))
+        p.optInt("points").takeIf { it > 0 }?.let { add(stringResource(R.string.cups_prize_points, it)) }
+    }
+    return if (parts.isEmpty()) p.optString("label") else parts.joinToString(" + ")
 }

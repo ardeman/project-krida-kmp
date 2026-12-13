@@ -66,10 +66,10 @@ private struct CupsHubScreen: View {
     private func cupCard(_ cup: [String: Any]) -> some View {
         let id = cup["id"] as? String ?? ""
         let kind = cup["kind"] as? String ?? ""
-        let title = cup["title"] as? String ?? ""
+        let title = gameName(cup["game"] as? String ?? "")
         let entryStars = (cup["entryStars"] as? NSNumber)?.intValue ?? 0
         let prizes = cup["prizes"] as? [[String: Any]] ?? []
-        let prize0 = prizes.first?["label"] as? String
+        let prize0 = prizes.isEmpty ? nil : prizeText(prizes[0])
         return VStack(alignment: .leading, spacing: 8 * s) {
             Text(kind == "weekly" ? "Weekly cup" : "Plus cup")
                 .font(Theme.font(12 * s, .heavy))
@@ -121,7 +121,7 @@ private struct CupDetailScreen: View {
 
     var body: some View {
         NearbyFrame(
-            title: Text(cup?["title"] as? String ?? "Cups"),
+            title: cup.map { Text(gameName($0["game"] as? String ?? "")) } ?? Text("Cups"),
             subtitle: Text("Prizes before you enter"),
             online: true,
             backLabel: "Back",
@@ -305,8 +305,7 @@ private struct CupDetailScreen: View {
             ForEach(prizes.indices, id: \.self) { i in
                 let p = prizes[i]
                 let place = (p["place"] as? NSNumber)?.intValue ?? 0
-                let label = p["label"] as? String ?? ""
-                Text("\(place). \(label)").font(Theme.font(15 * s, .bold))
+                Text("\(place). \(prizeText(p))").font(Theme.font(15 * s, .bold))
             }
             if kind == "plus" {
                 Text("Redeem for Krida merch on the website")
@@ -501,4 +500,29 @@ private func formatTime(_ ms: Double) -> String {
 private func formatLeft(_ seconds: TimeInterval) -> String {
     let total = max(0, Int(seconds))
     return String(format: "%d:%02d", total / 60, total % 60)
+}
+
+/// The cup's game in the app's language; the card's small line already says weekly or Plus.
+fileprivate func gameName(_ id: String) -> String {
+    switch id {
+    case UlarTanggaGame.shared.id: String(localized: "Snakes & ladders", bundle: .app)
+    case LudoGame.shared.id: String(localized: "Ludo", bundle: .app)
+    case PerangKapalGame.shared.id: String(localized: "Perang kapal", bundle: .app)
+    case GapleGame.shared.id: String(localized: "Gaple", bundle: .app)
+    case WerewolfGame.shared.id: String(localized: "Werewolf", bundle: .app)
+    case BalokGame.shared.id: String(localized: "Balok", bundle: .app)
+    default: String(localized: "Congklak", bundle: .app)
+    }
+}
+
+/// One prize line in the app's language, from the relay's numbers; the relay's English
+/// `label` is only a fallback for an older relay.
+fileprivate func prizeText(_ p: [String: Any]) -> String {
+    var parts: [String] = []
+    if let stars = (p["stars"] as? NSNumber)?.intValue, stars > 0 { parts.append("\(stars) ★") }
+    if p["item"] as? String == "title_cup" { parts.append(String(localized: "Cup champion", bundle: .app)) }
+    if let points = (p["points"] as? NSNumber)?.intValue, points > 0 {
+        parts.append(String(format: String(localized: "%d prize points", bundle: .app), points))
+    }
+    return parts.isEmpty ? (p["label"] as? String ?? "") : parts.joined(separator: " + ")
 }
