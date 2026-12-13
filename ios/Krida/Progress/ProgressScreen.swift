@@ -258,9 +258,8 @@ struct ProgressScreen: View {
         let unlocked = ProgressEngine.shared.hasAchievement(state: state, id: id)
         let def = Achievements.shared.def(id: id)
         return HStack(spacing: 10 * s) {
-            Circle()
-                .fill(unlocked ? Theme.accent : Theme.border)
-                .frame(width: 24 * s, height: 24 * s)
+            AchievementBadge(id: id, gameId: def?.gameId, unlocked: unlocked)
+                .frame(width: 34 * s, height: 34 * s)
             VStack(alignment: .leading, spacing: 2 * s) {
                 Text(achievementTitle(id, def?.gameId))
                     .font(Theme.font(14 * s, .bold))
@@ -473,6 +472,136 @@ struct ResultRewards: View {
         case "gold": return String(localized: "Gold", bundle: .app)
         case "master": return String(localized: "Master", bundle: .app)
         default: return String(localized: "Bronze", bundle: .app)
+        }
+    }
+}
+
+// Achievement badges, drawn in code (no image assets). Android draws the same badge in
+// ProgressUi.kt (AchievementBadge); keep the two in step. Geometry is in a unit box.
+
+/// Game glyph in a ring: the ring gives the tier (bronze first win, gold 10 wins, accent
+/// for the special ones), the disc the game. Locked shows a grey silhouette.
+private struct AchievementBadge: View {
+    let id: String
+    let gameId: String?
+    let unlocked: Bool
+
+    /// Bronze ring for a first win. Not a theme token: it only appears on these badges.
+    private static let bronze = Color(hex: 0xB87333)
+
+    /// The face colour of each game's home card (ContentView `face`).
+    private var gameColor: Color {
+        switch gameId {
+        case "ular_tangga": return Color(hex: 0x4F8A3B)
+        case "ludo": return Color(hex: 0x3D6EB5)
+        case "perang_kapal": return Color(hex: 0x1B4F72)
+        case "gaple": return Color(hex: 0x7B2D3B)
+        case "werewolf": return Color(hex: 0x1A2332)
+        case "congklak", "balok": return Theme.wood
+        default: return Theme.accent
+        }
+    }
+
+    private var tier: Color {
+        if id.hasPrefix("first_") { return Self.bronze }
+        if id.hasPrefix("wins10_") { return Theme.gold }
+        return Theme.accent
+    }
+
+    private var glyphId: String { gameId ?? id }
+
+    var body: some View {
+        let ring = unlocked ? tier : tier.opacity(0.45)
+        let disc = unlocked ? gameColor : Theme.track
+        let ink = unlocked ? Theme.seed : Theme.muted.opacity(0.45)
+        let gap = Theme.surface
+        let unlocked = self.unlocked
+        let glyphId = self.glyphId
+        Canvas { ctx, size in
+            let d = min(size.width, size.height)
+            func circle(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) -> Path {
+                Path(ellipseIn: CGRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r))
+            }
+            ctx.fill(circle(d / 2, d / 2, d * 0.5), with: .color(ring))
+            ctx.fill(circle(d / 2, d / 2, d * 0.42), with: .color(gap))
+            ctx.fill(circle(d / 2, d / 2, d * 0.37), with: .color(disc))
+            let b = d * 0.44
+            Self.glyph(glyphId, in: &ctx, origin: CGPoint(x: (d - b) / 2, y: (d - b) / 2), side: b, ink: ink, cut: disc)
+            if unlocked {
+                let cx = d * 0.84, cy = d * 0.84
+                ctx.fill(circle(cx, cy, d * 0.2), with: .color(gap))
+                ctx.fill(circle(cx, cy, d * 0.16), with: .color(Theme.accent))
+                var check = Path()
+                check.move(to: CGPoint(x: cx - d * 0.075, y: cy))
+                check.addLine(to: CGPoint(x: cx - d * 0.02, y: cy + d * 0.055))
+                check.addLine(to: CGPoint(x: cx + d * 0.08, y: cy - d * 0.055))
+                ctx.stroke(check, with: .color(Theme.seed),
+                           style: StrokeStyle(lineWidth: d * 0.045, lineCap: .round, lineJoin: .round))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// One glyph in the box at `origin` of side `side`; `cut` is the disc colour, for holes and pips.
+    private static func glyph(_ id: String, in ctx: inout GraphicsContext, origin o: CGPoint, side b: CGFloat, ink: Color, cut: Color) {
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: o.x + x * b, y: o.y + y * b) }
+        func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat, _ color: Color? = nil) {
+            let path = Path(roundedRect: CGRect(x: o.x + x * b, y: o.y + y * b, width: w * b, height: h * b), cornerRadius: r * b)
+            ctx.fill(path, with: .color(color ?? ink))
+        }
+        func dot(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ color: Color? = nil) {
+            let c = p(x, y)
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - r * b, y: c.y - r * b, width: 2 * r * b, height: 2 * r * b)), with: .color(color ?? ink))
+        }
+        switch id {
+        case "congklak": // three seeds
+            dot(0.5, 0.3, 0.19); dot(0.27, 0.68, 0.19); dot(0.73, 0.68, 0.19)
+        case "ludo": // die showing three
+            rect(0.08, 0.08, 0.84, 0.84, 0.2)
+            dot(0.3, 0.3, 0.09, cut); dot(0.5, 0.5, 0.09, cut); dot(0.7, 0.7, 0.09, cut)
+        case "ular_tangga": // ladder
+            rect(0.18, 0.02, 0.14, 0.96, 0.07); rect(0.68, 0.02, 0.14, 0.96, 0.07)
+            rect(0.25, 0.22, 0.5, 0.11, 0.03); rect(0.25, 0.45, 0.5, 0.11, 0.03); rect(0.25, 0.68, 0.5, 0.11, 0.03)
+        case "gaple": // upright domino, one and two
+            rect(0.24, 0.0, 0.52, 1.0, 0.12)
+            rect(0.32, 0.475, 0.36, 0.05, 0.02, cut)
+            dot(0.5, 0.24, 0.08, cut); dot(0.38, 0.66, 0.07, cut); dot(0.62, 0.84, 0.07, cut)
+        case "perang_kapal": // ship: hull, cabin, funnel
+            var hull = Path()
+            hull.move(to: p(0.0, 0.56)); hull.addLine(to: p(1.0, 0.56))
+            hull.addLine(to: p(0.82, 0.86)); hull.addLine(to: p(0.18, 0.86)); hull.closeSubpath()
+            ctx.fill(hull, with: .color(ink))
+            rect(0.3, 0.32, 0.4, 0.28, 0.05)
+            rect(0.44, 0.1, 0.13, 0.26, 0.03)
+        case "balok": // L of three blocks
+            rect(0.06, 0.06, 0.42, 0.42, 0.09); rect(0.06, 0.52, 0.42, 0.42, 0.09); rect(0.52, 0.52, 0.42, 0.42, 0.09)
+        case "werewolf": // crescent moon
+            dot(0.5, 0.5, 0.46); dot(0.7, 0.34, 0.38, cut)
+        case "play_all": // trophy
+            var cup = Path()
+            cup.move(to: p(0.2, 0.06)); cup.addLine(to: p(0.8, 0.06))
+            cup.addQuadCurve(to: p(0.5, 0.62), control: p(0.8, 0.62))
+            cup.addQuadCurve(to: p(0.2, 0.06), control: p(0.2, 0.62))
+            cup.closeSubpath()
+            ctx.fill(cup, with: .color(ink))
+            rect(0.44, 0.58, 0.12, 0.2, 0.02)
+            rect(0.24, 0.78, 0.52, 0.16, 0.05)
+            dot(0.12, 0.24, 0.11); dot(0.88, 0.24, 0.11)
+            dot(0.12, 0.24, 0.05, cut); dot(0.88, 0.24, 0.05, cut)
+        case "streak_7": // flame
+            var flame = Path()
+            flame.move(to: p(0.5, 0.0))
+            flame.addCurve(to: p(0.88, 0.62), control1: p(0.66, 0.22), control2: p(0.88, 0.38))
+            flame.addCurve(to: p(0.5, 1.0), control1: p(0.88, 0.84), control2: p(0.7, 1.0))
+            flame.addCurve(to: p(0.12, 0.62), control1: p(0.3, 1.0), control2: p(0.12, 0.84))
+            flame.addCurve(to: p(0.32, 0.26), control1: p(0.12, 0.46), control2: p(0.24, 0.36))
+            flame.addCurve(to: p(0.48, 0.5), control1: p(0.34, 0.4), control2: p(0.4, 0.48))
+            flame.addCurve(to: p(0.5, 0.0), control1: p(0.46, 0.34), control2: p(0.42, 0.16))
+            flame.closeSubpath()
+            ctx.fill(flame, with: .color(ink))
+            dot(0.5, 0.76, 0.13, cut)
+        default:
+            break
         }
     }
 }

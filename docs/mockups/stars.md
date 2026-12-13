@@ -31,8 +31,12 @@ Reuses the room frame (back + title "Progress" / "Progres"). Two cards side by s
 
 - **Left — Today:** login streak (day N of 7, flame), then the **3 daily missions** with
   progress `2/3`, a claim pill when done, and "Resets at midnight" (device local).
-- **Right — Achievements:** scrollable list, one row per unlock (game icon colour, title,
-  ★ reward or "Done"). Locked rows stay muted with the target.
+- **Right — Achievements:** scrollable list, one row per unlock (badge, title, ★ reward or
+  "Done"). Locked rows stay muted with the target. The badge is drawn in code: a game glyph
+  (congklak seeds, Ludo die, ladder, domino, ship, Balok blocks, Werewolf moon; trophy for
+  "play every game", flame for the 7-day streak) on a disc in the game card's colour, inside
+  a tier ring: bronze for a first win, gold for 10 wins, accent for the special ones. Locked:
+  grey silhouette on a `track` disc, faded ring. Unlocked: a small accent check bottom right.
 
 No shop link yet; stars are for later cosmetics.
 

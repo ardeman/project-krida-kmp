@@ -557,6 +557,12 @@ in the same commit as the code.
   ([mockups/stars.md](mockups/stars.md)): home level pill, Progress screen (missions,
   streak, achievements), result-card XP/stars and Double stars (rewarded), device ledger
   for guests and D1 sync when signed in.
+- **Achievement badges (owner, 2026-12-13):** each achievement row has its own badge,
+  drawn in code on both platforms (no image assets): game glyph on the game card's colour,
+  tier from the ring (bronze first win, gold 10 wins, accent for "play every game" and the
+  7-day streak). Locked shows a grey silhouette with the progress; unlocked shows full
+  colour and a small check. Bronze (`#B87333`) is local to the badge, not a theme token.
+  Details in [mockups/stars.md](mockups/stars.md).
 
 ## Release
 
