@@ -95,7 +95,7 @@ struct LoadingIndicator: View {
 }
 
 /// Shared wordmark crop metrics (viewBox 27.255×7.3; letters start at x = 7.6).
-private enum BrandWordmarkCrop {
+enum BrandWordmarkCrop {
     static let aspect = 27.255 / 7.3
     static let dieShare = 7.6 / 27.255
     static let letterShare = 1 - dieShare

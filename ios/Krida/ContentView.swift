@@ -381,7 +381,33 @@ struct ContentView: View {
         .onChange(of: menuReady) { _, ready in if ready && startMinDone { endStartup() } }
     }
 
-    /// No game, lobby or search is up; links and notifications only apply here.
+    /// Landscape header in the narrow left column: wordmark, pill and account on one row;
+    /// without room, the "Krida" letters go (die only); still without room, the pill and
+    /// account move to a second row under the full wordmark.
+    private var landscapeHeader: some View {
+        let height = 40 * s
+        let wordmark = Image("Wordmark").resizable()
+            .frame(width: height * BrandWordmarkCrop.aspect, height: height)
+            .accessibilityLabel("Krida")
+            .clearPunchHole(hole, .topLeading, already: 24 * s)
+        let controls = HStack(spacing: 8 * s) {
+            ProgressPill(onClick: { showingProgress = true }, onShop: { showingShop = true })
+            accountMenuButton
+        }
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8 * s) { wordmark; Spacer(minLength: 8 * s); controls }
+            HStack(spacing: 8 * s) {
+                BrandDieMark(height: height).clearPunchHole(hole, .topLeading, already: 24 * s)
+                Spacer(minLength: 8 * s)
+                controls
+            }
+            VStack(alignment: .leading, spacing: 10 * s) {
+                wordmark
+                controls
+            }
+        }
+    }
+
     /// Cups straight on one cup (home strip, reminder); back returns to the menu.
     private func openCup(_ cupId: String, checkIn: Bool) {
         showingAccount = false
@@ -397,6 +423,7 @@ struct ContentView: View {
         CupsStrip(onOpen: { openCup($0, checkIn: $1) }, onSignIn: { showingAccount = true })
     }
 
+    /// No game, lobby or search is up; links and notifications only apply here.
     private var onMenus: Bool {
         passAndPlay == nil && ularTable == nil && ludoTable == nil && perangKapalTable == nil && gapleTable == nil && werewolfTable == nil && balokTable == nil && room == nil
             && !creatingOnlineRoom && !playingQuickMatch
@@ -531,13 +558,7 @@ struct ContentView: View {
             } else {
                 HStack(alignment: .top, spacing: 24 * s) {
                     VStack(alignment: .leading, spacing: 14 * s) {
-                        HStack(spacing: 8 * s) {
-                            Image("Wordmark").resizable().scaledToFit().frame(height: 40 * s).accessibilityLabel("Krida")
-                                .clearPunchHole(hole, .topLeading, already: 24 * s)
-                            Spacer(minLength: 8 * s)
-                            ProgressPill(onClick: { showingProgress = true }, onShop: { showingShop = true })
-                            accountMenuButton
-                        }
+                        landscapeHeader
                         GameCard(game: $game) { menuReady = true }
                             .onChange(of: game) { _, g in
                                 if g == .werewolf { nearbyLink = .wifi }

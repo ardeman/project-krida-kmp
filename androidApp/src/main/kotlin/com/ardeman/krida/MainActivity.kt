@@ -101,6 +101,8 @@ import androidx.compose.runtime.withFrameNanos
 import android.view.WindowManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -589,6 +591,59 @@ class MainActivity : ComponentActivity() {
         showingCups = true
     }
 
+    /**
+     * Landscape header in the narrow left column: wordmark, pill and account on one row;
+     * without room, the "Krida" letters go (die only); still without room, the pill and
+     * account move to a second row under the full wordmark.
+     */
+    @Composable
+    private fun LandscapeHeader() {
+        val controls = @Composable {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.ardeman.krida.progress.ProgressPill(onClick = { showingProgress = true }, onShop = { showingShop = true })
+                AccountMenuButton { showingAccount = true }
+            }
+        }
+        val wordmark = @Composable {
+            Image(
+                rememberWordmark(),
+                contentDescription = stringResource(R.string.app_name),
+                modifier = Modifier.height(40.dp),
+                alignment = Alignment.CenterStart,
+            )
+        }
+        val die = @Composable { BrandDie(height = 40.dp) }
+        SubcomposeLayout { constraints ->
+            val loose = Constraints()
+            val wordW = subcompose("word", wordmark).first().measure(loose).width
+            val dieW = subcompose("die", die).first().measure(loose).width
+            val controlsW = subcompose("controls", controls).first().measure(loose).width
+            val gap = 8.dp.roundToPx()
+            val mode = when {
+                wordW + gap + controlsW <= constraints.maxWidth -> 0
+                dieW + gap + controlsW <= constraints.maxWidth -> 1
+                else -> 2
+            }
+            val placeables = subcompose("header") {
+                if (mode == 2) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        wordmark()
+                        controls()
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        if (mode == 0) wordmark() else die()
+                        Spacer(Modifier.weight(1f))
+                        controls()
+                    }
+                }
+            }.map { it.measure(constraints.copy(minHeight = 0)) }
+            layout(constraints.maxWidth, placeables.maxOf { it.height }) {
+                placeables.forEach { it.place(0, 0) }
+            }
+        }
+    }
+
     @Composable
     private fun HomeCupsStrip(modifier: Modifier = Modifier) {
         com.ardeman.krida.progress.CupsStrip(
@@ -774,26 +829,7 @@ class MainActivity : ComponentActivity() {
                         horizontalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
                         Column(Modifier.width(236.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Image(
-                                    rememberWordmark(),
-                                    contentDescription = stringResource(R.string.app_name),
-                                    modifier = Modifier.height(40.dp),
-                                    alignment = Alignment.CenterStart,
-                                )
-                                Row(
-                                    Modifier.weight(1f),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                                ) {
-                                    com.ardeman.krida.progress.ProgressPill(
-                                        onClick = { showingProgress = true },
-                                        onShop = { showingShop = true },
-                                        modifier = Modifier.weight(1f, fill = false),
-                                    )
-                                    AccountMenuButton { showingAccount = true }
-                                }
-                            }
+                            LandscapeHeader()
                             GameCard(game, onGame = { game = it }, Modifier.weight(1f), onReady = { menuReady = true })
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 SoundToggles(opensUp = true, lobby = true)
