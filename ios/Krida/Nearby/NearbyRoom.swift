@@ -206,7 +206,8 @@ final class NearbyRoom: ObservableObject {
             self.stage = .lobby
         }
         session.onRejected = { [weak self] in self?.rejected($0) }
-        session.onDisconnected = { [weak self] in self?.lost() }
+        // Online retries within grace; relayClosed ends the lobby. Nearby/LAN still use lost().
+        session.onDisconnected = online ? nil : { [weak self] in self?.lost() }
         pickColorAction = { [weak session] in session?.pickColor(color: Int32($0)) }
         guest = session
         guestLeave = { [weak session] in session?.leave() }
@@ -376,7 +377,8 @@ final class NearbyRoom: ObservableObject {
         join.invite = invite
         join.onConnected = { [weak room] in if room?.stage == .searching { room?.stage = .connecting } }
         join.onRejected = { [weak room] in room?.rejected($0) }
-        join.onDisconnected = { [weak room] in room?.lost() }
+        // Online sockets retry within the reconnect grace; only onClosed / relayClosed end the lobby.
+        join.onDisconnected = online ? nil : { [weak room] in room?.lost() }
         join.onGame = { [weak room] game, token in
             guard let room, let join = room.join else { return }
             // Token comes from Welcome via the callback (don't read join.rejoinToken from Swift).

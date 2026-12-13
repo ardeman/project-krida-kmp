@@ -89,14 +89,19 @@ class UlarTanggaTable: ObservableObject {
 final class UlarTanggaHostTable: UlarTanggaTable {
     private let session: HostSession<UlarTanggaState, UlarTanggaMove>
     private let transport: Transport
+    private let onlineHost: OnlineHostTransport?
     private let seat: Int?
     private var ticker: SecondTicker?
 
     init(session: HostSession<UlarTanggaState, UlarTanggaMove>, mySeat: Int?, transport: Transport) {
         self.session = session
         self.transport = transport
+        onlineHost = transport as? OnlineHostTransport
         seat = mySeat
         super.init(first: session.state!, seq: session.seq)
+        onlineHost?.onResumeReconcile = { [weak session] peers in
+            session?.reconcilePeers(presentPeers: Array(peers))
+        }
         players = session.players
         session.onPlayersChanged = { [weak self] list in self?.playersChanged(list) }
         session.onStateChanged = { [weak self, weak session] state in
@@ -109,6 +114,7 @@ final class UlarTanggaHostTable: UlarTanggaTable {
             // Counts down a dropped guest's wait, then lets the computer play that seat.
             ticker = SecondTicker { [weak self, weak session] in
                 guard let self, let session else { return }
+                session.handoffPaused = self.onlineHost?.awaitingResume == true
                 for s in session.expiredSeats() {
                     _ = session.replaceWithBot(seat: s.int32Value, bot: UlarTanggaBot.shared)
                 }

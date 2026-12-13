@@ -76,6 +76,7 @@ class CongklakTable: ObservableObject {
 final class HostTable: CongklakTable {
     private let session: HostSession<CongklakState, CongklakMove>
     private let transport: Transport
+    private let onlineHost: OnlineHostTransport?
     private let seat: Int32?
     private var seq: Int32
     private var ticker: SecondTicker?
@@ -83,9 +84,13 @@ final class HostTable: CongklakTable {
     init(session: HostSession<CongklakState, CongklakMove>, mySeat: Int32?, transport: Transport) {
         self.session = session
         self.transport = transport
+        onlineHost = transport as? OnlineHostTransport
         seat = mySeat
         seq = session.seq
         super.init()
+        onlineHost?.onResumeReconcile = { [weak session] peers in
+            session?.reconcilePeers(presentPeers: Array(peers))
+        }
         players = session.players
         session.onPlayersChanged = { [weak self] list in
             guard let self else { return }
@@ -105,6 +110,7 @@ final class HostTable: CongklakTable {
             // Counts down a dropped guest's wait, then lets the computer play that seat.
             ticker = SecondTicker { [weak self, weak session] in
                 guard let self, let session else { return }
+                session.handoffPaused = self.onlineHost?.awaitingResume == true
                 for s in session.expiredSeats() {
                     _ = session.replaceWithBot(seat: s.int32Value, bot: CongklakBot(level: .normal))
                 }

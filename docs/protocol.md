@@ -227,6 +227,13 @@ On a guest's socket `peer` is always `0`, the host. The guest gets `connected` w
 there (right after joining, or when the host comes back) and `disconnected` when the host
 drops. Guests send data with `peer` = `0`.
 
+A relay deploy (or other abnormal close) drops every socket at once. Room storage
+(`hostKey`, listing) survives; clients reopen within the reconnect grace and guests send
+`hello` with their `rejoinToken`. The host phone must not treat its own link drop as every
+guest leaving: seats stay connected until a short resume reconcile, then only peers still
+missing are marked gone. Guests in the lobby wait for the socket to return instead of
+ending on a transient `disconnected`.
+
 If the host stays away for the reconnect grace (60 s), the relay closes the guests with
 `4010` and forgets the room. A host that closes its socket normally (`1000`, leaving the room
 on purpose) ends the room at once the same way; a dropped connection gets the grace. Close codes:

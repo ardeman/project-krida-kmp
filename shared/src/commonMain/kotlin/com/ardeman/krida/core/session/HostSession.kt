@@ -204,11 +204,48 @@ class HostSession<S, M>(
     /**
      * Remote seats whose player dropped out of a started game more than [Krida.HANDOFF_WAIT_MS]
      * ago and that no bot plays yet. The host app checks this now and then (the session has no
-     * timers) and passes each seat to [replaceWithBot].
+     * timers) and passes each seat to [replaceWithBot]. Skip while the host's own online link
+     * is resuming ([handoffPaused]).
      */
     fun expiredSeats(): List<Int> {
-        if (!started) return emptyList()
+        if (!started || handoffPaused) return emptyList()
         return seats.indices.filter { waiting(seats[it]) && handOffInMs(it) == 0L }
+    }
+
+    /**
+     * When true, [expiredSeats] is empty so a host link blip (relay deploy, brief drop) does
+     * not hand seats to bots before guests rejoin. The online host transport sets this.
+     */
+    var handoffPaused: Boolean = false
+
+    /**
+     * After the host's own socket comes back, keep only remote seats whose [peer] is still
+     * on the wire. Guests that already rejoined (new peer id via Hello + rejoinToken) stay;
+     * anyone missing is dropped from the lobby or marked disconnected mid-game.
+     */
+    fun reconcilePeers(presentPeers: List<String>) {
+        val present = presentPeers.toSet()
+        if (!started) {
+            val gone = seats.indices.filter { i ->
+                val p = seats[i].peer
+                p != null && p !in present
+            }.sortedDescending()
+            if (gone.isEmpty()) return
+            for (i in gone) seats.removeAt(i)
+            lobbyChanged()
+            return
+        }
+        var changed = false
+        for (s in seats) {
+            val p = s.peer ?: continue
+            if (!s.connected || p in present) continue
+            s.connected = false
+            s.disconnectedAt = clock()
+            rttMsByPeer.remove(p)
+            rttAtByPeer.remove(p)
+            changed = true
+        }
+        if (changed) broadcastState()
     }
 
     /**

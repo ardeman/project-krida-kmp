@@ -67,9 +67,10 @@ and the Pixel on different networks (one on mobile data).
    socket for up to the 60 s grace); "Online" next to "Nearby" reuses `NearbyRoom` and its
    screens with 6-letter codes and the share link in the QR; "Waiting for Ayu… 15" in both
    games (`online/Waiting.kt`), after which congklak and ular tangga hand the seat to the
-   computer, and a guest whose host stays away sees "Disconnected from the host". When the
-   host's own socket drops, its guests count as away too and get their seats back on rejoin.
-   Not yet tried on a device.
+  computer, and a guest whose host stays away sees "Disconnected from the host". When the
+  host's own socket drops, seats stay connected until a short resume reconcile (so a relay
+  deploy does not hand everyone to bots); missing peers disconnect afterward. Not yet tried
+  on a device.
 4. [ ] **iOS.** Same with `URLSessionWebSocketTask` (`Transport/OnlineTransport.swift`,
    `Nearby/Waiting.swift`); strings in the catalog. Code done and builds; device test
    iOS ↔ Android open.

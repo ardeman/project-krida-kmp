@@ -285,7 +285,8 @@ class NearbyRoom private constructor(
             com.ardeman.krida.progress.RankedRoom.arm(code, online && ranked && list.none { it.bot })
         }
         session.onRejected = ::rejected
-        session.onDisconnected = ::lost
+        // Online retries within grace; relayClosed ends the lobby. Nearby/LAN still use lost().
+        session.onDisconnected = if (online) null else ::lost
         pickColor = session::pickColor
         guest = session
         return session
@@ -486,7 +487,8 @@ class NearbyRoom private constructor(
             join.invite = invite
             join.onConnected = { if (room.stage == Stage.SEARCHING) room.stage = Stage.CONNECTING }
             join.onRejected = room::rejected
-            join.onDisconnected = room::lost
+            // Online sockets retry within the reconnect grace; only onClosed / relayClosed end the lobby.
+            join.onDisconnected = if (online) null else room::lost
             join.onGame = { game, token ->
                 LastRoom.save(SavedRoom(code, online, game, token, System.currentTimeMillis()))
                 when (game) {

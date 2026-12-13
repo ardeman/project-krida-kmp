@@ -122,14 +122,19 @@ class PerangKapalTable: ObservableObject {
 final class PerangKapalHostTable: PerangKapalTable {
     private let session: HostSession<PerangKapalState, PerangKapalMove>
     private let transport: Transport
+    private let onlineHost: OnlineHostTransport?
     private let seat: Int?
     private var ticker: SecondTicker?
 
     init(session: HostSession<PerangKapalState, PerangKapalMove>, mySeat: Int?, transport: Transport) {
         self.session = session
         self.transport = transport
+        onlineHost = transport as? OnlineHostTransport
         seat = mySeat
         super.init(first: Self.view(session.state!, mySeat), seq: session.seq)
+        onlineHost?.onResumeReconcile = { [weak session] peers in
+            session?.reconcilePeers(presentPeers: Array(peers))
+        }
         players = session.players
         session.onPlayersChanged = { [weak self] list in self?.playersChanged(list) }
         session.onStateChanged = { [weak self, weak session] state in
@@ -141,6 +146,7 @@ final class PerangKapalHostTable: PerangKapalTable {
         if !(transport is LocalTransport) {
             ticker = SecondTicker { [weak self, weak session] in
                 guard let self, let session else { return }
+                session.handoffPaused = self.onlineHost?.awaitingResume == true
                 for s in session.expiredSeats() {
                     _ = session.replaceWithBot(seat: s.int32Value, bot: PerangKapalBot())
                 }

@@ -18,6 +18,7 @@ import com.ardeman.krida.core.session.HostSession
 import com.ardeman.krida.core.transport.LocalTransport
 import com.ardeman.krida.core.transport.Transport
 import com.ardeman.krida.online.GuestWaiting
+import com.ardeman.krida.online.OnlineHostTransport
 import com.ardeman.krida.online.SecondTicker
 import com.ardeman.krida.online.Waiting
 import com.ardeman.krida.online.waiting
@@ -103,11 +104,13 @@ class HostTable(
     private val transport: Transport,
 ) : CongklakTable() {
     private var seq = session.seq
+    private val onlineHost = transport as? OnlineHostTransport
 
     override val canRestart = true
 
     /** Counts down a dropped guest's wait, then lets the computer play that seat. */
     private val ticker = SecondTicker {
+        session.handoffPaused = onlineHost?.awaitingResume == true
         session.expiredSeats().forEach { session.replaceWithBot(it, CongklakBot(CongklakBot.Level.NORMAL)) }
         waiting = session.waiting()
         session.pingLinks()
@@ -115,6 +118,7 @@ class HostTable(
     }
 
     init {
+        onlineHost?.onResumeReconcile = { session.reconcilePeers(it.toList()) }
         players = session.players
         session.onPlayersChanged = { list ->
             players = list

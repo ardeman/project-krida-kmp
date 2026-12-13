@@ -56,7 +56,8 @@ file in the same commit when an item is done or a new one comes up. Last updated
   vs computers OK (BotNames + BotFace, claim chips/feed with seat numbers, Play again,
   Night→Dawn→Election→Discussion). Physical iPhone install + launch OK; host-leave there
   not driven end-to-end (Device Hub kept sticking on the simulator). Pushing relay to
-  `main` drops open games — deploy deliberately.
+  `main` may blip sockets; mid-game rooms should resume within the reconnect grace
+  (2026-12-13: host link-down reconcile + `smoke:resume`).
   **Village board (approved 2026-12-03, `1A 2A 3A 4A`):** persistent voxel villager ring;
   Night + Dawn + Lynch + win pose; auto-skip after one Skip —
   [mockups/werewolf-village.md](mockups/werewolf-village.md). Android + iOS done
@@ -206,8 +207,9 @@ Real users will try online play first; don't push for these, ask whether feedbac
   with `OWNER_PASSWORD` (`wrangler secret put` in `relay/`, email `mail@ardeman.com`).
   Relay has `send_email` for `uji@krida.ardeman.com`; finish Email Routing for that
   sender (do not replace Zoho MX on `ardeman.com`) and verify destination
-  `mail@ardeman.com` before reset/OTP letters go out. A relay deploy drops open
-  games. When Play is live: drop the dialog, link the button to the Play listing.
+  `mail@ardeman.com` before reset/OTP letters go out. A relay deploy may blip
+  sockets; mid-game should resume within grace. When Play is live: drop the dialog,
+  link the button to the Play listing.
 - Play: create the app, upload the AAB to closed testing, the `hapus_iklan` product. Enter
   Data safety from `docs/store.md` (AdMob + online relay rows) when uploading.
   **Apply for production** submitted 2026-12-12 (~20:31): Google is reviewing the form
@@ -317,8 +319,8 @@ Real users will try online play first; don't push for these, ask whether feedbac
   **1.0.11** submitted for review through the ASC API (waiting for review, release after
   approval). Sizes grew with the audio (res/raw 1.8 → 7.1 MB; AAB 28.5 MB, IPA 21.5 MB):
   check the Play and App Store download sizes against the 15 MB budget.
-- Once online play ships, drop the push trigger from the relay deploy workflow (a deploy
-  drops open games).
+- Once online play ships, prefer `workflow_dispatch` for risky relay releases when many
+  lobbies are busy (sockets may still blip; mid-game resumes within grace).
 
 ## Deferred game ideas
 

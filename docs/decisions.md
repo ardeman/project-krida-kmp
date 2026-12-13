@@ -266,8 +266,9 @@ in the same commit as the code.
   dimainkan"); hidden at zero. One game started (or restarted) counts once, by the hosting
   phone, in every mode including this phone and computer games. Phones send only the game id
   and a count, queued while offline. The privacy pages and store privacy answers say so.
-- Relay deploys on push to `main` touching `relay/`; drop the push trigger once online play
-  ships, because a deploy drops open games.
+- Relay deploys on push to `main` touching `relay/`. A deploy may blip WebSockets; mid-game
+  rooms resume within the reconnect grace (host key + guest rejoin tokens). Prefer
+  `workflow_dispatch` for risky releases if many lobbies are busy.
 
 ## Ludo
 

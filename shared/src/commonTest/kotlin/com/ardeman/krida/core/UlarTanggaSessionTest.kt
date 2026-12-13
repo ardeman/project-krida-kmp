@@ -251,6 +251,40 @@ class UlarTanggaSessionTest {
     }
 
     @Test
+    fun handoffPausedSkipsExpiredSeatsUntilReconcile() {
+        fullRoom()
+        host.start()
+        // Host link blip: seats stay connected (transport no longer reports them gone).
+        host.handoffPaused = true
+        now += Krida.HANDOFF_WAIT_MS
+        assertEquals(emptyList(), host.expiredSeats())
+
+        // After resume, only peers still on the wire stay; missing ones disconnect now.
+        host.handoffPaused = false
+        host.reconcilePeers(listOf("ayu", "citra")) // budi did not come back
+        assertFalse(host.players[2].connected)
+        assertEquals(Krida.HANDOFF_WAIT_MS, host.handOffInMs(2))
+        now += Krida.HANDOFF_WAIT_MS
+        assertEquals(listOf(2), host.expiredSeats())
+    }
+
+    @Test
+    fun reconcilePeersKeepsSeatsThatAlreadyRejoined() {
+        val guests = fullRoom()
+        host.start()
+        val token = checkNotNull(guests[0].rejoinToken)
+        // Guest reconnects under a new peer id (relay assigns a fresh guest number).
+        val back = GuestSession(UlarTanggaGame, net.guest("ayu-2"), "ayu", Platform.IOS, token)
+        net.connect("ayu-2")
+        assertTrue(host.players[1].connected)
+        host.reconcilePeers(listOf("ayu-2", "budi", "citra"))
+        assertTrue(host.players[1].connected)
+        assertTrue(host.players[2].connected)
+        assertTrue(host.players[3].connected)
+        assertEquals(1, back.seat)
+    }
+
+    @Test
     fun guestRulesExposePawnColourChoices() {
         // Both native guest lobbies discover the picker through this interface.
         val rules: GameRules<UlarTanggaState, UlarTanggaMove> = UlarTanggaGame

@@ -198,8 +198,8 @@ class OnlineTransport: NSObject, Transport, URLSessionWebSocketDelegate {
 }
 
 /// Hosting an online room. The relay gives each guest a number; the session's peer id is its
-/// decimal string. When this phone's own socket drops, every guest is reported gone, and the
-/// relay reports them back once the socket is up again.
+/// decimal string. When this phone's own socket drops, guest seats stay connected until a short
+/// resume reconcile; only guests still missing afterward are marked gone.
 final class OnlineHostTransport: OnlineTransport {
     /// The room's secret; also proves to the relay that an invite comes from the host.
     let key = OnlineTransport.newHostKey()
@@ -211,6 +211,14 @@ final class OnlineHostTransport: OnlineTransport {
     private let ranked: Bool
     private var lobbyBots = 0
     private var started = false
+    private var resumeGeneration = 0
+    private var resumeWork: DispatchWorkItem?
+
+    /// True after this phone's socket dropped until the post-reconnect reconcile runs.
+    private(set) var awaitingResume = false
+
+    /// After a host link resume, guest peer ids currently on the wire for `HostSession.reconcilePeers`.
+    var onResumeReconcile: ((Set<String>) -> Void)?
 
     init(code: String, game: String? = nil, seats: Int = 4, publicRoom: Bool = false, ranked: Bool = false) {
         self.game = game
@@ -240,7 +248,19 @@ final class OnlineHostTransport: OnlineTransport {
         sendFrame(kind: Self.lobbyStatus, peer: 0, payload: Data("{\"bots\":\(lobbyBots),\"started\":\(started)}".utf8))
     }
 
-    override func onSocketOpen() { sendLobbyStatus() }
+    override func onSocketOpen() {
+        sendLobbyStatus()
+        guard awaitingResume else { return }
+        let gen = resumeGeneration
+        resumeWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, gen == self.resumeGeneration, self.awaitingResume else { return }
+            self.awaitingResume = false
+            self.onResumeReconcile?(Set(self.guests.map(String.init)))
+        }
+        resumeWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.resumeSettleSeconds, execute: work)
+    }
 
     override func send(peer: String?, data: KotlinByteArray) {
         let id: Int
@@ -277,10 +297,14 @@ final class OnlineHostTransport: OnlineTransport {
     }
 
     override func onSocketLost() {
-        let gone = guests
+        // Link down is not a guest leave: keep seats connected until resume reconcile.
+        resumeWork?.cancel()
         guests.removeAll()
-        for g in gone { sink?.onPeerDisconnected(peer: String(g)) }
+        awaitingResume = true
+        resumeGeneration += 1
     }
+
+    private static let resumeSettleSeconds: TimeInterval = 2.5
 }
 
 /// Joining an online room by code. The host is peer `KridaBle.hostPeer`, as over BLE.

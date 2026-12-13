@@ -155,8 +155,8 @@ abstract class OnlineTransport(protected val code: String) : Transport {
 
 /**
  * Hosting an online room. The relay gives each guest a number; the session's peer id is its
- * decimal string. When this phone's own socket drops, every guest is reported gone, and the
- * relay reports them back once the socket is up again.
+ * decimal string. When this phone's own socket drops, guest seats stay connected until a short
+ * resume reconcile; only guests still missing afterward are marked gone.
  */
 class OnlineHostTransport(
     code: String,
@@ -169,6 +169,21 @@ class OnlineHostTransport(
 ) : OnlineTransport(code) {
     private var lobbyBots = 0
     private var started = false
+    private val guests = LinkedHashSet<Int>()
+    private var resumeGeneration = 0
+
+    /**
+     * True after this phone's socket dropped until the post-reconnect reconcile runs.
+     * Host tables skip bot hand-off while this is set.
+     */
+    var awaitingResume: Boolean = false
+        private set
+
+    /**
+     * After a host link resume, called with the guest peer ids currently on the wire so
+     * [com.ardeman.krida.core.session.HostSession.reconcilePeers] can drop anyone missing.
+     */
+    var onResumeReconcile: ((Set<String>) -> Unit)? = null
 
     fun updateLobby(bots: Int, started: Boolean = this.started) {
         if (lobbyBots == bots && this.started == started) return
@@ -181,9 +196,16 @@ class OnlineHostTransport(
         if (game != null) sendFrame(5, 0, "{\"bots\":$lobbyBots,\"started\":$started}".encodeToByteArray())
     }
 
-    override fun onSocketOpen() = sendLobbyStatus()
-
-    private val guests = LinkedHashSet<Int>()
+    override fun onSocketOpen() {
+        sendLobbyStatus()
+        if (!awaitingResume) return
+        val gen = resumeGeneration
+        main.postDelayed({
+            if (gen != resumeGeneration || !awaitingResume) return@postDelayed
+            awaitingResume = false
+            onResumeReconcile?.invoke(guests.map { it.toString() }.toSet())
+        }, RESUME_SETTLE_MS)
+    }
 
     override fun query() = "role=host&key=$key" + (game?.let {
         "&game=$it&seats=$seats&public=${if (publicRoom) 1 else 0}&ranked=${if (ranked) 1 else 0}"
@@ -208,9 +230,15 @@ class OnlineHostTransport(
     }
 
     override fun onSocketLost() {
-        val gone = guests.toList()
+        // Link down is not a guest leave: keep seats connected until resume reconcile.
         guests.clear()
-        gone.forEach { sink?.onPeerDisconnected(it.toString()) }
+        awaitingResume = true
+        resumeGeneration++
+    }
+
+    companion object {
+        /** Guests re-Hello after CONNECTED; then drop anyone still missing. */
+        private const val RESUME_SETTLE_MS = 2_500L
     }
 }
 

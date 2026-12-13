@@ -89,6 +89,7 @@ class GapleTable: ObservableObject {
 final class GapleHostTable: GapleTable {
     private let session: HostSession<GapleState, GapleMove>
     private let transport: Transport
+    private let onlineHost: OnlineHostTransport?
     private var seat: Int
     /// Seats of the people on this phone (not computers).
     private let people: Set<Int>
@@ -97,9 +98,13 @@ final class GapleHostTable: GapleTable {
     init(session: HostSession<GapleState, GapleMove>, mySeat: Int, transport: Transport) {
         self.session = session
         self.transport = transport
+        onlineHost = transport as? OnlineHostTransport
         seat = mySeat
         people = transport is LocalTransport ? Set(session.players.filter { !$0.bot }.map { Int($0.seat) }) : []
         super.init(first: session.state!, seq: session.seq)
+        onlineHost?.onResumeReconcile = { [weak session] peers in
+            session?.reconcilePeers(presentPeers: Array(peers))
+        }
         players = session.players
         session.onPlayersChanged = { [weak self] list in self?.playersChanged(list) }
         session.onStateChanged = { [weak self, weak session] state in
@@ -111,6 +116,7 @@ final class GapleHostTable: GapleTable {
         if !(transport is LocalTransport) {
             ticker = SecondTicker { [weak self, weak session] in
                 guard let self, let session else { return }
+                session.handoffPaused = self.onlineHost?.awaitingResume == true
                 for s in session.expiredSeats() {
                     _ = session.replaceWithBot(seat: s.int32Value, bot: GapleBot(level: .normal))
                 }

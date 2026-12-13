@@ -72,14 +72,19 @@ class BalokTable: ObservableObject {
 final class BalokHostTable: BalokTable {
     private let session: HostSession<BalokState, BalokMove>
     private let transport: Transport
+    private let onlineHost: OnlineHostTransport?
     private let mine: Int?
     private var ticker: SecondTicker?
 
     init(session: HostSession<BalokState, BalokMove>, mySeat: Int?, transport: Transport) {
         self.session = session
         self.transport = transport
+        onlineHost = transport as? OnlineHostTransport
         mine = mySeat
         super.init(first: session.state!, seq: session.seq)
+        onlineHost?.onResumeReconcile = { [weak session] peers in
+            session?.reconcilePeers(presentPeers: Array(peers))
+        }
         players = session.players
         session.onPlayersChanged = { [weak self] list in self?.players = list }
         session.onStateChanged = { [weak self, weak session] state in
@@ -90,6 +95,7 @@ final class BalokHostTable: BalokTable {
         if linked {
             ticker = SecondTicker { [weak self, weak session] in
                 guard let self, let session else { return }
+                session.handoffPaused = self.onlineHost?.awaitingResume == true
                 for seat in session.expiredSeats() {
                     _ = session.replaceWithBot(seat: seat.int32Value, bot: BalokBot(level: .normal))
                 }

@@ -20,6 +20,7 @@ import com.ardeman.krida.core.transport.LocalTransport
 import com.ardeman.krida.core.transport.Transport
 import com.ardeman.krida.nearby.LastRoom
 import com.ardeman.krida.online.GuestWaiting
+import com.ardeman.krida.online.OnlineHostTransport
 import com.ardeman.krida.online.SecondTicker
 import com.ardeman.krida.online.Waiting
 import com.ardeman.krida.online.waiting
@@ -127,7 +128,10 @@ class GapleHostTable(
         if (passing && seat in people) mySeat = seat
     }
 
+    private val onlineHost = transport as? OnlineHostTransport
+
     private val ticker = SecondTicker {
+        session.handoffPaused = onlineHost?.awaitingResume == true
         session.expiredSeats().forEach { session.replaceWithBot(it, GapleBot()) }
         waiting = session.waiting()
         session.pingLinks()
@@ -135,6 +139,7 @@ class GapleHostTable(
     }
 
     init {
+        onlineHost?.onResumeReconcile = { session.reconcilePeers(it.toList()) }
         players = session.players
         first(checkNotNull(session.state), session.seq)
         session.onPlayersChanged = { list ->
