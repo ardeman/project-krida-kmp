@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -121,7 +123,12 @@ fun ProgressPill(onClick: () -> Unit, onShop: () -> Unit, modifier: Modifier = M
                 .padding(start = 10.dp, end = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(shopLabel, style = Theme.font(14, FontWeight.ExtraBold, Theme.ink), maxLines = 1, softWrap = false)
+            Icon(
+                painterResource(R.drawable.ic_shopping_bag),
+                contentDescription = null,
+                tint = Theme.ink,
+                modifier = Modifier.size(22.dp),
+            )
         }
     }
 }

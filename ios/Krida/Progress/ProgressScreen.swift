@@ -46,10 +46,9 @@ struct ProgressPill: View {
                 .frame(width: 1.5 * s, height: 22 * s)
 
             Button(action: { Sounds.shared.play(.tap); onShop() }) {
-                Text("Shop")
-                    .font(Theme.font(14 * s, .heavy))
+                Image(systemName: "bag.fill")
+                    .font(.system(size: 17 * s, weight: .bold))
                     .foregroundStyle(Theme.ink)
-                    .fixedSize()
                     .padding(.leading, 10 * s)
                     .padding(.trailing, 14 * s)
                     .frame(maxHeight: .infinity)
