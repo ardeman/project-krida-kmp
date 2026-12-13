@@ -1,23 +1,10 @@
 import SwiftUI
 import Shared
 
-/// Compact home pill that opens the shop.
-struct ShopPill: View {
-    let onClick: () -> Void
-    @Environment(\.uiScale) private var s
-
-    var body: some View {
-        Button(action: { Sounds.shared.play(.tap); onClick() }) {
-            Text("Shop")
-                .font(Theme.font(14 * s, .heavy))
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 14 * s)
-                .frame(height: 44 * s)
-                .clay(Capsule(), fill: Theme.surface, size: .control)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Shop"))
-    }
+/// The tallest shop card's own height, so every card can match it.
+private struct CardHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 struct CosmeticsScreen: View {
@@ -30,6 +17,7 @@ struct CosmeticsScreen: View {
     @ObservedObject private var ads = Ads.shared
     @ObservedObject private var plus = PlusStore.shared
     @ObservedObject private var language = Language.shared
+    @State private var cardHeight: CGFloat = 0
     @Environment(\.uiScale) private var s
     @Environment(\.tallWindow) private var tall
     @Environment(\.openURL) private var openURL
@@ -76,6 +64,7 @@ struct CosmeticsScreen: View {
                                 }
                             }
                             .padding(Clay.cardRoom * s)
+                            .onPreferenceChange(CardHeightKey.self) { cardHeight = $0 }
                         }
                         .padding(-Clay.cardRoom * s)
                     }
@@ -244,6 +233,11 @@ struct CosmeticsScreen: View {
         }
         .padding(12 * s)
         .frame(maxWidth: .infinity)
+        // Every card takes the height of the tallest one shown, so the grid stays even.
+        .background(GeometryReader { geo in
+            Color.clear.preference(key: CardHeightKey.self, value: geo.size.height)
+        })
+        .frame(minHeight: cardHeight)
         .clay(RoundedRectangle(cornerRadius: 14 * s, style: .continuous), fill: Theme.surface, size: .tile)
     }
 

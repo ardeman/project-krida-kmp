@@ -2,39 +2,83 @@ import SwiftUI
 import Shared
 
 /// Compact home pill: level, XP bar, star balance.
+/// Level, stars and Shop in one header capsule: the left part opens progress, the right
+/// part opens the shop.
 struct ProgressPill: View {
     let onClick: () -> Void
+    let onShop: () -> Void
     @ObservedObject private var store = ProgressStore.shared
     @Environment(\.uiScale) private var s
 
     var body: some View {
         let info = store.levelInfo()
-        Button(action: { Sounds.shared.play(.tap); onClick() }) {
-            HStack(spacing: 8 * s) {
-                Text(String(format: String(localized: "Lv %d", bundle: .app), Int(info.level)))
-                    .font(Theme.font(13 * s, .heavy))
-                    .foregroundStyle(Theme.accent)
-                GeometryReader { geo in
-                    let frac = info.need <= 0 ? 0 : CGFloat(info.into) / CGFloat(info.need)
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Theme.chip)
-                        Capsule().fill(Theme.gold).frame(width: geo.size.width * min(max(frac, 0), 1))
+        HStack(spacing: 0) {
+            Button(action: { Sounds.shared.play(.tap); onClick() }) {
+                // The level bar goes first when the header row is tight; the numbers never do.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8 * s) {
+                        level(info)
+                        GeometryReader { geo in
+                            let frac = info.need <= 0 ? 0 : CGFloat(info.into) / CGFloat(info.need)
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Theme.chip)
+                                Capsule().fill(Theme.gold).frame(width: geo.size.width * min(max(frac, 0), 1))
+                            }
+                        }
+                        .frame(width: 56 * s, height: 8 * s)
+                        starCount
+                    }
+                    HStack(spacing: 8 * s) {
+                        level(info)
+                        starCount
                     }
                 }
-                .frame(width: 56 * s, height: 8 * s)
-                Image(systemName: "star.fill")
-                    .font(.system(size: 12 * s, weight: .bold))
-                    .foregroundStyle(Theme.gold)
-                Text("\(store.state.stars)")
+                .padding(.leading, 14 * s)
+                .padding(.trailing, 10 * s)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Progress"))
+
+            Capsule()
+                .fill(Theme.border)
+                .frame(width: 1.5 * s, height: 22 * s)
+
+            Button(action: { Sounds.shared.play(.tap); onShop() }) {
+                Text("Shop")
                     .font(Theme.font(14 * s, .heavy))
                     .foregroundStyle(Theme.ink)
+                    .fixedSize()
+                    .padding(.leading, 10 * s)
+                    .padding(.trailing, 14 * s)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
             }
-            .padding(.horizontal, 12 * s)
-            .frame(height: 44 * s)
-            .clay(Capsule(), fill: Theme.surface, size: .control)
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Shop"))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Progress"))
+        .frame(height: 44 * s)
+        .clay(Capsule(), fill: Theme.surface, size: .control)
+    }
+
+    private func level(_ info: Progression.LevelInfo) -> some View {
+        Text(String(format: String(localized: "Lv %d", bundle: .app), Int(info.level)))
+            .font(Theme.font(13 * s, .heavy))
+            .foregroundStyle(Theme.accent)
+            .fixedSize()
+    }
+
+    private var starCount: some View {
+        HStack(spacing: 4 * s) {
+            Image(systemName: "star.fill")
+                .font(.system(size: 12 * s, weight: .bold))
+                .foregroundStyle(Theme.gold)
+            Text("\(store.state.stars)")
+                .font(Theme.font(14 * s, .heavy))
+                .foregroundStyle(Theme.ink)
+                .fixedSize()
+        }
     }
 }
 

@@ -67,13 +67,16 @@ struct NearbyFrame<Content: View>: View {
                 .padding(.top, earTop)
 
                 // A scroll view clips at its edges, so the content gets room for the clay
-                // shadows inside it and the scroll view grows by the same amount.
+                // shadows inside it and the scroll view grows by the same amount. At the top it
+                // grows only into the gap below the title, so cards never cover the header.
                 ScrollView {
                     VStack(spacing: 14 * s) { content }
                         .frame(maxWidth: .infinity)
-                        .padding(Clay.cardRoom * s)
+                        .padding([.horizontal, .bottom], Clay.cardRoom * s)
+                        .padding(.top, 10 * s)
                 }
-                .padding(-Clay.cardRoom * s)
+                .padding([.horizontal, .bottom], -Clay.cardRoom * s)
+                .padding(.top, -10 * s)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .padding(.horizontal, side)

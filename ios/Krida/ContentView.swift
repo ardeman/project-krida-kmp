@@ -484,8 +484,7 @@ struct ContentView: View {
                                 .clearPunchHole(hole, .topLeading, already: side)
                             BrandLettersMark(height: PortraitEars.lettersHeight * s)
                             Spacer(minLength: 8 * s)
-                            ProgressPill { showingProgress = true }
-                            ShopPill { showingShop = true }
+                            ProgressPill(onClick: { showingProgress = true }, onShop: { showingShop = true })
                             accountMenuButton
                         }
                         .frame(height: PortraitEars.rowHeight(scale: s), alignment: .center)
@@ -500,8 +499,7 @@ struct ContentView: View {
                             Image("Wordmark").resizable().scaledToFit().frame(height: 40 * s).accessibilityLabel("Krida")
                                 .clearPunchHole(hole, .topLeading, already: 24 * s)
                             Spacer(minLength: 8 * s)
-                            ProgressPill { showingProgress = true }
-                            ShopPill { showingShop = true }
+                            ProgressPill(onClick: { showingProgress = true }, onShop: { showingShop = true })
                             accountMenuButton
                         }
                         GameCard(game: $game) { menuReady = true }
