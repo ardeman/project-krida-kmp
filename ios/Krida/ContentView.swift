@@ -194,7 +194,22 @@ struct ContentView: View {
             } else if showingRanks {
                 RanksScreen(game: quickMatchGame, onBack: { showingRanks = false; showingProgress = true })
             } else if showingCups {
-                CupsScreen(onBack: { showingCups = false; showingProgress = true })
+                CupsScreen(
+                    onBack: { showingCups = false; showingProgress = true },
+                    onOpenMatch: { match in
+                        showingCups = false
+                        showingProgress = false
+                        let game = roomGame(match.gameId)
+                        if match.role == "host" {
+                            room = NearbyRoom.host(
+                                game: game, online: true, code: match.code,
+                                publicRoom: false, seats: match.seats, standardRules: true
+                            )
+                        } else {
+                            room = NearbyRoom.join(code: match.code, online: true)
+                        }
+                    }
+                )
             } else if showingProgress {
                 ProgressScreen(
                     onBack: { showingProgress = false },

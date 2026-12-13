@@ -1,15 +1,23 @@
 import Shared
 import SwiftUI
 
+struct CupMatchOpen: Equatable {
+    let role: String
+    let code: String
+    let gameId: String
+    let seats: Int
+}
+
 /// Weekly and Plus cups catalogue from the relay. Same layout as Android's `CupsScreen`.
 struct CupsScreen: View {
     let onBack: () -> Void
+    var onOpenMatch: (CupMatchOpen) -> Void = { _ in }
     @State private var selectedId: String?
     @Environment(\.uiScale) private var s
 
     var body: some View {
         if let selectedId {
-            CupDetailScreen(id: selectedId, onBack: { self.selectedId = nil })
+            CupDetailScreen(id: selectedId, onBack: { self.selectedId = nil }, onOpenMatch: onOpenMatch)
         } else {
             CupsHubScreen(onBack: onBack, onOpen: { selectedId = $0 })
         }
@@ -94,9 +102,12 @@ private struct CupsHubScreen: View {
 private struct CupDetailScreen: View {
     let id: String
     let onBack: () -> Void
+    let onOpenMatch: (CupMatchOpen) -> Void
     @State private var cup: [String: Any]?
+    @State private var standings: [String: Any]?
     @State private var busy = false
     @State private var now = Date()
+    @State private var openedMatchId: String?
     @ObservedObject private var account = Account.shared
     @ObservedObject private var progress = ProgressStore.shared
     @ObservedObject private var plusStore = PlusStore.shared
@@ -119,6 +130,7 @@ private struct CupDetailScreen: View {
                     let count = (cup["checkedInCount"] as? NSNumber)?.intValue ?? 0
                     let checkInAt = (cup["checkInAt"] as? NSNumber)?.doubleValue ?? 0
                     let checkInEnd = (cup["checkInEnd"] as? NSNumber)?.doubleValue ?? 0
+                    let match = me?["match"] as? [String: Any]
                     let action = detailAction(cup)
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12 * s) {
@@ -129,9 +141,13 @@ private struct CupDetailScreen: View {
                                 status: status,
                                 count: count,
                                 checkInAt: checkInAt,
-                                checkInEnd: checkInEnd
+                                checkInEnd: checkInEnd,
+                                match: match
                             )
                             prizesCard(cup)
+                            if let standings {
+                                standingsCard(standings)
+                            }
                             HStack(spacing: 10 * s) {
                                 if entered && status != "ended" && status != "live" {
                                     Button("Cancel") { Task { await post("cancel") } }
@@ -141,16 +157,25 @@ private struct CupDetailScreen: View {
                                     Button("Rules") {}
                                         .buttonStyle(SecondaryButtonStyle(height: 48 * s))
                                 }
-                                Button(action.label) {
-                                    guard action.enabled, !busy else { return }
-                                    if action.kind == .enter {
-                                        Task { await post("enter") }
-                                    } else if action.kind == .checkIn {
-                                        Task { await post("check-in") }
+                                if let match,
+                                   (match["role"] as? String) != "bye",
+                                   let code = match["code"] as? String, !code.isEmpty {
+                                    Button("Open table") {
+                                        openMatch(match, gameId: cup["game"] as? String ?? "")
                                     }
+                                    .buttonStyle(PrimaryButtonStyle(height: 48 * s))
+                                } else {
+                                    Button(action.label) {
+                                        guard action.enabled, !busy else { return }
+                                        if action.kind == .enter {
+                                            Task { await post("enter") }
+                                        } else if action.kind == .checkIn {
+                                            Task { await post("check-in") }
+                                        }
+                                    }
+                                    .buttonStyle(PrimaryButtonStyle(height: 48 * s))
+                                    .disabled(!action.enabled || busy)
                                 }
-                                .buttonStyle(PrimaryButtonStyle(height: 48 * s))
-                                .disabled(!action.enabled || busy)
                             }
                         }
                     }
@@ -164,13 +189,46 @@ private struct CupDetailScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .task(id: id) { await load() }
-        .task(id: cup?["status"] as? String) {
-            guard (cup?["status"] as? String) == "check_in" else { return }
-            while !Task.isCancelled {
-                now = Date()
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
+        .task(id: cupStatusKey) {
+            let status = cup?["status"] as? String ?? ""
+            let checkedIn = (cup?["me"] as? [String: Any])?["checkedIn"] as? Bool == true
+            if status == "check_in" {
+                while !Task.isCancelled {
+                    now = Date()
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                }
+            } else if status == "live" || status == "ended" {
+                if checkedIn {
+                    while !Task.isCancelled {
+                        await load()
+                        await loadStandings()
+                        try? await Task.sleep(nanoseconds: 3_000_000_000)
+                    }
+                } else {
+                    await loadStandings()
+                }
             }
         }
+        .onChange(of: matchKey) { _, _ in
+            guard let cup,
+                  let match = (cup["me"] as? [String: Any])?["match"] as? [String: Any],
+                  let matchId = match["matchId"] as? String,
+                  matchId != openedMatchId,
+                  (match["role"] as? String) != "bye",
+                  let code = match["code"] as? String, !code.isEmpty else { return }
+            openedMatchId = matchId
+            openMatch(match, gameId: cup["game"] as? String ?? "")
+        }
+    }
+
+    private var cupStatusKey: String {
+        let status = cup?["status"] as? String ?? ""
+        let checked = ((cup?["me"] as? [String: Any])?["checkedIn"] as? Bool) == true
+        return "\(status)-\(checked)"
+    }
+
+    private var matchKey: String {
+        ((cup?["me"] as? [String: Any])?["match"] as? [String: Any])?["matchId"] as? String ?? ""
     }
 
     private func scheduleCard(
@@ -180,7 +238,8 @@ private struct CupDetailScreen: View {
         status: String,
         count: Int,
         checkInAt: Double,
-        checkInEnd: Double
+        checkInEnd: Double,
+        match: [String: Any]?
     ) -> some View {
         return VStack(alignment: .leading, spacing: 8 * s) {
             Text("Schedule").font(Theme.font(12 * s, .heavy)).foregroundStyle(Theme.muted)
@@ -212,6 +271,16 @@ private struct CupDetailScreen: View {
                 .font(Theme.font(14 * s, .bold))
                 .foregroundStyle(Theme.accent)
             }
+            if status == "live" && checkedIn && match == nil {
+                Text("Finding table…")
+                    .font(Theme.font(14 * s, .bold))
+                    .foregroundStyle(Theme.accent)
+            }
+            if (match?["role"] as? String) == "bye" {
+                Text("Bye this round")
+                    .font(Theme.font(14 * s, .bold))
+                    .foregroundStyle(Theme.accent)
+            }
             Text("Apple and Google are not sponsors.")
                 .font(Theme.font(12 * s, .bold))
                 .foregroundStyle(Theme.muted)
@@ -236,6 +305,59 @@ private struct CupDetailScreen: View {
                 Text("Redeem for Krida merch on the website")
                     .font(Theme.font(12 * s, .bold))
                     .foregroundStyle(Theme.muted)
+            }
+        }
+        .padding(16 * s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .nearbyCard(s)
+    }
+
+    private func standingsCard(_ standings: [String: Any]) -> some View {
+        let format = standings["format"] as? String ?? "swiss"
+        return VStack(alignment: .leading, spacing: 8 * s) {
+            Text(format == "bracket" ? "Bracket" : "Standings")
+                .font(Theme.font(12 * s, .heavy))
+                .foregroundStyle(Theme.muted)
+            if format == "bracket" {
+                let matches = standings["matches"] as? [[String: Any]] ?? []
+                ForEach(matches.indices, id: \.self) { i in
+                    let m = matches[i]
+                    let a = (m["a"] as? [String: Any])?["name"] as? String ?? "—"
+                    let b = (m["b"] as? [String: Any])?["name"] as? String ?? "—"
+                    let you = m["you"] as? Bool == true
+                    let live = m["live"] as? Bool == true
+                    let suffix = live ? " · Live" : (you ? " · You" : "")
+                    Text("\(a) vs \(b)\(suffix)")
+                        .font(Theme.font(14 * s, .bold))
+                        .foregroundStyle(you || live ? Theme.accent : Theme.ink)
+                }
+                let byes = standings["byes"] as? [[String: Any]] ?? []
+                ForEach(byes.indices, id: \.self) { i in
+                    let b = byes[i]
+                    let name = b["name"] as? String ?? ""
+                    let you = b["you"] as? Bool == true
+                    Text("\(name) · Bye this round")
+                        .font(Theme.font(14 * s, .bold))
+                        .foregroundStyle(you ? Theme.accent : Theme.muted)
+                }
+            } else {
+                let rows = standings["rows"] as? [[String: Any]] ?? []
+                if rows.isEmpty {
+                    Text("No standings yet")
+                        .font(Theme.font(14 * s, .bold))
+                        .foregroundStyle(Theme.muted)
+                }
+                ForEach(rows.indices, id: \.self) { i in
+                    let r = rows[i]
+                    let rank = (r["rank"] as? NSNumber)?.intValue ?? 0
+                    let name = r["name"] as? String ?? ""
+                    let w = (r["w"] as? NSNumber)?.intValue ?? 0
+                    let l = (r["l"] as? NSNumber)?.intValue ?? 0
+                    let you = r["you"] as? Bool == true
+                    Text("\(rank). \(name)  \(w)–\(l)")
+                        .font(Theme.font(14 * s, .bold))
+                        .foregroundStyle(you ? Theme.accent : Theme.ink)
+                }
             }
         }
         .padding(16 * s)
@@ -287,10 +409,26 @@ private struct CupDetailScreen: View {
         return Action(label: label, enabled: true, kind: .enter)
     }
 
+    private func openMatch(_ match: [String: Any], gameId: String) {
+        let role = match["role"] as? String ?? "guest"
+        let code = match["code"] as? String ?? ""
+        let seats = (match["seats"] as? NSNumber)?.intValue ?? 2
+        guard !code.isEmpty else { return }
+        onOpenMatch(CupMatchOpen(role: role, code: code, gameId: gameId, seats: seats))
+    }
+
     private func load() async {
         let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
         cup = await cupsGet(
             "\(Krida.shared.RELAY_URL)/v1/cups/\(encoded)",
+            token: account.sessionToken
+        )
+    }
+
+    private func loadStandings() async {
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+        standings = await cupsGet(
+            "\(Krida.shared.RELAY_URL)/v1/cups/\(encoded)/standings",
             token: account.sessionToken
         )
     }

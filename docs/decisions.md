@@ -507,6 +507,9 @@ in the same commit as the code.
   cancel (no star refund on cancel) ship before pairing rooms.
 - **Cups entry (owner, 2026-12-13):** enter while `upcoming` or `check_in`; check-in only
   in the window; cancel forfeits weekly stars (v1).
+- **Cups pairing (owner, 2026-12-13):** after check-in, lazy round-1 pairing into private
+  online rooms (2 seats; werewolf 5). Plus bracket field capped at 8. Host opens the
+  assigned code; guest joins. Swiss / bracket reads before result reporting.
 - **Tester page (owner, 2026-12-12):** the site follows Bilah Aksara's tester ledger: a
   line under the store buttons, a footer link, pages `/uji/` and `/en/test/`, and a
   sign-in (`/masuk/`, `/en/login/`) with a 30-minute password reset. iPhone uses the

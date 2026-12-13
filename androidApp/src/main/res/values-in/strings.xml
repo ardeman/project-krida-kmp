@@ -381,6 +381,13 @@
     <string name="cups_youre_in">Sudah daftar · absen %1$s</string>
     <string name="cups_youre_in_short">Sudah daftar</string>
     <string name="cups_cancel">Batal</string>
+    <string name="cups_finding_table">Mencari meja…</string>
+    <string name="cups_open_table">Buka meja</string>
+    <string name="cups_bye">Bye putaran ini</string>
+    <string name="cups_standings">Klasemen</string>
+    <string name="cups_bracket">Bagan</string>
+    <string name="cups_standings_empty">Belum ada klasemen</string>
+    <string name="cups_you">Kamu</string>
     <string name="cups_schedule">Jadwal</string>
     <string name="cups_check_in_window">Absen %1$s – %2$s</string>
     <string name="cups_prizes">Hadiah</string>

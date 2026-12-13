@@ -395,6 +395,13 @@
     <string name="cups_youre_in">You\'re in · check-in %1$s</string>
     <string name="cups_youre_in_short">You\'re in</string>
     <string name="cups_cancel">Cancel</string>
+    <string name="cups_finding_table">Finding table…</string>
+    <string name="cups_open_table">Open table</string>
+    <string name="cups_bye">Bye this round</string>
+    <string name="cups_standings">Standings</string>
+    <string name="cups_bracket">Bracket</string>
+    <string name="cups_standings_empty">No standings yet</string>
+    <string name="cups_you">You</string>
     <string name="cups_schedule">Schedule</string>
     <string name="cups_check_in_window">Check-in %1$s – %2$s</string>
     <string name="cups_prizes">Prizes</string>

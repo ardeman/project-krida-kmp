@@ -496,8 +496,16 @@ when short). Plus cups require Plus `active` or `grace` (`plus_required`). Idemp
 already entered. Response is the enriched cup; weekly also returns `stars` (authoritative
 balance after the debit). `POST /v1/cups/:id/check-in` (Bearer) sets `checkedIn` only while
 status is `check_in` (`check_in_closed` / `not_entered` otherwise). `POST /v1/cups/:id/cancel`
-(Bearer) forfeits the entry; weekly stars are not refunded in v1. Pairing / standings are
-not in this revision.
+(Bearer) forfeits the entry; weekly stars are not refunded in v1.
+
+When status becomes `live` (or `ended`), the first GET for that cup lazily pairs checked-in
+humans into round-1 `cup_matches`: 2-seat private room codes for most games, 5-seat for
+werewolf; leftovers get a bye. Plus fields keep the first 8 by check-in time. Auth GET
+may include `me.match: {matchId, role: host|guest|bye, code?, seats, round}`. The assigned
+host opens `/v1/rooms/<code>?role=host&…&public=0`; guests join the same code (no
+reservation). `GET /v1/cups/:id/standings` returns `{format:"swiss", rows:[…]}` for weekly
+or `{format:"bracket", matches:[…], byes:[…]}` for Plus. Match result reporting and further
+Swiss/bracket rounds are not in this revision.
 
 Friends (step 10b): every account has one friend code, 8 chars from the `RoomCode` alphabet,
 made on the first `GET /v1/friends` and never changed. `POST /v1/friends` accepts the code in

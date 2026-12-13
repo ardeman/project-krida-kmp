@@ -488,6 +488,23 @@ class MainActivity : ComponentActivity() {
                     )
                     showingCups -> com.ardeman.krida.progress.CupsScreen(
                         onBack = { showingCups = false; showingProgress = true },
+                        onOpenMatch = { match ->
+                            showingCups = false
+                            showingProgress = false
+                            val game = nearbyGame(match.gameId)
+                            room = if (match.role == "host") {
+                                NearbyRoom.host(
+                                    this@MainActivity, myName, game,
+                                    online = true, code = match.code, publicRoom = false,
+                                    seats = match.seats, standardRules = true, avatar = myAvatar,
+                                )
+                            } else {
+                                NearbyRoom.join(
+                                    this@MainActivity, match.code, myName,
+                                    online = true, avatar = myAvatar,
+                                )
+                            }
+                        },
                     )
                     showingShop -> com.ardeman.krida.cosmetics.CosmeticsScreen(
                         onBack = { showingShop = false },

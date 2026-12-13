@@ -41,11 +41,23 @@ import org.json.JSONObject
 import java.text.DateFormat
 import java.util.Date
 
+/** Opens an assigned cup table: host or guest of a private online room. */
+data class CupMatchOpen(
+    val role: String,
+    val code: String,
+    val gameId: String,
+    val seats: Int,
+)
+
 @Composable
-fun CupsScreen(onBack: () -> Unit, openCupId: String? = null) {
+fun CupsScreen(
+    onBack: () -> Unit,
+    openCupId: String? = null,
+    onOpenMatch: (CupMatchOpen) -> Unit = {},
+) {
     var selected by remember { mutableStateOf(openCupId) }
     if (selected != null) {
-        CupDetailScreen(id = selected!!, onBack = { selected = null })
+        CupDetailScreen(id = selected!!, onBack = { selected = null }, onOpenMatch = onOpenMatch)
     } else {
         CupsHubScreen(onBack = onBack, onOpen = { selected = it })
     }
@@ -105,21 +117,54 @@ private fun CupCard(cup: JSONObject, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun CupDetailScreen(id: String, onBack: () -> Unit) {
+private fun CupDetailScreen(id: String, onBack: () -> Unit, onOpenMatch: (CupMatchOpen) -> Unit) {
     var cup by remember { mutableStateOf<JSONObject?>(null) }
+    var standings by remember { mutableStateOf<JSONObject?>(null) }
     var busy by remember { mutableStateOf(false) }
     var tick by remember { mutableStateOf(0L) }
+    var openedMatchId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(id) {
         cup = withContext(Dispatchers.IO) { loadCup(id) }
     }
-    LaunchedEffect(cup?.optString("status")) {
-        while (cup?.optString("status") == "check_in") {
-            tick = System.currentTimeMillis()
-            delay(1_000)
+    LaunchedEffect(cup?.optString("status"), cup?.optJSONObject("me")?.optBoolean("checkedIn")) {
+        val status = cup?.optString("status")
+        val checkedIn = cup?.optJSONObject("me")?.optBoolean("checkedIn") == true
+        if (status == "check_in") {
+            while (true) {
+                tick = System.currentTimeMillis()
+                delay(1_000)
+            }
+        }
+        if ((status == "live" || status == "ended") && checkedIn) {
+            while (true) {
+                val next = withContext(Dispatchers.IO) { loadCup(id) }
+                if (next != null) cup = next
+                standings = withContext(Dispatchers.IO) { loadStandings(id) }
+                delay(3_000)
+            }
+        } else if (status == "live" || status == "ended") {
+            standings = withContext(Dispatchers.IO) { loadStandings(id) }
         }
     }
     val c = cup
+    LaunchedEffect(c?.optJSONObject("me")?.optJSONObject("match")?.optString("matchId")) {
+        val match = c?.optJSONObject("me")?.optJSONObject("match") ?: return@LaunchedEffect
+        val matchId = match.optString("matchId")
+        val role = match.optString("role")
+        val code = match.optString("code")
+        if (matchId.isEmpty() || matchId == openedMatchId) return@LaunchedEffect
+        if (role == "bye" || code.isEmpty()) return@LaunchedEffect
+        openedMatchId = matchId
+        onOpenMatch(
+            CupMatchOpen(
+                role = role,
+                code = code,
+                gameId = c.optString("game"),
+                seats = match.optInt("seats", 2),
+            ),
+        )
+    }
     NearbyFrame(
         c?.optString("title") ?: stringResource(R.string.cups_title),
         stringResource(R.string.cups_detail_subtitle),
@@ -136,6 +181,7 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit) {
         val checkedIn = me?.optBoolean("checkedIn") == true
         val status = c.optString("status")
         val count = c.optInt("checkedInCount")
+        val match = me?.optJSONObject("match")
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -168,6 +214,12 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit) {
                         style = Theme.font(14, FontWeight.Bold, Theme.accent),
                     )
                 }
+                if (status == "live" && checkedIn && match == null) {
+                    Text(stringResource(R.string.cups_finding_table), style = Theme.font(14, FontWeight.Bold, Theme.accent))
+                }
+                if (match?.optString("role") == "bye") {
+                    Text(stringResource(R.string.cups_bye), style = Theme.font(14, FontWeight.Bold, Theme.accent))
+                }
                 Text(stringResource(R.string.cups_sponsors), style = Theme.font(12, FontWeight.Bold, Theme.muted))
             }
             Column(Modifier.fillMaxWidth().card().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -184,6 +236,7 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit) {
                     Text(stringResource(R.string.cups_merch_note), style = Theme.font(12, FontWeight.Bold, Theme.muted))
                 }
             }
+            standings?.let { StandingsCard(it) }
             val action = detailAction(c)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (entered && status != "ended" && status != "live") {
@@ -204,30 +257,99 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit) {
                 } else {
                     SecondaryButton(stringResource(R.string.cups_rules), {}, Modifier.weight(1f), height = 48.dp)
                 }
-                PrimaryButton(
-                    action.label,
-                    {
-                        if (!action.enabled || busy) return@PrimaryButton
-                        when (action.kind) {
-                            DetailKind.Enter, DetailKind.CheckIn -> {
-                                busy = true
-                                scope.launch {
-                                    val path = if (action.kind == DetailKind.Enter) "enter" else "check-in"
-                                    val next = withContext(Dispatchers.IO) { postCup(id, path) }
-                                    if (next != null) {
-                                        next.optInt("stars", -1).takeIf { it >= 0 }?.let { Progress.setStarsFromRelay(it) }
-                                        cup = next
+                if (match != null && match.optString("role") != "bye" && !match.optString("code").isNullOrEmpty()) {
+                    PrimaryButton(
+                        stringResource(R.string.cups_open_table),
+                        {
+                            onOpenMatch(
+                                CupMatchOpen(
+                                    role = match.optString("role"),
+                                    code = match.optString("code"),
+                                    gameId = c.optString("game"),
+                                    seats = match.optInt("seats", 2),
+                                ),
+                            )
+                        },
+                        Modifier.weight(1f),
+                        height = 48.dp,
+                    )
+                } else {
+                    PrimaryButton(
+                        action.label,
+                        {
+                            if (!action.enabled || busy) return@PrimaryButton
+                            when (action.kind) {
+                                DetailKind.Enter, DetailKind.CheckIn -> {
+                                    busy = true
+                                    scope.launch {
+                                        val path = if (action.kind == DetailKind.Enter) "enter" else "check-in"
+                                        val next = withContext(Dispatchers.IO) { postCup(id, path) }
+                                        if (next != null) {
+                                            next.optInt("stars", -1).takeIf { it >= 0 }?.let { Progress.setStarsFromRelay(it) }
+                                            cup = next
+                                        }
+                                        busy = false
                                     }
-                                    busy = false
                                 }
+                                else -> {}
                             }
-                            else -> {}
-                        }
-                    },
-                    Modifier.weight(1f),
-                    enabled = action.enabled && !busy,
-                    height = 48.dp,
+                        },
+                        Modifier.weight(1f),
+                        enabled = action.enabled && !busy,
+                        height = 48.dp,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StandingsCard(standings: JSONObject) {
+    val format = standings.optString("format")
+    Column(Modifier.fillMaxWidth().card().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(if (format == "bracket") R.string.cups_bracket else R.string.cups_standings),
+            style = Theme.font(12, FontWeight.ExtraBold, Theme.muted),
+        )
+        if (format == "bracket") {
+            val matches = standings.optJSONArray("matches") ?: JSONArray()
+            for (i in 0 until matches.length()) {
+                val m = matches.getJSONObject(i)
+                val a = m.optJSONObject("a")?.optString("name") ?: "—"
+                val b = m.optJSONObject("b")?.optString("name") ?: "—"
+                val you = m.optBoolean("you")
+                val live = m.optBoolean("live")
+                val suffix = when {
+                    live -> " · ${stringResource(R.string.cups_status_live)}"
+                    you -> " · ${stringResource(R.string.cups_you)}"
+                    else -> ""
+                }
+                Text(
+                    "$a vs $b$suffix",
+                    style = Theme.font(14, FontWeight.Bold, if (you || live) Theme.accent else Theme.ink),
                 )
+            }
+            val byes = standings.optJSONArray("byes") ?: JSONArray()
+            for (i in 0 until byes.length()) {
+                val b = byes.getJSONObject(i)
+                Text(
+                    "${b.optString("name")} · ${stringResource(R.string.cups_bye)}",
+                    style = Theme.font(14, FontWeight.Bold, if (b.optBoolean("you")) Theme.accent else Theme.muted),
+                )
+            }
+        } else {
+            val rows = standings.optJSONArray("rows") ?: JSONArray()
+            for (i in 0 until rows.length()) {
+                val r = rows.getJSONObject(i)
+                val you = r.optBoolean("you")
+                Text(
+                    "${r.optInt("rank")}. ${r.optString("name")}  ${r.optInt("w")}–${r.optInt("l")}",
+                    style = Theme.font(14, FontWeight.Bold, if (you) Theme.accent else Theme.ink),
+                )
+            }
+            if (rows.length() == 0) {
+                Text(stringResource(R.string.cups_standings_empty), style = Theme.font(14, FontWeight.Bold, Theme.muted))
             }
         }
     }
@@ -298,6 +420,9 @@ private fun loadCups(): JSONObject? = getJson("${Krida.RELAY_URL}/v1/cups")
 
 private fun loadCup(id: String): JSONObject? =
     getJson("${Krida.RELAY_URL}/v1/cups/${java.net.URLEncoder.encode(id, Charsets.UTF_8)}")
+
+private fun loadStandings(id: String): JSONObject? =
+    getJson("${Krida.RELAY_URL}/v1/cups/${java.net.URLEncoder.encode(id, Charsets.UTF_8)}/standings")
 
 private fun postCup(id: String, action: String): JSONObject? {
     val token = Account.sessionToken ?: return null

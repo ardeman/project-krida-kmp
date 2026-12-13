@@ -54,11 +54,29 @@ test("parseCupPath covers list, detail and actions", () => {
     id: "weekly-2026-W50",
     action: "cancel",
   });
+  assert.deepEqual(cups.parseCupPath("/v1/cups/weekly-2026-W50/standings"), {
+    id: "weekly-2026-W50",
+    action: "standings",
+  });
   assert.equal(cups.parseCupPath("/v1/cups/x/y/z"), null);
   assert.equal(cups.parseCupPath("/v1/other"), null);
 });
 
-test("CUPS_SCHEMA creates cup_entries", () => {
+test("splitTables pairs and leaves byes", () => {
+  assert.deepEqual(cups.splitTables(["a", "b", "c", "d"], 2), {
+    tables: [["a", "b"], ["c", "d"]],
+    byes: [],
+  });
+  assert.deepEqual(cups.splitTables(["a", "b", "c"], 2), {
+    tables: [["a", "b"]],
+    byes: ["c"],
+  });
+  assert.equal(cups.tableSize("werewolf"), 5);
+  assert.equal(cups.tableSize("congklak"), 2);
+});
+
+test("CUPS_SCHEMA creates cup_entries and matches", () => {
   assert.ok(Array.isArray(cups.CUPS_SCHEMA));
   assert.ok(cups.CUPS_SCHEMA.some((s) => s.includes("cup_entries")));
+  assert.ok(cups.CUPS_SCHEMA.some((s) => s.includes("cup_matches")));
 });
