@@ -20,7 +20,20 @@ final class CosmeticsStore: ObservableObject {
     }
 
     func resolved() -> CosmeticsLoadout {
-        CosmeticsEngine.shared.resolved(state: state)
+        CosmeticsLoadout(
+            frame: equipped(.frame),
+            title: equipped(.title),
+            emotes: equipped(.emotes),
+            dice: equipped(.dice),
+            congklakBoard: equipped(.congklakBoard),
+            congklakSeeds: equipped(.congklakSeeds),
+            ludoPawns: equipped(.ludoPawns),
+            ularBoard: equipped(.ularBoard),
+            gapleTiles: equipped(.gapleTiles),
+            kapalShips: equipped(.kapalShips),
+            balokPieces: equipped(.balokPieces),
+            werewolfRing: equipped(.werewolfRing)
+        )
     }
 
     func wire() -> CosmeticsWire? {
@@ -28,11 +41,16 @@ final class CosmeticsStore: ObservableObject {
     }
 
     func owns(_ id: String) -> Bool {
-        CosmeticsEngine.shared.owns(state: state, id: id)
+        if let item = Cosmetics.shared.def(id: id), item.price == .plus, PlusStore.shared.benefits {
+            return true
+        }
+        return CosmeticsEngine.shared.owns(state: state, id: id)
     }
 
     func equipped(_ slot: Cosmetics.Slot) -> String {
-        CosmeticsEngine.shared.equippedId(state: state, slot: slot)
+        let raw = state.equipped.idFor(slot: slot)
+        if owns(raw), Cosmetics.shared.def(id: raw)?.slot == slot { return raw }
+        return Cosmetics.shared.defaultFor(slot: slot)
     }
 
     @discardableResult

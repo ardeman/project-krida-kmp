@@ -125,8 +125,10 @@ paid period, `hapus_iklan` stays on sale. Price is the store's localized price.
       muted until then. Restore reports found / not found only. Do not mark Plus active
       from the receipt alone — still waiting on relay verification. Owner still creates
       the product in Play Console and App Store Connect ([store.md](store.md)).
-- [ ] Relay verifies and tracks status server side (Play Developer API + RTDN, App Store
-      Server API + server notifications): active, grace period, expired, refunded.
+- [x] Relay verifies and tracks status server side (2026-12-13): D1 `plus` row,
+      `GET/POST /v1/plus`, Play Publisher + RTDN, App Store Server API + ASN V2. Client
+      Active/Grace and ads/Plus cosmetics follow relay only. Needs store products +
+      wrangler secrets ([store.md](store.md)) before verify succeeds in production.
 - [x] `hapus_iklan` stays on sale (owner, 2026-12-12). Ads still key off that purchase
       until Plus status is verified.
 

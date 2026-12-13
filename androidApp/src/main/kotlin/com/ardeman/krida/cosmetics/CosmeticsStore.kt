@@ -43,13 +43,35 @@ object CosmeticsStore {
         state = raw?.let { CosmeticsEngine.decode(it) } ?: CosmeticsState()
     }
 
-    fun resolved() = CosmeticsEngine.resolved(state)
+    fun resolved() = com.ardeman.krida.core.progress.CosmeticsLoadout(
+        frame = equipped(Cosmetics.Slot.FRAME),
+        title = equipped(Cosmetics.Slot.TITLE),
+        emotes = equipped(Cosmetics.Slot.EMOTES),
+        dice = equipped(Cosmetics.Slot.DICE),
+        congklakBoard = equipped(Cosmetics.Slot.CONGKLAK_BOARD),
+        congklakSeeds = equipped(Cosmetics.Slot.CONGKLAK_SEEDS),
+        ludoPawns = equipped(Cosmetics.Slot.LUDO_PAWNS),
+        ularBoard = equipped(Cosmetics.Slot.ULAR_BOARD),
+        gapleTiles = equipped(Cosmetics.Slot.GAPLE_TILES),
+        kapalShips = equipped(Cosmetics.Slot.KAPAL_SHIPS),
+        balokPieces = equipped(Cosmetics.Slot.BALOK_PIECES),
+        werewolfRing = equipped(Cosmetics.Slot.WEREWOLF_RING),
+    )
 
     fun wire(): CosmeticsWire? = resolved().forWire()
 
-    fun owns(id: String) = CosmeticsEngine.owns(state, id)
+    fun owns(id: String): Boolean {
+        val item = Cosmetics.def(id)
+        if (item?.price == Cosmetics.Price.PLUS && com.ardeman.krida.progress.PlusStore.benefits) {
+            return true
+        }
+        return CosmeticsEngine.owns(state, id)
+    }
 
-    fun equipped(slot: Cosmetics.Slot) = CosmeticsEngine.equippedId(state, slot)
+    fun equipped(slot: Cosmetics.Slot): String {
+        val raw = state.equipped.idFor(slot)
+        return if (owns(raw) && Cosmetics.def(raw)?.slot == slot) raw else Cosmetics.defaultFor(slot)
+    }
 
     fun buy(itemId: String): Boolean {
         val purchase = CosmeticsEngine.buy(state, Progress.state.stars, itemId) ?: return false

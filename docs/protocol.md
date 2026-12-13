@@ -467,6 +467,15 @@ equipped loadout live in a separate D1 row. `buy` deducts stars from the progres
 server-side so a max-merge cannot restore them. Guests keep cosmetics on the device only.
 Deleting the account deletes cosmetics with it.
 
+Krida Plus (phase 5, [mockups/plus.md](mockups/plus.md)): the relay stores verified
+subscription status in D1 (`plus`). `GET /v1/plus` returns `{status, periodEnd?, store?}`
+(`none` / `active` / `grace` / `expired` / `refunded`). `POST /v1/plus/verify` (Bearer)
+accepts `{store:"play"|"apple", purchaseToken?, originalTransactionId?}`, checks Play
+Publisher or the App Store Server API, upserts the row, grants `plus_stars:{period}` once
+per paid period (40 ★), and grants / revokes `frame_plus` and `emotes_plus` ownership.
+`POST /v1/plus/play-rtdn` and `POST /v1/plus/apple` take store notifications (no Bearer).
+A local store receipt never means the Shop card says "You're on Plus".
+
 Friends (step 10b): every account has one friend code, 8 chars from the `RoomCode` alphabet,
 made on the first `GET /v1/friends` and never changed. `POST /v1/friends` accepts the code in
 any case, with spaces or hyphens. Adding is instant and mutual: one stored pair puts each

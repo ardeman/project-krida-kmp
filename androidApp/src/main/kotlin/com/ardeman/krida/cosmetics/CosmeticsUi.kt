@@ -226,7 +226,7 @@ private fun CosmeticsCard(
             textAlign = TextAlign.Center,
         )
         when {
-            item.price == Cosmetics.Price.PLUS -> {
+            item.price == Cosmetics.Price.PLUS && !owned -> {
                 Text(
                     stringResource(R.string.plus_title),
                     style = Theme.font(12, FontWeight.ExtraBold, Theme.accent),
@@ -237,6 +237,16 @@ private fun CosmeticsCard(
                     style = Theme.font(11, FontWeight.Bold, Theme.muted),
                     textAlign = TextAlign.Center,
                 )
+            }
+            item.price == Cosmetics.Price.PLUS && owned -> {
+                if (equipped) {
+                    Text(
+                        stringResource(R.string.shop_equipped),
+                        style = Theme.font(12, FontWeight.ExtraBold, Theme.accent),
+                    )
+                } else {
+                    SecondaryButton(stringResource(R.string.shop_equip), onEquip, height = 34.dp)
+                }
             }
             item.price == Cosmetics.Price.SEASON && !owned -> {
                 Text(
@@ -390,8 +400,12 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit) {
     val adsRemoved = Ads.removed
     val plusPrice = Ads.plusPrice
     val stars = Plus.MONTHLY_STARS
-    // Offer until the relay reports a verified subscription — never from a store receipt.
-    val status = remember { PlusCardStatus.Offer }
+    // Offer / Active / Grace come from the relay — never from a store receipt alone.
+    val status = when (com.ardeman.krida.progress.PlusStore.status) {
+        Plus.Status.ACTIVE -> PlusCardStatus.Active
+        Plus.Status.GRACE -> PlusCardStatus.Grace
+        else -> PlusCardStatus.Offer
+    }
     var restoreNote by remember { mutableStateOf<String?>(null) }
     val scroll = rememberScrollState()
     val subscribed = status != PlusCardStatus.Offer
@@ -441,7 +455,11 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PlusLink(stringResource(R.string.plus_restore)) {
                 Ads.checkPlus { found ->
-                    restoreNote = context.getString(restoreMessage(found))
+                    // checkPlus refreshes SUBS; Billing invokes PlusStore.verifyPlay on a token.
+                    if (found) Ads.refresh()
+                    restoreNote = context.getString(
+                        restoreMessage(found || com.ardeman.krida.progress.PlusStore.benefits),
+                    )
                 }
             }
             Text(" · ", style = Theme.font(11, FontWeight.Bold, Theme.accent))

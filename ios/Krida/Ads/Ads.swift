@@ -26,6 +26,8 @@ final class Ads: NSObject, ObservableObject {
     @Published private(set) var removeAdsPrice: String?
     /// Localized Plus subscription price; nil while the product is unknown.
     @Published private(set) var plusPrice: String?
+    /// Relay Plus active/grace — ads off like Remove ads without touching that purchase.
+    private var plusBenefits = false
     /// Pre-ad gate: title/body/continue label and callbacks. Nil when nothing is pending.
     @Published private(set) var gate: AdGate?
 
@@ -87,10 +89,19 @@ final class Ads: NSObject, ObservableObject {
 
     func buyPlus() { Task { await store.buyPlus() } }
 
-    /// Syncs purchases and reports whether Plus is owned. Does not grant Plus benefits.
-    func restorePlus() async -> Bool { await store.restore() }
+    /// Syncs purchases and reports whether Plus is owned. Relay verify runs when found.
+    func restorePlus() async -> Bool {
+        let found = await store.restore()
+        return found || PlusStore.shared.benefits
+    }
 
     func restorePurchases() { Task { await store.restore() } }
+
+    func onPlusChanged(benefits: Bool) {
+        guard benefits != plusBenefits else { return }
+        plusBenefits = benefits
+        applyRemoved(UserDefaults.standard.bool(forKey: Self.removedKey) || plusBenefits)
+    }
 
     func showPrivacyOptions() { ConsentForm.presentPrivacyOptionsForm(from: nil) { _ in } }
 
@@ -201,9 +212,14 @@ final class Ads: NSObject, ObservableObject {
 
     private func updateOwned(_ value: Bool) {
         if skipAds { return }
+        UserDefaults.standard.set(value, forKey: Self.removedKey)
+        applyRemoved(value || plusBenefits)
+    }
+
+    private func applyRemoved(_ value: Bool) {
+        if skipAds { return }
         guard value != removed else { return }
         removed = value
-        UserDefaults.standard.set(value, forKey: Self.removedKey)
         if value {
             interstitial = nil
             rewarded = nil

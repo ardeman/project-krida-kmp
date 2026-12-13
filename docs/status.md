@@ -27,8 +27,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
   wired 2026-12-13 (Play Billing SUBS + StoreKit 2); muted until the store returns a
   price; the card does not show "You're on Plus" from a local receipt. Terms pages are
   in the site (`/ketentuan/`, `/en/terms/`) and go live on the next web deploy. Next:
-  create `krida_plus_monthly` in Play Console and App Store Connect
-  ([store.md](store.md)), then relay verification. Legal check needed before Plus
+  create `krida_plus_monthly` in Play Console and App Store Connect, set Plus relay
+  secrets, and point RTDN / ASN at the relay ([store.md](store.md)). Relay Plus
+  verify code is in (2026-12-13); push deploys it. Legal check needed before Plus
   tournament merch prizes go live.
 - **Balok** (8×8 block puzzle): shared rules, the this-phone screen, and nearby / online
   rooms are in on Android and iOS (2026-12-07, [mockups/balok.md](mockups/balok.md)).

@@ -331,6 +331,7 @@ final class Account: NSObject, ObservableObject {
         Push.shared.upload()
         ProgressStore.shared.syncWithAccount()
         CosmeticsStore.shared.syncWithAccount()
+        PlusStore.shared.syncWithAccount()
     }
 
     private func clear() {
@@ -344,6 +345,7 @@ final class Account: NSObject, ObservableObject {
         savingProfile = false
         Self.saveToken(nil)
         UserDefaults.standard.removeObject(forKey: Self.userKey)
+        PlusStore.shared.syncWithAccount()
     }
 
     /// The status and body, or nil when the relay wasn't reached.

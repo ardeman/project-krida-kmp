@@ -40,6 +40,14 @@ export interface Env {
   APNS_URL?: string;
   /** Test override for how long an unused session lasts, in ms. */
   SESSION_TTL_MS?: string;
+  /** Play package for Plus subscription verification (src/plus.ts). */
+  PLAY_PACKAGE_NAME?: string;
+  /** Google Play service account JSON (Android Publisher). */
+  PLAY_SERVICE_ACCOUNT_JSON?: string;
+  /** App Store Connect API key for IAP / Server Notifications (src/plus.ts). */
+  APPLE_IAP_ISSUER_ID?: string;
+  APPLE_IAP_KEY_ID?: string;
+  APPLE_IAP_PRIVATE_KEY?: string;
   /** Tester ledger (src/testers.ts). Password is a secret. */
   OWNER_EMAIL?: string;
   OWNER_PASSWORD?: string;

@@ -63,14 +63,26 @@ final class Store {
         guard case .success(.verified(let t)) = try? await product.purchase() else { return }
         await t.finish()
         await refresh()
+        let original = String(t.originalID)
+        await PlusStore.shared.verifyApple(originalTransactionId: original)
     }
 
     /// Syncs with the App Store, refreshes entitlements, and returns whether Plus is owned.
-    /// Does not grant Plus benefits in the app.
+    /// When owned, asks the relay to verify — does not grant Plus from the receipt alone.
     @discardableResult
     func restore() async -> Bool {
         try? await AppStore.sync()
         await refresh()
+        if plusOwned {
+            for await result in Transaction.currentEntitlements {
+                if case .verified(let t) = result,
+                   t.productID == Plus.shared.PRODUCT_ID,
+                   t.revocationDate == nil {
+                    await PlusStore.shared.verifyApple(originalTransactionId: String(t.originalID))
+                    break
+                }
+            }
+        }
         return plusOwned
     }
 

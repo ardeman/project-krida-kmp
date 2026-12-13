@@ -132,7 +132,16 @@ relay verification comes next ([progression.md](progression.md), [mockups/plus.m
    `krida_plus_monthly`, 1 month, submit with the next app version that already wires the
    client (Shop Plus card).
 3. After both stores return a price, signed-in Shop shows **Subscribe · {price}**. Restore
-   still only reports found / not found until the relay marks Plus active.
+   posts a verify to the relay when a subscription is found.
+4. **Relay secrets** (once per environment):
+   `wrangler secret put PLAY_SERVICE_ACCOUNT_JSON` (Play Console linked service account JSON
+   with Android Publisher access),
+   `wrangler secret put APPLE_IAP_ISSUER_ID`, `APPLE_IAP_KEY_ID`, `APPLE_IAP_PRIVATE_KEY`
+   (App Store Connect API key for In-App Purchase). Package / bundle are `[vars]`
+   `PLAY_PACKAGE_NAME` / `APPLE_BUNDLE_ID`.
+5. **Notifications:** Play RTDN Pub/Sub push URL
+   `https://krida-relay.ardeman.com/v1/plus/play-rtdn`; App Store Server Notifications V2 URL
+   `https://krida-relay.ardeman.com/v1/plus/apple`.
 
 **Category:** Play: Games → Board. App Store: Games (primary), Board (sub-category); secondary
 category Family is not used (the app is not in Families / Kids).

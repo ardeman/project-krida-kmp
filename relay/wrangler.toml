@@ -49,6 +49,8 @@ new_sqlite_classes = ["Stats"]
 # `wrangler secret put`: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and for revoking Apple
 # access on account deletion APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY. For invite
 # notifications on iPhones (src/push.ts): APPLE_TEAM_ID, APNS_KEY_ID, APNS_PRIVATE_KEY.
+# Krida Plus (src/plus.ts): PLAY_SERVICE_ACCOUNT_JSON, APPLE_IAP_ISSUER_ID,
+# APPLE_IAP_KEY_ID, APPLE_IAP_PRIVATE_KEY (see docs/store.md).
 [[d1_databases]]
 binding = "DB"
 database_name = "krida"
@@ -68,6 +70,7 @@ allowed_sender_addresses = ["uji@krida.ardeman.com"]
 
 [vars]
 APPLE_BUNDLE_ID = "com.ardeman.krida"
+PLAY_PACKAGE_NAME = "com.ardeman.krida"
 OWNER_EMAIL = "mail@ardeman.com"
 EMAIL_FROM = "uji@krida.ardeman.com"
 SITE_ORIGIN = "https://krida.ardeman.com"

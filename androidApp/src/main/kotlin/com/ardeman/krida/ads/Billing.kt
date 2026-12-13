@@ -51,11 +51,17 @@ internal object Billing : PurchasesUpdatedListener {
     private var pendingPlusBuy: Activity? = null
     private lateinit var removeAdsId: String
     private lateinit var onOwned: (Boolean) -> Unit
+    /** Called with the Play purchase token when a Plus subscription is purchased or restored. */
+    private var onPlusToken: ((String) -> Unit)? = null
     private var pendingPlusCheck: ((Boolean) -> Unit)? = null
 
-    fun connect(context: Context, onOwned: (Boolean) -> Unit) {
-        if (client != null) return
+    fun connect(context: Context, onOwned: (Boolean) -> Unit, onPlusToken: ((String) -> Unit)? = null) {
+        if (client != null) {
+            this.onPlusToken = onPlusToken ?: this.onPlusToken
+            return
+        }
         this.onOwned = onOwned
+        this.onPlusToken = onPlusToken
         removeAdsId = context.getString(R.string.iap_remove_ads)
         client = BillingClient.newBuilder(context.applicationContext)
             .setListener(this)
@@ -256,5 +262,8 @@ internal object Billing : PurchasesUpdatedListener {
             ) { }
         }
         plusOwned = mine.isNotEmpty()
+        if (mine.isNotEmpty()) {
+            onPlusToken?.invoke(mine.first().purchaseToken)
+        }
     }
 }

@@ -27,6 +27,7 @@ struct CosmeticsScreen: View {
     @ObservedObject private var progress = ProgressStore.shared
     @ObservedObject private var account = Account.shared
     @ObservedObject private var ads = Ads.shared
+    @ObservedObject private var plus = PlusStore.shared
     @ObservedObject private var language = Language.shared
     @Environment(\.uiScale) private var s
     @Environment(\.tallWindow) private var tall
@@ -174,7 +175,7 @@ struct CosmeticsScreen: View {
                 .foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
-            if item.price == .plus {
+            if item.price == .plus && !owned {
                 Text("Krida Plus")
                     .font(Theme.font(12 * s, .heavy))
                     .foregroundStyle(Theme.accent)
@@ -183,6 +184,15 @@ struct CosmeticsScreen: View {
                     .font(Theme.font(11 * s, .bold))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
+            } else if item.price == .plus && owned {
+                if equipped {
+                    Text("Equipped")
+                        .font(Theme.font(12 * s, .heavy))
+                        .foregroundStyle(Theme.accent)
+                } else {
+                    Button("Equip") { store.equip(item.id) }
+                        .buttonStyle(SecondaryButtonStyle(height: 34 * s))
+                }
             } else if item.price == .season && !owned {
                 Text("Season reward")
                     .font(Theme.font(11 * s, .bold))
@@ -287,7 +297,11 @@ struct CosmeticsScreen: View {
         }
     }
 
-    private var plusStatus: PlusCardStatus { .offer }
+    private var plusStatus: PlusCardStatus {
+        if plus.status == .active { return .active }
+        if plus.status == .grace { return .grace }
+        return .offer
+    }
 
     @ViewBuilder
     private func plusCard(wide: Bool) -> some View {

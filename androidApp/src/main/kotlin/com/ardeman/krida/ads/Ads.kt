@@ -93,6 +93,8 @@ object Ads {
 
     private var started by mutableStateOf(false)
     private var debugRemoved = false
+    /** Relay Plus active/grace — ads off like Remove ads, without touching that purchase. */
+    private var plusBenefits = false
     private lateinit var app: Context
     private val main = Handler(Looper.getMainLooper())
     private var interstitial: InterstitialAd? = null
@@ -121,8 +123,10 @@ object Ads {
             }
             debugRemoved = prefs().getBoolean(KEY_DEBUG_REMOVED, false)
         }
-        removed = debugRemoved || prefs().getBoolean(KEY_REMOVED, false)
-        Billing.connect(app, ::updateOwned)
+        removed = debugRemoved || prefs().getBoolean(KEY_REMOVED, false) || plusBenefits
+        Billing.connect(app, ::updateOwned) { token ->
+            com.ardeman.krida.progress.PlusStore.verifyPlay(token)
+        }
 
         // UI / emulator e2e (`--ez adsRemoved true`): no UMP sheet covering the play card.
         if (removed) {
@@ -159,6 +163,16 @@ object Ads {
      * Does not grant Plus benefits; the relay verifies status before the card says Active.
      */
     fun checkPlus(onResult: (Boolean) -> Unit) = Billing.checkPlus(onResult)
+
+    /**
+     * Relay Plus benefits (active / grace). Combined with Remove ads for [removed].
+     * Does not write the hapus_iklan preference.
+     */
+    fun onPlusChanged(benefits: Boolean) {
+        if (benefits == plusBenefits) return
+        plusBenefits = benefits
+        applyRemoved(prefs().getBoolean(KEY_REMOVED, false) || debugRemoved || plusBenefits)
+    }
 
     fun showPrivacyOptions(activity: Activity) = UserMessagingPlatform.showPrivacyOptionsForm(activity) { }
 
@@ -323,10 +337,13 @@ object Ads {
     }
 
     private fun updateOwned(owned: Boolean) {
-        val value = owned || debugRemoved
+        prefs().edit().putBoolean(KEY_REMOVED, owned).apply()
+        applyRemoved(owned || debugRemoved || plusBenefits)
+    }
+
+    private fun applyRemoved(value: Boolean) {
         if (value == removed) return
         removed = value
-        prefs().edit().putBoolean(KEY_REMOVED, owned).apply()
         if (value) {
             interstitial = null
             rewarded = null

@@ -13,6 +13,7 @@
 import type { Env } from "./index";
 import { INVITE_MS, type Invite } from "./inbox";
 import { PUSH_SCHEMA, pushInvite, savePushToken } from "./push";
+import { PLUS_SCHEMA, routePlus } from "./plus";
 import { RANKED_SCHEMA, routeRanked } from "./ranked";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
@@ -77,6 +78,7 @@ const SCHEMA = [
      user_id TEXT PRIMARY KEY, snapshot TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
   ...PUSH_SCHEMA,
   ...RANKED_SCHEMA,
+  ...PLUS_SCHEMA,
 ];
 
 interface User {
@@ -102,7 +104,8 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   const progress = path === "/v1/progress" || path.startsWith("/v1/progress/");
   const cosmetics = path === "/v1/cosmetics" || path.startsWith("/v1/cosmetics/");
   const ranked = path === "/v1/ranked" || path.startsWith("/v1/ranked/");
-  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked) return null;
+  const plus = path === "/v1/plus" || path.startsWith("/v1/plus/");
+  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked && !plus) return null;
   const db = env.DB;
   if (!db) return fail(503, "accounts_unavailable");
   try {
@@ -164,6 +167,13 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     const user = await authed(db, request);
     if (!user) return fail(401, "unauthorized");
     return routeRanked(db, user, request, path, method, method === "POST" ? await body(request) : {});
+  }
+  if (plus) {
+    // Webhooks have no session; verify / GET need Bearer.
+    const needsAuth = path === "/v1/plus" || path === "/v1/plus/verify";
+    const user = needsAuth ? await authed(db, request) : null;
+    if (needsAuth && !user) return fail(401, "unauthorized");
+    return routePlus(env, db, user, request, path, method, method === "POST" ? await body(request) : {});
   }
   return fail(404, "not_found");
 }
@@ -387,6 +397,7 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
     db.prepare("DELETE FROM ranked_report WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM ranked_delta WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM ranked_reward WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM plus WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
   ]);
   await inbox(env, user.id).fetch(new Request("https://internal/clear", { method: "POST" })).catch(() => undefined);
