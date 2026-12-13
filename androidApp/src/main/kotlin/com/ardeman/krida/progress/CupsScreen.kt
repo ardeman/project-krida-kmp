@@ -353,7 +353,7 @@ private fun CupDetailScreen(id: String, autoCheckIn: Boolean, onBack: () -> Unit
                         style = Theme.font(15, FontWeight.Bold, Theme.ink),
                     )
                 }
-                if (c.optString("kind") == "plus") {
+                if (c.optString("kind") == "weekly" && (prizes.optJSONObject(0)?.optInt("points") ?: 0) > 0) {
                     Text(stringResource(R.string.cups_merch_note), style = Theme.font(12, FontWeight.Bold, Theme.muted))
                 }
             }

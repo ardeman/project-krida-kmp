@@ -24,6 +24,8 @@ data class ProgressState(
     val missionClaimed: Set<String> = emptySet(),
     val achievements: Set<String> = emptySet(),
     val lifetimeWins: Map<String, Int> = emptyMap(),
+    // Separate outcome counts keep old wins without inventing historical match totals.
+    val matchCounts: Map<String, Int> = emptyMap(),
     val lifetimePlayed: Set<String> = emptySet(),
     val dayFinished: Int = 0,
     val dayWins: Int = 0,
@@ -186,6 +188,7 @@ object ProgressEngine {
             missionClaimed = if (sameDay) local.missionClaimed + remote.missionClaimed else primary.missionClaimed,
             achievements = local.achievements + remote.achievements,
             lifetimeWins = maxMap(local.lifetimeWins, remote.lifetimeWins),
+            matchCounts = maxMap(local.matchCounts, remote.matchCounts),
             lifetimePlayed = local.lifetimePlayed + remote.lifetimePlayed,
             dayFinished = if (sameDay) maxOf(local.dayFinished, remote.dayFinished) else primary.dayFinished,
             dayWins = if (sameDay) maxOf(local.dayWins, remote.dayWins) else primary.dayWins,
@@ -245,6 +248,9 @@ object ProgressEngine {
                 state.dayWinsByGame + (event.gameId to (state.dayWinsByGame[event.gameId] ?: 0) + 1)
             } else state.dayWinsByGame,
             dayOnlineFinished = state.dayOnlineFinished + if (event.online) 1 else 0,
+            matchCounts = state.matchCounts + (matchKey(event.gameId, event.online, event.won).let {
+                it to (state.matchCounts[it] ?: 0) + 1
+            }),
             lifetimePlayed = state.lifetimePlayed + event.gameId,
             lifetimeWins = if (event.won) {
                 state.lifetimeWins + (event.gameId to (state.lifetimeWins[event.gameId] ?: 0) + 1)
@@ -343,6 +349,23 @@ object ProgressEngine {
     fun missionClaimed(state: ProgressState, id: String): Boolean = id in state.missionClaimed
 
     fun hasAchievement(state: ProgressState, id: String): Boolean = id in state.achievements
+
+    private fun matchKey(game: String, online: Boolean, won: Boolean) =
+        "$game:${if (online) "online" else "local"}:${if (won) "win" else "other"}"
+
+    data class MatchStats(val played: Int, val wins: Int, val online: Int, val onlineWins: Int) {
+        val local: Int get() = played - online
+        val localWins: Int get() = wins - onlineWins
+        val winRate: Int get() = if (played == 0) 0 else ((100L * wins + played / 2) / played).toInt()
+    }
+
+    fun matchStats(state: ProgressState, game: String): MatchStats {
+        fun count(online: Boolean, won: Boolean) = state.matchCounts[matchKey(game, online, won)] ?: 0
+        val onlineWins = count(true, true)
+        val online = onlineWins + count(true, false)
+        val localWins = count(false, true)
+        return MatchStats(online + localWins + count(false, false), onlineWins + localWins, online, onlineWins)
+    }
 
     fun lifetimeWin(state: ProgressState, gameId: String): Int = state.lifetimeWins[gameId] ?: 0
 

@@ -51,6 +51,7 @@ import com.ardeman.krida.R
 import com.ardeman.krida.account.Account
 import com.ardeman.krida.ads.Ads
 import com.ardeman.krida.core.progress.Achievements
+import com.ardeman.krida.core.progress.ProgressEngine
 import com.ardeman.krida.core.progress.Missions
 import com.ardeman.krida.core.progress.Progression
 import com.ardeman.krida.nearby.NearbyFrame
@@ -278,6 +279,22 @@ fun ProgressScreen(
                     .then(if (tall) Modifier else Modifier.verticalScroll(rememberScrollState())),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (PlusStore.benefits) {
+                    Text(stringResource(R.string.plus_stats), style = Theme.font(18, FontWeight.ExtraBold, Theme.ink))
+                    Text(stringResource(R.string.stats_note), style = Theme.font(12, FontWeight.Bold, Theme.muted))
+                    Achievements.gameIds.forEach { game ->
+                        val stats = ProgressEngine.matchStats(state, game)
+                        Text(gameName(game), style = Theme.font(15, FontWeight.ExtraBold, Theme.ink))
+                        Text(stringResource(R.string.stats_all, ProgressEngine.lifetimeWin(state, game)),
+                            style = Theme.font(13, FontWeight.Bold, Theme.muted))
+                        if (stats.played > 0) {
+                            Text(stringResource(R.string.stats_record, stats.wins, stats.played, stats.winRate),
+                                style = Theme.font(13, FontWeight.Bold, Theme.accent))
+                            Text(stringResource(R.string.stats_modes, stats.onlineWins, stats.online, stats.localWins, stats.local),
+                                style = Theme.font(12, FontWeight.Bold, Theme.muted))
+                        }
+                    }
+                }
                 Text(stringResource(R.string.progress_achievements), style = Theme.font(18, FontWeight.ExtraBold, Theme.ink))
                 Achievements.ALL.forEach { def ->
                     val unlocked = def.id in state.achievements

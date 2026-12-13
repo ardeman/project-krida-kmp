@@ -1,7 +1,7 @@
 import Shared
 import StoreKit
 
-/// StoreKit 2 for "Remove ads" (non-consumable) and Krida Plus (monthly subscription).
+/// StoreKit 2 for "Remove ads" (non-consumable) and Krida Plus (monthly or yearly).
 /// Remove-ads ownership comes from `Transaction.currentEntitlements`. Plus purchase /
 /// restore never flips app Plus status — the relay verifies that; this only buys and
 /// reports whether a Plus entitlement exists on device.
@@ -10,6 +10,7 @@ final class Store {
     /// Localized price for Remove ads, or nil while the product is unknown.
     private(set) var price: String?
     /// Localized price for Plus, or nil while the subscription product is unknown.
+    private(set) var yearlyPrice: String?
     private(set) var plusPrice: String?
     /// True when StoreKit reports an active Plus entitlement on this Apple ID.
     private(set) var plusOwned = false
@@ -17,6 +18,7 @@ final class Store {
 
     private let onOwned: (Bool) -> Void
     private var removeAdsProduct: Product?
+    private var yearlyProduct: Product?
     private var plusProduct: Product?
     private var updates: Task<Void, Never>?
 
@@ -41,8 +43,17 @@ final class Store {
         var plus = false
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, t.revocationDate == nil else { continue }
-            if t.productID == AdIds.removeAds { owned = true }
-            if t.productID == Plus.shared.PRODUCT_ID { plus = true }
+            if t.productID == AdIds.removeAds {
+                owned = true
+                if let token = Account.shared.sessionToken {
+                    let receipt = String(t.originalID)
+                    Task {
+                        _ = await Account.shared.send("POST", "/v1/partner/remove-ads", token: token,
+                                                      body: ["store": "apple", "receipt": receipt])
+                    }
+                }
+            }
+            if [Plus.shared.PRODUCT_ID, Plus.shared.YEARLY_PRODUCT_ID].contains(t.productID) { plus = true }
         }
         plusOwned = plus
         onOwned(owned)
@@ -57,9 +68,8 @@ final class Store {
         await refresh()
     }
 
-    func buyPlus() async {
-        if plusProduct == nil { await loadProducts() }
-        guard let product = plusProduct else { return }
+    func buyPlus(yearly: Bool) async {
+        guard let product = yearly ? yearlyProduct : plusProduct else { return }
         guard case .success(.verified(let t)) = try? await product.purchase() else { return }
         await t.finish()
         await refresh()
@@ -76,7 +86,7 @@ final class Store {
         if plusOwned {
             for await result in Transaction.currentEntitlements {
                 if case .verified(let t) = result,
-                   t.productID == Plus.shared.PRODUCT_ID,
+                   [Plus.shared.PRODUCT_ID, Plus.shared.YEARLY_PRODUCT_ID].contains(t.productID),
                    t.revocationDate == nil {
                     await PlusStore.shared.verifyApple(originalTransactionId: String(t.originalID))
                     break
@@ -87,7 +97,7 @@ final class Store {
     }
 
     private func loadProducts() async {
-        let ids: Set<String> = [AdIds.removeAds, Plus.shared.PRODUCT_ID]
+        let ids: Set<String> = [AdIds.removeAds, Plus.shared.PRODUCT_ID, Plus.shared.YEARLY_PRODUCT_ID]
         guard let products = try? await Product.products(for: ids) else { return }
         for p in products {
             if p.id == AdIds.removeAds {
@@ -96,6 +106,9 @@ final class Store {
             } else if p.id == Plus.shared.PRODUCT_ID {
                 plusProduct = p
                 plusPrice = p.displayPrice
+            } else if p.id == Plus.shared.YEARLY_PRODUCT_ID {
+                yearlyProduct = p
+                yearlyPrice = p.displayPrice
             }
         }
         onChange()

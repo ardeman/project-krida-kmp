@@ -489,36 +489,29 @@ in the same commit as the code.
 - **Krida Plus (owner, 2026-12-12):** a subscription that removes ads, helps pay for the
   server and is required for Plus tournaments. `hapus_iklan` buyers keep ad-free.
 - **Plus paywall (owner, 2026-12-12):** mockup approved
-  ([mockups/plus.md](mockups/plus.md)). Monthly only (`krida_plus_monthly`); the price
-  is the store's localized price. 40 ★ once per paid period. `hapus_iklan` stays on sale.
-  Plus frame and emotes last only while subscribed. The voluntary star ad still plays.
-- **Plus price (owner, 2026-12-13):** Rp19.000 per month is the Indonesia launch
-  target on both Google Play and the App Store.
+  ([mockups/plus.md](mockups/plus.md)). The price
+  is the store's localized price. 100 ★ each month on both plans. `hapus_iklan` stays on sale.
+  Plus frame, emotes, Ocean and Orchid dice and detailed stats require Active or Grace. The voluntary star ad still plays.
+- **Plus plans (owner, 2026-12-14):** Rp19.000 monthly or Rp149.000 yearly in Indonesia.
+  Both get 100 stars each month. Show all-time wins separately from new per-game
+  finish counts, win rates and local/online splits. Old progress lacks match totals.
 - **Android font (owner, 2026-12-13):** Android uses Nunito, the closest open rounded face
   to iOS's SF Rounded, whose license limits it to Apple platforms. One Latin-subset variable
   font (`res/font/nunito.ttf`, about 84 KB), OFL license shipped in
   `assets/licenses/nunito-OFL.txt`. iOS keeps SF Rounded.
-- **Tournaments (owner, 2026-12-12):** a free weekly cup for everyone (cosmetic / star
-  prizes) and Plus tournaments on every game. Plus winners get prize points redeemed on the
-  website for Krida merch only (t-shirts, stickers, souvenirs), never pulsa, vouchers or
-  money. Prizes are fixed by us, official rules shown before entry. The owner accepted the
-  lottery/gambling risk of chance games (ludo, ular tangga, gaple) in Plus tournaments; a
-  legal check comes before Plus prizes go live.
-- **Cups mockup (owner, 2026-12-13):** approved
-  ([mockups/tournaments.md](mockups/tournaments.md)). Progress → **Cups** / **Piala**.
-  Weekly: one featured game per UTC week, entry **10 ★**, Swiss standings UI, stars +
-  cosmetics prizes. Plus: per game, no star fee (subscription is the ticket), bracket UI
-  for ≤16, prize points for website merch. Timed check-in, humans only, fixed prizes
-  before Enter, Apple/Google not sponsors. Hub/detail browse, enter, check-in and
-  cancel (no star refund on cancel) ship before pairing rooms.
-- **Cups entry (owner, 2026-12-13):** enter while `upcoming` or `check_in`; check-in only
-  in the window; cancel forfeits weekly stars (v1; superseded by "Cups join flow": refund
-  before check-in opens).
+- **Tournaments (owner, 2026-12-14):** weekly entry is free to all signed-in players,
+  with no stars, ads or subscription required. Only weekly awards merchandise points
+  (100/50/25 for the top three). Plus cups require Active or Grace and award digital
+  prizes only. Both give 50/25/10 stars and the champion title for first place.
+  Fixed prizes are shown before entry. Apple and Google are not sponsors. Legal review
+  and IARC remain open. This supersedes the entry fees and rewards in the December 13
+  [mockups](mockups/tournaments.md). Enter during upcoming or check-in, then check in
+  during the window. Weekly uses Swiss standings and Plus uses brackets.
 - **Cups pairing (owner, 2026-12-13):** after check-in, lazy round-1 pairing into private
   online rooms (2 seats; werewolf 5). Plus bracket field capped at 8. Host opens the
   assigned code; guest joins. Swiss / bracket reads before result reporting.
 - **Cups results (owner, 2026-12-13):** ranked-style digest consensus; void advances neither;
-  weekly 4 Swiss rounds then top-3 stars/`title_cup`; Plus prize points to a D1 ledger
+  weekly 4 Swiss rounds then weekly merchandise points to a D1 ledger
   (merch redeem / legal / IARC still open).
 - **Cups join flow (owner, 2026-12-13, "Setujui semua"):** revised flow in
   [mockups/tournaments.md](mockups/tournaments.md) ("Revised join flow",
@@ -529,15 +522,11 @@ in the same commit as the code.
   "today" / "in 3h". Cup detail shows three steps (Daftar → Absen → Main). Reminders are
   local notifications scheduled on the phone on both platforms (check-in opens, and 5
   minutes before it closes), no relay push; a tap opens the cup and checks in. The
-  notification question comes after the first Enter, with the app's own card first. Cancel
-  before check-in opens refunds the 10 ★ in full; after it opens (or a no-show) nothing
-  is refunded — this replaces "cancel forfeits weekly stars (v1)". Plus check-in moves to
-  13:00 UTC = 20.00 WIB daily; weekly stays Saturday 21.00 WIB. Short of stars, Enter is
-  muted ("Need 10 ★ · You have 2 ★") beside **Watch an ad · +10 ★**.
+  notification question comes after the first Enter, with the app's own card first.
+  Plus check-in opens at 20.00 WIB daily and weekly at 21.00 WIB on Saturday.
 - **Cups minimum field (owner, 2026-12-13, "go on then"):** a cup runs only when at least
   `max(4, table size)` players check in (4; werewolf 5). Below that, when check-in closes,
-  the cup is called off: no tables, and every checked-in entry gets its stars back
-  (no-shows still forfeit). A prize place needs at least one match won at a table; a bye
+  the cup is called off without drawing tables. A prize place needs at least one match won at a table; a bye
   still advances but never earns a prize on its own. Fixed with it: the weekly cup stays
   on its own Saturday and goes `live` after check-in until the ISO week ends (it used to
   roll on to next Saturday and never went live), and Plus cups are one per game per UTC
@@ -545,12 +534,12 @@ in the same commit as the code.
   "Swiss" still advances winners only (a knockout); revisit when fields grow.
 - **Cup rules (owner, 2026-12-13):** canonical EN/ID pages on the site (`/aturan-piala/`,
   `/en/cup-rules/`); Cups detail Rules opens them in the browser (same pattern as Plus terms).
-- **Tester page (owner, 2026-12-12):** the site follows Bilah Aksara's tester ledger: a
-  line under the store buttons, a footer link, pages `/uji/` and `/en/test/`, and a
-  sign-in (`/masuk/`, `/en/login/`) with a 30-minute password reset. iPhone uses the
-  public App Store. Android keeps the closed-testing steps. Signing in and sending a
-  report is what makes someone a tester. A passed report lists the name and adds 1
-  point. Points are not redeemable.
+- **Krida Community Tester (owner, 2026-12-14):** public builds from Google Play and
+  the App Store. No testing group or fixed duration. Keep the existing website accounts,
+  points and reports. At rollout freeze the set of accounts with at least one submitted
+  report as Founding Testers. Invite codes alone do not qualify. The permanent badge is
+  visible to the account holder and beside already public, approved credits only. Each
+  approved report still earns one point. Points are not redeemable.
 - **Invite codes on the site (owner, 2026-12-12):** `/ajak/` and `/en/invite/` share the
   same login. One code per email (`KR-…`) adds 1 point the first time it is made. The
   Uji and Ajakan pages use Bilah's card + tab layout in Krida clay style. Store-unlock
@@ -565,9 +554,14 @@ in the same commit as the code.
   cookie so signed-in chrome does not flash guest UI. Password-reset and OTP mail use
   Workers `send_email` from `uji@krida.ardeman.com` (apex MX stays Zoho; Email Routing
   for that sender must be finished in the dashboard).
-- **Referral (owner, 2026-12-12, later phase):** the inviter gets a percentage of the
-  invitee's first purchase (`hapus_iklan` or the first paid Plus period), claimed on the web
-  as prize points for merch or a free Plus month. Cash payout only for verified adults (18+).
+- **Krida Partner (owner, 2026-12-14):** keep existing KR codes and community points.
+  Attribute one partner at game account creation. Only the first paid purchase of Remove
+  Ads or Plus earns 20% of net store proceeds, rounded down to whole IDR. If that purchase
+  is monthly Plus, its first three paid renewals earn 5% each. Annual Plus and Remove
+  Ads have no follow-up commission. Hold each order 30 days before owner review.
+  Reverse refunds. Approved commission can be withdrawn from Rp50,000 by verified adults
+  via manual bank or e-wallet transfer. Record a unique reference and optional masked
+  receipt. Tester points and game currency stay separate and cannot be withdrawn.
 - **Ranked (owner, 2026-12-12):** phase 4 mockup approved
   ([mockups/ranked.md](mockups/ranked.md)). Online, all-human rooms only, off by default.
   Rating starts at 1000 (bronze &lt;1100, silver &lt;1300, gold &lt;1500, master ≥1500).
@@ -603,3 +597,7 @@ in the same commit as the code.
   Play — **closed testing** first (required before production), then production later.
   Upload still uses the usual IPA/AAB pipelines; Apple’s upload lands in App Store Connect
   either way.
+
+### Merch catalogue (owner, 2026-12-13)
+
+Stickers cost 100 weekly cup prize points and a T-shirt costs 500. See [merch](merch.md).

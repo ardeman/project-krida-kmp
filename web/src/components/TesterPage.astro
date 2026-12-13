@@ -15,37 +15,29 @@ const ajak = lang === "en" ? `${root}/en/invite/` : `${root}/ajak/`;
 const loginPath = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
 const alternates = { id: "uji/", en: "en/test/" };
 const appStoreUrl = "https://apps.apple.com/app/id6832093929";
-const testerGroupUrl =
-  "https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fgroups.google.com%2Fg%2Fgoogle-tester-indonesia";
 const playUrl = "https://play.google.com/store/apps/details?id=com.ardeman.krida";
 const relay = "https://krida-relay.ardeman.com";
 
 const copy = {
   id: {
-    title: "Ikut menguji — Krida",
-    description: "Masuk, main, kirim laporan. Nama yang lolos tertulis di halaman ini.",
-    h1: "Ikut menguji",
-    lede: "Masuk di situs, lalu kirim laporan. Itu yang membuatmu penguji.",
+    title: "Krida Community Tester",
+    description: "Bantu perbaiki Krida dengan melaporkan bug dan mengirim saran dari versi resmi.",
+    h1: "Krida Community Tester",
+    lede: "Main seperti biasa. Kalau ada yang mengganggu, ceritakan di sini.",
     intro: [
-      "Krida di iPhone sudah ada di App Store. Di Android masih uji tertutup. Kami butuh orang yang mau main di HP sendiri, lalu cerita apa yang macet dan apa yang enak.",
-      "Laporan yang lolos menulis namamu di halaman ini dan menambah 1 poin. Poin belum bisa ditukar.",
+      "Gunakan versi resmi Krida dari Google Play atau App Store. Kamu bisa mengirim laporan kapan saja.",
+      "Setiap laporan yang disetujui menambah 1 poin dan menampilkan namamu di daftar penguji. Poin belum bisa ditukar.",
     ],
-    install: "Pasang",
-    installLead: "Gratis. Pilih HP yang kamu pakai.",
+    founding: "Pernah mengirim laporan sebelum program ini dimulai? Masuk dengan email lama untuk melihat lencana Founding Tester. Semua poinmu tetap tersimpan.",
+    install: "Unduh atau perbarui Krida",
+    installLead: "Pilih toko sesuai perangkatmu.",
     ios: "iPhone (App Store)",
-    android: "Android (uji tertutup)",
-    androidTitle: "Android, langkah singkat",
-    androidSteps: [
-      { text: "Gabung Google Group dengan Gmail yang sama dengan Play Store di HP.", link: "Gabung grup", href: testerGroupUrl },
-      { text: "Buka di Play Store, lalu Install. Kalau belum muncul, tunggu beberapa menit.", link: "Buka Play Store", href: playUrl },
-      { text: "Main sesekali ±14 hari, jangan dihapus dulu." },
-      { text: "Masuk di situs ini, lalu kirim laporan. Itu yang membuatmu penguji." },
-    ],
-    play: "Yang dimainkan",
+    android: "Android (Google Play)",
+    play: "Cara membuat laporan",
     playItems: [
-      "Main satu ronde lawan komputer, lalu satu ronde bersama orang lain: gantian di satu HP, nearby, atau online.",
-      "Coba bahasa Indonesia dan Inggris.",
-      "Di Android, buka sesekali selama sekitar 14 hari, dan jangan dihapus dulu.",
+      "Sebutkan versi Krida, model HP, permainan, dan mode yang kamu pakai.",
+      "Untuk bug, tulis langkahnya, apa yang kamu harapkan, dan apa yang terjadi.",
+      "Untuk saran atau koreksi terjemahan, sebutkan layar dan bagian yang perlu diperbaiki.",
     ],
     mine: "Laporanmu",
     report: "Laporkan temuan",
@@ -74,30 +66,24 @@ const copy = {
     inviteLink: "Buka Ajakan",
   },
   en: {
-    title: "Help test — Krida",
-    description: "Sign in, play, send a report. A name that passes is listed on this page.",
-    h1: "Help test",
-    lede: "Sign in on the site, then send a report. That makes you a tester.",
+    title: "Krida Community Tester",
+    description: "Help improve Krida by reporting bugs and suggesting changes in the public release.",
+    h1: "Krida Community Tester",
+    lede: "Play as usual. If something gets in the way, tell us here.",
     intro: [
-      "Krida on iPhone is on the App Store. On Android it is still in closed testing. We need people who will play on their own phone, then say what broke and what felt good.",
-      "A passed report lists your name on this page and adds 1 point. Points cannot be redeemed.",
+      "Use the public release of Krida from Google Play or the App Store. Send feedback at any time.",
+      "Each approved report adds 1 point and lists your name on this page. Points cannot be redeemed.",
     ],
-    install: "Install",
-    installLead: "Free. Pick the phone you use.",
+    founding: "Sent a report before this program started? Sign in with your original email to see your Founding Tester badge. You keep all your points.",
+    install: "Get or update Krida",
+    installLead: "Choose the store for your device.",
     ios: "iPhone (App Store)",
-    android: "Android (closed testing)",
-    androidTitle: "Android, short steps",
-    androidSteps: [
-      { text: "Join the Google Group with the same Gmail as Play Store on that phone.", link: "Join the group", href: testerGroupUrl },
-      { text: "Open it in the Play Store, then Install. If it’s missing, wait a few minutes.", link: "Open Play Store", href: playUrl },
-      { text: "Open it now and then for about 14 days — don’t uninstall yet." },
-      { text: "Sign in on this site, then send a report. That makes you a tester." },
-    ],
-    play: "What to play",
+    android: "Android (Google Play)",
+    play: "How to report a problem",
     playItems: [
-      "Play one round against the computer, then one round with another person: pass-and-play, nearby, or online.",
-      "Try both Indonesian and English.",
-      "On Android, open it now and then for about 14 days, and don’t uninstall yet.",
+      "Include your Krida version, phone model, game and play mode.",
+      "For bugs, describe the steps, what you expected and what happened.",
+      "For suggestions or translation fixes, tell us which screen and what you would change.",
     ],
     mine: "Your reports",
     report: "Report a finding",
@@ -142,8 +128,10 @@ const copy = {
 
       <div class="uji-guest">
         {copy.intro.map((p) => <p>{p}</p>)}
+        <p>{copy.founding}</p>
       </div>
 
+      <template id="founding-badge"><span class="uji-founder"><span aria-hidden="true">★</span> Founding Tester</span></template>
       <div class="uji-who" id="uji-who" hidden>
         <p id="uji-who-text"></p>
       </div>
@@ -155,24 +143,6 @@ const copy = {
           <a class="install-link" href={appStoreUrl} rel="noopener noreferrer" target="_blank">{copy.ios}</a>
           <a class="install-link" href={playUrl} rel="noopener noreferrer" target="_blank">{copy.android}</a>
         </div>
-        <h3 class="uji-sub">{copy.androidTitle}</h3>
-        <ol class="uji-steps">
-          {
-            copy.androidSteps.map((step) => (
-              <li>
-                {step.text}
-                {"href" in step && step.href && (
-                  <>
-                    {" "}
-                    <a href={step.href} rel="noopener noreferrer" target="_blank">
-                      {step.link}
-                    </a>
-                  </>
-                )}
-              </li>
-            ))
-          }
-        </ol>
       </section>
 
       <section class="uji-card">
@@ -354,6 +324,7 @@ const copy = {
       whoText.textContent = me.owner
         ? t("Kamu meninjau laporan.", "You are reviewing reports.")
         : t(me.name + " · " + points + " poin. Belum bisa ditukar.", me.name + " · " + points + " points. Not redeemable.");
+      if (me.founding) whoText.append(document.getElementById("founding-badge").content.cloneNode(true));
     }
     if (passBox) {
       passBox.querySelectorAll("input").forEach((input) => {
@@ -581,10 +552,12 @@ const copy = {
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
         if (!names || !body || !Array.isArray(body.names) || body.names.length === 0) return;
+        const founders = new Set(body.foundingNames || []);
         names.replaceChildren();
         body.names.forEach((name) => {
           const li = document.createElement("li");
           li.textContent = name;
+          if (founders.has(name)) li.append(document.getElementById("founding-badge").content.cloneNode(true));
           names.appendChild(li);
         });
       })

@@ -68,7 +68,7 @@ final class Account: NSObject, ObservableObject {
 
     /// The signed-in player; nil when signed out.
     @Published private(set) var user: User?
-    /// Plus cup prize points from `GET /v1/me` (merch redeem not yet).
+    /// Weekly cup merchandise points from `GET /v1/me`.
     @Published private(set) var prizePoints = 0
     /// A request is running: the screen shows the loading indicator and disables its buttons.
     @Published private(set) var busy = false
@@ -79,6 +79,7 @@ final class Account: NSObject, ObservableObject {
     @Published private(set) var friendCode: String?
     @Published private(set) var friends: [Friend] = []
     /// The code being typed on the account screen; a friend link fills it in.
+    @Published var partnerCode = ""
     @Published var friendDraft = ""
     /// An add is running.
     @Published private(set) var addingFriend = false
@@ -126,7 +127,7 @@ final class Account: NSObject, ObservableObject {
     func signInWithApple() {
         failed = false
         let request = ASAuthorizationAppleIDProvider().createRequest()
-        request.requestedScopes = [.fullName]
+        request.requestedScopes = partnerCode.isEmpty ? [.fullName] : [.fullName, .email]
         let controller = ASAuthorizationController(authorizationRequests: [request])
         controller.delegate = self
         controller.presentationContextProvider = self
@@ -144,7 +145,7 @@ final class Account: NSObject, ObservableObject {
             failed = true
             return
         }
-        var body = ["identityToken": identityToken]
+        var body = ["identityToken": identityToken, "partner": partnerCode]
         if let code = credential.authorizationCode.flatMap({ String(data: $0, encoding: .utf8) }) {
             body["authorizationCode"] = code
         }
@@ -158,7 +159,7 @@ final class Account: NSObject, ObservableObject {
         failed = false
         let verifier = Self.randomToken()
         let challenge = Self.base64Url(Data(SHA256.hash(data: Data(verifier.utf8))))
-        guard let url = URL(string: "\(Self.api)/v1/auth/google/start?challenge=\(challenge)") else { return }
+        guard let url = URL(string: "\(Self.api)/v1/auth/google/start?challenge=\(challenge)&partner=\(partnerCode)") else { return }
         let session = ASWebAuthenticationSession(url: url, callbackURLScheme: "krida") { [weak self] callback, _ in
             Task { @MainActor in
                 guard let self else { return }
@@ -330,6 +331,8 @@ final class Account: NSObject, ObservableObject {
     private func store(token: String, user: User) {
         self.token = token
         self.user = user
+        partnerCode = ""
+        Ads.shared.refresh()
         Self.saveToken(token)
         UserDefaults.standard.set(try? JSONEncoder().encode(user), forKey: Self.userKey)
         Push.shared.upload()

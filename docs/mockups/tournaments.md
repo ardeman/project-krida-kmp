@@ -3,11 +3,11 @@
 Approved by the owner 2026-12-13: phase 6 of [progression.md](../progression.md). Open
 [the light and dark mockup](tournaments.svg). Landscape panels are 874 × 402. English is
 shown for review; Indonesian copy is below. Results, next rounds, prize credit and cup rules pages are in;
-merch redeem / IARC remain.
+merch redemption built, launch review and IARC remain.
 
-Free **weekly cup** for every signed-in player (stars + cosmetics) and **Plus tournaments**
-per game (prize points for website merch). No wagering, no bots, fixed prizes shown before
-entry. Rules: [decisions.md](../decisions.md) ("Tournaments"), [progression.md](../progression.md).
+**Update 2026-12-14:** weekly entry is free. Only weekly cups award merchandise points.
+Plus awards digital prizes only. The historical mockups below predate this change.
+See [decisions.md](../decisions.md) and the current rules below.
 
 ## Revised join flow (approved by the owner 2026-12-13, all six decisions as proposed)
 
@@ -140,21 +140,8 @@ for the pairing (humans only). Same reconnect grace as normal online play.
 
 ### 4. Standings / bracket
 
-- **Weekly:** Swiss standings list — rank, name, W–L, score. Sticky **You** row.
-- **Plus (≤16, mockup shows 8):** bracket; live match highlighted; tap a finished match for
-  the short result.
-
-Back returns to Cups hub. A finished cup keeps a read-only standings view until the next
-week / event.
-
-## Rules (product)
-
-- Account required. Guests see the hub but cannot enter.
-- **Weekly:** one featured game per UTC week; entry **10 ★** (placeholder); open to every
-  signed-in player. Prizes: stars + cosmetics only.
-- **Plus:** per game; Active or Grace Plus; **no star fee**. Winners get **prize points**
-  (redeem on the website for Krida merch only — phase 7). Legal check before Plus prizes
-  go live.
+- **Weekly:** free for every signed-in player. One featured game per UTC week.
+- **Plus:** per game, Active or Grace Plus required. Digital prizes only.
 - Computers never fill a tournament seat. Nearby / this-phone / bot fills never count.
 - Timed check-in, then Swiss pairings into private online rooms (host from the queue).
   Weekly UI = Swiss table; Plus UI = bracket for small fields.
@@ -170,9 +157,9 @@ week / event.
 
 | Bit | Placeholder |
 |---|---|
-| Weekly entry | 10 ★ |
-| Weekly 1st / 2nd / 3rd | 50 ★ + `title_cup` / 25 ★ / 10 ★ |
-| Plus 1st / 2nd / 3rd | 100 / 50 / 25 prize points |
+| Weekly entry | Free |
+| Both cups 1st / 2nd / 3rd | 50 ★ + `title_cup` / 25 ★ / 10 ★ |
+| Weekly only 1st / 2nd / 3rd | 100 / 50 / 25 prize points |
 | Check-in length | 20 minutes |
 | Weekly Swiss rounds | 4 (field size TBD) |
 | Plus bracket | 8 or 16 players |
@@ -216,6 +203,6 @@ Exact pairing algorithm and prize point economy are not part of this mockup.
    link; EN/ID strings.
 5. In-app Rules sheet + web rules page (EN/ID); store listing and age-rating / IARC when
    contests ship.
-6. **Legal check** before Plus tournament prize points go live.
+6. **Legal check** before weekly merchandise rewards go live.
 7. Device check: signed-in weekly enter + check-in; Plus subscriber enter; guest / no-Plus /
    low-stars muted paths.

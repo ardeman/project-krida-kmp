@@ -124,8 +124,11 @@ https://krida.ardeman.com/en/privacy/.
 
 ### Krida Plus launch checklist
 
-`krida_plus_monthly` is configured in both stores as monthly auto-renewable with
-no trial and an Indonesia price of Rp19.000. Shop shows the localized store price
+Verified 2026-12-14 for Indonesia. Play subscription `krida_plus_monthly` has draft
+base plans `monthly` (Rp19.000) and `yearly` (Rp149.000). Apple group `22698828`
+contains `krida_plus_monthly` (6846652589) and `krida_plus_yearly` (6846863349)
+at the same prices. Both renew automatically without a trial. Both give 100 stars
+each month. Deploy the yearly-aware relay before testing the new builds. Shop shows the localized store price
 and uses the relay's verified Plus status.
 
 - [x] **Relay** — signed webhook validation deployed. Production Worker holds
@@ -138,16 +141,15 @@ and uses the relay's verified Plus status.
   SUCCESS.
 - [ ] **Apple sandbox purchase** — the current debug build is installed on the
   iPhone 17. Open Shop signed in with a Krida test account and an Apple sandbox
-  tester. Check Subscribe, verified Plus status and the first 40 stars.
+  tester. Check Subscribe, verified Plus status and the first 100 stars.
   Run Restore on the same Krida account and check that it does not award another
-  40 stars for the same period.
-- [ ] **Google Play notification and purchase** — once production access is
-  approved and Monetize with Play opens, link RTDN to
+  100 stars for the same period.
+- [ ] **Google Play notification and purchase** — with production access granted, link RTDN to
   `projects/pamer-studio/topics/krida-play-rtdn` and use **Send test message**.
-  The `monthly` base plan is still draft. When the plan is available to license
+  Both base plans are drafts. When available to license
   testers, check purchase and Restore with a Play license tester on the Pixel.
-- [ ] **Apple release** — add a review screenshot to subscription `6846652589`,
-  configure the production V2 notification URL, and submit the subscription
+- [ ] **Apple release** — add review screenshots to both subscriptions,
+  configure the production V2 notification URL, and submit both subscriptions
   with the next app version.
 
 **Category:** Play: Games → Board. App Store: Games (primary), Board (sub-category); secondary
@@ -214,7 +216,7 @@ for sign-in, ATT, or IAP):
 > menu footer or the pre-hint sheet. Restore purchases is in the home settings menu.
 
 | Ads | Yes, the app contains ads |
-| Content rating (IARC) | Category Game. Violence, sexuality, language, controlled substances, gambling: No. Users interact or exchange content: No (nearby and online only send game moves and seat names, no free-text chat). Shares location with other users: No. Digital purchases: Yes |
+| Content rating (IARC) | Category Game. Violence, sexuality, language, controlled substances, gambling: No. Users interact or exchange content: No (nearby and online only send game moves, preset emotes, claim chips and seat names; no free-text chat). Shares location with other users: No. Digital purchases: Yes (`hapus_iklan`, `krida_plus_monthly`). Free weekly cups award merchandise points redeemed only on the web when enabled; Plus cups award digital prizes only |
 | Target audience | 13–15, 16–17, 18+ (no age group under 13, so the app stays out of the Families program) |
 | Government apps / Financial features / Health | No / none / none |
 | Advertising ID | Yes, used for Advertising or marketing (the AdMob SDK adds the `AD_ID` permission) |
@@ -280,9 +282,11 @@ deleted with it; it uses the same name, avatar and user id, so it adds no new da
 deletion. On the App Store label add Identifiers → Device ID under **Data Linked to You**,
 App Functionality (agent's reading; Android stores no token, so the Play form does not change).
 Progress / stars (2026-12-12): for signed-in players the relay also keeps XP, stars, mission
-and achievement ids (App activity → Other user-generated content / App interactions as already
-listed for the account; no new type). Guests keep progress on device only. Deleted with the
-account.
+and achievement ids, weekly cup entries, prize-point balance, and verified Krida Plus
+entitlement state (`plus_status` and period expiry; Play Billing / App Store still handle
+payment methods). Stored in Cloudflare D1 under App activity / Purchase history (App
+functionality and Account management, optional, not shared) and deleted with the account.
+Guests keep progress on device only.
 
 Not collected by us: personal info other than the optional account's name, id and avatar
 choice (no email, phone), financial info (Play Billing handles payment; the app keeps only an

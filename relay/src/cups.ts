@@ -55,23 +55,24 @@ export const CUPS_SCHEMA = [
 export const TITLE_CUP = "title_cup";
 const WEEKLY_SWISS_ROUNDS = 4;
 const REPORT_WINDOW_MS = 20_000;
-const WEEKLY_ENTRY_STARS = 10;
 const CHECK_IN_MS = 20 * 60_000;
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const PLUS_BRACKET_SIZE = 8;
 /** Plus check-in opens daily at 13:00 UTC = 20.00 WIB (owner, 2026-12-13). */
 const PLUS_CHECK_IN_UTC_HOUR = 13;
 
-const WEEKLY_PRIZES = [
-  { place: 1, stars: 50, title: true, points: 0 },
-  { place: 2, stars: 25, title: false, points: 0 },
-  { place: 3, stars: 10, title: false, points: 0 },
-] as const;
-const PLUS_PRIZES = [
-  { place: 1, stars: 0, title: false, points: 100 },
-  { place: 2, stars: 0, title: false, points: 50 },
-  { place: 3, stars: 0, title: false, points: 25 },
-] as const;
+function cupPrizes(kind: Cup["kind"]): Cup["prizes"] {
+  return [50, 25, 10].map((stars, index) => {
+    const points = kind === "weekly" ? [100, 50, 25][index] : 0;
+    const label = [`${stars} ★`, index === 0 && TITLE_CUP, points && `${points} prize points`]
+      .filter(Boolean).join(" + ");
+    return {
+      place: index + 1, label, stars,
+      ...(index === 0 ? { item: TITLE_CUP } : {}),
+      ...(points ? { points } : {}),
+    };
+  });
+}
 
 const GAMES = [
   "congklak", "ular_tangga", "ludo", "gaple", "perang_kapal", "balok", "werewolf",
@@ -219,12 +220,8 @@ export function weeklyCup(now = Date.now()): Cup {
     title: `Weekly · ${TITLES[game] ?? game}`,
     checkInAt: start,
     checkInEnd: end,
-    entryStars: WEEKLY_ENTRY_STARS,
-    prizes: [
-      { place: 1, label: "50 ★ + title_cup", stars: 50, item: TITLE_CUP },
-      { place: 2, label: "25 ★", stars: 25 },
-      { place: 3, label: "10 ★", stars: 10 },
-    ],
+    entryStars: 0,
+    prizes: cupPrizes("weekly"),
     status: statusFor(now, start, end, weekEndUtc(now)),
   };
 }
@@ -244,18 +241,9 @@ export function plusCups(now = Date.now()): Cup[] {
     checkInAt,
     checkInEnd,
     entryStars: 0,
-    prizes: [
-      { place: 1, label: "100 prize points", points: 100 },
-      { place: 2, label: "50 prize points", points: 50 },
-      { place: 3, label: "25 prize points", points: 25 },
-    ],
+    prizes: cupPrizes("plus"),
     status: statusFor(now, checkInAt, checkInEnd, dayEnd),
   }));
-}
-
-/** Stars returned on cancel: the whole fee before check-in opens, nothing after. */
-export function cancelRefund(status: Cup["status"], starsSpent: number): number {
-  return status === "upcoming" ? Math.max(0, starsSpent) : 0;
 }
 
 export function catalogue(now = Date.now()): { weekly: Cup; plus: Cup[] } {
@@ -443,7 +431,6 @@ async function enrich(db: D1Database, user: User | null, cup: Cup, now: number):
       cancelled: false,
       match: await matchFor(db, cup.id, user.id),
     };
-    if (calledOff && entry.checked_in_at != null && cup.entryStars > 0) view.me.refunded = cup.entryStars;
   } else if (entry?.cancelled_at != null) {
     view.me = { entered: false, checkedIn: false, cancelled: true };
   } else {
@@ -473,6 +460,19 @@ async function ensureRound1(db: D1Database, cup: Cup, now: number): Promise<void
     .first<{ paired_at: number }>();
   if (locked) return;
 
+  // Refund outstanding pre-change fees before pairing, including no-shows.
+  if (cup.kind === "weekly") {
+    const paid = "SELECT user_id, stars_spent FROM cup_entries WHERE cup_id = ? AND cancelled_at IS NULL AND stars_spent > 0";
+    if (await db.prepare(paid).bind(cup.id).first()) {
+      await db.batch([
+        db.prepare(`UPDATE progress AS p SET snapshot = json_set(p.snapshot, '$.stars',
+          coalesce(json_extract(p.snapshot, '$.stars'), 0) + e.stars_spent), updated_at = ?
+          FROM (${paid}) AS e WHERE p.user_id = e.user_id`).bind(now, cup.id),
+        db.prepare(`UPDATE cup_entries SET stars_spent = 0 WHERE cup_id = ? AND cancelled_at IS NULL AND stars_spent > 0`).bind(cup.id),
+      ]);
+    }
+  }
+
   const rows = await db
     .prepare(
       `SELECT user_id FROM cup_entries
@@ -483,36 +483,18 @@ async function ensureRound1(db: D1Database, cup: Cup, now: number): Promise<void
     .all<{ user_id: string }>();
   let ids = (rows.results ?? []).map((r) => r.user_id);
   if (ids.length < minField(cup.game)) {
-    await callOff(db, cup, ids, now);
+    await callOff(db, cup, now);
     return;
   }
   if (cup.kind === "plus") ids = ids.slice(0, PLUS_BRACKET_SIZE);
   await insertRound(db, cup, 1, ids, now);
 }
 
-/**
- * Too few check-ins: lock round 1 with no tables (so no pairing or prizes follow) and give
- * every checked-in player their entry stars back. No-shows keep forfeiting theirs.
- */
-async function callOff(db: D1Database, cup: Cup, checkedIn: string[], now: number): Promise<void> {
+async function callOff(db: D1Database, cup: Cup, now: number): Promise<void> {
   await db.batch([
     db.prepare(`INSERT OR IGNORE INTO cup_calloffs (cup_id, called_at) VALUES (?, ?)`).bind(cup.id, now),
     db.prepare(`INSERT OR IGNORE INTO cup_rounds (cup_id, round, paired_at) VALUES (?, 1, ?)`).bind(cup.id, now),
   ]);
-  for (const userId of checkedIn) {
-    const row = await db
-      .prepare(`SELECT stars_spent FROM cup_entries WHERE cup_id = ? AND user_id = ?`)
-      .bind(cup.id, userId)
-      .first<{ stars_spent: number }>();
-    const amount = Number(row?.stars_spent ?? 0);
-    if (amount <= 0) continue;
-    // Only the request that zeroes stars_spent pays, so a refund is never doubled.
-    const done = await db
-      .prepare(`UPDATE cup_entries SET stars_spent = 0 WHERE cup_id = ? AND user_id = ? AND stars_spent = ?`)
-      .bind(cup.id, userId, amount)
-      .run();
-    if (done.meta.changes) await addStars(db, userId, amount, now);
-  }
 }
 
 async function tryAdvance(db: D1Database, cup: Cup, round: number, now: number): Promise<boolean> {
@@ -910,8 +892,7 @@ async function maybeAwardPrizes(db: D1Database, cup: Cup, now: number): Promise<
     .run();
   if (!lock.meta.changes) return;
 
-  const schedule = cup.kind === "weekly" ? WEEKLY_PRIZES : PLUS_PRIZES;
-  for (const p of schedule) {
+  for (const p of cup.prizes) {
     const userId = places[p.place - 1];
     if (!userId) continue;
     const grantKey = `cup_prize:${cup.id}:${p.place}`;
@@ -920,9 +901,9 @@ async function maybeAwardPrizes(db: D1Database, cup: Cup, now: number): Promise<
       .bind(userId, grantKey)
       .first();
     if (seen) continue;
-    if (p.stars > 0) await addStars(db, userId, p.stars, now);
-    if (p.title) await grantTitleCup(db, userId, now);
-    if (p.points > 0) await addPrizePoints(db, userId, p.points, now);
+    if (p.stars) await addStars(db, userId, p.stars, now);
+    if (p.item === TITLE_CUP) await grantTitleCup(db, userId, now);
+    if (cup.kind === "weekly" && p.points) await addPrizePoints(db, userId, p.points, now);
     await db
       .prepare(`INSERT OR IGNORE INTO progress_grants (user_id, grant_key, created_at) VALUES (?, ?, ?)`)
       .bind(userId, grantKey, now)
@@ -1043,38 +1024,14 @@ async function enterCup(db: D1Database, user: User, cup: Cup, now: number): Prom
   const existing = await loadEntry(db, cup.id, user.id);
   if (existing && existing.cancelled_at == null) return json(await enrich(db, user, cup, now));
   if (cup.kind === "plus" && !(await hasPlusAccess(db, user.id))) return fail(403, "plus_required");
-  let starsSpent = 0;
-  let nextStars: number | undefined;
-  let progressSnap: Record<string, unknown> | null = null;
-  if (cup.kind === "weekly" && cup.entryStars > 0) {
-    progressSnap = await loadProgressSnap(db, user.id);
-    const stars = num(progressSnap.stars);
-    if (stars < cup.entryStars) return fail(400, "insufficient_stars");
-    starsSpent = cup.entryStars;
-    nextStars = stars - cup.entryStars;
-    progressSnap = { ...progressSnap, stars: nextStars };
-  }
-  const stmts = [
-    db.prepare(
+  await db.prepare(
       `INSERT INTO cup_entries (cup_id, user_id, kind, entered_at, checked_in_at, cancelled_at, stars_spent)
        VALUES (?, ?, ?, ?, NULL, NULL, ?)
        ON CONFLICT(cup_id, user_id) DO UPDATE SET
          kind = excluded.kind, entered_at = excluded.entered_at, checked_in_at = NULL,
          cancelled_at = NULL, stars_spent = excluded.stars_spent`,
-    ).bind(cup.id, user.id, cup.kind, now, starsSpent),
-  ];
-  if (progressSnap && nextStars != null) {
-    stmts.push(
-      db.prepare(
-        `INSERT INTO progress (user_id, snapshot, updated_at) VALUES (?, ?, ?)
-         ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at`,
-      ).bind(user.id, JSON.stringify(progressSnap), now),
-    );
-  }
-  await db.batch(stmts);
-  const body = await enrich(db, user, cup, now);
-  if (nextStars != null) (body as { stars?: number }).stars = nextStars;
-  return json(body);
+    ).bind(cup.id, user.id, cup.kind, now, 0).run();
+  return json(await enrich(db, user, cup, now));
 }
 
 async function checkInCup(db: D1Database, user: User, cup: Cup, now: number): Promise<Response> {
@@ -1094,7 +1051,7 @@ async function cancelCup(db: D1Database, user: User, cup: Cup, now: number): Pro
   if (cup.status === "ended") return fail(400, "cup_closed");
   const entry = await loadEntry(db, cup.id, user.id);
   if (!entry || entry.cancelled_at != null) return fail(400, "not_entered");
-  const refund = cancelRefund(cup.status, entry.stars_spent);
+  const refund = entry.stars_spent; // Legacy paid entry.
   const stmts = [
     db
       .prepare(

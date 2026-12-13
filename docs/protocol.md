@@ -423,7 +423,7 @@ Optional sign-in, served by the relay over HTTPS (`relay/src/accounts.ts`). JSON
 error is `{"error":"<code>"}` with a 4xx/5xx status. Rooms and matchmaking do not use
 accounts. Users and sessions live in Cloudflare D1: the provider's user id, a display name
 (at most 24 characters), the chosen avatar, for Google accounts the picture URL, and the
-creation time; no email.
+creation time. For Partner codes we compare the provider email if supplied but do not store it on the game account.
 
 | Request | Body / query | Reply |
 |---|---|---|
@@ -479,14 +479,19 @@ subscription status in D1 (`plus`). `GET /v1/plus` returns `{status, periodEnd?,
 (`none` / `active` / `grace` / `expired` / `refunded`). `POST /v1/plus/verify` (Bearer)
 accepts `{store:"play"|"apple", purchaseToken?, originalTransactionId?}`, checks Play
 Publisher or the App Store Server API, upserts the row, grants `plus_stars:{period}` once
-per paid period (40 ★), and grants / revokes `frame_plus` and `emotes_plus` ownership.
+per paid month (100 ★). Play base plan `yearly` under `krida_plus_monthly` and Apple
+`krida_plus_yearly` use the same annual schedule. Progress reads and sync catch up
+monthly anniversaries within the verified term, up to twelve grants. Plus cosmetics
+are `frame_plus`, `emotes_plus`, `dice_ocean` and `dice_orchid`. Optional progress field
+`matchCounts` max-merges counters keyed by `game:online|local:win|other` per device.
+Historic `lifetimeWins` remains separate from the rate denominator.
 `POST /v1/plus/play-rtdn` and `POST /v1/plus/apple` take store notifications (no Bearer).
 A local store receipt never means the Shop card says "You're on Plus".
 
 Cups / tournaments (phase 6, [mockups/tournaments.md](mockups/tournaments.md)): browse is
 public. `GET /v1/cups` returns `{weekly, plus[]}` cup summaries. `GET /v1/cups/:id` returns
 one cup. Each cup has `id`, `kind` (`weekly`|`plus`), `game`, `title`, `checkInAt`,
-`checkInEnd` (Unix ms), `entryStars`, `prizes` (`[{place, label}]`), `status`
+`checkInEnd` (Unix ms), `entryStars` (0), `prizes` (`[{place, label, stars?, item?, points?}]`), `status`
 (`upcoming`|`check_in`|`live`|`ended`), `checkedInCount`, `minPlayers` (check-ins the cup
 needs to run), `prizesAwarded`, and optional `calledOff: true` when fewer than `minPlayers`
 checked in (no tables are drawn). With a Bearer session, each cup also includes
@@ -495,11 +500,11 @@ back to a checked-in player when the cup was called off (the balance arrives thr
 progress sync).
 Auth is optional for GET.
 
-`POST /v1/cups/:id/enter` (Bearer) registers while `upcoming` or `check_in` (weekly debits
-stars; Plus needs `active`/`grace`). `POST /v1/cups/:id/check-in` / `cancel` as before.
-A cancel while the cup is still `upcoming` refunds the weekly stars spent: the response then
-adds optional `stars` (new balance) and `refunded` (stars returned). Once check-in opens a
-cancel refunds nothing. Plus check-in opens daily at 13:00 UTC (20.00 WIB); weekly stays
+`POST /v1/cups/:id/enter` (Bearer) registers while `upcoming` or `check_in`. Weekly is free.
+Plus needs active or grace. Check-in and cancel use the same endpoints as before.
+Legacy active weekly entries get their original fee back on cancellation or before
+round one is drawn, even for no-shows. A legacy cancellation includes `stars` and
+`refunded` when a refund is paid. Plus check-in opens daily at 13:00 UTC (20.00 WIB); weekly stays
 Saturday 14:00 UTC (21.00 WIB). The weekly cup is `live` from check-in close until its ISO
 week ends (Monday 00:00 UTC); Plus cups are one per game per UTC day
 (`plus-<game>-YYYY-MM-DD`), `live` from check-in close until the day ends.
@@ -514,9 +519,14 @@ champion. `me.match` is the latest **ready** table for that user (`host`/`guest`
 `POST /v1/cups/matches/:id/report` (Bearer) is multi-client consensus like ranked: body
 `{digest, mySeat, places, humans}` with the same FNV-1a `digest` as `/v1/ranked/report`.
 All human seats must agree within 20 s; else `void` (neither advances). On `done`, place 1
-becomes `winner_user_id`. When the field is finished, weekly credits 50/25/10 ★ and
-`title_cup` for 1st; Plus credits 100/50/25 into `prize_points` (exposed as `prizePoints` on
-`GET /v1/me`). Merch redeem stays phase 7.
+becomes `winner_user_id`. When the field is finished, both kinds credit 50/25/10 ★ and
+`title_cup` for 1st; only weekly credits 100/50/25 into `prize_points` (exposed as `prizePoints` on
+`GET /v1/me`). The web Google start route accepts optional `merch=id|en` for a fixed Krida
+merch redirect with a single-use code in the URL fragment. PKCE exchange is unchanged.
+Bearer `GET /v1/merch` returns `{enabled,prices,balance,orders}` without shipping details.
+POST to the same route with `{action:"redeem",id,sku,size?,country:"ID",recipient,phone,address,postal,consent}`
+or `{action:"cancel",id}` returns the same shape. IDs are client UUIDs. Duplicate IDs,
+insufficient points or closed orders return 409. See [operations](merch.md).
 
 Friends (step 10b): every account has one friend code, 8 chars from the `RoomCode` alphabet,
 made on the first `GET /v1/friends` and never changed. `POST /v1/friends` accepts the code in
@@ -578,8 +588,11 @@ is no store-unlock token and no cash payout on this ledger.
 signs in with `OWNER_EMAIL` and `OWNER_PASSWORD`. `GET /v1/testers/me` returns that
 account's reports, or every report when the caller is staff. `POST /v1/testers/review`
 with `{id, status}` (`verified` or `rejected`) is staff only: a pass adds 1 point and
-inserts the display name into the public list. `GET /v1/testers` returns `{names}`
-from that list. Points are not redeemable.
+inserts the display name into the public list. `GET /v1/testers` returns `{names, foundingNames}`.
+The latter is a subset of approved public names. `GET /v1/testers/me` includes the
+boolean `founding`. On the first tester request after rollout, the relay creates
+`uji_founding` once from distinct existing reporter IDs without touching points.
+A pending report qualifies privately. Only approval publishes a name. Points are not redeemable.
 
 `POST /v1/testers/password` changes the password of the signed-in account.
 `POST /v1/testers/password/forgot` with `{contact}` stores a 30-minute reset and
@@ -605,3 +618,47 @@ These routes are not part of a game room and do not change play.
 Never change the meaning of an existing field. Add optional fields only. Bump
 `protocol` when a breaking change is unavoidable; the host rejects mismatches with
 `reject{reason:"version"}` so players get a clear "update the app" message.
+
+## Krida Partner
+
+Optional `partner` on Google start (query, bound to OAuth state) or Apple sign-in
+(JSON) uses a website `KR-…` code. Only the new account insert can bind a referral.
+A provider email matching the inviter is rejected when available. No automatic install
+attribution. The partner cannot see buyer identities or order IDs.
+
+`POST /v1/partner/remove-ads` takes the game Bearer session and `{store,receipt}`
+(Play purchase token or Apple original transaction ID). The relay checks store data
+for referred accounts. Plus verification supplies the initial order. No client price
+or commission is accepted. The earliest eligible order after signup earns 20%.
+Only an initial monthly Plus order qualifies its first three paid monthly renewals for
+5% each. Match buyer, store and original order. The separate `partner_renewals` table
+keeps the existing order ledger intact. Play order suffixes ..0 through ..2 identify
+renewals. Use order creation time or first observation if order lookup fails. Apple
+uses production RENEWAL transactions ranked by purchase time, including reversed
+orders. Check for missing transactions against store history before approval.
+Order IDs are unique per store. Voided Play purchases and signed Apple refunds/revokes
+reverse matching commissions. A reversed first order remains first. On account deletion
+the relay removes the game link and keeps a random ledger key for existing orders.
+
+`GET /v1/testers/me` adds `partner` (joined, purchases, renewals, pending, reversed, approved IDR)
+for code holders and `partnerOrders` only for the owner. `POST /v1/testers/partner`
+requires the owner session and fresh email step-up. Match the order to the production
+store report and check for refunds and self-referrals. Submit
+`{action:"approve",store,order,net}` with positive whole IDR after 30 days.
+Queue rows include `renewal` (0 for initial, 1–3 for monthly renewals) and `rate`
+(20 or 5). The server credits floor(net / 5) or floor(net / 20) once per order. Use `{action:"reverse",store,order}` for
+a refund or invalid claim. Both actions are audited. Tester points never count toward withdrawals.
+
+`GET /v1/testers/me` includes partner `payout` (enabled, minimum, balance, history)
+or owner `payouts`. POST JSON to `/v1/testers/payout` with id and action.
+Partner request includes a UUID, integer amount in IDR (minimum 50000), method
+(bank or wallet), provider, number, holder, adult=true and website password.
+One pending or processing request reserves funds per partner. Only pending requests
+can be cancelled by the partner (cancel). Owner actions require fresh step-up.
+After adult identity verification, start (verified=true) rechecks funds and returns
+transfer details. Use details to reopen processing requests. Check bank records
+before retrying. After external transfer, paid requires confirmed=true, reference
+and optionally proof (image data URL up to 750 KB decoded). Reject unpaid requests
+with reject, reason and confirmed=true. Final states erase the encrypted destination.
+The owner and requesting partner can retrieve a receipt via proof. Refunds after
+payment reduce future available funds. No endpoint initiates transfers.

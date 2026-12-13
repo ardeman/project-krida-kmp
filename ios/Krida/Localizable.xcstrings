@@ -1,6 +1,150 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Partner code (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner code (optional)"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kode Partner (opsional)"
+          }
+        }
+      }
+    },
+    "Match totals and rates start with this update.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match totals and rates start with this update."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jumlah permainan dan persentase dihitung sejak pembaruan ini."
+          }
+        }
+      }
+    },
+    "Wins/games · Online %d/%d · Local %d/%d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wins/games · Online %d/%d · Local %d/%d"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menang/main · Online %d/%d · Lokal %d/%d"
+          }
+        }
+      }
+    },
+    "%d wins in %d games (%d%%)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d wins in %d games (%d%%)"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d menang dari %d permainan (%d%%)"
+          }
+        }
+      }
+    },
+    "All-time wins: %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All-time wins: %d"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total kemenangan: %d"
+          }
+        }
+      }
+    },
+    "Plus statistics": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus statistics"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistik Plus"
+          }
+        }
+      }
+    },
+    "Orchid dice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orchid dice"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dadu Anggrek"
+          }
+        }
+      }
+    },
+    "Ocean dice": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocean dice"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dadu Samudra"
+          }
+        }
+      }
+    },
+    "Yearly · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yearly · %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tahunan · %@"
+          }
+        }
+      }
+    },
     "Turn vibration on": {
       "localizations": {
         "en": {
@@ -10264,18 +10408,18 @@
         }
       }
     },
-    "Coming with Plus": {
+    "Members only": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coming with Plus"
+            "value": "Members only"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Menyusul dengan Plus"
+            "value": "Khusus pelanggan"
           }
         }
       }
@@ -11208,18 +11352,18 @@
         }
       }
     },
-    "Plus badge and emotes": {
+    "Exclusive dice, badge, emotes and game stats": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus badge and emotes"
+            "value": "Exclusive dice, badge, emotes and game stats"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lencana dan emot Plus"
+            "value": "Dadu, lencana, emot, dan statistik permainan eksklusif"
           }
         }
       }
@@ -11256,18 +11400,18 @@
         }
       }
     },
-    "Subscribe · %@": {
+    "Monthly · %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Subscribe · %@"
+            "value": "Monthly · %@"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Berlangganan · %@"
+            "value": "Bulanan · %@"
           }
         }
       }
@@ -11288,18 +11432,18 @@
         }
       }
     },
-    "Auto-renews monthly until you cancel.": {
+    "Your plan renews automatically until cancelled.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto-renews monthly until you cancel."
+            "value": "Your plan renews automatically until cancelled."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diperpanjang tiap bulan sampai dibatalkan."
+            "value": "Paket diperpanjang otomatis sampai dibatalkan."
           }
         }
       }
@@ -12728,18 +12872,18 @@
         }
       }
     },
-    "Runs with %lld or more players checked in. Fewer, and checked-in players get their stars back.": {
+    "Runs with %lld or more players checked in.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Runs with %lld or more players checked in. Fewer, and checked-in players get their stars back."
+            "value": "Runs with %lld or more players checked in."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jalan kalau minimal %lld pemain absen. Kalau kurang, bintang yang sudah absen dikembalikan."
+            "value": "Jalan kalau minimal %lld pemain absen."
           }
         }
       }

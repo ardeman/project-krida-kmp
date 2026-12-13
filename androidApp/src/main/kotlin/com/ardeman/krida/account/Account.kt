@@ -69,7 +69,7 @@ object Account {
     var user by mutableStateOf<User?>(null)
         private set
 
-    /** Plus cup prize points from `GET /v1/me` (merch redeem not yet). */
+    /** Weekly cup merchandise points from `GET /v1/me`. */
     var prizePoints by mutableStateOf(0)
         private set
 
@@ -89,6 +89,7 @@ object Account {
         private set
 
     /** The code being typed on the account screen; a friend link fills it in. */
+    var partnerCode by mutableStateOf("")
     var friendDraft by mutableStateOf("")
 
     /** An add is running. */
@@ -127,7 +128,7 @@ object Account {
         prefs().edit().putString(KEY_VERIFIER, verifier).apply()
         val challenge = base64Url(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$API/v1/auth/google/start?challenge=$challenge")))
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$API/v1/auth/google/start?challenge=$challenge&partner=${Uri.encode(partnerCode)}")))
         } catch (e: ActivityNotFoundException) {
             failed = true
         }
@@ -294,10 +295,19 @@ object Account {
         }
     }
 
+    internal fun reportRemoveAds(purchaseToken: String) {
+        val session = token ?: return
+        val payload = buildJsonObject { put("store", "play"); put("receipt", purchaseToken) }.toString()
+        send(Request.Builder().url("$API/v1/partner/remove-ads")
+            .header("Authorization", "Bearer $session").post(payload.toRequestBody(JSON_TYPE)).build()) { _, _ -> }
+    }
+
     private fun store(session: String, signedIn: JsonObject) {
         val decoded = decodeUser(signedIn.toString()) ?: return
         token = session
         user = decoded
+        partnerCode = ""
+        com.ardeman.krida.ads.Ads.refresh()
         prefs().edit().putString(KEY_TOKEN, session).putString(KEY_USER, signedIn.toString()).apply()
         com.ardeman.krida.progress.Progress.syncWithAccount()
         com.ardeman.krida.cosmetics.CosmeticsStore.syncWithAccount()

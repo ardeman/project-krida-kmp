@@ -62,8 +62,8 @@ object CosmeticsStore {
 
     fun owns(id: String): Boolean {
         val item = Cosmetics.def(id)
-        if (item?.price == Cosmetics.Price.PLUS && com.ardeman.krida.progress.PlusStore.benefits) {
-            return true
+        if (item?.price == Cosmetics.Price.PLUS) {
+            return com.ardeman.krida.progress.PlusStore.benefits
         }
         return CosmeticsEngine.owns(state, id)
     }
@@ -100,7 +100,7 @@ object CosmeticsStore {
     }
 
     fun equip(itemId: String) {
-        commit(CosmeticsEngine.equip(state, itemId))
+        commit(CosmeticsEngine.equipWithPlus(state, itemId, com.ardeman.krida.progress.PlusStore.benefits))
         pushSync()
     }
 

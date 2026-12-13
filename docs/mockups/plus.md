@@ -12,9 +12,8 @@ removes ads, makes hints free, grants a monthly star bonus, unlocks the Plus fra
 emote pack, and (later) is the ticket to Plus tournaments. `hapus_iklan` buyers keep
 ad-free and free hints forever; they still need Plus for the rest.
 
-**Decided (owner, 2026-12-12):** monthly only for this phase (yearly can be a second
-product later). The price is the store's localized price, set in Play Console and App
-Store Connect, not hardcoded. Monthly bonus **40 ★** once per paid period. `hapus_iklan`
+**Decided (owner, 2026-12-12):** updated 2026-12-14 to offer monthly and yearly plans. The price is the store's localized price, set in Play Console and App
+Store Connect, not hardcoded. Monthly bonus **100 ★** once per month. `hapus_iklan`
 stays on sale next to Plus.
 
 ## Where it shows
@@ -48,9 +47,9 @@ Not subscribed:
 | | |
 |---|---|
 | Title | Krida Plus |
-| Lines | No ads · Free hints · 40 ★ every month · Plus badge and emotes · Plus tournaments |
+| Lines | No ads · Free hints · 100 ★ every month · Exclusive dice, badge, emotes and game stats · Plus tournaments |
 | Button | Subscribe |
-| Fine print | Auto-renews monthly until you cancel. |
+| Fine print | Your plan renews automatically until cancelled. |
 | Links | Restore purchases · Privacy · Terms |
 
 The Subscribe label is "Subscribe" plus the store price when the store has returned one
@@ -68,7 +67,7 @@ Subscribed:
 | | |
 |---|---|
 | Title | You're on Plus |
-| Line | Renews monthly. 40 ★ each period. |
+| Line | 100 ★ every month |
 | Button | Manage subscription |
 | Links | Restore purchases · Privacy · Terms |
 
@@ -86,7 +85,7 @@ No second charge.
 - Banners and interstitials off while Plus is active, same as `hapus_iklan`.
 - Hints and Double stars stay free, same as `hapus_iklan`.
 - The voluntary star ad on Progress still plays, including for Plus. Stars only after the
-  ad finishes. The monthly 40 ★ is separate and does not use the daily ad cap.
+  ad finishes. The monthly 100 ★ is separate and does not use the daily ad cap.
 - `frame_plus` and `emotes_plus` equip only while Plus is active. They are not kept after
   it ends. Other owned cosmetics stay.
 - Plus tournaments are not in this phase. The benefit line is honest about what is coming;
@@ -94,7 +93,7 @@ No second charge.
 
 ## Product
 
-One auto-renewable product, id `krida_plus_monthly`, one month, on Play and the App Store.
+Play uses monthly and yearly base plans under `krida_plus_monthly`. Apple uses `krida_plus_monthly` and `krida_plus_yearly`.
 No free trial in this phase. No second currency.
 
 The app shows the store price and does not grant Plus from a local flag. The relay records
@@ -110,20 +109,20 @@ not claim "You're on Plus" from an unverified receipt.
 | Title | Krida Plus | Krida Plus |
 | No ads | No ads | Tanpa iklan |
 | Free hints | Free hints | Petunjuk gratis |
-| Monthly stars | 40 ★ every month | 40 ★ setiap bulan |
-| Looks | Plus badge and emotes | Lencana dan emot Plus |
+| Monthly stars | 100 ★ every month | 100 ★ setiap bulan |
+| Looks | Exclusive dice, badge, emotes and game stats | Lencana dan emot Plus |
 | Tournaments | Plus tournaments | Turnamen Plus |
 | Already | already yours | sudah kamu punya |
 | Subscribe | Subscribe | Berlangganan |
 | Unavailable | Subscriptions aren't available | Langganan belum tersedia |
 | Sign in | Sign in to subscribe | Masuk untuk berlangganan |
 | Active | You're on Plus | Kamu berlangganan Plus |
-| Renews | Renews monthly. 40 ★ each period. | Diperpanjang tiap bulan. 40 ★ tiap periode. |
+| Renews | 100 ★ every month | 100 ★ setiap bulan |
 | Grace | Renew to keep Plus | Perpanjang agar Plus tetap aktif |
 | Manage | Manage subscription | Kelola langganan |
 | Restore | Restore purchases | Pulihkan pembelian |
 | Restored | Restored | Dipulihkan |
 | None | No subscription found | Tidak ada langganan |
-| Fine print | Auto-renews monthly until you cancel. | Diperpanjang tiap bulan sampai dibatalkan. |
+| Fine print | Your plan renews automatically until cancelled. | Paket diperpanjang otomatis sampai dibatalkan. |
 | Privacy | Privacy | Privasi |
 | Terms | Terms | Ketentuan |

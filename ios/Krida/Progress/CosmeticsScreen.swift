@@ -178,7 +178,7 @@ struct CosmeticsScreen: View {
                     .font(Theme.font(12 * s, .heavy))
                     .foregroundStyle(Theme.accent)
                     .multilineTextAlignment(.center)
-                Text("Coming with Plus")
+                Text("Members only")
                     .font(Theme.font(11 * s, .bold))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
@@ -287,6 +287,8 @@ struct CosmeticsScreen: View {
              "ular_board_classic", "gaple_tile_classic", "kapal_ship_classic",
              "balok_classic", "werewolf_village_classic":
             return String(localized: "Classic", bundle: .app)
+        case "dice_ocean": return String(localized: "Ocean dice", bundle: .app)
+        case "dice_orchid": return String(localized: "Orchid dice", bundle: .app)
         case "dice_gold": return String(localized: "Gold pips", bundle: .app)
         case "congklak_board_teak": return String(localized: "Teak", bundle: .app)
         case "congklak_board_ebony": return String(localized: "Ebony", bundle: .app)
@@ -323,7 +325,7 @@ struct CosmeticsScreen: View {
             .font(Theme.font(18 * s, .heavy))
             .foregroundStyle(Theme.ink)
             if subscribed {
-                Text(String(format: String(localized: "Renews monthly. %d ★ each period.", bundle: .app), stars))
+                Text(String(format: String(localized: "%d ★ every month", bundle: .app), stars))
                     .font(Theme.font(13 * s, .bold))
                     .foregroundStyle(Theme.muted)
                 if plusStatus == .grace {
@@ -345,7 +347,7 @@ struct CosmeticsScreen: View {
                 Text(String(format: String(localized: "%d ★ every month", bundle: .app), stars))
                     .font(Theme.font(13 * s, .bold))
                     .foregroundStyle(Theme.muted)
-                Text("Plus badge and emotes")
+                Text("Exclusive dice, badge, emotes and game stats")
                     .font(Theme.font(13 * s, .bold))
                     .foregroundStyle(Theme.muted)
                 if let onOpenCups {
@@ -359,16 +361,21 @@ struct CosmeticsScreen: View {
                 }
                 if account.user == nil {
                     plusAction("Sign in to subscribe", enabled: true, action: onSignIn)
-                } else if let price = ads.plusPrice {
-                    let label = String(
-                        format: String(localized: "Subscribe · %@", bundle: .app),
-                        price
-                    )
-                    plusAction(label, enabled: true) { ads.buyPlus() }
+                } else if ads.plusPrice != nil || ads.yearlyPrice != nil {
+                    if let price = ads.plusPrice {
+                        plusAction(String(format: String(localized: "Monthly · %@", bundle: .app), price), enabled: true) {
+                            ads.buyPlus(yearly: false)
+                        }
+                    }
+                    if let price = ads.yearlyPrice {
+                        plusAction(String(format: String(localized: "Yearly · %@", bundle: .app), price), enabled: true) {
+                            ads.buyPlus(yearly: true)
+                        }
+                    }
                 } else {
                     plusAction("Subscriptions aren't available", enabled: false) {}
                 }
-                Text("Auto-renews monthly until you cancel.")
+                Text("Your plan renews automatically until cancelled.")
                     .font(Theme.font(11 * s, .bold))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)

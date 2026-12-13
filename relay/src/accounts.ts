@@ -1,3 +1,4 @@
+import { PARTNER_SCHEMA, attribution, detachBuyer, ownerForCode, partnerCode } from "./partner";
 /**
  * Accounts (online steps 10a–10d): sign in with Apple or Google, a session token, sign out,
  * account deletion, the friends list, invites, and the player's name and avatar. Users,
@@ -13,8 +14,9 @@
 import type { Env } from "./index";
 import { INVITE_MS, type Invite } from "./inbox";
 import { PUSH_SCHEMA, pushInvite, savePushToken } from "./push";
+import { merch, MERCH_SCHEMA } from "./merch";
 import { CUPS_SCHEMA, prizePointsBalance, routeCups } from "./cups";
-import { PLUS_SCHEMA, routePlus } from "./plus";
+import { verifyRemoveAds, PLUS_SCHEMA, routePlus, syncAnnualBonus } from "./plus";
 import { RANKED_SCHEMA, routeRanked } from "./ranked";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
@@ -79,8 +81,10 @@ const SCHEMA = [
      user_id TEXT PRIMARY KEY, snapshot TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
   ...PUSH_SCHEMA,
   ...RANKED_SCHEMA,
+  ...PARTNER_SCHEMA,
   ...PLUS_SCHEMA,
   ...CUPS_SCHEMA,
+  ...MERCH_SCHEMA,
 ];
 
 interface User {
@@ -108,7 +112,7 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   const ranked = path === "/v1/ranked" || path.startsWith("/v1/ranked/");
   const plus = path === "/v1/plus" || path.startsWith("/v1/plus/");
   const cups = path === "/v1/cups" || path.startsWith("/v1/cups/");
-  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked && !plus && !cups) return null;
+  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked && !plus && !cups && path !== "/v1/merch" && path !== "/v1/partner/remove-ads") return null;
   const db = env.DB;
   if (!db) return fail(503, "accounts_unavailable");
   try {
@@ -133,6 +137,16 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   }
   if (path === "/v1/me" && method === "PATCH") return patchMe(db, request, await body(request));
   if (path === "/v1/me" && method === "DELETE") return deleteAccount(env, db, request);
+  if (path === "/v1/partner/remove-ads" && method === "POST") {
+    const user = await authed(db, request);
+    if (!user) return fail(401, "unauthorized");
+    return verifyRemoveAds(env, db, user.id, await body(request));
+  }
+  if (path === "/v1/merch") {
+    const user = await authed(db, request);
+    if (!user) return fail(401, "unauthorized");
+    return merch(db, user.id, env.MERCH_ENABLED === "true", method, method === "POST" ? await body(request) : {});
+  }
   if (friends) {
     const user = await authed(db, request);
     if (!user) return fail(401, "unauthorized");
@@ -198,16 +212,23 @@ async function googleStart(env: Env, db: D1Database, url: URL): Promise<Response
   if (!TOKEN_RE.test(challenge)) return fail(400, "bad_challenge");
   const now = Date.now();
   const state = randomToken();
+  const target = url.searchParams.get("merch");
+  const referral = target ? "" : partnerCode(url.searchParams.get("partner"));
+  if (!target && url.searchParams.get("partner") && (!referral ||
+      !await db.prepare("SELECT 1 FROM uji_promos WHERE code=?").bind(referral).first())) {
+    return backToApp({error: "invalid_partner"});
+  }
+  const prefix = target === "en" || target === "id" ? target + ":" : referral ? referral + ":" : "";
   await db.batch([
     db.prepare("DELETE FROM auth_pending WHERE expires < ?").bind(now),
     db.prepare("INSERT INTO auth_pending (id, kind, challenge, expires) VALUES (?, 'state', ?, ?)")
-      .bind(state, challenge, now + STATE_MS),
+      .bind(state, prefix + challenge, now + STATE_MS),
   ]);
   const to = new URL(GOOGLE_AUTH_URL);
   to.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
   to.searchParams.set("redirect_uri", googleRedirect(url));
   to.searchParams.set("response_type", "code");
-  to.searchParams.set("scope", "openid profile");
+  to.searchParams.set("scope", referral ? "openid profile email" : "openid profile");
   to.searchParams.set("state", state);
   to.searchParams.set("prompt", "select_account");
   return Response.redirect(to.toString(), 302);
@@ -216,10 +237,16 @@ async function googleStart(env: Env, db: D1Database, url: URL): Promise<Response
 async function googleCallback(env: Env, db: D1Database, url: URL): Promise<Response> {
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state") ?? "";
-  if (!code || !TOKEN_RE.test(state)) return backToApp({ error: "cancelled" });
+  if (!TOKEN_RE.test(state)) return backToApp({ error: "cancelled" });
   const pending = await takePending(db, state, "state");
   if (!pending) return backToApp({ error: "expired" });
 
+  const lang = /^(en|id):/.exec(pending.challenge)?.[1];
+  const finish = (params: Record<string, string>) => lang
+    ? Response.redirect("https://krida.ardeman.com/" + (lang === "en" ? "en/" : "") +
+        "merch/#" + new URLSearchParams(params), 302)
+    : backToApp(params);
+  if (!code) return finish({ error: "cancelled" });
   const reply = await fetch(env.GOOGLE_TOKEN_URL ?? GOOGLE_TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -231,7 +258,7 @@ async function googleCallback(env: Env, db: D1Database, url: URL): Promise<Respo
       grant_type: "authorization_code",
     }),
   });
-  if (!reply.ok) return backToApp({ error: "failed" });
+  if (!reply.ok) return finish({ error: "failed" });
   // The token comes straight from Google over TLS, so its signature needs no second check.
   const idToken = ((await reply.json()) as { id_token?: string }).id_token;
   const claims = idToken ? jwtPart(idToken, 1) : null;
@@ -239,13 +266,16 @@ async function googleCallback(env: Env, db: D1Database, url: URL): Promise<Respo
     !claims || typeof claims.sub !== "string" || claims.aud !== env.GOOGLE_CLIENT_ID ||
     !GOOGLE_ISSUERS.includes(String(claims.iss))
   ) {
-    return backToApp({ error: "failed" });
+    return finish({ error: "failed" });
   }
-  const user = await upsertUser(db, "google", claims.sub, claims.given_name ?? claims.name, claims.picture);
+  const referral = pending.challenge.split(":").length === 2 ? partnerCode(pending.challenge.split(":")[0]) : "";
+  const partner = await ownerForCode(db, referral, claims.email);
+  if (referral && !partner) return finish({ error: "invalid_partner" });
+  const user = await upsertUser(db, "google", claims.sub, claims.given_name ?? claims.name, claims.picture, partner);
   const appCode = randomToken();
   await db.prepare("INSERT INTO auth_pending (id, kind, challenge, user_id, expires) VALUES (?, 'code', ?, ?, ?)")
-    .bind(appCode, pending.challenge, user.id, Date.now() + CODE_MS).run();
-  return backToApp({ code: appCode });
+    .bind(appCode, pending.challenge.split(":").pop()!, user.id, Date.now() + CODE_MS).run();
+  return finish({ code: appCode });
 }
 
 async function exchange(db: D1Database, input: Record<string, unknown>): Promise<Response> {
@@ -283,7 +313,10 @@ async function appleSignIn(env: Env, db: D1Database, input: Record<string, unkno
   if (!env.APPLE_BUNDLE_ID) return fail(503, "apple_unavailable");
   const claims = await verifyAppleToken(env, String(input.identityToken ?? ""));
   if (!claims) return fail(401, "bad_token");
-  const user = await upsertUser(db, "apple", claims.sub, input.name);
+  const code = partnerCode(input.partner);
+  const partner = await ownerForCode(db, code, claims.email);
+  if (input.partner && !partner) return fail(400, "invalid_partner");
+  const user = await upsertUser(db, "apple", claims.sub, input.name, undefined, partner);
   // With the Sign in with Apple key configured, keep a refresh token so deleting the
   // account can revoke the app's access at Apple, as the App Store asks.
   const authCode = typeof input.authorizationCode === "string" ? input.authorizationCode : "";
@@ -308,7 +341,7 @@ async function appleSignIn(env: Env, db: D1Database, input: Record<string, unkno
   return json({ token: await newSession(db, user.id), user: publicUser(user) });
 }
 
-async function verifyAppleToken(env: Env, token: string): Promise<{ sub: string } | null> {
+async function verifyAppleToken(env: Env, token: string): Promise<{ sub: string; email?: unknown } | null> {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   const header = jwtPart(token, 0);
@@ -328,7 +361,7 @@ async function verifyAppleToken(env: Env, token: string): Promise<{ sub: string 
   ) {
     return null;
   }
-  return { sub: claims.sub };
+  return { sub: claims.sub, email: claims.email };
 }
 
 async function appleJwks(env: Env): Promise<JsonWebKey[]> {
@@ -410,6 +443,9 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
     db.prepare("DELETE FROM ranked_delta WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM ranked_reward WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM plus WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM merch_orders WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM prize_points WHERE user_id = ?").bind(user.id),
+    ...detachBuyer(db, user.id),
     db.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
   ]);
   await inbox(env, user.id).fetch(new Request("https://internal/clear", { method: "POST" })).catch(() => undefined);
@@ -498,17 +534,22 @@ async function newSession(db: D1Database, userId: string): Promise<string> {
 }
 
 async function upsertUser(
-  db: D1Database, provider: string, sub: string, rawName: unknown, rawPicture?: unknown,
+  db: D1Database, provider: string, sub: string, rawName: unknown, rawPicture?: unknown, partner: string | null = null,
 ): Promise<User> {
   const name = cleanName(rawName);
   const picture = provider === "google" ? googlePicture(rawPicture) : null;
-  const user = await db.prepare(
+  const candidate = randomToken(16);
+  const now = Date.now();
+  const upsert = db.prepare(
     `INSERT INTO users (id, provider, sub, name, avatar, picture, created_at) VALUES (?, ?, ?, ?, '', ?, ?)
      ON CONFLICT (provider, sub) DO UPDATE SET
        name = CASE WHEN excluded.name != '' THEN excluded.name ELSE users.name END,
        picture = CASE WHEN excluded.picture IS NOT NULL THEN excluded.picture ELSE users.picture END
      RETURNING id, name, provider, avatar, picture`,
-  ).bind(randomToken(16), provider, sub, name, picture, Date.now()).first<User>();
+  ).bind(candidate, provider, sub, name, picture, now);
+  const user = partner
+    ? (await db.batch<User>([upsert, attribution(db, candidate, partner, now)]))[0].results[0]
+    : await upsert.first<User>();
   if (!user) throw new Error("user upsert returned nothing");
   return user;
 }
@@ -645,11 +686,13 @@ const EMPTY_PROGRESS: ProgressSnap = {
 };
 
 async function getProgress(db: D1Database, user: User): Promise<Response> {
+  await syncAnnualBonus(db, user.id);
   const row = await db.prepare("SELECT snapshot FROM progress WHERE user_id = ?").bind(user.id).first<{ snapshot: string }>();
   return json(parseSnap(row?.snapshot) ?? EMPTY_PROGRESS);
 }
 
 async function syncProgress(db: D1Database, user: User, input: Record<string, unknown>): Promise<Response> {
+  await syncAnnualBonus(db, user.id);
   const local = asSnap(input) ?? EMPTY_PROGRESS;
   const row = await db.prepare("SELECT snapshot FROM progress WHERE user_id = ?").bind(user.id).first<{ snapshot: string }>();
   const remote = parseSnap(row?.snapshot) ?? EMPTY_PROGRESS;
@@ -753,6 +796,7 @@ function mergeProgress(local: ProgressSnap, remote: ProgressSnap): ProgressSnap 
       ? [...new Set([...strList(local.missionClaimed), ...strList(remote.missionClaimed)])]
       : strList(primary.missionClaimed),
     achievements: [...new Set([...strList(local.achievements), ...strList(remote.achievements)])],
+    matchCounts: maxMap(numMap(local.matchCounts), numMap(remote.matchCounts)),
     lifetimeWins: maxMap(numMap(local.lifetimeWins), numMap(remote.lifetimeWins)),
     lifetimePlayed: [...new Set([...strList(local.lifetimePlayed), ...strList(remote.lifetimePlayed)])],
     dayFinished: sameDay ? Math.max(num(local.dayFinished), num(remote.dayFinished)) : num(primary.dayFinished),

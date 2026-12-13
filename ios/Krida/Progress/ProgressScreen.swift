@@ -82,6 +82,7 @@ struct ProgressPill: View {
 }
 
 struct ProgressScreen: View {
+    @ObservedObject private var plus = PlusStore.shared
     let onBack: () -> Void
     var onOpenShop: (() -> Void)? = nil
     var onOpenRanks: (() -> Void)? = nil
@@ -186,6 +187,26 @@ struct ProgressScreen: View {
         let ids = ProgressEngine.shared.achievementIds() as? [String] ?? []
         return ScrollView {
             VStack(alignment: .leading, spacing: 8 * s) {
+                if plus.benefits {
+                    Text("Plus statistics").font(Theme.font(18 * s, .heavy))
+                    Text("Match totals and rates start with this update.")
+                        .font(Theme.font(12 * s, .bold)).foregroundStyle(Theme.muted)
+                    ForEach(Achievements.shared.gameIds, id: \.self) { game in
+                        let stats = ProgressEngine.shared.matchStats(state: state, game: game)
+                        Text(gameName(game)).font(Theme.font(15 * s, .heavy))
+                        Text(String(format: String(localized: "All-time wins: %d", bundle: .app),
+                                    ProgressEngine.shared.lifetimeWin(state: state, gameId: game)))
+                            .font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted)
+                        if stats.played > 0 {
+                            Text(String(format: String(localized: "%d wins in %d games (%d%%)", bundle: .app),
+                                        stats.wins, stats.played, stats.winRate))
+                                .font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.accent)
+                            Text(String(format: String(localized: "Wins/games · Online %d/%d · Local %d/%d", bundle: .app),
+                                        stats.onlineWins, stats.online, stats.localWins, stats.local))
+                                .font(Theme.font(12 * s, .bold)).foregroundStyle(Theme.muted)
+                        }
+                    }
+                }
                 Text("Achievements").font(Theme.font(18 * s, .heavy))
                 ForEach(ids, id: \.self) { id in
                     achievementRow(id: id, state: state)

@@ -22,7 +22,7 @@ import com.ardeman.krida.R
 import com.ardeman.krida.core.progress.Plus
 
 /**
- * Play Billing for "Hapus iklan" (non-consumable) and Krida Plus (monthly subscription).
+ * Play Billing for "Hapus iklan" (non-consumable) and Krida Plus (monthly and yearly plans).
  * Remove-ads ownership is re-read from Play on every [refresh]. Plus purchase / restore
  * never flips app Plus status — the relay verifies that; this only buys and reports
  * whether a Plus entitlement exists on the device.
@@ -34,6 +34,8 @@ internal object Billing : PurchasesUpdatedListener {
         private set
 
     /** Localized price for Plus, or null while the subscription product is unknown. */
+    var yearlyPrice by mutableStateOf<String?>(null)
+        private set
     var plusPrice by mutableStateOf<String?>(null)
         private set
 
@@ -48,7 +50,7 @@ internal object Billing : PurchasesUpdatedListener {
     private var plusOfferToken: String? = null
     /** Activity waiting for Remove ads so a closed-tester tap still opens Play's sheet. */
     private var pendingBuy: Activity? = null
-    private var pendingPlusBuy: Activity? = null
+    private var yearlyOfferToken: String? = null
     private lateinit var removeAdsId: String
     private lateinit var onOwned: (Boolean) -> Unit
     /** Called with the Play purchase token when a Plus subscription is purchased or restored. */
@@ -129,17 +131,11 @@ internal object Billing : PurchasesUpdatedListener {
         c.launchBillingFlow(activity, params)
     }
 
-    fun buyPlus(activity: Activity) {
+    fun buyPlus(activity: Activity, yearly: Boolean) {
         val c = client ?: return
         val p = plusProduct
-        val token = plusOfferToken
-        if (p == null || token == null) {
-            pendingPlusBuy = activity
-            loadPlus()
-            refresh()
-            return
-        }
-        pendingPlusBuy = null
+        val token = if (yearly) yearlyOfferToken else plusOfferToken
+        if (p == null || token == null) return
         val params = BillingFlowParams.newBuilder()
             .setProductDetailsParamsList(
                 listOf(
@@ -228,14 +224,17 @@ internal object Billing : PurchasesUpdatedListener {
         c.queryProductDetailsAsync(params) { result, details ->
             if (result.responseCode != BillingClient.BillingResponseCode.OK) return@queryProductDetailsAsync
             val p = details.productDetailsList.firstOrNull()
-            val offer = p?.subscriptionOfferDetails?.firstOrNull()
+            fun basePlan(id: String) = p?.subscriptionOfferDetails?.firstOrNull {
+                it.basePlanId == id && it.offerId == null
+            }
+            val monthly = basePlan("monthly")
+            val yearly = basePlan("yearly")
             main.post {
                 plusProduct = p
-                plusOfferToken = offer?.offerToken
-                plusPrice = offer?.pricingPhases?.pricingPhaseList
-                    ?.firstOrNull()
-                    ?.formattedPrice
-                pendingPlusBuy?.let { buyPlus(it) }
+                plusOfferToken = monthly?.offerToken
+                yearlyOfferToken = yearly?.offerToken
+                plusPrice = monthly?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice
+                yearlyPrice = yearly?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice
             }
         }
     }
@@ -249,6 +248,7 @@ internal object Billing : PurchasesUpdatedListener {
                 AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build(),
             ) { }
         }
+        mine.firstOrNull()?.let { com.ardeman.krida.account.Account.reportRemoveAds(it.purchaseToken) }
         if (::onOwned.isInitialized) onOwned(mine.isNotEmpty())
     }
 

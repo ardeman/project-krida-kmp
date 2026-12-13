@@ -18,10 +18,9 @@ subscription"). One phase per session, each with an approved mockup before UI co
   the relay. Existing `hapus_iklan` buyers keep ad-free and free hints forever; they still
   need Plus for Plus tournaments.
 - **Tournaments.**
-  - **Free weekly cup** for every signed-in player: prizes are trophies, badges, cosmetics
-    and stars only.
-  - **Plus tournaments** (subscribers only), every game: winners also get **prize points**
-    that are redeemed on the website for Krida merch (t-shirts, stickers, souvenirs).
+  - **Free weekly cup** for every signed-in player. Only weekly winners get merchandise
+    points for Krida shirts, stickers and souvenirs.
+  - **Plus tournaments** (subscribers only) award digital prizes only.
   - Prizes are fixed by us and never funded by subscriptions or entries. Prize points are
     not money, can't be transferred or sold, and only buy merch.
   - Official rules (EN/ID, in app and on the web) are shown before entry and say Apple and
@@ -32,14 +31,10 @@ subscription"). One phase per session, each with an approved mockup before UI co
 - Account required for stars sync, Plus and tournaments; guests keep stars on the device.
 - Size budget: all cosmetics are voxel meshes or colours built in code, no textures.
 
-## Risk the owner accepted
+## Merchandise launch review
 
-Plus tournaments run on every game, including dice and shuffled-tile games (ludo, ular
-tangga, gaple). Paying (the subscription) + chance + a prize of value can read as a lottery or
-gambling, also under Indonesian law (KUHP 303). Mitigations in the plan: merch only (no
-pulsa, vouchers or wallet credit), a free weekly cup open to everyone, fixed prizes, no
-staking, official rules. **Before Plus tournament prizes go live, get a legal check** of the
-rules and prize scheme for Indonesia and the store policies.
+Keep paid access separate from merchandise. Check the weekly rules and prizes against
+Indonesian law and store policies before enabling redemption.
 
 ## Phases
 
@@ -113,21 +108,23 @@ Android, iOS and the relay, including season rewards. Relay deployed 2026-12-12.
 
 ### 5. Krida Plus subscription
 
-Mockup approved 2026-12-12: [mockups/plus.md](mockups/plus.md). Monthly only, 40 ★ per
-paid period, `hapus_iklan` stays on sale. Price is the store's localized price.
+Mockup approved 2026-12-12: [mockups/plus.md](mockups/plus.md). Monthly or yearly, 100 ★ per
+month, `hapus_iklan` stays on sale. Price is the store's localized price.
 
 - [x] Paywall card on Shop (Android + iOS, 2026-12-12): offer layout, guest sign-in,
       `hapus_iklan` "already yours", Restore / Privacy / Terms. Subscribe stays muted
       ("Subscriptions aren't available") until the store returns a price. The subscribed
-      layout is in the card and only shown from a verified status, which is still absent.
+      layout is in the card and only shown from a verified status.
 - [x] Client Subscribe / price / Manage / Restore wired for `krida_plus_monthly`
-      (2026-12-13). Button shows "Subscribe · {price}" when the store returns a product;
+      (2026-12-13). Each plan shows its localized duration and price when available;
       muted until then. Restore re-verifies an available subscription with the relay.
 - [x] Relay verifies and tracks status server side (2026-12-13): D1 `plus` row,
       `GET/POST /v1/plus`, Play Publisher + RTDN, App Store Server API + ASN V2. Client
       Active/Grace and ads/Plus cosmetics follow relay only.
 - [x] Create monthly products at Rp19.000 in Indonesia and deploy the signed webhook
       relay with store verification credentials (2026-12-13).
+- [x] Yearly drafts Rp149.000, 100 stars/month on either plan, exclusive dice and
+      per-game statistics in Progress (2026-12-14). Deploy relay and web before launch.
 - [ ] Finish [store setup and device tests](store.md#krida-plus-launch-checklist):
       official Play RTDN, iPhone sandbox and Play license-test Subscribe/Restore,
       Apple production notifications and review submission.
@@ -138,15 +135,14 @@ paid period, `hapus_iklan` stays on sale. Price is the store's localized price.
 
 Approved mockup (2026-12-13): [mockups/tournaments.md](mockups/tournaments.md) (+ SVG).
 Hub through consensus results, Swiss/bracket advance, weekly star/`title_cup` prizes
-and Plus prize-point ledger are in. Merch redeem and IARC remain. Revised join flow
-(home strip, local times, three steps, phone reminders, refund before check-in) is in
+and weekly prize-point ledger are in. Merch launch review and IARC remain. Revised join flow
+(home strip, local times, three steps, phone reminders) is in
 (2026-12-13).
 
 - [x] Free weekly cup and Plus tournaments per game: Swiss or bracket rounds over online
-      rooms, timed check-in, a computer never fills a tournament seat. Weekly cup entry
-      spends stars earned from the voluntary rewarded ad (2026-12-12).
-- [x] Fixed prizes listed before entry; weekly stars/`title_cup` and Plus prize points
-      credited after the field finishes (merch redeem is phase 7).
+      rooms, timed check-in, a computer never fills a tournament seat. Weekly entry requires no stars or ads.
+- [x] Both cups give 50/25/10 stars and the first-place title. Only weekly gives
+      100/50/25 prize points for merchandise.
 - [x] Official rules page (in app + web, EN/ID): `/aturan-piala/` and `/en/cup-rules/`;
       Cups Rules opens the locale page (2026-12-13). Store listing and age-rating / IARC
       when contests ship still open.
@@ -154,29 +150,30 @@ and Plus prize-point ledger are in. Merch redeem and IARC remain. Revised join f
 
 ### 7. Merch redemption on the web
 
-- [ ] Signed-in page on `krida.ardeman.com`: prize point balance, merch catalogue, redeem
+- [x] [Google sign-in](merch.md) page on `krida.ardeman.com`: prize point balance, merch catalogue, redeem
       with a shipping address (Indonesia first).
-- [ ] Orders in D1, fulfilment by hand at first; points refunded if an order is cancelled.
-- [ ] Privacy policy update (shipping address), parent consent for players under 18.
-- [ ] Web stays zero-JS by default; this page is the exception and is kept small.
+- [x] Orders in D1, fulfilment by hand at first; points refunded if an order is cancelled.
+- [x] Privacy policy update (shipping address), parental declaration for players under 18.
+- [x] Web stays zero-JS by default; this page is the exception and is kept small.
 
-### 8. Referral
+### 8. Krida Partner
 
-- [ ] Invite link / code per account (`krida.ardeman.com/undang/CODE`); the invitee attaches
-      it when creating an account (Play Install Referrer on Android; code entry or the opened
-      link on iOS). One inviter per account, never changed later.
-- [ ] Reward: a percentage of the invitee's **first purchase**, either `hapus_iklan` or the
-      first paid Plus period (free trials don't count), counted on net store proceeds.
-- [ ] Reward stays pending until the refund window passes; a refund or revoke cancels it.
-- [ ] Claimed on the web as prize points (merch) or a free Plus month (App Store offer codes
-      / Play promo codes; a month can't simply be granted to a subscriber).
-- [ ] Cash payout only for verified adults (18+): ID check (KTP), bank or e-wallet account,
-      minimum payout, tax withholding (PPh) and a referral terms page (EN/ID).
-- [ ] Fraud checks: no self-referral, limits per device and payment, manual review of
-      payouts at first.
-- [ ] Check App Store and Play policies on referral rewards before launch.
+- [x] Reuse the website code on `/ajak/?ref=KR-…` and `/en/invite/?ref=KR-…`.
+      The friend enters the code in Account before first sign-in on either platform.
+      Web links show the code and do not carry it automatically through installation.
+- [x] Show partner counts and approved IDR. Use the earliest recorded eligible purchase
+      of Remove Ads or Plus (20%). If monthly Plus came first, pay 5% on each of the
+      first three renewals of that subscription. The owner confirms net IDR per order
+      after 30 days on the same page.
+      Refund notifications and manual reversals remove commission without qualifying a
+      later purchase. See [protocol](protocol.md#krida-partner).
+- [ ] Check real orders against Play and Apple financial reports. Validate production
+      refund delivery, owner step-up email and account deletion. Check fraud across
+      different emails, devices and payments. Review store policies before launch.
+- [x] Manual bank or e-wallet withdrawals from Rp50,000.
+- [ ] Verify adult
+      identity, payment details, legal and tax requirements before cash payouts.
 
 ## Open questions for the owner
 
-- Prize points per placing, and the merch catalogue with point prices.
-- Referral percentage, pending period, minimum cash payout.
+- Apple sign-in for merch on the web.

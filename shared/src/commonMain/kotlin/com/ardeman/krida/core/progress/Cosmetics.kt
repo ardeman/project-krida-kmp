@@ -20,7 +20,7 @@ object Cosmetics {
         ALL, CONGKLAK, LUDO, ULAR, GAPLE, KAPAL, BALOK, WEREWOLF, FRAME, TITLE, EMOTES,
     }
 
-    /** How an item is obtained. Plus rows stay locked until phase 5. Season rows are granted. */
+    /** How an item is obtained. Plus rows require an active entitlement. Season rows are granted. */
     enum class Price {
         FREE,
         STARS,
@@ -55,6 +55,8 @@ object Cosmetics {
         Item("emotes_plus", Slot.EMOTES, Price.PLUS),
 
         Item("dice_classic", Slot.DICE, Price.FREE, isDefault = true),
+        Item("dice_ocean", Slot.DICE, Price.PLUS),
+        Item("dice_orchid", Slot.DICE, Price.PLUS),
         Item("dice_gold", Slot.DICE, Price.STARS, 60),
 
         Item("congklak_board_teak", Slot.CONGKLAK_BOARD, Price.FREE, isDefault = true),
@@ -156,6 +158,15 @@ object Cosmetics {
     )
 
     fun diceColors(diceId: String): DiceColors = when (diceId) {
+        "dice_ocean", "dice_orchid" -> {
+            val ocean = diceId == "dice_ocean"
+            val pip = if (ocean) floatArrayOf(0.55f, 1f, 0.90f) else floatArrayOf(1f, 0.89f, 0.55f)
+            DiceColors(
+                body = if (ocean) floatArrayOf(0.06f, 0.29f, 0.45f) else floatArrayOf(0.49f, 0.16f, 0.52f),
+                shade = if (ocean) floatArrayOf(0.04f, 0.18f, 0.33f) else floatArrayOf(0.32f, 0.09f, 0.37f),
+                pip = pip, pipFour = Array(4) { pip.copyOf() },
+            )
+        }
         "dice_gold" -> {
             val gold = floatArrayOf(0.95f, 0.78f, 0.28f)
             DiceColors(
@@ -303,6 +314,7 @@ object Cosmetics {
         "frame_gold", "frame_seed", Season.FRAME -> frameRgb(id)
         "congklak_board_ebony", "congklak_board_teak" -> congklakWood(id).first
         "congklak_seeds_jade", "congklak_seeds_classic" -> congklakSeeds(id)[0]
+        "dice_ocean", "dice_orchid" -> diceColors(id).body
         "dice_gold" -> diceColors(id).pip
         "ludo_pawn_clay" -> floatArrayOf(0.85f, 0.55f, 0.40f)
         "ular_board_batik" -> ularBoardPalette(id).tiles[1]
@@ -485,6 +497,12 @@ object CosmeticsEngine {
     }
 
     /** Equip an owned item; unowned / wrong slot is ignored. */
+    fun equipWithPlus(state: CosmeticsState, itemId: String, benefits: Boolean): CosmeticsState {
+        if (Cosmetics.def(itemId)?.price != Cosmetics.Price.PLUS) return equip(state, itemId)
+        if (!benefits) return state
+        return equip(state.copy(owned = state.owned + itemId), itemId)
+    }
+
     fun equip(state: CosmeticsState, itemId: String): CosmeticsState {
         val item = Cosmetics.def(itemId) ?: return state
         if (!owns(state, itemId)) return state

@@ -372,6 +372,8 @@ fun itemTitle(id: String): String = stringResource(
         "emotes_ramai" -> R.string.shop_item_emotes_ramai
         "emotes_plus" -> R.string.shop_item_emotes_plus
         "dice_classic" -> R.string.shop_item_dice_classic
+        "dice_ocean" -> R.string.dice_ocean
+        "dice_orchid" -> R.string.dice_orchid
         "dice_gold" -> R.string.shop_item_dice_gold
         "congklak_board_teak" -> R.string.shop_item_congklak_board_teak
         "congklak_board_ebony" -> R.string.shop_item_congklak_board_ebony
@@ -403,6 +405,7 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Uni
     val signedIn = Account.user != null
     val adsRemoved = Ads.removed
     val plusPrice = Ads.plusPrice
+    val yearlyPrice = Ads.yearlyPrice
     val stars = Plus.MONTHLY_STARS
     // Offer / Active / Grace come from the relay — never from a store receipt alone.
     val status = when (com.ardeman.krida.progress.PlusStore.status) {
@@ -427,7 +430,7 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Uni
         )
         if (subscribed) {
             Text(
-                stringResource(R.string.plus_renews, stars),
+                stringResource(R.string.plus_monthly_stars, stars),
                 style = Theme.font(13, FontWeight.Bold, Theme.muted),
             )
             if (status == PlusCardStatus.Grace) {
@@ -454,10 +457,14 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Uni
             Spacer(Modifier.height(4.dp))
             when {
                 !signedIn -> PlusAction(stringResource(R.string.plus_sign_in), enabled = true, onClick = onSignIn)
-                plusPrice != null && activity != null -> PlusAction(
-                    stringResource(R.string.plus_subscribe, plusPrice),
-                    enabled = true,
-                ) { Ads.buyPlus(activity) }
+                activity != null && (plusPrice != null || yearlyPrice != null) -> {
+                    if (plusPrice != null) PlusAction(stringResource(R.string.plus_subscribe, plusPrice), enabled = true) {
+                        Ads.buyPlus(activity, yearly = false)
+                    }
+                    if (yearlyPrice != null) PlusAction(stringResource(R.string.plus_yearly, yearlyPrice), enabled = true) {
+                        Ads.buyPlus(activity, yearly = true)
+                    }
+                }
                 else -> PlusAction(stringResource(R.string.plus_unavailable), enabled = false) {}
             }
             Text(stringResource(R.string.plus_fine), style = Theme.font(11, FontWeight.Bold, Theme.muted))

@@ -5,6 +5,21 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 ## Next
 
+- **Krida Partner (2026-12-14):** 20% on the first purchase and 5% on up to three
+  renewals of an initial monthly plan. Deploy relay before clients
+  and web. Confirm owner email step-up, production order reconciliation and refund
+  notifications before launch. The owner enters net IDR in the Partner order queue
+  after 30 days. Verify the renewal sequence against store records. Manual withdrawals are implemented locally.
+  Before enabling, verify legal and tax requirements, owner email OTP and identity checks.
+  Save a unique 32-byte key securely (generate with openssl rand -hex 32), then use
+  `npx wrangler secret put PARTNER_PAYOUT_KEY` in relay. Replacing the key without
+  migrating encrypted data makes outstanding destinations and receipts unreadable.
+
+- **Google Play (2026-12-14):** production access granted. Recheck monetization setup
+  and RTDN. Weekly entry is free and merchandise points are weekly only. Plus prizes
+  are digital. Deploy relay and web, check both phones, update IARC and review rules
+  before enabling redemption.
+
 - **Progression and Krida Plus** (owner, 2026-12-12): phased plan in
   [progression.md](progression.md). Phase 1 juice (finale, result card, Getar haptics) is in
   on Android and iOS (2026-12-12). Open: check on the Pixel and the iPhone; optional pit /
@@ -23,13 +38,14 @@ file in the same commit when an item is done or a new one comes up. Last updated
   and Remove ads buyers can still watch it (stars only after the ad plays). Relay
   deployed with that daily cap (`5ab1d2b`). Open: phone checks. Plus paywall card is on
   the Shop screen (Android + iOS, 2026-12-12, [mockups/plus.md](mockups/plus.md)):
-  monthly, 40 ★ per period, Remove ads stays on sale. Client Subscribe / price / Restore
+  monthly or yearly, 100 ★ per month, Remove ads stays on sale. Client Subscribe / price / Restore
   wired 2026-12-13 (Play Billing SUBS + StoreKit 2); muted until the store returns a
   price; the card does not show "You're on Plus" from a local receipt. Terms pages are
   in the site (`/ketentuan/`, `/en/terms/`) and go live on the next web deploy.
   `krida_plus_monthly` was created in both stores on 2026-12-13
-  with Indonesia pricing of Rp19.000 per month. Play base plan `monthly` is a draft;
-  App Store Connect subscription `6846652589` needs its review screenshot and submission
+  with Indonesia pricing of Rp19.000 per month. On 2026-12-14 added Rp149.000 yearly.
+  Play base plans `monthly` and `yearly` are drafts. Apple subscriptions `6846652589`
+  and `6846863349` need review screenshots and submission
   with the next app version ([store.md](store.md)). Relay Plus
   notification routes are live (2026-12-13). All four verification secrets are in
   Cloudflare, and the dedicated Krida Plus Relay key authenticated to StoreKit sandbox.
@@ -39,18 +55,19 @@ file in the same commit when an item is done or a new one comes up. Last updated
   allows the Google Play notification publisher. Signed webhook validation is live
   (Worker version `44313d3b-d3fb-41fb-9567-95db04c63f74`). Apple Sandbox V2 TEST
   reported SUCCESS. Authenticated Pub/Sub subscription `krida-play-rtdn-push`
-  delivered a synthetic test to the Worker (HTTP 204). Play Console hides monetization
-  setup and the official RTDN test while the production-access application is in review.
+  delivered a synthetic test to the Worker (HTTP 204). Play Console hid monetization
+  setup and the official RTDN test during production-access review.
   The current debug build is installed on the iPhone 17. Remote launch timed out.
   Next: open Shop on that iPhone with an Apple sandbox tester and verify Subscribe
   and Restore. The Pixel was offline from the Mac; run the Play license test when
   monetization setup is available and the phone is connected. Apple production
-  notifications are still unconfigured. Legal check needed before Plus
+  notifications are still unconfigured. Legal check needed before weekly
   tournament merch prizes go live. **Cups** mockup approved 2026-12-13
   ([mockups/tournaments.md](mockups/tournaments.md)); hub through results,
-  Swiss/bracket advance, weekly prizes and Plus prize-point ledger are in.
-  Cup rules pages EN/ID are in; Merch redeem / IARC still open. Revised join flow
-  (home strip, local times, steps, phone reminders, early-cancel refund, Plus at 20.00
+  Swiss/bracket advance, weekly prizes and weekly prize-point ledger are in.
+  Cup rules pages EN/ID are in; [Merch redemption](merch.md) built for Google accounts (web + relay).
+  Open: Apple web sign-in, live checks, legal review and IARC. Redemption disabled by default. Revised join flow
+  (home strip, local times, steps, phone reminders, Plus at 20.00
   WIB) is in on both platforms (2026-12-13); Android reminders use inexact alarms, so
   they can land a few minutes late in Doze and are re-added when the app opens after a
   reboot.
@@ -216,9 +233,9 @@ Real users will try online play first; don't push for these, ask whether feedbac
 - **Path (owner, 2026-11-13):** App Store → production submit (not TestFlight as the goal).
   Play → closed testing first, then production later. **App Store 1.0.4 is public**
   (2026-11-16, `https://apps.apple.com/app/id6832093929`). Landing page hero links there;
-  Hero store CTAs are code buttons (black/white with theme), App Store → listing, Play
-  button and status line → steps dialog like Bilah Aksara (join `google-tester-indonesia`
-  group → Play listing → keep ±14 days), no TesBareng. The hero and footer also link to
+  Direct store links replace closed testing instructions. Publish the community page
+  alongside the public Play release. Deploy the relay first and request GET /v1/testers
+  to freeze Founding Tester membership. The home page links to
   the tester page (`/uji/`, `/en/test/`), invite page (`/ajak/`, `/en/invite/`), and
   sign-in (`/masuk/`, `/en/login/`), adapted from Bilah Aksara's tester ledger in Krida
   clay cards: an email and password, your own reports, 1 point and a listed name only
@@ -231,8 +248,7 @@ Real users will try online play first; don't push for these, ask whether feedbac
   Relay has `send_email` for `uji@krida.ardeman.com`; finish Email Routing for that
   sender (do not replace Zoho MX on `ardeman.com`) and verify destination
   `mail@ardeman.com` before reset/OTP letters go out. A relay deploy may blip
-  sockets; mid-game should resume within grace. When Play is live: drop the dialog,
-  link the button to the Play listing.
+  sockets; mid-game should resume within grace. Verify both store links after the Play launch.
 - Play: create the app, upload the AAB to closed testing, the `hapus_iklan` product. Enter
   Data safety from `docs/store.md` (AdMob + online relay rows) when uploading.
   **Apply for production** submitted 2026-12-12 (~20:31): Google is reviewing the form

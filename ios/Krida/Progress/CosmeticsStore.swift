@@ -41,8 +41,8 @@ final class CosmeticsStore: ObservableObject {
     }
 
     func owns(_ id: String) -> Bool {
-        if let item = Cosmetics.shared.def(id: id), item.price == .plus, PlusStore.shared.benefits {
-            return true
+        if let item = Cosmetics.shared.def(id: id), item.price == .plus {
+            return PlusStore.shared.benefits
         }
         return CosmeticsEngine.shared.owns(state: state, id: id)
     }
@@ -79,7 +79,7 @@ final class CosmeticsStore: ObservableObject {
     }
 
     func equip(_ itemId: String) {
-        commit(CosmeticsEngine.shared.equip(state: state, itemId: itemId))
+        commit(CosmeticsEngine.shared.equipWithPlus(state: state, itemId: itemId, benefits: PlusStore.shared.benefits))
         pushSync()
     }
 

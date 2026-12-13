@@ -1,0 +1,164 @@
+---
+import Base, { type Lang } from "../layouts/Base.astro";
+import DocFooter from "./DocFooter.astro";
+import LangSwitch from "./LangSwitch.astro";
+import Wordmark from "./Wordmark.astro";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = (id: string, en: string) => lang === "id" ? id : en;
+const home = import.meta.env.BASE_URL.replace(/\/$/, "") + t("/", "/en/");
+const alternates = { id: "merch/", en: "en/merch/" };
+const description = t("Tukar poin hadiah Piala Mingguan. Pengiriman hanya ke Indonesia.", "Redeem weekly cup prize points. Shipping within Indonesia only.");
+---
+<Base title="Merch — Krida" lang={lang} alternates={alternates} description={description}>
+  <main>
+    <header class="nav">
+      <a class="logo" href={home}><Wordmark height={30} /></a>
+      <LangSwitch lang={lang} alternates={alternates} />
+    </header>
+    <article class="doc">
+      <h1>Merch Krida</h1>
+      <p>{description}</p>
+      <noscript>{t("Aktifkan JavaScript untuk masuk.", "Enable JavaScript to sign in.")}</noscript>
+      <button id="login">{t("Masuk dengan Google", "Sign in with Google")}</button>
+      <section id="shop" hidden>
+        <button id="logout">{t("Keluar", "Sign out")}</button>
+        <h2 id="balance"></h2>
+        <p id="paused">{t("Penukaran belum dibuka.", "Redemption is currently closed.")}</p>
+        <form autocomplete="off" method="dialog">
+          <div id="items"></div>
+          <fieldset hidden>
+            <label id="sizes" hidden>{t("Ukuran kaus", "Shirt size")}
+              <select name="size"><option>S</option><option>M</option><option>L</option><option>XL</option></select>
+            </label>
+            <h2>{t("Pengiriman", "Shipping")} · Indonesia</h2>
+            <label>{t("Nama penerima", "Recipient name")}<input name="recipient" required minlength="2" maxlength="80" /></label>
+            <label>{t("Nomor HP", "Mobile number")}<input name="phone" type="tel" placeholder="081234567890" pattern="(0|[+]62)8[0-9]{8,11}" required /></label>
+            <label>{t("Alamat lengkap, kota dan provinsi", "Full address, city and province")}<textarea name="address" required minlength="15" maxlength="400"></textarea></label>
+            <label>{t("Kode pos", "Postal code")}<input name="postal" inputmode="numeric" required pattern="[1-9][0-9]{4}" /></label>
+            <p>{t("Di bawah 18 tahun? Minta orang tua atau wali mengisi dan menyetujui pesanan.", "Under 18? Ask a parent or guardian to complete and approve this order.")}</p>
+            <label><input type="radio" name="consent" value="adult" required /> {t("Saya berusia 18 tahun ke atas.", "I am 18 or older.")}</label>
+            <label><input type="radio" name="consent" value="guardian" /> {t("Saya orang tua atau wali dan menyetujui pesanan anak ini.", "I am the parent or guardian and approve this child's order.")}</label>
+            <p><a href={home + t("privasi/", "privacy/")}>{t("Kebijakan privasi", "Privacy policy")}</a></p>
+            <button id="redeem"></button>
+          </fieldset>
+        </form>
+        <h2>{t("Pesananku", "My orders")}</h2>
+        <div id="orders"></div>
+      </section>
+      <p id="notice" role="status"></p>
+    </article>
+    <DocFooter lang={lang} />
+  </main>
+</Base>
+<style>
+  button, input, textarea, select { font: inherit; border: 1px solid var(--line); border-radius: 12px; padding: .7rem; }
+  button { background: var(--accent); color: white; font-weight: bold; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  #logout { float: right; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  label:not([hidden]), #items :global(label) { display: block; margin: 1rem 0; }
+  #items :global(label) { padding: 1rem; border-radius: 16px; background: var(--surface); box-shadow: var(--clay-shadow); }
+  input:not([type=radio]), textarea, select { display: block; width: 100%; background: var(--surface); }
+  #orders :global(button) { display: block; margin-top: .5rem; }
+</style>
+<script define:vars={{lang}}>
+  const t = (id, en) => lang === "id" ? id : en;
+  const $ = id => document.getElementById(id);
+  const form = $("shop").querySelector("form");
+  const fields = form.querySelector("fieldset");
+  const relay = "https://krida-relay.ardeman.com/v1/";
+  const key = "kridaMerch";
+  const encode = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/, "");
+  const points = n => n + t(" poin", " points");
+  const names = { stickers: t("Stiker", "Stickers"), shirt: t("Kaus", "T-shirt") };
+  const statuses = { pending: t("Diproses", "Pending"), shipped: t("Dikirim", "Shipped"), cancelled: t("Poin dikembalikan", "Refunded") };
+  async function api(path, body) {
+    const token = sessionStorage.getItem(key);
+    const headers = { "Content-Type": "application/json" };
+    if (token) headers.Authorization = "Bearer " + token;
+    const res = await fetch(relay + path, { method: body ? "POST" : "GET", headers, body: JSON.stringify(body) });
+    if (res.status === 401) sessionStorage.removeItem(key);
+    if (!res.ok) throw new Error((await res.json()).error);
+    return res.status === 204 ? null : res.json();
+  }
+  $("login").onclick = async () => {
+    const verifier = encode(crypto.getRandomValues(new Uint8Array(32)));
+    sessionStorage.setItem(key+"Verifier", verifier);
+    const challenge = encode(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+    location.assign(relay+"auth/google/start?merch="+lang+"&challenge="+challenge);
+  };
+  $("logout").onclick = async () => {
+    try { await api("auth/signout", {}); }
+    finally { sessionStorage.removeItem(key); location.reload(); }
+  };
+  function render({ enabled, prices, balance, orders }) {
+    $("login").hidden = true;
+    $("shop").hidden = false;
+    $("balance").textContent = points(balance);
+    $("paused").hidden = enabled;
+    form.reset();
+    fields.hidden = true;
+    fields.disabled = true;
+    $("items").replaceChildren();
+    for (const [sku, cost] of Object.entries(prices)) {
+      const label = document.createElement("label");
+      const radio = document.createElement("input");
+      Object.assign(radio, { type:"radio", name:"sku", value:sku, disabled: !enabled || balance < cost, required:true });
+      radio.onchange = () => {
+        fields.hidden = fields.disabled = false;
+        $("sizes").hidden = sku !== "shirt";
+        $("redeem").textContent = t("Tukar ", "Redeem ") + points(cost);
+      };
+      label.append(radio, " " + names[sku] + " · " + points(cost));
+      $("items").append(label);
+    }
+    $("orders").textContent = orders.length ? "" : t("Belum ada pesanan.", "No orders yet.");
+    for (const order of orders) {
+      const row = document.createElement("p");
+      row.textContent = [new Date(order.created).toLocaleDateString(lang), names[order.sku], points(order.cost), statuses[order.status]].join(" · ");
+      if (order.status === "pending") {
+        const cancel = document.createElement("button");
+        cancel.textContent = t("Batalkan dan kembalikan poin", "Cancel and refund points");
+        cancel.onclick = () => {
+          if (confirm(t("Batalkan pesanan ini?", "Cancel this order?"))) update({action:"cancel", id:order.id});
+        };
+        row.append(cancel);
+      }
+      $("orders").append(row);
+    }
+  }
+  let busy = false;
+  async function update(body) {
+    if (busy) return;
+    busy = true;
+    $("notice").textContent = "";
+    try {
+      const params = new URLSearchParams(location.hash.slice(1));
+      if (params.has("code") || params.has("error")) {
+        history.replaceState(null, "", location.pathname);
+        const verifier = sessionStorage.getItem(key+"Verifier");
+        sessionStorage.removeItem(key+"Verifier");
+        if (!verifier || !params.has("code")) throw new Error();
+        const session = await api("auth/exchange", {code:params.get("code"), verifier});
+        sessionStorage.setItem(key, session.token);
+      }
+      if (sessionStorage.getItem(key)) render(await api("merch", body));
+      if (body) $("notice").textContent = t("Pesanan diperbarui.", "Orders updated.");
+    } catch (e) {
+      if (e.message === "invalid") {
+        $("notice").textContent = t("Periksa data pengiriman.", "Check shipping details.");
+      } else {
+        fields.disabled = true;
+        $("login").hidden = !!sessionStorage.getItem(key);
+        $("shop").hidden = !$("login").hidden;
+        $("notice").textContent = t("Muat ulang dan periksa pesanan sebelum mencoba lagi.", "Reload and check orders before trying again.");
+      }
+    } finally { busy = false; }
+  }
+  form.onsubmit = event => {
+    event.preventDefault();
+    update({ ...Object.fromEntries(new FormData(form)), action:"redeem", country:"ID", id:crypto.randomUUID() });
+  };
+  update();
+</script>

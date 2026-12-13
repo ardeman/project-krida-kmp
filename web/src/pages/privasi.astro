@@ -22,7 +22,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
     <article class="doc doc-wide">
       <h1>Kebijakan Privasi</h1>
-      <p class="doc-date">Berlaku sejak 12 Desember 2026</p>
+      <p class="doc-date">Berlaku sejak 14 Desember 2026</p>
 
       <p>
         Krida adalah kumpulan permainan papan untuk Android dan iPhone, dibuat oleh Ardeman. Halaman ini
@@ -31,7 +31,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
       <h2>Singkatnya</h2>
       <ul>
-        <li>Krida bisa dimainkan tanpa akun, dan tidak meminta email, nomor telepon, atau kontak.</li>
+        <li>Krida bisa dimainkan tanpa akun, email, nomor telepon, atau akses kontak.</li>
         <li>Akun itu pilihan (masuk dengan Apple atau Google). Kami menyimpan ID akun dari Apple atau Google, nama
           panggilan dan pilihan avatarmu (dan untuk Google, URL foto jika kamu memakainya), dan kamu bisa menghapus
           akun kapan saja dari aplikasi.</li>
@@ -84,6 +84,16 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         Cloudflare Analytics atau produk Cloudflare lain yang akan membuat profil pemain dari lalu lintas ini.
       </p>
 
+      <h2>Penukaran merch</h2>
+      <p>
+        Masuk dengan akun Google Krida untuk melihat poin hadiah. Token sesi disimpan di tab ini.
+        Jika kamu belum berusia 18 tahun, orang tua atau wali harus mengisi dan menyetujui pesanan.
+        Kami menyimpan nama penerima, nomor HP, alamat, kode pos dan ukuran kaus di Cloudflare D1
+        untuk pengiriman di Indonesia dan memberikan data pengiriman yang diperlukan kepada kurir.
+        Data pengiriman dihapus saat pesanan dikirim atau dibatalkan. Riwayat pesanan, poin dan
+        pernyataan persetujuan disimpan sampai akun dihapus.
+      </p>
+
       <h2>Penghitung permainan</h2>
       <p>
         Kartu permainan di aplikasi menunjukkan berapa orang yang sedang ada di room online tiap permainan dan
@@ -124,18 +134,29 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
       <h2>Pembelian dalam aplikasi</h2>
       <p>
-        Pembelian <i>Hapus iklan</i> diproses sepenuhnya oleh Google Play atau Apple App Store menurut kebijakan
-        privasi masing-masing. Krida hanya menerima konfirmasi bahwa pembelian berhasil; kami tidak menerima nama,
-        email, atau data pembayaranmu.
+        Google Play atau App Store memproses pembayaran Hapus Iklan dan Krida Plus.
+        Krida mengirim bukti transaksi ke server untuk verifikasi dan tidak menerima data kartu.
       </p>
+      <h2>Krida Partner</h2>
+      <p>
+        Jika kamu memakai kode Partner saat membuat akun, kami menghubungkan akunmu dengan pengajak.
+        Kami membandingkan email dari penyedia login, jika tersedia, dengan email pengajak untuk mencegah
+        ajakan ke akun sendiri. Email itu tidak disimpan di akun permainan. Kami mencatat toko, ID pesanan,
+        produk, waktu pembelian, status, penerimaan bersih, dan komisi. Partner hanya melihat jumlah
+        pemain, jumlah transaksi, dan total komisi. Saat akun permainan dihapus, kami melepas kaitan
+        dengan akun tetapi mempertahankan catatan transaksi untuk memeriksa komisi dan pengembalian dana.
+      </p>
+
+      <p>Untuk pencairan Krida Partner, kami mengenkripsi nama dan nomor tujuan serta gambar bukti transfer jika ada. Pemilik Krida dapat membuka detail untuk transfer. Setelah pengajuan selesai, ditolak, atau dibatalkan, nama dan nomor lengkap dihapus. Riwayat menyimpan penyedia, empat digit terakhir, jumlah, waktu, status, serta referensi dan bukti atau alasan penolakan jika ada. Hanya kamu dan pemilik Krida yang dapat melihat bukti.</p>
 
       <h2>Catatan uji</h2>
       <p>
-        Halaman <a href={`${home}uji/`}>Ikut menguji</a> dan <a href={`${home}ajak/`}>Ajak pemain</a> menyimpan
+        Halaman <a href={`${home}uji/`}>Krida Community Tester</a> dan <a href={`${home}ajak/`}>Krida Partner</a> menyimpan
         akun situs yang terpisah dari akun permainan: nama yang boleh tertulis di daftar penguji, email, kata sandi
         sebagai hash (bukan kata sandinya sendiri), jenis perangkat, teks temuan, gambar opsional, dan satu kode
         ajakan per email. Email itu mengumpulkan poin uji, bukan akun di dalam aplikasi. Laporan yang lolos menambah
-        1 poin dan menuliskan nama; kode ajakan pertama juga menambah 1 poin. Poin belum bisa ditukar. Sesi disimpan
+        1 poin dan menuliskan nama; kode ajakan pertama juga menambah 1 poin. Jika kamu pernah mengirim laporan
+        sebelum Krida Community Tester dimulai, nama yang tampil di daftar juga mendapat lencana Founding Tester. Poin belum bisa ditukar. Sesi disimpan
         di peramban dan dikirim ke relay. Semuanya ada di database relay (Cloudflare D1). Kami tidak menjual data
         ini dan tidak memakainya untuk iklan.
       </p>
@@ -153,8 +174,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         relay (Cloudflare D1): ID akun yang diberikan Apple atau Google untuk Krida, nama panggilanmu, avatar yang
         kamu pilih (bentuk dan warna yang digambar di aplikasi, atau foto profil Google-mu), dan waktu akun
         dibuat. Untuk akun Google kami juga menyimpan URL foto yang diberikan Google, supaya ponsel pemain lain bisa
-        memuat foto itu dari Google saat kamu memilihnya; kami tidak menyimpan filenya. Kami tidak menerima atau
-        menyimpan email, kata sandi, atau kontakmu. Ponselmu menyimpan token sesi supaya kamu tetap masuk.
+        memuat foto itu dari Google saat kamu memilihnya; kami tidak menyimpan filenya. Kami tidak menyimpan email, kata sandi, atau kontakmu di akun permainan. Ponselmu menyimpan token sesi supaya kamu tetap masuk.
       </p>
       <p>
         Akun yang sudah masuk mendapat kode teman. Saat kamu atau pemain lain menambahkan satu sama lain lewat kode
@@ -168,7 +188,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         dihapus saat kamu keluar atau menghapus akun; notifikasi bisa dimatikan di Pengaturan iOS.
       </p>
       <p>
-        Main dengan akun juga menyimpan progres di relay (XP, bintang, misi harian, streak login, dan id lencana)
+        Main dengan akun juga menyimpan progres di relay (XP, bintang, misi harian, streak login, ID lencana, serta jumlah pertandingan dan kemenangan per permainan dan mode online atau lokal)
         serta lemari kosmetik (id tampilan yang dimiliki dan dipakai) supaya saldo dan tampilan yang sama muncul
         di setiap ponsel. Tanpa akun, progres dan kosmetik hanya di perangkat. Menghapus akun
         menghapus ledger dan kosmetik itu juga. Permainan peringkat online juga menyimpan peringkat

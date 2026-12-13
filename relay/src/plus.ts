@@ -4,11 +4,15 @@
  * App Store Server Notifications keep the row fresh. A store receipt alone never
  * means the Shop card says "You're on Plus".
  */
+import { recordSale, reverseSale, type Sale } from "./partner";
 import type { Env } from "./index";
 import { verifyAppleJws, verifyGooglePush } from "./webhook-auth";
 
 export const PLUS_PRODUCT_ID = "krida_plus_monthly";
-export const PLUS_MONTHLY_STARS = 40;
+export const YEARLY_PRODUCT_ID = "krida_plus_yearly";
+export const PLUS_MONTHLY_STARS = 100;
+const PLUS_ITEMS = ["frame_plus", "emotes_plus", "dice_ocean", "dice_orchid"];
+const isPlus = (id?: string) => id === PLUS_PRODUCT_ID || id === YEARLY_PRODUCT_ID;
 
 export const PLUS_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS plus (
@@ -46,6 +50,8 @@ type Verified = {
   productId: string;
   periodEnd: number | null;
   starsPeriod: string | null;
+  purchaseStart?: number;
+  sale?: Sale;
 };
 
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -113,7 +119,7 @@ async function verifyPlus(
     const status = e instanceof PlusError ? e.status : 502;
     return fail(status, code);
   }
-  if (verified.productId !== PLUS_PRODUCT_ID) return fail(400, "bad_product");
+  if (!isPlus(verified.productId)) return fail(400, "bad_product");
   const row = await applyVerified(db, user.id, verified);
   return json(publicPlus(row));
 }
@@ -135,12 +141,18 @@ async function playRtdn(
   if (!raw) return new Response(null, { status: 204 });
   let payload: {
     packageName?: string;
+    voidedPurchaseNotification?: { orderId?: string };
     subscriptionNotification?: { purchaseToken?: string; subscriptionId?: string };
   };
   try {
     payload = JSON.parse(atob(raw.replace(/-/g, "+").replace(/_/g, "/")));
   } catch {
     return fail(400, "bad_request");
+  }
+  const voided = payload.voidedPurchaseNotification?.orderId;
+  if (voided && payload.packageName === (env.PLAY_PACKAGE_NAME ?? "com.ardeman.krida")) {
+    await reverseSale(db, "play", voided);
+    return new Response(null, { status: 204 });
   }
   const token = payload.subscriptionNotification?.purchaseToken;
   if (!token) return new Response(null, { status: 204 });
@@ -171,9 +183,11 @@ async function appleNotify(
   const signed = typeof input.signedPayload === "string" ? input.signedPayload : "";
   if (!signed) return fail(400, "bad_request");
   let original: string;
+  let notifiedSale: Sale | undefined;
   let environment: "Production" | "Sandbox";
   try {
     const notification = await verifyAppleJws<{
+      notificationType?: string;
       data?: { signedTransactionInfo?: string; bundleId?: string; appAppleId?: number; environment?: string };
     }>(signed);
     const data = notification.data;
@@ -184,11 +198,14 @@ async function appleNotify(
       return fail(401, "unauthorized");
     }
     if (!data.signedTransactionInfo) return new Response(null, { status: 204 });
-    const tx = await verifyAppleJws<{
-      originalTransactionId?: string; productId?: string; bundleId?: string; environment?: string;
-    }>(data.signedTransactionInfo);
+    const tx = await verifyAppleJws<AppleTransaction>(data.signedTransactionInfo);
     if (tx.bundleId !== data.bundleId || tx.environment !== data.environment) return fail(401, "unauthorized");
-    if (tx.productId !== PLUS_PRODUCT_ID || !tx.originalTransactionId) return new Response(null, { status: 204 });
+    if (tx.environment === "Production" && tx.transactionId &&
+        (notification.notificationType === "REFUND" || notification.notificationType === "REVOKE")) {
+      await reverseSale(db, "apple", tx.transactionId);
+    }
+    if (!isPlus(tx.productId) || !tx.originalTransactionId) return new Response(null, { status: 204 });
+    if (notification.notificationType === "DID_RENEW") notifiedSale = appleSale(tx);
     original = tx.originalTransactionId;
     environment = data.environment;
   } catch {
@@ -205,7 +222,11 @@ async function appleNotify(
     .prepare("SELECT user_id FROM plus WHERE store = ? AND original_id = ?")
     .bind("apple", original)
     .first<{ user_id: string }>();
-  if (row) await applyVerified(db, row.user_id, verified);
+  if (row) {
+    // A delayed notification can describe an earlier month than the latest status.
+    if (notifiedSale) await recordSale(db, row.user_id, notifiedSale);
+    await applyVerified(db, row.user_id, verified);
+  }
   return new Response(null, { status: 204 });
 }
 
@@ -213,7 +234,20 @@ async function applyVerified(db: D1Database, userId: string, v: Verified): Promi
   const now = Date.now();
   const prev = await loadPlus(db, userId);
   let starsPeriod = prev?.stars_period ?? null;
-  if (
+  if (v.status !== "refunded" && prev?.product_id === YEARLY_PRODUCT_ID && (prev.period_end !== v.periodEnd || v.status === "expired")) {
+    starsPeriod = await creditAnnualMonths(db, prev, now);
+  }
+  if (v.productId === YEARLY_PRODUCT_ID) {
+    // Accelerated sandbox terms must not look like eleven missed monthly grants.
+    if (v.purchaseStart && v.periodEnd && v.periodEnd - v.purchaseStart < 300 * DAY_MS &&
+        v.starsPeriod && v.starsPeriod !== starsPeriod) {
+      await grantPlusStars(db, userId, v.starsPeriod);
+      starsPeriod = v.starsPeriod;
+    }
+    starsPeriod = await creditAnnualMonths(db, {
+      user_id: userId, status: v.status, product_id: v.productId, period_end: v.periodEnd, stars_period: starsPeriod,
+    }, now);
+  } else if (
     (v.status === "active" || v.status === "grace") &&
     v.starsPeriod &&
     v.starsPeriod !== starsPeriod
@@ -247,43 +281,64 @@ async function applyVerified(db: D1Database, userId: string, v: Verified): Promi
   } else {
     await revokePlusCosmetics(db, userId);
   }
+  if (v.sale && v.status === "active") await recordSale(db, userId, v.sale);
   return loadPlus(db, userId);
+}
+
+// Derive each anniversary independently so a short February never shifts March.
+export function annualPeriods(end: number, now: number): string[] {
+  const expiry = new Date(end);
+  const boundary = (offset: number) => {
+    const d = new Date(end);
+    d.setUTCMonth(expiry.getUTCMonth() - offset, 1);
+    const last = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0);
+    d.setUTCDate(Math.min(expiry.getUTCDate(), new Date(last).getUTCDate()));
+    return d.getTime();
+  };
+  const keys: string[] = [];
+  for (let i = 12; i > 0 && boundary(i) <= now; i--) {
+    keys.push(periodKeyFromEnd(boundary(i - 1)));
+  }
+  return keys;
+}
+
+type BonusRow = Pick<PlusRow, "user_id" | "status" | "product_id" | "period_end" | "stars_period">;
+
+async function creditAnnualMonths(db: D1Database, row: BonusRow, now: number) {
+  let last = row.stars_period;
+  if (!row.period_end || row.product_id !== YEARLY_PRODUCT_ID ||
+      (row.status !== "active" && row.status !== "grace")) return last;
+  for (const key of annualPeriods(row.period_end, now)) {
+    if (last && key <= last) continue;
+    await grantPlusStars(db, row.user_id, key);
+    last = key;
+  }
+  return last;
+}
+
+export async function syncAnnualBonus(db: D1Database, userId: string, now = Date.now()) {
+  const row = await loadPlus(db, userId);
+  if (!row || row.product_id !== YEARLY_PRODUCT_ID) return;
+  const last = await creditAnnualMonths(db, row, now);
+  if (last && last !== row.stars_period) {
+    await db.prepare(`UPDATE plus SET stars_period = ? WHERE user_id = ? AND period_end = ?
+      AND (stars_period IS NULL OR stars_period < ?)`).bind(last, userId, row.period_end, last).run();
+  }
 }
 
 async function grantPlusStars(db: D1Database, userId: string, periodKey: string): Promise<void> {
   const grantKey = `plus_stars:${periodKey}`;
-  const existing = await db
-    .prepare("SELECT 1 AS ok FROM progress_grants WHERE user_id = ? AND grant_key = ?")
-    .bind(userId, grantKey)
-    .first();
-  if (existing) return;
-  const row = await db
-    .prepare("SELECT snapshot FROM progress WHERE user_id = ?")
-    .bind(userId)
-    .first<{ snapshot: string }>();
-  let snap: Record<string, unknown> = { totalXp: 0, stars: 0 };
-  if (row?.snapshot) {
-    try {
-      const parsed = JSON.parse(row.snapshot);
-      if (parsed && typeof parsed === "object") snap = parsed as Record<string, unknown>;
-    } catch {
-      /* keep defaults */
-    }
-  }
-  const stars = Math.max(0, Number(snap.stars) || 0) + PLUS_MONTHLY_STARS;
-  snap = { ...snap, stars };
+  const now = Date.now();
+  // Check the grant and increment inside one D1 transaction, including concurrent restores.
   await db.batch([
-    db
-      .prepare(
-        "INSERT OR IGNORE INTO progress_grants (user_id, grant_key, created_at) VALUES (?, ?, ?)",
-      )
-      .bind(userId, grantKey, Date.now()),
-    db
-      .prepare(
-        `INSERT INTO progress (user_id, snapshot, updated_at) VALUES (?, ?, ?)
-         ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at`,
-      )
-      .bind(userId, JSON.stringify(snap), Date.now()),
+    db.prepare(`INSERT INTO progress (user_id, snapshot, updated_at)
+      SELECT ?, json_object('totalXp', 0, 'stars', ?), ?
+      WHERE NOT EXISTS (SELECT 1 FROM progress_grants WHERE user_id = ? AND grant_key = ?)
+      ON CONFLICT(user_id) DO UPDATE SET snapshot = json_set(progress.snapshot, '$.stars',
+        max(0, coalesce(json_extract(progress.snapshot, '$.stars'), 0)) + ?), updated_at = excluded.updated_at`)
+      .bind(userId, PLUS_MONTHLY_STARS, now, userId, grantKey, PLUS_MONTHLY_STARS),
+    db.prepare("INSERT OR IGNORE INTO progress_grants (user_id, grant_key, created_at) VALUES (?, ?, ?)")
+      .bind(userId, grantKey, now),
   ]);
 }
 
@@ -304,8 +359,7 @@ async function grantPlusCosmetics(db: D1Database, userId: string): Promise<void>
     }
   }
   const next = new Set(owned);
-  next.add("frame_plus");
-  next.add("emotes_plus");
+  for (const id of PLUS_ITEMS) next.add(id);
   const snap = JSON.stringify({ owned: [...next], equipped });
   await db
     .prepare(
@@ -331,9 +385,10 @@ async function revokePlusCosmetics(db: D1Database, userId: string): Promise<void
   } catch {
     return;
   }
-  const nextOwned = owned.filter((id) => id !== "frame_plus" && id !== "emotes_plus");
-  if (equipped.frame === "frame_plus") delete equipped.frame;
-  if (equipped.emotes === "emotes_plus") delete equipped.emotes;
+  const nextOwned = owned.filter((id) => !PLUS_ITEMS.includes(id));
+  for (const [slot, id] of Object.entries(equipped)) {
+    if (PLUS_ITEMS.includes(id)) delete equipped[slot];
+  }
   await db
     .prepare(
       `UPDATE cosmetics SET snapshot = ?, updated_at = ? WHERE user_id = ?`,
@@ -396,6 +451,44 @@ export function mapAppleStatus(status: number | string): Exclude<PlusStatus, "no
   return "expired";
 }
 
+// A subscription's startTime stays fixed across Play renewals. Use the order
+// timestamp, or start the hold conservatively at first observation if unavailable.
+async function playRenewal(pkg: string, access: string, order: string): Promise<Sale | undefined> {
+  const match = /^(.+)\.\.([012])$/.exec(order);
+  if (!match) return;
+  let purchased = Date.now();
+  try {
+    const url = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" +
+      `${encodeURIComponent(pkg)}/orders/${encodeURIComponent(order)}`;
+    const res = await fetch(url, { headers: { Authorization: "Bearer " + access } });
+    if (res.ok) {
+      const details = await res.json<{ createTime?: string; orderId?: string }>();
+      const created = Date.parse(details.createTime ?? "");
+      if (details.orderId === order && Number.isFinite(created)) purchased = created;
+    }
+  } catch {
+    // An order lookup must not block subscription access.
+  }
+  return { store: "play", order, product: PLUS_PRODUCT_ID, purchased,
+    renewal: { original: match[1], sequence: Number(match[2]) + 1 } };
+}
+
+type AppleTransaction = {
+  productId?: string; originalTransactionId?: string; environment?: string;
+  transactionId?: string; price?: number; purchaseDate?: number; expiresDate?: number;
+  transactionReason?: string; revocationDate?: number; bundleId?: string;
+};
+
+function appleSale(tx: AppleTransaction): Sale | undefined {
+  const { productId: product, transactionId: order, originalTransactionId: original, purchaseDate: purchased } = tx;
+  if (!product || !isPlus(product) || !order || !original || !purchased || tx.environment !== "Production" ||
+      tx.price === 0 || tx.revocationDate) return;
+  if (order === original) return { store: "apple", order, product, purchased };
+  if (product === PLUS_PRODUCT_ID && tx.transactionReason === "RENEWAL") {
+    return { store: "apple", order, product, purchased, renewal: { original } };
+  }
+}
+
 async function verifyPlay(env: Env, purchaseToken: string): Promise<Verified> {
   const pkg = env.PLAY_PACKAGE_NAME ?? "com.ardeman.krida";
   const access = await playAccessToken(env);
@@ -410,16 +503,31 @@ async function verifyPlay(env: Env, purchaseToken: string): Promise<Verified> {
     throw new PlusError(502, "play_unavailable");
   }
   const body = (await res.json()) as {
+    testPurchase?: unknown;
+    latestOrderId?: string;
+    startTime?: string;
     subscriptionState?: string;
     lineItems?: Array<{
       productId?: string;
       expiryTime?: string;
       latestSuccessfulOrderId?: string;
+      offerDetails?: { basePlanId?: string; offerId?: string };
     }>;
   };
   const item =
     body.lineItems?.find((l) => l.productId === PLUS_PRODUCT_ID) ?? body.lineItems?.[0];
-  const productId = item?.productId ?? PLUS_PRODUCT_ID;
+  if (item?.productId !== PLUS_PRODUCT_ID) throw new PlusError(400, "invalid_purchase");
+  // Both Play base plans share a SKU. Normalize the yearly plan to the Apple ID in D1.
+  const productId = item.offerDetails?.basePlanId === "yearly" ? YEARLY_PRODUCT_ID : PLUS_PRODUCT_ID;
+  const order = item.latestSuccessfulOrderId ?? body.latestOrderId;
+  let sale: Sale | undefined;
+  if (order && !body.testPurchase && !item.offerDetails?.offerId) {
+    if (order.includes("..")) {
+      if (productId === PLUS_PRODUCT_ID) sale = await playRenewal(pkg, access, order);
+    } else if (body.startTime) {
+      sale = { store: "play", order, product: productId, purchased: Date.parse(body.startTime) };
+    }
+  }
   const expiry = item?.expiryTime ?? null;
   const status = mapPlaySubscriptionState(body.subscriptionState ?? "", expiry);
   const periodEnd = expiry ? Date.parse(expiry) : null;
@@ -430,6 +538,8 @@ async function verifyPlay(env: Env, purchaseToken: string): Promise<Verified> {
   return {
     status,
     store: "play",
+    sale,
+    purchaseStart: body.startTime ? Date.parse(body.startTime) : undefined,
     originalId: await sha256(purchaseToken),
     productId,
     periodEnd: Number.isFinite(periodEnd as number) ? periodEnd : null,
@@ -467,12 +577,9 @@ async function verifyApple(
   };
   const last = body.data?.[0]?.lastTransactions?.[0];
   if (!last?.signedTransactionInfo) throw new PlusError(400, "invalid_purchase");
-  const tx = decodeJwtPayload(last.signedTransactionInfo) as {
-    productId?: string;
-    originalTransactionId?: string;
-    expiresDate?: number;
-  };
-  const productId = tx.productId ?? PLUS_PRODUCT_ID;
+  const tx = decodeJwtPayload(last.signedTransactionInfo) as AppleTransaction;
+  const productId = tx.productId;
+  if (!productId || !isPlus(productId)) throw new PlusError(400, "invalid_purchase");
   const status = mapAppleStatus(last.status ?? 2);
   const periodEnd = typeof tx.expiresDate === "number" ? tx.expiresDate : null;
   const starsPeriod =
@@ -480,11 +587,49 @@ async function verifyApple(
   return {
     status,
     store: "apple",
+    sale: appleSale(tx),
+    purchaseStart: tx.purchaseDate,
     originalId: tx.originalTransactionId ?? originalTransactionId,
     productId,
     periodEnd,
     starsPeriod: status === "active" || status === "grace" ? starsPeriod : null,
   };
+}
+
+/** Remove Ads ownership stays native. Only the store response can create a commission candidate. */
+export async function verifyRemoveAds(env: Env, db: D1Database, buyer: string, input: Record<string, unknown>) {
+  const { store, receipt } = input;
+  if (typeof receipt !== "string" || !receipt || receipt.length > 2000) return fail(400, "bad_request");
+  if (!await db.prepare("SELECT 1 FROM partner_refs WHERE buyer=?").bind(buyer).first()) return json({ ok: true });
+  const product = "hapus_iklan";
+  let sale: Sale | undefined;
+  if (store === "play") {
+    const pkg = env.PLAY_PACKAGE_NAME ?? "com.ardeman.krida";
+    const url = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(pkg)}` +
+      `/purchases/products/${product}/tokens/${encodeURIComponent(receipt)}`;
+    const res = await fetch(url, { headers: { Authorization: "Bearer " + await playAccessToken(env) } });
+    if (!res.ok) return fail(400, "invalid_purchase");
+    const tx = await res.json<{ orderId?: string; purchaseTimeMillis?: string; purchaseState?: number; purchaseType?: number }>();
+    if (tx.orderId && tx.purchaseState === 0 && tx.purchaseType == null) {
+      sale = { store, product, order: tx.orderId, purchased: Number(tx.purchaseTimeMillis) };
+    }
+  } else if (store === "apple" && /^\d{1,30}$/.test(receipt)) {
+    const res = await fetch(`${APPLE_PROD}/inApps/v1/transactions/${receipt}`, {
+      headers: { Authorization: "Bearer " + await appleApiToken(env) },
+    });
+    if (!res.ok) return fail(400, "invalid_purchase");
+    const info = await res.json<{ signedTransactionInfo?: string }>();
+    if (!info.signedTransactionInfo) return fail(400, "invalid_purchase");
+    const tx = decodeJwtPayload(info.signedTransactionInfo);
+    if (tx.bundleId === env.APPLE_BUNDLE_ID && tx.environment === "Production" &&
+        tx.productId === product && tx.transactionId === receipt && !tx.revocationDate &&
+        tx.inAppOwnershipType === "PURCHASED" && tx.price !== 0) {
+      sale = { store, product, order: receipt, purchased: Number(tx.purchaseDate) };
+    }
+  }
+  if (!sale) return fail(400, "invalid_purchase");
+  await recordSale(db, buyer, sale);
+  return json({ ok: true });
 }
 
 async function playAccessToken(env: Env): Promise<string> {

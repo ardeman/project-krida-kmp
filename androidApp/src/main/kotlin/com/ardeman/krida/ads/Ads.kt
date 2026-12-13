@@ -156,7 +156,8 @@ object Ads {
 
     fun buyRemoveAds(activity: Activity) = Billing.buy(activity)
 
-    fun buyPlus(activity: Activity) = Billing.buyPlus(activity)
+    val yearlyPrice: String? get() = Billing.yearlyPrice
+    fun buyPlus(activity: Activity, yearly: Boolean) = Billing.buyPlus(activity, yearly)
 
     /**
      * Re-reads Plus from Play and reports whether this account has a subscription.

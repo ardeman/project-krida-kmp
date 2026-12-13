@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ts from "typescript";
+const partnerUrl = new URL("../src/partner.ts", import.meta.url).href;
 
 async function moduleUrl(name, transform = (source) => source) {
   const source = await readFile(new URL(`../src/${name}.ts`, import.meta.url), "utf8");
@@ -18,11 +19,11 @@ async function moduleUrl(name, transform = (source) => source) {
 
 const authUrl = await moduleUrl("webhook-auth");
 const { verifyAppleJws, verifyGooglePush } = await import(authUrl);
-const plus = await import(await moduleUrl("plus", (source) => source.replace('"./webhook-auth"', JSON.stringify(authUrl))));
+const plus = await import(await moduleUrl("plus", (source) => source.replace('"./partner"', JSON.stringify(partnerUrl)).replace('"./webhook-auth"', JSON.stringify(authUrl))));
 
 test("plus constants", () => {
   assert.equal(plus.PLUS_PRODUCT_ID, "krida_plus_monthly");
-  assert.equal(plus.PLUS_MONTHLY_STARS, 40);
+  assert.equal(plus.PLUS_MONTHLY_STARS, 100);
 });
 
 test("maps Play subscription states", () => {
@@ -162,4 +163,87 @@ test("webhook routes reject unsigned traffic before reading purchase records", a
     const response = await plus.routePlus(env, db, null, req, new URL(req.url).pathname, "POST", body);
     assert.equal(response.status, 401);
   }
+});
+
+test("annual anniversaries clamp short months and cap the year at twelve grants", () => {
+  const end = Date.UTC(2029, 0, 31, 9);
+  assert.equal(plus.annualPeriods(end, Date.UTC(2028, 0, 31, 8)).length, 0);
+  assert.equal(plus.annualPeriods(end, Date.UTC(2028, 0, 31, 9)).length, 1);
+  assert.equal(plus.annualPeriods(end, Date.UTC(2028, 1, 29, 9)).length, 2);
+  assert.equal(plus.annualPeriods(end, Date.UTC(2028, 2, 30, 9)).length, 2);
+  assert.equal(new Set(plus.annualPeriods(end, end + 86400000)).size, 12);
+});
+
+test("annual progress sync catches up, preserves stats and never pays twice", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const raw = new DatabaseSync(":memory:");
+  for (const ddl of plus.PLUS_SCHEMA) raw.exec(ddl);
+  raw.exec(`CREATE TABLE progress (user_id TEXT PRIMARY KEY, snapshot TEXT, updated_at INTEGER);
+    CREATE TABLE progress_grants (user_id TEXT, grant_key TEXT, created_at INTEGER, PRIMARY KEY(user_id, grant_key));
+    INSERT INTO progress VALUES ('a', '{"stars":7,"totalXp":80}', 0)`);
+  raw.prepare("INSERT INTO plus VALUES ('a','active','apple','1',?, ?,0,NULL)")
+    .run(plus.YEARLY_PRODUCT_ID, Date.UTC(2027, 11, 14));
+  const db = {
+    prepare: sql => ({ bind: (...args) => ({
+      first: () => raw.prepare(sql).get(...args),
+      run: () => raw.prepare(sql).run(...args),
+    }) }),
+    batch: list => list.map(stmt => stmt.run()),
+  };
+  const read = () => JSON.parse(raw.prepare("SELECT snapshot FROM progress").get().snapshot);
+  await plus.syncAnnualBonus(db, "a", Date.UTC(2026, 11, 14));
+  assert.deepEqual(read(), { stars: 107, totalXp: 80 });
+  await plus.syncAnnualBonus(db, "a", Date.UTC(2027, 2, 14));
+  raw.exec("UPDATE plus SET stars_period = NULL");
+  await plus.syncAnnualBonus(db, "a", Date.UTC(2027, 2, 14));
+  assert.equal(read().stars, 407);
+  raw.exec("UPDATE plus SET status = 'refunded'");
+  await plus.syncAnnualBonus(db, "a", Date.UTC(2027, 5, 14));
+  assert.equal(read().stars, 407);
+  raw.close();
+});
+
+test("Partner recognizes production monthly renewals and excludes trials, tests and yearly renewals", async t => {
+  const module = await import(await moduleUrl("plus", source => source
+    .replace('"./partner"', JSON.stringify(partnerUrl))
+    .replace('"./webhook-auth"', JSON.stringify(authUrl))
+    .replace("async function verifyPlay(", "export async function verifyPlay(")
+    .replace("async function verifyApple(", "export async function verifyApple(")
+    .replace("await playAccessToken(env)", '"mock"')
+    .replace("await appleApiToken(env)", '"mock"')
+    .replace("if (!appleIapConfigured(env))", "if (false)")));
+  const original = globalThis.fetch;
+  t.after(() => { globalThis.fetch = original; });
+  const play = async extra => {
+    globalThis.fetch = async url => url.includes("/orders/") ?
+      Response.json({ orderId: extra.latestOrderId, createTime: "2027-01-14T00:00:00Z" }) : Response.json({
+      startTime: "2026-12-14T00:00:00Z", subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
+      latestOrderId: "GPA.1", lineItems: [{ productId: plus.PLUS_PRODUCT_ID, offerDetails: { basePlanId: "yearly" } }],
+      ...extra,
+    });
+    return (await module.verifyPlay({}, "mock")).sale;
+  };
+  assert.equal((await play({})).product, plus.YEARLY_PRODUCT_ID);
+  assert.equal(await play({ testPurchase: {} }), undefined);
+  assert.equal(await play({ latestOrderId: "GPA.1..0" }), undefined);
+  const monthly = { lineItems: [{ productId: plus.PLUS_PRODUCT_ID, offerDetails: { basePlanId: "monthly" } }] };
+  const renewed = await play({ ...monthly, latestOrderId: "GPA.1..0" });
+  assert.deepEqual(renewed.renewal, { original: "GPA.1", sequence: 1 });
+  assert.equal(renewed.purchased, Date.UTC(2027, 0, 14));
+  assert.equal(await play({ ...monthly, latestOrderId: "GPA.1..3" }), undefined);
+  const apple = async extra => {
+    const claims = { transactionId: "123", originalTransactionId: "123", environment: "Production",
+      productId: plus.PLUS_PRODUCT_ID, price: 19000000, purchaseDate: 1000, ...extra };
+    const signedTransactionInfo = "x." + Buffer.from(JSON.stringify(claims)).toString("base64url") + ".x";
+    globalThis.fetch = async () => Response.json({ data: [{ lastTransactions: [{ status: 1, signedTransactionInfo }] }] });
+    return (await module.verifyApple({}, "123")).sale;
+  };
+  assert.equal((await apple({})).order, "123");
+  assert.equal(await apple({ price: 0 }), undefined);
+  assert.equal(await apple({ environment: "Sandbox" }), undefined);
+  assert.equal(await apple({ transactionId: "456" }), undefined);
+  const renewal = { transactionId: "456", transactionReason: "RENEWAL" };
+  assert.equal((await apple(renewal)).renewal.original, "123");
+  assert.equal(await apple({ ...renewal, productId: plus.YEARLY_PRODUCT_ID }), undefined);
+  assert.equal(await apple({ ...renewal, revocationDate: 1234 }), undefined);
 });

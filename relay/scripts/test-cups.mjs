@@ -21,7 +21,13 @@ test("catalogue has weekly and plus cups", () => {
   const now = Date.UTC(2026, 11, 13, 10);
   const { weekly, plus } = cups.catalogue(now);
   assert.equal(weekly.kind, "weekly");
-  assert.equal(weekly.entryStars, 10);
+  assert.equal(weekly.entryStars, 0);
+  assert.deepEqual(weekly.prizes.map(p => p.points), [100, 50, 25]);
+  for (const cup of [weekly, ...plus]) {
+    assert.deepEqual(cup.prizes.map(p => p.stars), [50, 25, 10]);
+    assert.equal(cup.prizes[0].item, "title_cup");
+    if (cup.kind === "plus") assert.ok(cup.prizes.every(p => !("points" in p)));
+  }
   assert.equal(plus.length, 7);
 });
 
@@ -114,7 +120,7 @@ test("a cup with too few check-ins is called off and refunds once", async () => 
   const { get, stars } = await weeklyWith(["a", "b", "c"]);
   const view = await get("a");
   assert.equal(view.calledOff, true);
-  assert.equal(view.me.refunded, 10);
+  assert.equal(view.me.refunded, undefined);
   assert.equal(view.me.match, undefined);
   assert.equal(stars("a"), 15);
   await get("b");
@@ -122,19 +128,27 @@ test("a cup with too few check-ins is called off and refunds once", async () => 
   assert.deepEqual(["a", "b", "c"].map(stars), [15, 15, 15]);
 });
 
-test("a cup with enough check-ins pairs tables and keeps entry stars", async () => {
+test("a cup with enough check-ins pairs tables and refunds legacy fees", async () => {
   const { get, stars } = await weeklyWith(["a", "b", "c", "d"]);
   const view = await get("a");
   assert.equal(view.calledOff, undefined);
   assert.equal(view.me.match.role === "bye", false);
-  assert.equal(stars("a"), 5);
+  assert.equal(stars("a"), 15);
 });
 
-test("cancel refunds stars only before check-in opens", () => {
-  assert.equal(cups.cancelRefund("upcoming", 10), 10);
-  assert.equal(cups.cancelRefund("check_in", 10), 0);
-  assert.equal(cups.cancelRefund("live", 10), 0);
-  assert.equal(cups.cancelRefund("upcoming", 0), 0);
+test("weekly accepts zero stars without charging entry", async () => {
+  const db = await memoryDb();
+  const realNow = Date.now;
+  Date.now = () => Date.UTC(2026, 11, 14);
+  try {
+    const { weekly } = cups.catalogue();
+    const res = await cups.routeCups(db, { id: "new" }, new Request("https://x"), `/v1/cups/${weekly.id}/enter`, "POST");
+    assert.equal((await res.json()).me.entered, true);
+    assert.equal(db.raw.prepare("SELECT stars_spent FROM cup_entries").get().stars_spent, 0);
+    assert.equal(db.raw.prepare("SELECT count(*) n FROM progress").get().n, 0);
+  } finally {
+    Date.now = realNow;
+  }
 });
 
 test("parseCupPath covers list, detail, actions and match report", () => {
@@ -195,3 +209,35 @@ test("CUPS_SCHEMA includes reports and prize_points", () => {
   assert.ok(cups.CUPS_SCHEMA.some((s) => s.includes("prize_points")));
   assert.equal(cups.TITLE_CUP, "title_cup");
 });
+
+for (const kind of ["weekly", "plus"]) {
+  test(`${kind} pays digital rewards once and only weekly pays merch points`, async () => {
+    const db = await memoryDb();
+    db.raw.exec("CREATE TABLE cosmetics (user_id TEXT PRIMARY KEY, snapshot TEXT, updated_at INTEGER)");
+    const now = Date.UTC(2026, 11, 19, 15);
+    const cat = cups.catalogue(now);
+    const cup = kind === "weekly" ? cat.weekly : cat.plus[0];
+    for (const id of ["a", "b"]) {
+      db.raw.prepare("INSERT INTO cup_entries (cup_id, user_id, kind, entered_at, checked_in_at) VALUES (?, ?, ?, ?, ?)")
+        .run(cup.id, id, kind, now, now);
+    }
+    db.raw.prepare("INSERT INTO cup_rounds VALUES (?, 1, ?)").run(cup.id, now);
+    db.raw.prepare(`INSERT INTO cup_matches
+      (id, cup_id, round, match_index, player_ids, winner_user_id, status, created_at)
+      VALUES ('final', ?, 1, 0, '["a","b"]', 'a', 'done', ?)`).run(cup.id, now);
+    const realNow = Date.now;
+    Date.now = () => now;
+    try {
+      for (let i = 0; i < 2; i++) {
+        await cups.routeCups(db, null, new Request("https://x"), `/v1/cups/${cup.id}`, "GET");
+      }
+      const snapshot = table => JSON.parse(db.raw.prepare(`SELECT snapshot FROM ${table} WHERE user_id = 'a'`).get().snapshot);
+      assert.equal(snapshot("progress").stars, 50);
+      assert.ok(snapshot("cosmetics").owned.includes("title_cup"));
+      assert.equal(await cups.prizePointsBalance(db, "a"), kind === "weekly" ? 100 : 0);
+      if (kind === "plus") assert.equal(db.raw.prepare("SELECT count(*) n FROM prize_points").get().n, 0);
+    } finally {
+      Date.now = realNow;
+    }
+  });
+}

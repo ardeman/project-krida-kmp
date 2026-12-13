@@ -133,6 +133,17 @@ struct AccountScreen: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if withFriends { OwnCode(code: account.friendCode) }
+                if account.user == nil {
+                    TextField("Partner code (optional)", text: Binding(
+                        get: { account.partnerCode },
+                        set: { account.partnerCode = String($0.uppercased().filter {
+                            $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-")
+                        }.prefix(9)) }
+                    ))
+                    .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    .font(Theme.font(16 * s, .bold)).padding(.horizontal, 14 * s)
+                    .frame(height: 44 * s).background(Theme.chip, in: RoundedRectangle(cornerRadius: 12 * s))
+                }
                 Group {
                     if confirming {
                         HStack(spacing: 10 * s) {

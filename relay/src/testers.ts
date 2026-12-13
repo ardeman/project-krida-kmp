@@ -1,3 +1,7 @@
+import {
+  PARTNER_SCHEMA, partnerSummary, reviewPartner, reviewQueue, MIN_PAYOUT,
+  payoutBalance, payoutHistory, validWithdrawal, requestPayout, cancelPayout, startPayout, closePayout,
+} from "./partner";
 /**
  * Tester ledger for the marketing site (`/uji/`, `/ajak/`, and the EN paths).
  *
@@ -16,6 +20,7 @@ export interface TesterEnv {
   /** Owner login. Password is a secret (`wrangler secret put OWNER_PASSWORD`). */
   OWNER_EMAIL?: string;
   OWNER_PASSWORD?: string;
+  PARTNER_PAYOUT_KEY?: string;
   /** Optional bearer that can review reports without a session. */
   ADMIN_TOKEN?: string;
   EMAIL_FROM?: string;
@@ -394,6 +399,11 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
              status TEXT NOT NULL, created_at TEXT NOT NULL)`,
         ),
         env.DB!.prepare(
+          // Snapshot once, before the first community request. Later cold starts
+          // must never add new reporters, even when the original list was empty.
+          `CREATE TABLE IF NOT EXISTS uji_founding AS SELECT DISTINCT person_id FROM uji_reports`,
+        ),
+        env.DB!.prepare(
           `CREATE TABLE IF NOT EXISTS uji_shots (
              report_id TEXT PRIMARY KEY, mime TEXT NOT NULL, bytes BLOB NOT NULL)`,
         ),
@@ -413,10 +423,7 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
           `CREATE TABLE IF NOT EXISTS uji_mail (
              id TEXT PRIMARY KEY, subject TEXT NOT NULL, ok INTEGER NOT NULL, created_at TEXT NOT NULL)`,
         ),
-        env.DB!.prepare(
-          `CREATE TABLE IF NOT EXISTS uji_promos (
-             code TEXT PRIMARY KEY, person_id TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL)`,
-        ),
+        ...PARTNER_SCHEMA.map(sql => env.DB!.prepare(sql)),
         env.DB!.prepare(
           `CREATE TABLE IF NOT EXISTS uji_rate_limits (
              key TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL)`,
@@ -650,6 +657,16 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
   if (!env.DB) return json({ error: "unavailable" }, 503);
   await ensureSchema(env);
 
+  if (path === "/v1/testers/payout" && request.method === "POST") return payout(request, env);
+  if (path === "/v1/testers/partner" && request.method === "POST") {
+    const gate = await requireStepUp(request, env);
+    if ("error" in gate) return gate.error;
+    if (!gate.actor.owner) return json({ error: "owner_required" }, 403);
+    const input = await request.json<Record<string, unknown>>().catch(() => null);
+    if (!input || !await reviewPartner(env.DB, input)) return json({ error: "not_ready" }, 409);
+    await writeAudit(env, gate.actor, "partner_" + input.action, input.store + ":" + input.order, String(input.net ?? ""));
+    return json({ ok: true }, 200);
+  }
   if (path === "/v1/testers" && request.method === "GET") return getCredits(env);
   if (path === "/v1/testers/me" && request.method === "GET") return getMe(request, env);
   if (path === "/v1/testers/login" && request.method === "POST") return postLogin(request, env);
@@ -667,13 +684,25 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
 }
 
 async function getCredits(env: TesterEnv): Promise<Response> {
-  const rows = await env.DB!.prepare(`SELECT name FROM uji_credits ORDER BY created_at, name`).all<{ name: string }>();
-  return json({ names: (rows.results || []).map((row) => row.name) }, 200);
+  const rows = await env.DB!.prepare(
+    `SELECT c.name, f.person_id IS NOT NULL AS founding
+     FROM uji_credits c LEFT JOIN uji_reports r ON r.id = c.report_id
+     LEFT JOIN uji_founding f ON f.person_id = r.person_id
+     ORDER BY c.created_at, c.name`,
+  ).all<{ name: string; founding: number }>();
+  const credits = rows.results || [];
+  return json({
+    names: credits.map(row => row.name),
+    foundingNames: credits.filter(row => row.founding).map(row => row.name),
+  }, 200);
 }
 
 async function getMe(request: Request, env: TesterEnv): Promise<Response> {
   const actor = await sessionActor(request, env);
   if (!actor) return json({ error: "login" }, 401);
+  const founding = !("owner" in actor) && !!await env.DB!.prepare(
+    `SELECT 1 FROM uji_founding WHERE person_id = ?1`,
+  ).bind(actor.id).first();
   if (isStaff(actor)) {
     const reports = await env.DB!.prepare(
       `SELECT r.id, r.device, r.summary, r.detail, r.status, r.created_at, r.image_type,
@@ -705,6 +734,7 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
     ).first<{ people: number; pending: number; points: number }>();
     return json({
       owner: true,
+      founding,
       canPassword: !("owner" in actor && actor.owner),
       name: "owner" in actor && actor.owner ? "Pemilik" : (actor as Person).name,
       contact: "owner" in actor && actor.owner ? ownerEmail(env) : (actor as Person).contact,
@@ -715,6 +745,8 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
       payable: false,
       reports: reports.results || [],
       promos: promos.results || [],
+      payouts: "owner" in actor && actor.owner ? await payoutHistory(env.DB!) : undefined,
+      partnerOrders: "owner" in actor && actor.owner ? await reviewQueue(env.DB!) : undefined,
       mail: mail.results || [],
       admins: admins.results || [],
       audit: audit.results || [],
@@ -735,7 +767,13 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
     name: person.name,
     contact: person.contact,
     points: person.points,
+    founding,
     code: promo?.code || "",
+    payout: promo ? {
+      enabled: payoutEnabled(env), minimum: MIN_PAYOUT, balance: await payoutBalance(env.DB!, person.id),
+      history: await payoutHistory(env.DB!, person.id),
+    } : undefined,
+    partner: promo ? await partnerSummary(env.DB!, person.id) : undefined,
     redeemable: false,
     payable: false,
     reports: reports.results || [],
@@ -1058,4 +1096,97 @@ async function getShot(request: Request, env: TesterEnv, url: URL): Promise<Resp
       "access-control-allow-origin": "*",
     },
   });
+}
+
+// A dedicated Worker secret, independent of sign-in and email confirmation.
+function payoutEnabled(env: TesterEnv) {
+  return /^[a-f0-9]{64}$/i.test(env.PARTNER_PAYOUT_KEY ?? "");
+}
+
+async function payoutCipher(secret: string, context: string, value: string, decrypt = false) {
+  const key = await crypto.subtle.importKey("raw", hexToBytes(secret) as BufferSource, "AES-GCM", false, ["encrypt", "decrypt"]);
+  const iv = decrypt ? hexToBytes(value.slice(0, 24)) : crypto.getRandomValues(new Uint8Array(12));
+  const params = { name: "AES-GCM", iv: iv as BufferSource, additionalData: new TextEncoder().encode(context) };
+  if (decrypt) {
+    const bytes = Uint8Array.from(atob(value.slice(24)), c => c.charCodeAt(0));
+    return new TextDecoder().decode(await crypto.subtle.decrypt(params, key, bytes));
+  }
+  const bytes = new Uint8Array(await crypto.subtle.encrypt(params, key, new TextEncoder().encode(value)));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return hex(iv) + btoa(binary);
+}
+
+async function payout(request: Request, env: TesterEnv): Promise<Response> {
+  const db = env.DB!;
+  const actor = await sessionActor(request, env);
+  if (!actor) return json({ error: "login" }, 401);
+  if (Number(request.headers.get("content-length")) > 1_010_000) return json({ error: "proof" }, 413);
+  const input = await request.json<Record<string, unknown>>().catch(() => null);
+  const invalid = () => json({ error: "invalid" }, 400);
+  const conflict = () => json({ error: "conflict" }, 409);
+  const ok = () => json({ ok: true }, 200);
+  if (!input || typeof input.id !== "string" || !/^[a-f0-9-]{36}$/i.test(input.id)) return invalid();
+  const { id, action } = input;
+  const owner = "owner" in actor;
+  if (action === "cancel" && !owner) return await cancelPayout(db, actor.id, id) ? ok() : conflict();
+  if (!payoutEnabled(env)) return json({ error: "disabled" }, 503);
+  const secret = env.PARTNER_PAYOUT_KEY!;
+  if (action === "request" && !isStaff(actor) && !("owner" in actor)) {
+    if (await limited(env, actor.id, "payout", 8, 600000)) return json({ error: "slow_down" }, 429);
+    const v = {
+      id, amount: input.amount as number, method: input.method as string, provider: input.provider as string,
+      holder: input.holder as string, number: input.number as string,
+    };
+    if (!validWithdrawal(v) || input.adult !== true) return invalid();
+    if (!actor.pass_hash || !actor.pass_salt || await checkPassword(env, actor, cleanPassword(input.password))) {
+      return json({ error: "password" }, 403);
+    }
+    const destination = await payoutCipher(secret, "destination:" + id, JSON.stringify({ holder: v.holder, number: v.number }));
+    return await requestPayout(db, actor.id, v, destination) ? ok() : conflict();
+  }
+  if (action === "proof" && !owner) {
+    const row = await db.prepare("SELECT proof FROM partner_payouts WHERE id=? AND partner=? AND status='paid'")
+      .bind(id, actor.id).first<{ proof: string }>();
+    if (!row?.proof) return json({ error: "missing" }, 404);
+    return json({ proof: await payoutCipher(secret, "proof:" + id, row.proof, true) }, 200);
+  }
+  if (!owner) return json({ error: "owner_required" }, 403);
+  const gate = await requireStepUp(request, env);
+  if ("error" in gate) return gate.error;
+  if (!gate.actor.owner) return json({ error: "owner_required" }, 403);
+  const audit = () => writeAudit(env, gate.actor, "payout_" + action, id);
+  if (action === "proof") {
+    const row = await db.prepare("SELECT proof FROM partner_payouts WHERE id=? AND status='paid'").bind(id).first<{ proof: string }>();
+    if (!row?.proof) return json({ error: "missing" }, 404);
+    await audit();
+    return json({ proof: await payoutCipher(secret, "proof:" + id, row.proof, true) }, 200);
+  }
+  if (action === "start" || action === "details") {
+    const row = await db.prepare(`SELECT p.partner,p.destination,p.status,u.contact FROM partner_payouts p
+      JOIN uji_people u ON u.id=p.partner WHERE p.id=?`).bind(id)
+      .first<{ partner: string; destination: string; status: string; contact: string }>();
+    if (!row?.destination) return conflict();
+    if (action === "start" && (input.verified !== true || !await startPayout(db, id, row.partner))) return conflict();
+    if (action === "details" && row.status !== "processing") return conflict();
+    await audit();
+    const destination = JSON.parse(await payoutCipher(secret, "destination:" + id, row.destination, true));
+    return json({ ...destination, contact: row.contact }, 200);
+  }
+  if (action !== "paid" && action !== "reject") return invalid();
+  const text = action === "paid" ? input.reference : input.reason;
+  if (typeof text !== "string" || input.confirmed !== true) return invalid();
+  let proof: string | undefined;
+  if (action === "paid" && input.proof) {
+    if (typeof input.proof !== "string" || input.proof.length > 1_000_040) return invalid();
+    const [prefix, data] = input.proof.split(",");
+    if (!data || !/^data:image\/(png|jpeg|webp);base64$/.test(prefix)) return invalid();
+    let bytes: Uint8Array;
+    try { bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0)); } catch { return invalid(); }
+    if (bytes.length > 750000 || prefix !== "data:" + sniffImage(bytes) + ";base64") return invalid();
+    proof = await payoutCipher(secret, "proof:" + id, input.proof);
+  }
+  if (!await closePayout(db, id, action, text.trim(), proof)) return conflict();
+  await audit();
+  return ok();
 }

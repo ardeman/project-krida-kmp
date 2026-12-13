@@ -392,7 +392,7 @@ private struct CupDetailScreen: View {
                         .font(Theme.font(14 * s, .bold))
                 }
             } else if status == "upcoming" || status == "check_in" {
-                Text(String(format: String(localized: "Runs with %lld or more players checked in. Fewer, and checked-in players get their stars back.", bundle: .app), Int64(minPlayers)))
+                Text(String(format: String(localized: "Runs with %lld or more players checked in.", bundle: .app), Int64(minPlayers)))
                     .font(Theme.font(13 * s, .bold))
                     .foregroundStyle(Theme.muted)
             }
@@ -465,7 +465,7 @@ private struct CupDetailScreen: View {
                 let place = (p["place"] as? NSNumber)?.intValue ?? 0
                 Text("\(place). \(prizeText(p))").font(Theme.font(15 * s, .bold))
             }
-            if kind == "plus" {
+            if kind == "weekly", (prizes.first?["points"] as? NSNumber)?.intValue ?? 0 > 0 {
                 Text("Redeem for Krida merch on the website")
                     .font(Theme.font(12 * s, .bold))
                     .foregroundStyle(Theme.muted)

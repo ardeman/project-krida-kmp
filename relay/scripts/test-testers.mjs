@@ -2,9 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import ts from "typescript";
+const partnerUrl = new URL("../src/partner.ts", import.meta.url).href;
 
 const source = await readFile(new URL("../src/testers.ts", import.meta.url), "utf8");
-const compiled = ts.transpileModule(source, {
+const compiled = ts.transpileModule(source.replace('"./partner"', JSON.stringify(partnerUrl)), {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
 }).outputText;
 const testers = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
@@ -29,4 +30,140 @@ test("the same password and salt hash the same way", async () => {
   const hash = await testers.hashPassword("long-enough", salt);
   assert.equal(await testers.hashPassword("long-enough", salt), hash);
   assert.notEqual(await testers.hashPassword("other-pass", salt), hash);
+});
+
+test("founding membership freezes once without changing points or exposing pending names", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const raw = new DatabaseSync(":memory:");
+  const DB = {
+    prepare(sql) {
+      const query = (...args) => ({
+        first: () => raw.prepare(sql).get(...args),
+        all: () => ({ results: raw.prepare(sql).all(...args) }),
+        run: () => raw.prepare(sql).run(...args),
+      });
+      return { ...query(), bind: query };
+    },
+    batch: statements => statements.map(s => s.run()),
+  };
+  const get = async (worker, token) => {
+    const url = new URL("https://example.org/v1/testers" + (token ? "/me" : ""));
+    const headers = token ? { authorization: "Bearer " + token.repeat(32) } : {};
+    const res = await worker.handleTesters(new Request(url, { headers }), { DB }, url);
+    assert.equal(res.status, 200);
+    return res.json();
+  };
+  // Create a legacy database, then simulate a new worker starting twice.
+  await get(testers);
+  raw.exec("DROP TABLE uji_founding");
+  const start = key => import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}#${key}`);
+  const person = (key, points, status) => {
+    raw.prepare("INSERT INTO uji_people (id,name,contact,points,created_at) VALUES (?,?,?,?,datetime('now'))")
+      .run(key, key, key + "@example.org", points);
+    raw.prepare("INSERT INTO uji_sessions VALUES (?,?,datetime('now'))").run(key.repeat(32), key);
+    if (status) raw.prepare("INSERT INTO uji_reports VALUES (?,?,'android','title','text',NULL,?,datetime('now'))")
+      .run(key, key, status);
+    if (status === "verified") raw.prepare("INSERT INTO uji_credits VALUES (?,?,datetime('now'))").run(key, key);
+  };
+  person("A", 12, "verified");
+  person("B", 0, "pending");
+  person("C", 1, null);
+  const first = await start(1);
+  assert.deepEqual(await get(first), { names: ["A"], foundingNames: ["A"] });
+  assert.equal((await get(first, "B")).founding, true);
+  assert.equal((await get(first, "C")).founding, false);
+  person("D", 1, "verified");
+  const second = await start(2);
+  assert.deepEqual(await get(second), { names: ["A", "D"], foundingNames: ["A"] });
+  assert.equal((await get(second, "A")).points, 12);
+  assert.equal((await get(second, "A")).founding, true);
+  assert.equal((await get(second, "D")).founding, false);
+  raw.close();
+});
+
+test("manual withdrawals reserve approved IDR, protect destinations and release once", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const raw = new DatabaseSync(":memory:");
+  const worker = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}#payout`);
+  const DB = {
+    prepare(sql) {
+      const bind = (...args) => ({
+        first: () => raw.prepare(sql).get(...args),
+        all: () => ({ results: raw.prepare(sql).all(...args) }),
+        run: () => ({ meta: raw.prepare(sql).run(...args) }),
+      });
+      return { ...bind(), bind };
+    },
+    batch: statements => statements.map(stmt => stmt.run()),
+  };
+  const env = { DB, PARTNER_PAYOUT_KEY: "1a".repeat(32) };
+  const call = async (who, body, otp = false) => {
+    const url = new URL("https://example.org/v1/testers/" + (body ? "payout" : "me"));
+    const req = new Request(url, {
+      method: body ? "POST" : "GET",
+      headers: { authorization: "Bearer " + who.repeat(32), "x-uji-stepup": otp ? "K".repeat(24) : "" },
+      body: body && JSON.stringify(body),
+    });
+    const res = await worker.handleTesters(req, env, url);
+    return { status: res.status, ...await res.json() };
+  };
+  assert.equal((await call("A")).status, 401);
+  const password = "test-password";
+  const hash = await worker.hashPassword(password, new Uint8Array(16));
+  raw.prepare(`INSERT INTO uji_people (id,name,contact,pass_hash,pass_salt,created_at)
+    VALUES ('a','Partner','partner@example.org',?,?,'now')`).run(hash, "00".repeat(16));
+  raw.exec(`INSERT INTO uji_people (id,name,contact,created_at) VALUES ('b','Other','other@example.org','now');
+    INSERT INTO uji_promos VALUES ('KR-ABC234','a','now');
+    INSERT INTO partner_refs VALUES ('buyer','a',1);
+    INSERT INTO partner_orders(store,order_id,buyer,product,purchased,state,commission)
+      VALUES('play','order','buyer','hapus_iklan',2,'approved',125000);
+    INSERT INTO uji_admin_stepups VALUES ('${"K".repeat(24)}','owner',datetime('now'))`);
+  for (const [k, who] of [["A","a"],["B","b"],["O","owner"]]) {
+    raw.prepare("INSERT INTO uji_sessions VALUES (?,?,datetime('now'))").run(k.repeat(32), who);
+  }
+  const id = crypto.randomUUID();
+  const input = { id, action: "request", amount: 50000, method: "bank", number: "0012345678",
+    holder: "Sari Example", provider: "Bank Test", adult: true, password };
+  for (const v of [{amount:49999},{amount:50000.5},{adult:false},{number:"12"},{method:"cash"}]) {
+    assert.equal((await call("A", { ...input,...v })).status, 400);
+  }
+  assert.equal((await call("A", { ...input,password:"wrong-pass" })).status, 403);
+  assert.equal((await call("A", { ...input,amount:125001 })).status, 409);
+  assert.equal((await call("A", input)).status, 200);
+  raw.exec("DELETE FROM uji_rate_limits");
+  assert.equal((await call("A", { ...input, id:crypto.randomUUID() })).status, 409);
+  assert.deepEqual((await call("A")).payout.balance, { available:75000, shortfall:0, held:50000, paid:0 });
+  for (const who of ["A","O","B"]) assert.ok(!JSON.stringify(await call(who)).includes(input.number));
+  assert.ok(!raw.prepare("SELECT destination FROM partner_payouts").get().destination.includes(input.holder));
+  assert.equal((await call("B", { id, action:"cancel" })).status, 409);
+  const start = { id, action:"start", verified:true };
+  assert.equal((await call("A", start, true)).status, 403);
+  assert.equal((await call("O", start)).error, "step_up");
+  raw.exec("UPDATE partner_orders SET state='reversed'");
+  assert.equal((await call("O", start, true)).status, 409);
+  raw.exec("UPDATE partner_orders SET state='approved'");
+  assert.equal((await call("O", start, true)).number, input.number);
+  assert.equal((await call("O", start, true)).status, 409);
+  assert.equal((await call("A", { id, action:"cancel" })).status, 409);
+  const proof = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  const paid = { id, action:"paid", confirmed:true, reference:"BANK-001", proof };
+  assert.equal((await call("O", { ...paid, proof:"data:text/html;base64,dGVzdA==" }, true)).status, 400);
+  assert.equal((await call("O", paid, true)).status, 200);
+  assert.equal((await call("O", paid, true)).status, 409);
+  assert.equal((await call("B", { id, action:"proof" })).status, 404);
+  assert.equal((await call("A", { id, action:"proof" })).proof, proof);
+  assert.equal(raw.prepare("SELECT destination FROM partner_payouts").get().destination, null);
+  const wallet = { ...input, id:crypto.randomUUID(), amount:75000, method:"wallet", number:"081234567890", provider:"Wallet" };
+  assert.equal((await call("A", wallet)).status, 200);
+  assert.equal((await call("A", { id:wallet.id, action:"cancel" })).status, 200);
+  assert.equal((await call("A", wallet)).status, 409);
+  wallet.id = crypto.randomUUID();
+  assert.equal((await call("A", wallet)).status, 200);
+  assert.equal((await call("O", { ...start,id:wallet.id }, true)).number, wallet.number);
+  assert.equal((await call("O", { ...paid,id:wallet.id }, true)).status, 409);
+  assert.equal((await call("O", { id:wallet.id,action:"reject",reason:"Invalid recipient",confirmed:true }, true)).status, 200);
+  assert.deepEqual((await call("A")).payout.balance, { available:75000, shortfall:0, held:0, paid:50000 });
+  raw.exec("UPDATE partner_orders SET state='reversed'");
+  assert.equal((await call("A")).payout.balance.shortfall,50000);
+  raw.close();
 });

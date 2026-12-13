@@ -175,6 +175,11 @@ fun AccountScreen(onBack: () -> Unit) {
                 if (withFriends) OwnCode(Account.friendCode)
                 val wide = Modifier.widthIn(min = 130.dp)
                 val signedOut = !confirming && user == null
+                if (signedOut) {
+                    CodeField(Modifier.fillMaxWidth(), stringResource(R.string.partner_code), Account.partnerCode,
+                        { value -> Account.partnerCode = value.uppercase().filter { it in 'A'..'Z' || it.isDigit() || it == '-' }.take(9) },
+                        {})
+                }
                 if (signedOut && LocalTallWindow.current) {
                     Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         SecondaryButton(back, onClick = onBack, tint = Theme.muted, modifier = Modifier.fillMaxWidth())
@@ -291,11 +296,16 @@ private fun FriendsCard(modifier: Modifier) {
 
 @Composable
 private fun FriendCodeField(modifier: Modifier, onDone: () -> Unit) {
-    val hint = stringResource(R.string.account_friend_hint)
+    CodeField(modifier, stringResource(R.string.account_friend_hint), Account.friendDraft,
+        { Account.friendDraft = Account.cleanFriendCode(it); Account.friendError = null }, onDone)
+}
+
+@Composable
+private fun CodeField(modifier: Modifier, hint: String, value: String, change: (String) -> Unit, onDone: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     BasicTextField(
-        value = Account.friendDraft,
-        onValueChange = { Account.friendDraft = Account.cleanFriendCode(it); Account.friendError = null },
+        value = value,
+        onValueChange = change,
         singleLine = true,
         textStyle = Theme.font(18, FontWeight.Black, Theme.ink).copy(fontFamily = FontFamily.Monospace),
         cursorBrush = SolidColor(Theme.accent),
@@ -307,7 +317,7 @@ private fun FriendCodeField(modifier: Modifier, onDone: () -> Unit) {
                 Modifier.height(44.dp).clip(shape).background(Theme.chip).border(1.5.dp, Theme.line, shape).padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                if (Account.friendDraft.isEmpty()) Text(hint, style = Theme.font(16, FontWeight.Bold, Theme.muted), maxLines = 1)
+                if (value.isEmpty()) Text(hint, style = Theme.font(16, FontWeight.Bold, Theme.muted), maxLines = 1)
                 field()
             }
         },

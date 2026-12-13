@@ -17,13 +17,15 @@ const site = lang === "en" ? "https://krida.ardeman.com/en/" : "https://krida.ar
 
 const copy = {
   id: {
-    title: "Ajak pemain — Krida",
-    description: "Sebarkan Krida dengan kode ajakan. Satu kode menambah 1 poin, sekali.",
-    h1: "Ajak pemain",
-    lede: "Sebarkan permainannya. Kode kamu mengumpulkan poin.",
+    title: "Krida Partner",
+    description: "Dapatkan 20% dari pembelian pertama dan 5% dari tiga perpanjangan pertama Plus bulanan, dihitung dari penerimaan bersih Krida.",
+    h1: "Krida Partner",
+    lede: "Dapatkan 20% dari pendapatan bersih Krida atas pembelian pertama pemain yang kamu ajak.",
     intro: [
-      "Krida adalah permainan papan dari Indonesia: congklak, ular tangga, ludo, perang kapal, gaple, dan werewolf. Satu kode ajakan memberi 1 poin, sekali. Poin belum bisa ditukar.",
-      "Bagi hasil dari pembelian pertama masih fase nanti. Sekarang kode dipakai untuk mengajak orang main dan mengumpulkan poin.",
+      "Bagikan tautan dan kodemu. Pemain baru memasukkan kode di layar Akun sebelum masuk pertama kali. Satu akun hanya bisa memakai satu kode dan tidak bisa menggantinya.",
+      "Jika pembelian pertama adalah Krida Plus bulanan, kamu juga mendapat 5% dari penerimaan bersih setiap kali paket itu diperpanjang, hingga tiga kali. Plus tahunan dan Hapus Iklan hanya memberi komisi awal 20%.",
+      "Transaksi uji, pembelian gratis dan ajakan ke akun sendiri tidak dihitung. Pengembalian dana tidak menambah jatah perpanjangan.",
+      "Setelah 30 hari sejak tiap pembayaran, kami mencocokkan transaksi dengan laporan toko. Komisi dihitung dari penerimaan bersih dalam rupiah dan dibulatkan ke bawah. Pengembalian dana membatalkan komisi. Pencairan mulai Rp50.000 ke rekening bank atau e-wallet atas namamu sendiri.",
     ],
     results: "Hasil ajakan",
     staffResults: "Ajakan",
@@ -41,21 +43,21 @@ const copy = {
     savePass: "Simpan",
     shareTitle: "Teks untuk disebar",
     shareLead: "Salin teks ini, lalu tempel di WhatsApp atau Instagram.",
-    share: `Krida: permainan papan dari Indonesia. Congklak, ular tangga, ludo, perang kapal, gaple, dan werewolf. iPhone sudah di App Store. Android masih uji tertutup.
-Kode ajakan: (tulis kodemu)
-
-${site}`,
+    share: `Main Krida bareng aku! Masukkan (tulis kodemu) di layar Akun sebelum pertama kali masuk. Aku bisa mendapat komisi dari pembelian awal dan tiga perpanjangan pertama Plus bulanan.
+${site}ajak/?ref=(tulis kodemu)`,
     copy: "Salin teks",
     copied: "Tersalin. Tempel di WhatsApp atau Instagram.",
   },
   en: {
-    title: "Invite players — Krida",
-    description: "Spread Krida with an invite code. One code adds 1 point, once.",
-    h1: "Invite players",
-    lede: "Spread the game. Your code collects points.",
+    title: "Krida Partner",
+    description: "Earn 20% of net proceeds on the first purchase and 5% on the first three renewals of an initial monthly Plus plan.",
+    h1: "Krida Partner",
+    lede: "Earn 20% of Krida’s net proceeds from each invited player’s first purchase.",
     intro: [
-      "Krida is board games from Indonesia: congklak, snakes & ladders, ludo, battleship, gaple and werewolf. One invite code is worth 1 point, once. Points cannot be redeemed yet.",
-      "A share of the first purchase is a later phase. For now the code is for inviting people to play and collecting points.",
+      "Share your link and code. New players enter it on the Account screen before their first sign-in. Each account can use one code and cannot change it later.",
+      "If the first purchase is monthly Krida Plus, you also earn 5% of net proceeds on each of its first three renewals. Yearly Plus and Remove Ads earn only the initial 20%.",
+      "Test orders, free purchases and self-referrals are excluded. A refund does not add another eligible renewal.",
+      "After 30 days from each payment, we check the purchase against the store report. We calculate your share from net proceeds in rupiah and round down. Refunds cancel commissions. Withdraw at least Rp50,000 to your own bank account or e-wallet.",
     ],
     results: "Invite results",
     staffResults: "Invites",
@@ -73,10 +75,8 @@ ${site}`,
     savePass: "Save",
     shareTitle: "Text to share",
     shareLead: "Copy this text, then paste it on WhatsApp or Instagram.",
-    share: `Krida: board games from Indonesia. Congklak, snakes & ladders, ludo, battleship, gaple and werewolf. iPhone is on the App Store. Android is still in closed testing.
-Invite code: (write your code)
-
-${site}`,
+    share: `Join me on Krida! Enter (write your code) on the Account screen before your first sign-in. I may earn a commission on your first purchase and up to three monthly Plus renewals.
+${site}invite/?ref=(write your code)`,
     copy: "Copy the text",
     copied: "Copied. Paste it on WhatsApp or Instagram.",
   },
@@ -95,13 +95,22 @@ ${site}`,
       <h1>{copy.h1}</h1>
       <p class="doc-date">{copy.lede}</p>
 
-      <div class="uji-guest">
+      <section class="uji-card" id="partner-invite" hidden>
+        <h2>{lang === "en" ? "Your invitation" : "Undangan untukmu"}</h2>
+        <p class="uji-code" id="partner-incoming"></p>
+        <p>{lang === "en" ? "Enter this code on the Account screen before signing in for the first time. The sender may earn a commission." : "Masukkan kode ini di layar Akun sebelum pertama kali masuk. Pengirim bisa mendapat komisi."}</p>
+        <a class="install-link" href={home}>{lang === "en" ? "Get Krida" : "Unduh Krida"}</a>
+      </section>
+      <div>
         {copy.intro.map((p) => <p>{p}</p>)}
       </div>
 
+      <template id="founding-badge"><span class="uji-founder"><span aria-hidden="true">★</span> Founding Tester</span></template>
       <div class="uji-who" id="ajak-who" hidden>
         <p id="ajak-who-text"></p>
       </div>
+
+      <section class="uji-card" id="partner-payouts" hidden aria-live="polite"></section>
 
       <section class="uji-card" id="ajak-mine" hidden>
         <h2 id="ajak-mine-title">{copy.results}</h2>
@@ -162,7 +171,7 @@ ${site}`,
         </form>
       </section>
 
-      <section class="uji-card">
+      <section class="uji-card" id="partner-share" hidden>
         <h2>{copy.shareTitle}</h2>
         <p>{copy.shareLead}</p>
         <div class="uji-share">
@@ -175,6 +184,8 @@ ${site}`,
 
     <DocFooter lang={lang} />
   </main>
+<script src={`${root}/partner-payouts.js`} is:inline></script>
+<script src={`${root}/uji-stepup.js`} is:inline></script>
 <script is:inline>
   const form = document.getElementById("ajak-form");
   const lang = (form && form.dataset.lang) || "id";
@@ -182,6 +193,15 @@ ${site}`,
   const en = lang === "en";
   const KEY = "kridaUji";
   const t = (id, enText) => (en ? enText : id);
+  window.UjiStepUp?.setRelay(relay);
+  const incoming = new URLSearchParams(location.search).get("ref")?.toUpperCase();
+  if (/^KR-[A-HJ-NP-Z2-9]{6}$/.test(incoming)) {
+    document.getElementById("partner-incoming").textContent = incoming;
+    document.getElementById("partner-invite").hidden = false;
+  }
+  const money = value => new Intl.NumberFormat(en ? "en-US" : "id-ID", {
+    style: "currency", currency: "IDR", maximumFractionDigits: 0
+  }).format(value);
   const result = document.getElementById("ajak-result");
   const share = document.getElementById("ajak-share");
   const shareTemplate = share?.textContent || "";
@@ -236,6 +256,11 @@ ${site}`,
   const outBtns = document.querySelectorAll("[data-logout]");
 
   function setSignedInChrome(on) {
+    if (!on) {
+      const payouts = document.getElementById("partner-payouts");
+      payouts.replaceChildren();
+      payouts.hidden = true;
+    }
     guestTabs.forEach((el) => { el.hidden = on; });
     outBtns.forEach((el) => { el.hidden = !on; });
   }
@@ -243,17 +268,85 @@ ${site}`,
   function fillShare(code) {
     if (!share) return;
     const placeholder = en ? "(write your code)" : "(tulis kodemu)";
-    share.textContent = shareTemplate.replace(placeholder, code || placeholder);
+    share.textContent = shareTemplate.replaceAll(placeholder, code || placeholder);
   }
 
   function showCode(code) {
     if (!codeEl || !code) return;
+    document.getElementById("partner-share").hidden = false;
     codeEl.hidden = false;
     codeEl.textContent = code;
     fillShare(code);
   }
 
+  function lineIn(parent, value) {
+    const el = document.createElement("p");
+    el.textContent = value;
+    parent.appendChild(el);
+    return el;
+  }
+
+  function reviewOrder(row) {
+    const card = document.createElement("div");
+    card.className = "uji-report";
+    mineOut.appendChild(card);
+    lineIn(card, [row.code, row.store, row.product, row.order_id].join(" · "));
+    const rate = row.rate ?? 20;
+    const preview = value => money(Math.floor(value / (rate === 5 ? 20 : 5)));
+    const label = row.renewal ? t("Perpanjangan ke-", "Renewal #") + row.renewal : t("Pembelian pertama", "First purchase");
+    lineIn(card, label + " · " + rate + "%");
+    const date = new Date(row.readyAt).toLocaleString(en ? "en-US" : "id-ID");
+    if (row.state === "reversed") {
+      lineIn(card, t("Dibatalkan", "Reversed"));
+      return;
+    }
+    const net = document.createElement("input");
+    net.type = "number";
+    net.min = "1";
+    net.step = "1";
+    net.className = "uji-field";
+    const note = document.createElement("p");
+    function action(kind, title) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "install-link";
+      button.textContent = title;
+      card.appendChild(button);
+      button.onclick = async () => {
+        const value = net.valueAsNumber;
+        if (kind === "approve" && (!Number.isSafeInteger(value) || value <= 0)) {
+          note.textContent = t("Masukkan rupiah bulat.", "Enter a positive whole rupiah amount.");
+          return;
+        }
+        if (!confirm(title + " · " + row.order_id + (kind === "approve" ? " · " + preview(value) : ""))) return;
+        button.disabled = true;
+        try {
+          const out = await window.UjiStepUp.staffPost(relay + "/v1/testers/partner", {
+            store: row.store, order: row.order_id, action: kind, net: value
+          });
+          if (!out.ok) throw Error();
+          loadMe();
+        } catch {
+          note.textContent = t("Belum tersimpan. Periksa transaksi dan coba lagi.", "Not saved. Check the order and retry.");
+        } finally { button.disabled = false; }
+      };
+    }
+    if (row.state === "approved") {
+      lineIn(card, t("Disetujui · ", "Approved · ") + money(row.commission));
+    } else if (Date.now() >= row.readyAt) {
+      const label = document.createElement("label");
+      label.textContent = t("Penerimaan bersih di laporan toko (IDR)", "Net store proceeds (IDR)");
+      label.appendChild(net);
+      card.appendChild(label);
+      net.oninput = () => note.textContent = net.valueAsNumber > 0 ? rate + "% · " + preview(net.valueAsNumber) : "";
+      action("approve", t("Setujui komisi", "Approve commission"));
+    } else lineIn(card, t("Tinjau mulai ", "Review from ") + date);
+    action("reverse", t("Batalkan komisi", "Reverse commission"));
+    card.appendChild(note);
+  }
+
   function showSignedIn(me) {
+    window.renderPartnerPayouts(me, { relay, t, money, headers, loadMe, en });
     setSignedInChrome(true);
     uiCookie(me.owner ? "admin" : "1");
     if (who && whoText) {
@@ -261,7 +354,8 @@ ${site}`,
       const points = typeof me.points === "number" ? me.points : 0;
       whoText.textContent = me.owner
         ? t("Kamu melihat semua ajakan.", "You are viewing every invite.")
-        : t(me.name + " · " + points + " poin. Belum bisa ditukar.", me.name + " · " + points + " points. Not redeemable.");
+        : t(me.name + " · " + points + " poin komunitas.", me.name + " · " + points + " community points.");
+      if (me.founding) whoText.append(document.getElementById("founding-badge").content.cloneNode(true));
     }
     if (passFields) passFields.hidden = true;
     if (pass2Field) pass2Field.hidden = true;
@@ -283,6 +377,10 @@ ${site}`,
         mine.hidden = false;
         mineTitle.textContent = t("Ajakan", "Invites");
         mineOut.replaceChildren();
+        if (me.partnerOrders?.length) {
+          lineIn(mineOut, t("Tinjauan komisi", "Commission review"));
+          me.partnerOrders.forEach(reviewOrder);
+        }
         (me.promos || []).forEach((row) => {
           const card = document.createElement("div");
           card.className = "uji-report";
@@ -305,9 +403,15 @@ ${site}`,
         mine.hidden = false;
         mineTitle.textContent = t("Hasil ajakan", "Invite results");
         mineOut.replaceChildren();
-        const line = document.createElement("p");
-        line.textContent = t("Kodemu " + me.code + ". Poin dari kode sudah masuk sekali.", "Your code is " + me.code + ". The code point was added once.");
-        mineOut.appendChild(line);
+        if (me.partner) {
+          const p = me.partner;
+          lineIn(mineOut, t("Komisi disetujui · ", "Approved commission · ") + money(p.approved)).className = "uji-code";
+          lineIn(mineOut, t("Pemain baru", "New players") + " · " + p.joined);
+          lineIn(mineOut, t("Pembelian pertama", "First purchases") + " · " + p.purchases);
+          lineIn(mineOut, t("Perpanjangan bulanan", "Monthly renewals") + " · " + (p.renewals ?? 0));
+          lineIn(mineOut, t("Menunggu tinjauan", "Pending review") + " · " + p.pending);
+          lineIn(mineOut, t("Dibatalkan", "Reversed") + " · " + p.reversed);
+        }
         showCode(me.code);
         form?.querySelector("button[type=submit]")?.setAttribute("hidden", "");
       }

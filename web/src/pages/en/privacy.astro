@@ -22,7 +22,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
     <article class="doc doc-wide">
       <h1>Privacy Policy</h1>
-      <p class="doc-date">Effective 12 December 2026</p>
+      <p class="doc-date">Effective 14 December 2026</p>
 
       <p>
         Krida is a collection of board games for Android and iPhone, made by Ardeman. This page explains what data
@@ -31,7 +31,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
       <h2>In short</h2>
       <ul>
-        <li>Krida can be played without an account, and does not ask for your email, phone number, or contacts.</li>
+        <li>You can play Krida without an account, email, phone number or contact access.</li>
         <li>An account is optional (Sign in with Apple or Google). We keep the account ID Apple or Google gives us,
           your display name and avatar choice (and for Google, the picture URL when you use that photo), and you can
           delete the account from the app at any time.</li>
@@ -85,6 +85,16 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         Cloudflare Analytics or other Cloudflare products that would build a player profile from this traffic.
       </p>
 
+      <h2>Merch redemption</h2>
+      <p>
+        Sign in with your Krida Google account to see prize points. This tab stores the session token.
+        If you are under 18, a parent or guardian must complete and approve the order.
+        We store the recipient name, mobile number, address, postal code and shirt size in Cloudflare D1
+        for delivery within Indonesia and share necessary shipping details with the courier.
+        We erase shipping details on dispatch or cancellation. Order history, points and the consent
+        declaration remain until account deletion.
+      </p>
+
       <h2>Game counters</h2>
       <p>
         The game cards in the app show how many people are in each game's online rooms right now and how many times
@@ -123,19 +133,30 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
       <h2>In-app purchases</h2>
       <p>
-        The <i>Remove ads</i> purchase is processed entirely by Google Play or the Apple App Store under their own
-        privacy policies. Krida only receives confirmation that the purchase succeeded; we do not receive your name,
-        email, or payment details.
+        Google Play or the App Store handles payments for Remove Ads and Krida Plus.
+        Krida sends purchase receipts to its server for verification. We do not receive card details.
       </p>
+      <h2>Krida Partner</h2>
+      <p>
+        If you enter a Partner code at registration, we link your account to the inviter.
+        To check for self-referrals, we compare your sign-in provider’s email, when available,
+        with the inviter’s email. We do not save it in your game account. We record the store,
+        order ID, product, purchase time, status, net proceeds and commission. Partners see only
+        player counts, purchase counts and aggregate commissions. Account deletion removes the
+        link to your game account. We keep transaction records to reconcile commissions and refunds.
+      </p>
+
+      <p>For Partner withdrawals we encrypt the recipient name, account number and any receipt image. The Krida owner can access transfer details. We remove the name and full number after payment, rejection or cancellation. History retains the provider, last four digits, amount, dates, status and any reference, receipt or rejection reason. Only you and the Krida owner can view your receipt.</p>
 
       <h2>Test notes</h2>
       <p>
-        The <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/test/`}>Help test</a> and
-        <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/invite/`}>Invite</a> pages keep a site
+        The <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/test/`}>Krida Community Tester</a> and
+        <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/invite/`}>Krida Partner</a> pages keep a site
         account separate from a game sign-in: a name that may be listed with the testers, an email, a password
         stored as a hash (not the password itself), a device type, the finding, an optional picture, and one
         invite code per email. That email collects test points. It is not an account inside the app. A passed
-        report adds 1 point and lists the name; the first invite code also adds 1 point. Points cannot be
+        report adds 1 point and lists the name; the first invite code also adds 1 point. If you submitted a report before
+        Krida Community Tester launched, your listed name also carries a Founding Tester badge. Points cannot be
         redeemed. The session stays in the browser and is sent to the relay. All of it is stored in the relay
         database (Cloudflare D1). We do not sell this data or use it for ads.
       </p>
@@ -152,8 +173,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         relay's database (Cloudflare D1): the account ID Apple or Google gives Krida, your display name, the
         avatar you choose (a shape and colours drawn in the app, or your Google profile picture), and when the
         account was created. For Google accounts we also keep the picture URL Google provides, so other players'
-        phones can load that picture from Google when you pick it; we do not host the photo. We do not receive or
-        store your email, password, or contacts. Your phone keeps a session token so you stay signed in.
+        phones can load that picture from Google when you pick it; we do not host the photo. We do not store your email, password or contacts in your game account. Your phone keeps a session token so you stay signed in.
       </p>
       <p>
         A signed-in account gets a friend code. When you or another player adds the other by code or friend link,
@@ -167,8 +187,8 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         token is removed when you sign out or delete your account; you can turn notifications off in iOS Settings.
       </p>
       <p>
-        Signed-in play also keeps a progress ledger on the relay (XP, stars, daily missions, login streak and
-        achievement ids) and a cosmetics locker (owned and equipped look ids) so the same balance and looks
+        Signed-in play also keeps a progress ledger on the relay (XP, stars, daily missions, login streak,
+        achievement IDs and counts of games and wins by game and online or local mode) and a cosmetics locker (owned and equipped look ids) so the same balance and looks
         show on every phone. Guests keep progress and cosmetics only on the device. Deleting the account
         removes the ledger and cosmetics with it. A ranked online game also stores a per-game rating.
         Your display name and rating can appear on the in-app leaderboard (global, or friends only).

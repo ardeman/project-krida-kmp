@@ -25,6 +25,7 @@ final class Ads: NSObject, ObservableObject {
     /// Price of "Remove ads" from the App Store; nil hides the buy button.
     @Published private(set) var removeAdsPrice: String?
     /// Localized Plus subscription price; nil while the product is unknown.
+    @Published private(set) var yearlyPrice: String?
     @Published private(set) var plusPrice: String?
     /// Relay Plus active/grace — ads off like Remove ads without touching that purchase.
     private var plusBenefits = false
@@ -87,7 +88,7 @@ final class Ads: NSObject, ObservableObject {
 
     func buyRemoveAds() { Task { await store.buy() } }
 
-    func buyPlus() { Task { await store.buyPlus() } }
+    func buyPlus(yearly: Bool) { Task { await store.buyPlus(yearly: yearly) } }
 
     /// Syncs purchases and reports whether Plus is owned. Relay verify runs when found.
     func restorePlus() async -> Bool {
@@ -236,6 +237,7 @@ final class Ads: NSObject, ObservableObject {
     private func updatePrice() {
         removeAdsPrice = removed ? nil : store.price
         plusPrice = store.plusPrice
+        yearlyPrice = store.yearlyPrice
     }
 
     private func presentGate(

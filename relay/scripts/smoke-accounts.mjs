@@ -81,9 +81,9 @@ async function call(method, path, { token, json } = {}) {
 }
 
 /** Runs the browser part of the Google flow and returns the code the app would receive. */
-async function googleCode(verifier) {
+async function googleCode(verifier, web = false, partner = "") {
   const challenge = createHash("sha256").update(verifier).digest("base64url");
-  const start = await call("GET", `/v1/auth/google/start?challenge=${challenge}`);
+  const start = await call("GET", `/v1/auth/google/start?challenge=${challenge}&partner=${partner}${web ? "&merch=id" : ""}`);
   assert.equal(start.status, 302);
   const to = new URL(start.location);
   assert.equal(to.origin + to.pathname, "https://accounts.google.com/o/oauth2/v2/auth");
@@ -91,6 +91,10 @@ async function googleCode(verifier) {
   assert.equal(new URL(to.searchParams.get("redirect_uri")).pathname, "/v1/auth/google/callback");
   const state = to.searchParams.get("state");
   const page = await call("GET", `/v1/auth/google/callback?code=from-google&state=${state}`);
+  if (web) {
+    assert.match(page.location, /^https:\/\/krida\.ardeman\.com\/merch\/#code=/);
+    return new URLSearchParams(new URL(page.location).hash.slice(1)).get("code");
+  }
   const code = page.text.match(/krida:\/\/auth\?code=([A-Za-z0-9_-]+)/)?.[1];
   assert.ok(code, "callback page links back to the app with a code");
   // A state works once.
@@ -105,6 +109,16 @@ async function run() {
     await new Promise((r) => setTimeout(r, 500));
   }
 
+  const partner = await call("POST", "/v1/testers/promo", { json: {
+    name: "Partner", contact: "partner@example.org", password: "partner-test", password_confirm: "partner-test",
+  } });
+  assert.equal(partner.status, 200);
+  const partnerStats = async () => (await call("GET", "/v1/testers/me", { token: partner.data.token })).data.partner;
+  assert.equal((await partnerStats()).joined, 0);
+  const self = await call("POST", "/v1/auth/apple", { json: {
+    identityToken: appleToken({ email: "partner@example.org" }), partner: partner.data.code,
+  } });
+  assert.equal(self.status, 400);
   // Apple
   assert.equal((await call("GET", "/v1/me")).status, 401);
   assert.equal((await call("POST", "/v1/auth/apple", { json: { identityToken: appleToken({}, other.privateKey) } })).status, 401, "wrong key");
@@ -112,8 +126,9 @@ async function run() {
   assert.equal((await call("POST", "/v1/auth/apple", { json: { identityToken: appleToken({ exp: 1 }) } })).status, 401, "expired");
   assert.equal((await call("POST", "/v1/auth/apple", { json: { identityToken: "junk" } })).status, 401, "junk");
 
-  const apple = await call("POST", "/v1/auth/apple", { json: { identityToken: appleToken(), name: "  Ayu\n " } });
+  const apple = await call("POST", "/v1/auth/apple", { json: { identityToken: appleToken(), partner: partner.data.code, name: "  Ayu\n " } });
   assert.equal(apple.status, 200);
+  assert.equal((await partnerStats()).joined, 1);
   assert.deepEqual(Object.keys(apple.data.user).sort(), ["id", "name", "provider"]);
   assert.equal(apple.data.user.name, "Ayu");
   assert.equal(apple.data.user.provider, "apple");
@@ -187,6 +202,13 @@ async function run() {
   // Google
   assert.equal((await call("GET", "/v1/auth/google/start?challenge=short")).status, 400);
   const verifier = randomBytes(32).toString("base64url");
+  const webCode = await googleCode(verifier, true);
+  const webSession = await call("POST", "/v1/auth/exchange", { json: { code: webCode, verifier } });
+  const webToken = webSession.data.token;
+  const shop = await call("GET", "/v1/merch", { token: webToken });
+  assert.deepEqual(shop.data, { enabled: false, balance: 0, prices: { stickers: 100, shirt: 500 }, orders: [] });
+  assert.equal((await call("GET", "/v1/merch")).status, 401);
+  await call("POST", "/v1/auth/signout", { token: webToken });
   const stolen = await googleCode(verifier);
   const wrong = await call("POST", "/v1/auth/exchange", { json: { code: stolen, verifier: randomBytes(32).toString("base64url") } });
   assert.equal(wrong.status, 401, "a code without its verifier is useless");
@@ -212,7 +234,9 @@ async function run() {
   assert.equal((await call("DELETE", "/v1/me", { token: google.data.token })).status, 204);
   assert.equal((await call("GET", "/v1/me", { token: google.data.token })).status, 401);
   assert.equal((await call("GET", "/v1/me", { token: second.data.token })).status, 401);
-  const reborn = await call("POST", "/v1/auth/exchange", { json: { code: await googleCode(verifier), verifier } });
+  const reborn = await call("POST", "/v1/auth/exchange", { json: { code: await googleCode(verifier, false, partner.data.code), verifier } });
+  assert.equal((await partnerStats()).joined, 2);
+  assert.equal((await call("POST", "/v1/testers/partner", { token: partner.data.token, json: {} })).status, 401);
   assert.notEqual(reborn.data.user.id, google.data.user.id);
   assert.equal((await call("GET", "/v1/me", { token: appleAgain.data.token })).status, 200, "other accounts are untouched");
 

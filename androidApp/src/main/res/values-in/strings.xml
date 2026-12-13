@@ -390,7 +390,7 @@
     <string name="cups_called_off">Piala batal</string>
     <string name="cups_called_off_back">Piala batal · %1$d ★ kembali</string>
     <string name="cups_called_off_why">Yang absen kurang dari %1$d pemain, jadi meja tidak diundi.</string>
-    <string name="cups_min_players">Jalan kalau minimal %1$d pemain absen. Kalau kurang, bintang yang sudah absen dikembalikan.</string>
+    <string name="cups_min_players">Jalan kalau minimal %1$d pemain absen.</string>
     <string name="cups_standings">Klasemen</string>
     <string name="cups_bracket">Bagan</string>
     <string name="cups_standings_empty">Belum ada klasemen</string>
@@ -790,20 +790,20 @@
     <string name="shop_equip">Pakai</string>
     <string name="shop_equipped">Dipakai</string>
     <string name="shop_need_more">Kurang %1$d ★</string>
-    <string name="shop_coming_plus">Menyusul dengan Plus</string>
+    <string name="shop_coming_plus">Khusus pelanggan</string>
     <string name="plus_title">Krida Plus</string>
     <string name="plus_no_ads">Tanpa iklan</string>
     <string name="plus_hints">Petunjuk gratis</string>
     <string name="plus_monthly_stars">%1$d ★ setiap bulan</string>
-    <string name="plus_looks">Lencana dan emot Plus</string>
+    <string name="plus_looks">Dadu, lencana, emot, dan statistik permainan eksklusif</string>
     <string name="plus_tournaments">Turnamen Plus</string>
     <string name="plus_already">sudah kamu punya</string>
     <string name="plus_sign_in">Masuk untuk berlangganan</string>
-    <string name="plus_subscribe">Berlangganan · %1$s</string>
+    <string name="plus_subscribe">Bulanan · %1$s</string>
     <string name="plus_unavailable">Langganan belum tersedia</string>
-    <string name="plus_fine">Diperpanjang tiap bulan sampai dibatalkan.</string>
+    <string name="plus_fine">Paket diperpanjang otomatis sampai dibatalkan.</string>
     <string name="plus_active">Kamu berlangganan Plus</string>
-    <string name="plus_renews">Diperpanjang tiap bulan. %1$d ★ tiap periode.</string>
+
     <string name="plus_grace">Perpanjang agar Plus tetap aktif</string>
     <string name="plus_manage">Kelola langganan</string>
     <string name="plus_restore">Pulihkan pembelian</string>
@@ -850,4 +850,13 @@
     <string name="emote_sabar">Sabar…</string>
     <string name="emote_gas">Gas!</string>
     <string name="emote_aduh">Aduh</string>
+    <string name="plus_yearly">Tahunan · %1$s</string>
+    <string name="dice_ocean">Dadu Samudra</string>
+    <string name="dice_orchid">Dadu Anggrek</string>
+    <string name="plus_stats">Statistik Plus</string>
+    <string name="stats_all">Total kemenangan: %1$d</string>
+    <string name="stats_record">%1$d menang dari %2$d permainan (%3$d%%)</string>
+    <string name="stats_modes">Menang/main · Online %1$d/%2$d · Lokal %3$d/%4$d</string>
+    <string name="stats_note">Jumlah permainan dan persentase dihitung sejak pembaruan ini.</string>
+    <string name="partner_code">Kode Partner (opsional)</string>
 </resources>

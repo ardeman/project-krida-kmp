@@ -54,7 +54,9 @@ export interface Env {
   /** Tester ledger (src/testers.ts). Password is a secret. */
   OWNER_EMAIL?: string;
   OWNER_PASSWORD?: string;
+  PARTNER_PAYOUT_KEY?: string;
   ADMIN_TOKEN?: string;
+  MERCH_ENABLED?: string;
   EMAIL_FROM?: string;
   SITE_ORIGIN?: string;
   EMAIL?: { send(message: unknown): Promise<unknown> };
@@ -103,7 +105,16 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/") return new Response("krida relay\n");
 
-    const account = await handleAccounts(request, env, url);
+    const web = request.headers.get("Origin") === "https://krida.ardeman.com" &&
+      ["/v1/merch", "/v1/auth/exchange", "/v1/auth/signout"].includes(url.pathname);
+    const account = web && request.method === "OPTIONS" ? new Response(null, { status: 204 })
+      : await handleAccounts(request, env, url);
+    if (account && web) {
+      account.headers.set("Access-Control-Allow-Origin", "https://krida.ardeman.com");
+      account.headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+      account.headers.set("Access-Control-Allow-Methods", "GET, POST");
+      account.headers.set("Vary", "Origin");
+    }
     if (account) return account;
     const tester = await handleTesters(request, env, url);
     if (tester) return tester;

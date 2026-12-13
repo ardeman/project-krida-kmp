@@ -40,7 +40,7 @@
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "Tanpa iklan, 40 bintang tiap bulan, bingkai dan emote Plus.",
+              "description" : "Bebas iklan, 100 bintang per bulan, dadu dan statistik.",
               "displayName" : "Krida Plus",
               "locale" : "id_ID"
             }
@@ -48,6 +48,28 @@
           "productID" : "krida_plus_monthly",
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "Krida Plus Bulanan",
+          "subscriptionGroupID" : "6A1C2E40",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "149000",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6846863349",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Bebas iklan, 100 bintang per bulan, dadu dan statistik.",
+              "displayName" : "Krida Plus Tahunan",
+              "locale" : "id_ID"
+            }
+          ],
+          "productID" : "krida_plus_yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Krida Plus Tahunan",
           "subscriptionGroupID" : "6A1C2E40",
           "type" : "RecurringSubscription",
           "winbackOffers" : []
