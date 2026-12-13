@@ -30,6 +30,7 @@ final class Account: NSObject, ObservableObject {
 
     private struct Me: Decodable {
         let user: User
+        let prizePoints: Int?
     }
 
     struct Friend: Decodable, Equatable, Identifiable {
@@ -67,6 +68,8 @@ final class Account: NSObject, ObservableObject {
 
     /// The signed-in player; nil when signed out.
     @Published private(set) var user: User?
+    /// Plus cup prize points from `GET /v1/me` (merch redeem not yet).
+    @Published private(set) var prizePoints = 0
     /// A request is running: the screen shows the loading indicator and disables its buttons.
     @Published private(set) var busy = false
     /// The last sign-in, sign-out or deletion failed; cleared by the next attempt.
@@ -114,6 +117,7 @@ final class Account: NSObject, ObservableObject {
                 clear()
             } else if status == 200, let me = try? JSONDecoder().decode(Me.self, from: data) {
                 store(token: saved, user: me.user)
+                prizePoints = me.prizePoints ?? 0
             }
         }
     }
@@ -337,6 +341,7 @@ final class Account: NSObject, ObservableObject {
     private func clear() {
         token = nil
         user = nil
+        prizePoints = 0
         friendCode = nil
         friends = []
         addingFriend = false

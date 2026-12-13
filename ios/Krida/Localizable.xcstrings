@@ -11878,6 +11878,134 @@
           }
         }
       }
+    },
+    "Match win · standings updated": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match win · standings updated"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menang · klasemen diperbarui"
+          }
+        }
+      }
+    },
+    "Match loss · standings updated": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match loss · standings updated"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalah · klasemen diperbarui"
+          }
+        }
+      }
+    },
+    "Cup result pending…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cup result pending…"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasil piala menunggu…"
+          }
+        }
+      }
+    },
+    "Match void · see Rules": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match void · see Rules"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pertandingan batal · lihat Aturan"
+          }
+        }
+      }
+    },
+    "Cup champion": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cup champion"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juara piala"
+          }
+        }
+      }
+    },
+    "%d prize points": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d prize points"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d poin hadiah"
+          }
+        }
+      }
+    },
+    "★ %d · %d prize points": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "★ %d · %d prize points"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "★ %d · %d poin hadiah"
+          }
+        }
+      }
+    },
+    "Prizes credited": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prizes credited"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hadiah sudah dikreditkan"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

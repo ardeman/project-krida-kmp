@@ -69,6 +69,10 @@ object Account {
     var user by mutableStateOf<User?>(null)
         private set
 
+    /** Plus cup prize points from `GET /v1/me` (merch redeem not yet). */
+    var prizePoints by mutableStateOf(0)
+        private set
+
     /** A request is running: the screen shows the loading indicator and disables its buttons. */
     var busy by mutableStateOf(false)
         private set
@@ -107,7 +111,12 @@ object Account {
         val saved = token ?: return
         send(Request.Builder().url("$API/v1/me").header("Authorization", "Bearer $saved").build()) { code, body ->
             if (token != saved) return@send
-            if (code == 401) clear() else if (code == 200) body?.get("user")?.let { store(saved, it.jsonObject) }
+            if (code == 401) {
+                clear()
+            } else if (code == 200) {
+                body?.get("user")?.let { store(saved, it.jsonObject) }
+                prizePoints = body?.get("prizePoints")?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+            }
         }
     }
 
@@ -298,6 +307,7 @@ object Account {
     private fun clear() {
         token = null
         user = null
+        prizePoints = 0
         friendCode = null
         friends = emptyList()
         addingFriend = false

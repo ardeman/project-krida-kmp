@@ -487,25 +487,27 @@ Cups / tournaments (phase 6, [mockups/tournaments.md](mockups/tournaments.md)): 
 public. `GET /v1/cups` returns `{weekly, plus[]}` cup summaries. `GET /v1/cups/:id` returns
 one cup. Each cup has `id`, `kind` (`weekly`|`plus`), `game`, `title`, `checkInAt`,
 `checkInEnd` (Unix ms), `entryStars`, `prizes` (`[{place, label}]`), `status`
-(`upcoming`|`check_in`|`live`|`ended`), and `checkedInCount`. With a Bearer session, each
-cup also includes `me: {entered, checkedIn, cancelled}`. Auth is optional for GET.
+(`upcoming`|`check_in`|`live`|`ended`), `checkedInCount`, and `prizesAwarded`. With a
+Bearer session, each cup also includes `me: {entered, checkedIn, cancelled, match?}`.
+Auth is optional for GET.
 
-`POST /v1/cups/:id/enter` (Bearer) registers the player while status is `upcoming` or
-`check_in`. Weekly cups debit `entryStars` from the progress snapshot (`insufficient_stars`
-when short). Plus cups require Plus `active` or `grace` (`plus_required`). Idempotent if
-already entered. Response is the enriched cup; weekly also returns `stars` (authoritative
-balance after the debit). `POST /v1/cups/:id/check-in` (Bearer) sets `checkedIn` only while
-status is `check_in` (`check_in_closed` / `not_entered` otherwise). `POST /v1/cups/:id/cancel`
-(Bearer) forfeits the entry; weekly stars are not refunded in v1.
+`POST /v1/cups/:id/enter` (Bearer) registers while `upcoming` or `check_in` (weekly debits
+stars; Plus needs `active`/`grace`). `POST /v1/cups/:id/check-in` / `cancel` as before
+(cancel does not refund weekly stars).
 
-When status becomes `live` (or `ended`), the first GET for that cup lazily pairs checked-in
-humans into round-1 `cup_matches`: 2-seat private room codes for most games, 5-seat for
-werewolf; leftovers get a bye. Plus fields keep the first 8 by check-in time. Auth GET
-may include `me.match: {matchId, role: host|guest|bye, code?, seats, round}`. The assigned
-host opens `/v1/rooms/<code>?role=host&…&public=0`; guests join the same code (no
-reservation). `GET /v1/cups/:id/standings` returns `{format:"swiss", rows:[…]}` for weekly
-or `{format:"bracket", matches:[…], byes:[…]}` for Plus. Match result reporting and further
-Swiss/bracket rounds are not in this revision.
+When status is `live`/`ended`, GET lazily pairs round 1 (2 seats; werewolf 5; Plus capped
+at 8) and advances further rounds when every non-bye match in the prior round is `done` or
+`void`. Weekly stops after 4 Swiss rounds (or too few players); Plus is single-elim to a
+champion. `me.match` is the latest **ready** table for that user (`host`/`guest`/`bye`).
+`GET /v1/cups/:id/standings` returns Swiss `{format:"swiss", rows:[…]}` or Plus
+`{format:"bracket", rounds:[{round, matches:[…]}]}` plus `prizesAwarded`.
+
+`POST /v1/cups/matches/:id/report` (Bearer) is multi-client consensus like ranked: body
+`{digest, mySeat, places, humans}` with the same FNV-1a `digest` as `/v1/ranked/report`.
+All human seats must agree within 20 s; else `void` (neither advances). On `done`, place 1
+becomes `winner_user_id`. When the field is finished, weekly credits 50/25/10 ★ and
+`title_cup` for 1st; Plus credits 100/50/25 into `prize_points` (exposed as `prizePoints` on
+`GET /v1/me`). Merch redeem stays phase 7.
 
 Friends (step 10b): every account has one friend code, 8 chars from the `RoomCode` alphabet,
 made on the first `GET /v1/friends` and never changed. `POST /v1/friends` accepts the code in

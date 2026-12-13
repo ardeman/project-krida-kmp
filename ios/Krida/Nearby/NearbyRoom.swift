@@ -134,6 +134,7 @@ final class NearbyRoom: ObservableObject {
 
     func leave() {
         RankedRoom.shared.clear()
+        CupMatchRoom.shared.clear()
         notFoundTask?.cancel()
         // A guest leaving the lobby gives up its seat; leaving a running game (the tables
         // handle that) or a search keeps it to come back to. Same as Android.

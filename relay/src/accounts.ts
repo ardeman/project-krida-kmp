@@ -13,7 +13,7 @@
 import type { Env } from "./index";
 import { INVITE_MS, type Invite } from "./inbox";
 import { PUSH_SCHEMA, pushInvite, savePushToken } from "./push";
-import { CUPS_SCHEMA, routeCups } from "./cups";
+import { CUPS_SCHEMA, prizePointsBalance, routeCups } from "./cups";
 import { PLUS_SCHEMA, routePlus } from "./plus";
 import { RANKED_SCHEMA, routeRanked } from "./ranked";
 
@@ -127,7 +127,9 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   if (path === "/v1/auth/signout" && method === "POST") return signOut(db, request);
   if (path === "/v1/me" && method === "GET") {
     const user = await authed(db, request);
-    return user ? json({ user: publicUser(user) }) : fail(401, "unauthorized");
+    if (!user) return fail(401, "unauthorized");
+    const prizePoints = await prizePointsBalance(db, user.id);
+    return json({ user: publicUser(user), prizePoints });
   }
   if (path === "/v1/me" && method === "PATCH") return patchMe(db, request, await body(request));
   if (path === "/v1/me" && method === "DELETE") return deleteAccount(env, db, request);
@@ -179,10 +181,11 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     return routePlus(env, db, user, request, path, method, method === "POST" ? await body(request) : {});
   }
   if (cups) {
-    // Browse is public; enter / check-in / cancel need a session.
+    // Browse is public; enter / check-in / cancel / report need a session.
     const user = await authed(db, request);
     if (method === "POST" && !user) return fail(401, "unauthorized");
-    return routeCups(db, user, request, path, method);
+    const input = method === "POST" ? await body(request) : {};
+    return routeCups(db, user, request, path, method, input);
   }
   return fail(404, "not_found");
 }

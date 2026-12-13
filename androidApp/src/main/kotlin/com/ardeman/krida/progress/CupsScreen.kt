@@ -43,6 +43,7 @@ import java.util.Date
 
 /** Opens an assigned cup table: host or guest of a private online room. */
 data class CupMatchOpen(
+    val matchId: String,
     val role: String,
     val code: String,
     val gameId: String,
@@ -158,6 +159,7 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit, onOpenMatch: (CupMat
         openedMatchId = matchId
         onOpenMatch(
             CupMatchOpen(
+                matchId = matchId,
                 role = role,
                 code = code,
                 gameId = c.optString("game"),
@@ -263,6 +265,7 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit, onOpenMatch: (CupMat
                         {
                             onOpenMatch(
                                 CupMatchOpen(
+                                    matchId = match.optString("matchId"),
                                     role = match.optString("role"),
                                     code = match.optString("code"),
                                     gameId = c.optString("game"),
@@ -313,30 +316,28 @@ private fun StandingsCard(standings: JSONObject) {
             style = Theme.font(12, FontWeight.ExtraBold, Theme.muted),
         )
         if (format == "bracket") {
-            val matches = standings.optJSONArray("matches") ?: JSONArray()
-            for (i in 0 until matches.length()) {
-                val m = matches.getJSONObject(i)
-                val a = m.optJSONObject("a")?.optString("name") ?: "—"
-                val b = m.optJSONObject("b")?.optString("name") ?: "—"
-                val you = m.optBoolean("you")
-                val live = m.optBoolean("live")
-                val suffix = when {
-                    live -> " · ${stringResource(R.string.cups_status_live)}"
-                    you -> " · ${stringResource(R.string.cups_you)}"
-                    else -> ""
+            val rounds = standings.optJSONArray("rounds") ?: JSONArray()
+            for (r in 0 until rounds.length()) {
+                val round = rounds.getJSONObject(r)
+                val matches = round.optJSONArray("matches") ?: JSONArray()
+                for (i in 0 until matches.length()) {
+                    val m = matches.getJSONObject(i)
+                    val a = m.optJSONObject("a")?.optString("name") ?: "—"
+                    val b = m.optJSONObject("b")?.optString("name") ?: "—"
+                    val you = m.optBoolean("you")
+                    val live = m.optBoolean("live")
+                    val voided = m.optBoolean("void")
+                    val suffix = when {
+                        voided -> " · ${stringResource(R.string.cups_match_void)}"
+                        live -> " · ${stringResource(R.string.cups_status_live)}"
+                        you -> " · ${stringResource(R.string.cups_you)}"
+                        else -> ""
+                    }
+                    Text(
+                        "$a vs $b$suffix",
+                        style = Theme.font(14, FontWeight.Bold, if (you || live) Theme.accent else Theme.ink),
+                    )
                 }
-                Text(
-                    "$a vs $b$suffix",
-                    style = Theme.font(14, FontWeight.Bold, if (you || live) Theme.accent else Theme.ink),
-                )
-            }
-            val byes = standings.optJSONArray("byes") ?: JSONArray()
-            for (i in 0 until byes.length()) {
-                val b = byes.getJSONObject(i)
-                Text(
-                    "${b.optString("name")} · ${stringResource(R.string.cups_bye)}",
-                    style = Theme.font(14, FontWeight.Bold, if (b.optBoolean("you")) Theme.accent else Theme.muted),
-                )
             }
         } else {
             val rows = standings.optJSONArray("rows") ?: JSONArray()
@@ -351,6 +352,9 @@ private fun StandingsCard(standings: JSONObject) {
             if (rows.length() == 0) {
                 Text(stringResource(R.string.cups_standings_empty), style = Theme.font(14, FontWeight.Bold, Theme.muted))
             }
+        }
+        if (standings.optBoolean("prizesAwarded")) {
+            Text(stringResource(R.string.cups_prizes_awarded), style = Theme.font(12, FontWeight.Bold, Theme.accent))
         }
     }
 }

@@ -2,6 +2,7 @@ import Shared
 import SwiftUI
 
 struct CupMatchOpen: Equatable {
+    let matchId: String
     let role: String
     let code: String
     let gameId: String
@@ -319,26 +320,23 @@ private struct CupDetailScreen: View {
                 .font(Theme.font(12 * s, .heavy))
                 .foregroundStyle(Theme.muted)
             if format == "bracket" {
-                let matches = standings["matches"] as? [[String: Any]] ?? []
-                ForEach(matches.indices, id: \.self) { i in
-                    let m = matches[i]
-                    let a = (m["a"] as? [String: Any])?["name"] as? String ?? "—"
-                    let b = (m["b"] as? [String: Any])?["name"] as? String ?? "—"
-                    let you = m["you"] as? Bool == true
-                    let live = m["live"] as? Bool == true
-                    let suffix = live ? " · Live" : (you ? " · You" : "")
-                    Text("\(a) vs \(b)\(suffix)")
-                        .font(Theme.font(14 * s, .bold))
-                        .foregroundStyle(you || live ? Theme.accent : Theme.ink)
-                }
-                let byes = standings["byes"] as? [[String: Any]] ?? []
-                ForEach(byes.indices, id: \.self) { i in
-                    let b = byes[i]
-                    let name = b["name"] as? String ?? ""
-                    let you = b["you"] as? Bool == true
-                    Text("\(name) · Bye this round")
-                        .font(Theme.font(14 * s, .bold))
-                        .foregroundStyle(you ? Theme.accent : Theme.muted)
+                let rounds = standings["rounds"] as? [[String: Any]] ?? []
+                ForEach(rounds.indices, id: \.self) { ri in
+                    let matches = rounds[ri]["matches"] as? [[String: Any]] ?? []
+                    ForEach(matches.indices, id: \.self) { i in
+                        let m = matches[i]
+                        let a = (m["a"] as? [String: Any])?["name"] as? String ?? "—"
+                        let b = (m["b"] as? [String: Any])?["name"] as? String ?? "—"
+                        let you = m["you"] as? Bool == true
+                        let live = m["live"] as? Bool == true
+                        let voided = m["void"] as? Bool == true
+                        let suffix = voided
+                            ? " · Match void · see Rules"
+                            : (live ? " · Live" : (you ? " · You" : ""))
+                        Text("\(a) vs \(b)\(suffix)")
+                            .font(Theme.font(14 * s, .bold))
+                            .foregroundStyle(you || live ? Theme.accent : Theme.ink)
+                    }
                 }
             } else {
                 let rows = standings["rows"] as? [[String: Any]] ?? []
@@ -358,6 +356,11 @@ private struct CupDetailScreen: View {
                         .font(Theme.font(14 * s, .bold))
                         .foregroundStyle(you ? Theme.accent : Theme.ink)
                 }
+            }
+            if standings["prizesAwarded"] as? Bool == true {
+                Text("Prizes credited")
+                    .font(Theme.font(12 * s, .bold))
+                    .foregroundStyle(Theme.accent)
             }
         }
         .padding(16 * s)
@@ -414,7 +417,8 @@ private struct CupDetailScreen: View {
         let code = match["code"] as? String ?? ""
         let seats = (match["seats"] as? NSNumber)?.intValue ?? 2
         guard !code.isEmpty else { return }
-        onOpenMatch(CupMatchOpen(role: role, code: code, gameId: gameId, seats: seats))
+        let matchId = match["matchId"] as? String ?? ""
+        onOpenMatch(CupMatchOpen(matchId: matchId, role: role, code: code, gameId: gameId, seats: seats))
     }
 
     private func load() async {

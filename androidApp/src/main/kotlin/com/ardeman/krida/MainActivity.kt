@@ -491,6 +491,7 @@ class MainActivity : ComponentActivity() {
                         onOpenMatch = { match ->
                             showingCups = false
                             showingProgress = false
+                            com.ardeman.krida.progress.CupMatchRoom.arm(match.matchId, match.gameId)
                             val game = nearbyGame(match.gameId)
                             room = if (match.role == "host") {
                                 NearbyRoom.host(
@@ -1232,6 +1233,7 @@ class MainActivity : ComponentActivity() {
 
     private fun exitGame() {
         com.ardeman.krida.progress.RankedRoom.clear()
+        com.ardeman.krida.progress.CupMatchRoom.clear()
         room = null
         joining = false
     }

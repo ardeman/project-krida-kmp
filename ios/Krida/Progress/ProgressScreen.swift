@@ -120,6 +120,10 @@ struct ProgressScreen: View {
                 Text("Sign in to keep stars on every phone")
                     .font(Theme.font(12 * s, .bold))
                     .foregroundStyle(Theme.muted)
+            } else if account.prizePoints > 0 {
+                Text(String(format: String(localized: "%d prize points", bundle: .app), account.prizePoints))
+                    .font(Theme.font(12 * s, .bold))
+                    .foregroundStyle(Theme.muted)
             }
             Spacer(minLength: 0)
         }
@@ -296,6 +300,7 @@ struct ResultRewards: View {
     var draw: Bool = false
     @ObservedObject private var store = ProgressStore.shared
     @ObservedObject private var rankedRoom = RankedRoom.shared
+    @ObservedObject private var cupMatch = CupMatchRoom.shared
     @State private var delta: ProgressDelta?
     @State private var doubled = false
     @State private var showLevel = false
@@ -318,6 +323,14 @@ struct ResultRewards: View {
                         Text(rankedLine(outcome))
                             .font(Theme.font(14 * s, .heavy))
                             .foregroundStyle(outcome.delta < 0 ? Theme.error : Theme.ink)
+                            .padding(.horizontal, 12 * s)
+                            .padding(.vertical, 8 * s)
+                            .clay(RoundedRectangle(cornerRadius: 12 * s), fill: Theme.surface, size: .tile)
+                    }
+                    if let cup = cupMatch.outcome {
+                        Text(cupLine(cup))
+                            .font(Theme.font(14 * s, .heavy))
+                            .foregroundStyle(Theme.accent)
                             .padding(.horizontal, 12 * s)
                             .padding(.vertical, 8 * s)
                             .clay(RoundedRectangle(cornerRadius: 12 * s), fill: Theme.surface, size: .tile)
@@ -358,6 +371,7 @@ struct ResultRewards: View {
             }
             if let mySeat, let places = reportPlaces {
                 RankedRoom.shared.report(game: gameId, mySeat: mySeat, places: places)
+                CupMatchRoom.shared.report(mySeat: mySeat, places: places)
             }
         }
         .id(grantKey)
@@ -377,6 +391,20 @@ struct ResultRewards: View {
         if let places { return places }
         guard seatCount == 2, let mySeat else { return nil }
         return Ranked.shared.twoPlayer(mySeat: Int32(mySeat), won: won, draw: draw).map(\.intValue)
+    }
+
+    private func cupLine(_ outcome: CupMatchRoom.Outcome) -> String {
+        let won = outcome.winnerId != nil && outcome.winnerId == Account.shared.user?.id
+        switch outcome.status {
+        case "done":
+            return String(localized: won ? "Match win · standings updated" : "Match loss · standings updated", bundle: .app)
+        case "pending":
+            return String(localized: "Cup result pending…", bundle: .app)
+        case "void":
+            return String(localized: "Match void · see Rules", bundle: .app)
+        default:
+            return String(localized: "Match loss · standings updated", bundle: .app)
+        }
     }
 
     private func rankedLine(_ outcome: RankedRoom.Outcome) -> String {

@@ -135,14 +135,14 @@ paid period, `hapus_iklan` stays on sale. Price is the store's localized price.
 ### 6. Tournaments
 
 Approved mockup (2026-12-13): [mockups/tournaments.md](mockups/tournaments.md) (+ SVG).
-Hub/detail, enter / check-in / cancel, round-1 private-room pairing, and Swiss /
-bracket reads are in. Reporting match winners and further rounds are next.
+Hub through consensus results, Swiss/bracket advance, weekly star/`title_cup` prizes
+and Plus prize-point ledger are in. Merch redeem, rules page and IARC remain.
 
-- [ ] Free weekly cup and Plus tournaments per game: Swiss or bracket rounds over online
+- [x] Free weekly cup and Plus tournaments per game: Swiss or bracket rounds over online
       rooms, timed check-in, a computer never fills a tournament seat. Weekly cup entry
-      spends stars earned from the voluntary rewarded ad (2026-12-12). Round-1 pairing
-      and standings/bracket chrome ship; result credit and later rounds remain.
-- [ ] Fixed prizes listed before entry; prize points credited after results are confirmed.
+      spends stars earned from the voluntary rewarded ad (2026-12-12).
+- [x] Fixed prizes listed before entry; weekly stars/`title_cup` and Plus prize points
+      credited after the field finishes (merch redeem is phase 7).
 - [ ] Official rules page (in app + web, EN/ID), store listing and age-rating updates.
 - [ ] Depends on result integrity (phase 4) and Plus (phase 5).
 

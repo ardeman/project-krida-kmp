@@ -47,6 +47,8 @@ object Cosmetics {
 
         Item("title_none", Slot.TITLE, Price.FREE, isDefault = true),
         Item(Season.TITLE, Slot.TITLE, Price.SEASON),
+        /** Weekly cup champion title (earned, not sold). */
+        Item("title_cup", Slot.TITLE, Price.SEASON),
 
         Item("emotes_default", Slot.EMOTES, Price.FREE, isDefault = true),
         Item("emotes_ramai", Slot.EMOTES, Price.STARS, 100),

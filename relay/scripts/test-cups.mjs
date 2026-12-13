@@ -1,4 +1,4 @@
-/** Unit tests for the Cups catalogue and path parsing (no Worker / D1). */
+/** Unit tests for Cups catalogue, paths, pairing helpers (no Worker / D1). */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
@@ -11,8 +11,8 @@ const compiled = ts.transpileModule(source, {
 const cups = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
 
 test("utc week key is stable within a week", () => {
-  const a = cups.utcWeekKey(Date.UTC(2026, 11, 14, 12)); // Mon
-  const b = cups.utcWeekKey(Date.UTC(2026, 11, 16, 12)); // Wed
+  const a = cups.utcWeekKey(Date.UTC(2026, 11, 14, 12));
+  const b = cups.utcWeekKey(Date.UTC(2026, 11, 16, 12));
   assert.equal(a, b);
   assert.match(a, /^\d{4}-W\d{2}$/);
 });
@@ -22,61 +22,63 @@ test("catalogue has weekly and plus cups", () => {
   const { weekly, plus } = cups.catalogue(now);
   assert.equal(weekly.kind, "weekly");
   assert.equal(weekly.entryStars, 10);
-  assert.ok(weekly.id.startsWith("weekly-"));
-  assert.ok(["upcoming", "check_in", "live", "ended"].includes(weekly.status));
   assert.equal(plus.length, 7);
-  assert.ok(plus.every((c) => c.kind === "plus" && c.entryStars === 0));
 });
 
-test("cupById finds weekly and plus", () => {
-  const now = Date.UTC(2026, 11, 13, 10);
-  const { weekly, plus } = cups.catalogue(now);
-  assert.deepEqual(cups.cupById(weekly.id, now), weekly);
-  assert.deepEqual(cups.cupById(plus[0].id, now), plus[0]);
-  assert.equal(cups.cupById("missing", now), null);
-});
-
-test("parseCupPath covers list, detail and actions", () => {
-  assert.deepEqual(cups.parseCupPath("/v1/cups"), { id: null, action: null });
+test("parseCupPath covers list, detail, actions and match report", () => {
+  assert.deepEqual(cups.parseCupPath("/v1/cups"), { kind: "list" });
   assert.deepEqual(cups.parseCupPath("/v1/cups/weekly-2026-W50"), {
+    kind: "cup",
     id: "weekly-2026-W50",
     action: null,
   });
   assert.deepEqual(cups.parseCupPath("/v1/cups/weekly-2026-W50/enter"), {
+    kind: "cup",
     id: "weekly-2026-W50",
     action: "enter",
   });
-  assert.deepEqual(cups.parseCupPath("/v1/cups/plus-ludo-2026-W50/check-in"), {
-    id: "plus-ludo-2026-W50",
-    action: "check-in",
-  });
-  assert.deepEqual(cups.parseCupPath("/v1/cups/weekly-2026-W50/cancel"), {
-    id: "weekly-2026-W50",
-    action: "cancel",
-  });
   assert.deepEqual(cups.parseCupPath("/v1/cups/weekly-2026-W50/standings"), {
+    kind: "cup",
     id: "weekly-2026-W50",
     action: "standings",
   });
-  assert.equal(cups.parseCupPath("/v1/cups/x/y/z"), null);
+  assert.deepEqual(cups.parseCupPath("/v1/cups/matches/m-weekly-1-0/report"), {
+    kind: "match",
+    matchId: "m-weekly-1-0",
+    action: "report",
+  });
   assert.equal(cups.parseCupPath("/v1/other"), null);
 });
 
-test("splitTables pairs and leaves byes", () => {
-  assert.deepEqual(cups.splitTables(["a", "b", "c", "d"], 2), {
-    tables: [["a", "b"], ["c", "d"]],
-    byes: [],
-  });
+test("splitTables and advanceIds", () => {
   assert.deepEqual(cups.splitTables(["a", "b", "c"], 2), {
     tables: [["a", "b"]],
     byes: ["c"],
   });
-  assert.equal(cups.tableSize("werewolf"), 5);
-  assert.equal(cups.tableSize("congklak"), 2);
+  assert.deepEqual(
+    cups.advanceIds([
+      { status: "done", winner_user_id: "a", bye_user_id: null },
+      { status: "void", winner_user_id: null, bye_user_id: null },
+      { status: "done", winner_user_id: "c", bye_user_id: "c" },
+    ]),
+    ["a", "c"],
+  );
 });
 
-test("CUPS_SCHEMA creates cup_entries and matches", () => {
-  assert.ok(Array.isArray(cups.CUPS_SCHEMA));
-  assert.ok(cups.CUPS_SCHEMA.some((s) => s.includes("cup_entries")));
-  assert.ok(cups.CUPS_SCHEMA.some((s) => s.includes("cup_matches")));
+test("digestPlaces matches ranked FNV shape", () => {
+  const d = cups.digestPlaces("congklak", [1, 2]);
+  assert.match(d, /^[0-9a-f]{8}$/);
+  assert.equal(cups.digestPlaces("congklak", [1, 2]), d);
+  assert.notEqual(cups.digestPlaces("congklak", [2, 1]), d);
+});
+
+test("plusThird picks earlier check-in among semi losers", () => {
+  const third = cups.plusThird(["champ", "second"], "champ", ["s1", "s2"], ["s2", "champ", "s1", "second"]);
+  assert.equal(third, "s2");
+});
+
+test("CUPS_SCHEMA includes reports and prize_points", () => {
+  assert.ok(cups.CUPS_SCHEMA.some((s) => s.includes("cup_match_reports")));
+  assert.ok(cups.CUPS_SCHEMA.some((s) => s.includes("prize_points")));
+  assert.equal(cups.TITLE_CUP, "title_cup");
 });

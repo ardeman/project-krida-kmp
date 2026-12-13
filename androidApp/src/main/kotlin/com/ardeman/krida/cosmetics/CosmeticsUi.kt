@@ -93,9 +93,14 @@ fun CosmeticsScreen(onBack: () -> Unit, onSignIn: () -> Unit, onOpenCups: (() ->
     var confirmId by remember { mutableStateOf<String?>(null) }
     val tall = LocalTallWindow.current
     val stars = Progress.state.stars
+    val prizePoints = Account.prizePoints
     NearbyFrame(
         title = stringResource(R.string.shop_title),
-        subtitle = stringResource(R.string.shop_subtitle, stars),
+        subtitle = if (prizePoints > 0) {
+            stringResource(R.string.shop_subtitle_with_prizes, stars, prizePoints)
+        } else {
+            stringResource(R.string.shop_subtitle, stars)
+        },
         online = true,
         backLabel = stringResource(R.string.congklak_back),
         onBack = onBack,
@@ -364,6 +369,7 @@ fun itemTitle(id: String): String = stringResource(
         "frame_season" -> R.string.shop_item_frame_season
         "title_none" -> R.string.shop_item_title_none
         "title_top100" -> R.string.shop_item_title_top100
+        "title_cup" -> R.string.shop_item_title_cup
         "emotes_default" -> R.string.shop_item_emotes_default
         "emotes_ramai" -> R.string.shop_item_emotes_ramai
         "emotes_plus" -> R.string.shop_item_emotes_plus

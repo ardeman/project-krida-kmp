@@ -402,6 +402,13 @@
     <string name="cups_bracket">Bracket</string>
     <string name="cups_standings_empty">No standings yet</string>
     <string name="cups_you">You</string>
+    <string name="cups_match_win">Match win · standings updated</string>
+    <string name="cups_match_loss">Match loss · standings updated</string>
+    <string name="cups_match_pending">Cup result pending…</string>
+    <string name="cups_match_void">Match void · see Rules</string>
+    <string name="cups_prize_points">%1$d prize points</string>
+    <string name="cups_prizes_awarded">Prizes credited</string>
+    <string name="shop_item_title_cup">Cup champion</string>
     <string name="cups_schedule">Schedule</string>
     <string name="cups_check_in_window">Check-in %1$s – %2$s</string>
     <string name="cups_prizes">Prizes</string>
@@ -740,6 +747,7 @@
     <!-- Cosmetics shop (phase 3) -->
     <string name="shop_title">Shop</string>
     <string name="shop_subtitle">★ %1$d</string>
+    <string name="shop_subtitle_with_prizes">★ %1$d · %2$d prize points</string>
     <string name="shop_tab_shop">Shop</string>
     <string name="shop_tab_locker">Locker</string>
     <string name="shop_buy">Buy</string>

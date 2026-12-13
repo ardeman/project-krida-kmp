@@ -208,6 +208,11 @@ fun ProgressScreen(
                 Text(stringResource(R.string.progress_resets), style = Theme.font(12, FontWeight.Bold, Theme.muted))
                 if (!signedIn) {
                     Text(stringResource(R.string.progress_sign_in_hint), style = Theme.font(12, FontWeight.Bold, Theme.muted))
+                } else if (Account.prizePoints > 0) {
+                    Text(
+                        stringResource(R.string.cups_prize_points, Account.prizePoints),
+                        style = Theme.font(12, FontWeight.Bold, Theme.muted),
+                    )
                 }
             }
         }
@@ -285,9 +290,13 @@ fun ColumnScope.ResultRewards(
         null
     }
     LaunchedEffect(key) {
-        if (rankedPlaces != null) RankedRoom.report(gameId, mySeat, rankedPlaces)
+        if (rankedPlaces != null) {
+            RankedRoom.report(gameId, mySeat, rankedPlaces)
+            CupMatchRoom.report(mySeat, rankedPlaces)
+        }
     }
     val ranked = RankedRoom.outcome
+    val cupOutcome = CupMatchRoom.outcome
     val context = LocalContext.current
     val reduce = reduceMotion()
     val delta = remember(key) {
@@ -333,6 +342,22 @@ fun ColumnScope.ResultRewards(
         Text(
             line,
             style = Theme.font(14, FontWeight.ExtraBold, if (ranked.delta < 0) Theme.error else Theme.ink),
+            modifier = Modifier
+                .clay(RoundedCornerShape(12.dp), Theme.surface, Clay.Tile)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+    }
+    if (cupOutcome != null) {
+        val wonCup = cupOutcome.winnerId != null && cupOutcome.winnerId == Account.user?.id
+        val line = when (cupOutcome.status) {
+            "done" -> stringResource(if (wonCup) R.string.cups_match_win else R.string.cups_match_loss)
+            "pending" -> stringResource(R.string.cups_match_pending)
+            "void" -> stringResource(R.string.cups_match_void)
+            else -> stringResource(R.string.cups_match_loss)
+        }
+        Text(
+            line,
+            style = Theme.font(14, FontWeight.ExtraBold, Theme.accent),
             modifier = Modifier
                 .clay(RoundedCornerShape(12.dp), Theme.surface, Clay.Tile)
                 .padding(horizontal = 12.dp, vertical = 8.dp),

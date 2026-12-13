@@ -199,6 +199,7 @@ struct ContentView: View {
                     onOpenMatch: { match in
                         showingCups = false
                         showingProgress = false
+                        CupMatchRoom.shared.arm(matchId: match.matchId, gameId: match.gameId)
                         let game = roomGame(match.gameId)
                         if match.role == "host" {
                             room = NearbyRoom.host(

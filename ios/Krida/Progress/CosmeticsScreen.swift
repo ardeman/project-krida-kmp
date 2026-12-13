@@ -44,9 +44,13 @@ struct CosmeticsScreen: View {
 
     var body: some View {
         let stars = Int(progress.state.stars)
+        let prizePoints = Account.shared.prizePoints
+        let subtitle = prizePoints > 0
+            ? String(format: String(localized: "★ %d · %d prize points", bundle: .app), stars, prizePoints)
+            : "★ \(stars)"
         NearbyFrame(
             title: Text("Shop"),
-            subtitle: Text(verbatim: "★ \(stars)"),
+            subtitle: Text(verbatim: subtitle),
             online: true,
             backLabel: "Back",
             onBack: onBack
@@ -249,7 +253,7 @@ struct CosmeticsScreen: View {
                     .padding(8 * s)
                     .overlay(Circle().fill(Theme.accent).padding(14 * s))
             } else if item.slot == .title {
-                Text(item.id == "title_top100" ? "100" : "—")
+                Text(item.id == "title_top100" ? "100" : item.id == "title_cup" ? "★" : "—")
                     .font(Theme.font(18 * s, .black))
                     .foregroundStyle(Theme.ink)
             } else if item.slot == .emotes {
@@ -277,6 +281,7 @@ struct CosmeticsScreen: View {
         case "frame_season": return String(localized: "Season gold", bundle: .app)
         case "title_none": return String(localized: "No title", bundle: .app)
         case "title_top100": return String(localized: "Top 100", bundle: .app)
+        case "title_cup": return String(localized: "Cup champion", bundle: .app)
         case "emotes_default": return String(localized: "Classic", bundle: .app)
         case "emotes_ramai": return String(localized: "Ramai", bundle: .app)
         case "emotes_plus": return String(localized: "Plus pack", bundle: .app)

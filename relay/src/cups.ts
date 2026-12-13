@@ -1,6 +1,5 @@
 /**
- * Cups catalogue, entry / check-in, round-1 pairing into private online rooms, and
- * standings / bracket reads (tournaments phase 6). Match results / next rounds later.
+ * Cups: catalogue, entry/check-in, pairing, consensus results, next rounds, prizes.
  */
 
 export const CUPS_SCHEMA = [
@@ -32,7 +31,42 @@ export const CUPS_SCHEMA = [
      status TEXT NOT NULL,
      created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS cup_matches_cup ON cup_matches (cup_id, round)`,
+  `CREATE TABLE IF NOT EXISTS cup_match_reports (
+     match_id TEXT NOT NULL,
+     user_id TEXT NOT NULL,
+     digest TEXT NOT NULL,
+     my_seat INTEGER NOT NULL,
+     places TEXT NOT NULL,
+     humans INTEGER NOT NULL,
+     created_at INTEGER NOT NULL,
+     PRIMARY KEY (match_id, user_id))`,
+  `CREATE TABLE IF NOT EXISTS prize_points (
+     user_id TEXT PRIMARY KEY,
+     balance INTEGER NOT NULL DEFAULT 0,
+     updated_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS cup_prizes (
+     cup_id TEXT PRIMARY KEY,
+     awarded_at INTEGER NOT NULL)`,
 ];
+
+export const TITLE_CUP = "title_cup";
+const WEEKLY_SWISS_ROUNDS = 4;
+const REPORT_WINDOW_MS = 20_000;
+const WEEKLY_ENTRY_STARS = 10;
+const CHECK_IN_MS = 20 * 60_000;
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const PLUS_BRACKET_SIZE = 8;
+
+const WEEKLY_PRIZES = [
+  { place: 1, stars: 50, title: true, points: 0 },
+  { place: 2, stars: 25, title: false, points: 0 },
+  { place: 3, stars: 10, title: false, points: 0 },
+] as const;
+const PLUS_PRIZES = [
+  { place: 1, stars: 0, title: false, points: 100 },
+  { place: 2, stars: 0, title: false, points: 50 },
+  { place: 3, stars: 0, title: false, points: 25 },
+] as const;
 
 const GAMES = [
   "congklak", "ular_tangga", "ludo", "gaple", "perang_kapal", "balok", "werewolf",
@@ -47,11 +81,6 @@ const TITLES: Record<string, string> = {
   balok: "Balok",
   werewolf: "Werewolf",
 };
-
-const WEEKLY_ENTRY_STARS = 10;
-const CHECK_IN_MS = 20 * 60_000;
-const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const PLUS_BRACKET_SIZE = 8;
 
 export type Cup = {
   id: string;
@@ -91,19 +120,32 @@ type MatchRow = {
   created_at: number;
 };
 
+type ReportRow = {
+  match_id: string;
+  user_id: string;
+  digest: string;
+  my_seat: number;
+  places: string;
+  humans: number;
+  created_at: number;
+};
+
+type MatchInfo = {
+  matchId: string;
+  role: "host" | "guest" | "bye";
+  code?: string;
+  seats: number;
+  round: number;
+};
+
 type CupView = Cup & {
   checkedInCount: number;
+  prizesAwarded?: boolean;
   me?: {
     entered: boolean;
     checkedIn: boolean;
     cancelled: boolean;
-    match?: {
-      matchId: string;
-      role: "host" | "guest" | "bye";
-      code?: string;
-      seats: number;
-      round: number;
-    };
+    match?: MatchInfo;
   };
 };
 
@@ -199,12 +241,10 @@ export function cupById(id: string, now = Date.now()): Cup | null {
   return plus.find((c) => c.id === id) ?? null;
 }
 
-/** Table size for a cup match (humans only). */
 export function tableSize(game: string): number {
   return game === "werewolf" ? 5 : 2;
 }
 
-/** Split checked-in ids into tables + byes. Exported for unit tests. */
 export function splitTables(playerIds: string[], size: number): { tables: string[][]; byes: string[] } {
   const tables: string[][] = [];
   const byes: string[] = [];
@@ -217,9 +257,47 @@ export function splitTables(playerIds: string[], size: number): { tables: string
   return { tables, byes };
 }
 
-/** `/v1/cups`, `/v1/cups/:id`, `/v1/cups/:id/enter|check-in|cancel|standings`. */
-export function parseCupPath(path: string): { id: string | null; action: string | null } | null {
-  if (path === "/v1/cups") return { id: null, action: null };
+/** FNV-1a 32-bit hex — same as shared Ranked.digest / ranked.ts. */
+export function digestPlaces(game: string, places: number[]): string {
+  const canonical = `${game}:${places.join(",")}`;
+  let hash = 2166136261;
+  for (const ch of canonical) {
+    hash ^= ch.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+/** Who advances from a finished round (winners + bye recipients). */
+export function advanceIds(matches: { status: string; winner_user_id: string | null; bye_user_id: string | null }[]): string[] {
+  const out: string[] = [];
+  for (const m of matches) {
+    if (m.bye_user_id) out.push(m.bye_user_id);
+    else if (m.status === "done" && m.winner_user_id) out.push(m.winner_user_id);
+  }
+  return out;
+}
+
+/** Plus 3rd: earlier check-in among the two finals non-winners' opponents (semi losers). */
+export function plusThird(
+  finalPlayers: string[],
+  champion: string,
+  semiLosers: string[],
+  checkInOrder: string[],
+): string | null {
+  const second = finalPlayers.find((id) => id !== champion) ?? null;
+  if (semiLosers.length === 0) return null;
+  const order = new Map(checkInOrder.map((id, i) => [id, i]));
+  return [...semiLosers].sort((a, b) => (order.get(a) ?? 999) - (order.get(b) ?? 999))[0] ?? null;
+}
+
+export type CupPath =
+  | { kind: "list" }
+  | { kind: "cup"; id: string; action: string | null }
+  | { kind: "match"; matchId: string; action: "report" };
+
+export function parseCupPath(path: string): CupPath | null {
+  if (path === "/v1/cups") return { kind: "list" };
   if (!path.startsWith("/v1/cups/")) return null;
   const rest = path.slice("/v1/cups/".length);
   if (!rest) return null;
@@ -230,7 +308,10 @@ export function parseCupPath(path: string): { id: string | null; action: string 
       return p;
     }
   });
-  if (parts.length === 1) return { id: parts[0], action: null };
+  if (parts[0] === "matches" && parts.length === 3 && parts[2] === "report") {
+    return { kind: "match", matchId: parts[1], action: "report" };
+  }
+  if (parts.length === 1) return { kind: "cup", id: parts[0], action: null };
   if (
     parts.length === 2 &&
     (parts[1] === "enter" ||
@@ -238,7 +319,7 @@ export function parseCupPath(path: string): { id: string | null; action: string 
       parts[1] === "cancel" ||
       parts[1] === "standings")
   ) {
-    return { id: parts[0], action: parts[1] };
+    return { kind: "cup", id: parts[0], action: parts[1] };
   }
   return null;
 }
@@ -246,15 +327,22 @@ export function parseCupPath(path: string): { id: string | null; action: string 
 export async function routeCups(
   db: D1Database,
   user: User | null,
-  _request: Request,
+  request: Request,
   path: string,
   method: string,
+  input: Record<string, unknown> = {},
 ): Promise<Response> {
   const parsed = parseCupPath(path);
   if (!parsed) return fail(404, "not_found");
   const now = Date.now();
 
-  if (method === "GET" && parsed.id == null) {
+  if (parsed.kind === "match") {
+    if (method !== "POST" || parsed.action !== "report") return fail(405, "method_not_allowed");
+    if (!user) return fail(401, "unauthorized");
+    return reportMatch(db, user, parsed.matchId, input, now);
+  }
+
+  if (method === "GET" && parsed.kind === "list") {
     const cat = catalogue(now);
     return json({
       weekly: await enrich(db, user, cat.weekly, now),
@@ -262,19 +350,21 @@ export async function routeCups(
     });
   }
 
-  if (method === "GET" && parsed.id && parsed.action === "standings") {
+  if (parsed.kind !== "cup") return fail(404, "not_found");
+
+  if (method === "GET" && parsed.action === "standings") {
     const cup = cupById(parsed.id, now);
     if (!cup) return fail(404, "not_found");
-    await ensureRound1(db, cup, now);
-    return json(await standings(db, cup, user));
+    await ensurePairings(db, cup, now);
+    return json(await standings(db, cup, user, now));
   }
 
-  if (method === "GET" && parsed.id && !parsed.action) {
+  if (method === "GET" && !parsed.action) {
     const cup = cupById(parsed.id, now);
     return cup ? json(await enrich(db, user, cup, now)) : fail(404, "not_found");
   }
 
-  if (method === "POST" && parsed.id && parsed.action) {
+  if (method === "POST" && parsed.action) {
     if (!user) return fail(401, "unauthorized");
     const cup = cupById(parsed.id, now);
     if (!cup) return fail(404, "not_found");
@@ -288,7 +378,7 @@ export async function routeCups(
 
 async function enrich(db: D1Database, user: User | null, cup: Cup, now: number): Promise<CupView> {
   if (cup.status === "live" || cup.status === "ended") {
-    await ensureRound1(db, cup, now);
+    await ensurePairings(db, cup, now);
   }
   const countRow = await db
     .prepare(
@@ -297,8 +387,15 @@ async function enrich(db: D1Database, user: User | null, cup: Cup, now: number):
     )
     .bind(cup.id)
     .first<{ n: number }>();
-  const checkedInCount = Number(countRow?.n ?? 0);
-  const view: CupView = { ...cup, checkedInCount };
+  const awarded = await db
+    .prepare(`SELECT awarded_at FROM cup_prizes WHERE cup_id = ?`)
+    .bind(cup.id)
+    .first<{ awarded_at: number }>();
+  const view: CupView = {
+    ...cup,
+    checkedInCount: Number(countRow?.n ?? 0),
+    prizesAwarded: !!awarded,
+  };
   if (!user) return view;
   const entry = await loadEntry(db, cup.id, user.id);
   if (entry && entry.cancelled_at == null) {
@@ -306,7 +403,7 @@ async function enrich(db: D1Database, user: User | null, cup: Cup, now: number):
       entered: true,
       checkedIn: entry.checked_in_at != null,
       cancelled: false,
-      match: await matchFor(db, cup, user.id),
+      match: await matchFor(db, cup.id, user.id),
     };
   } else if (entry?.cancelled_at != null) {
     view.me = { entered: false, checkedIn: false, cancelled: true };
@@ -316,8 +413,21 @@ async function enrich(db: D1Database, user: User | null, cup: Cup, now: number):
   return view;
 }
 
-async function ensureRound1(db: D1Database, cup: Cup, now: number): Promise<void> {
+/** Round 1 from check-ins; later rounds from winners when prior round is complete. */
+async function ensurePairings(db: D1Database, cup: Cup, now: number): Promise<void> {
   if (cup.status !== "live" && cup.status !== "ended") return;
+  await ensureRound1(db, cup, now);
+  let round = 1;
+  while (true) {
+    const advanced = await tryAdvance(db, cup, round, now);
+    if (!advanced) break;
+    round++;
+    if (cup.kind === "weekly" && round >= WEEKLY_SWISS_ROUNDS) break;
+  }
+  await maybeAwardPrizes(db, cup, now);
+}
+
+async function ensureRound1(db: D1Database, cup: Cup, now: number): Promise<void> {
   const locked = await db
     .prepare(`SELECT paired_at FROM cup_rounds WHERE cup_id = ? AND round = 1`)
     .bind(cup.id)
@@ -333,84 +443,252 @@ async function ensureRound1(db: D1Database, cup: Cup, now: number): Promise<void
     .bind(cup.id)
     .all<{ user_id: string }>();
   let ids = (rows.results ?? []).map((r) => r.user_id);
-
-  // Plus bracket: first N by check-in time (mockup ≤16; v1 uses 8).
   if (cup.kind === "plus") ids = ids.slice(0, PLUS_BRACKET_SIZE);
+  await insertRound(db, cup, 1, ids, now);
+}
 
+async function tryAdvance(db: D1Database, cup: Cup, round: number, now: number): Promise<boolean> {
+  const next = round + 1;
+  if (cup.kind === "weekly" && round >= WEEKLY_SWISS_ROUNDS) return false;
+  const exists = await db
+    .prepare(`SELECT paired_at FROM cup_rounds WHERE cup_id = ? AND round = ?`)
+    .bind(cup.id, next)
+    .first<{ paired_at: number }>();
+  if (exists) return true;
+
+  const rows = await db
+    .prepare(
+      `SELECT id, status, winner_user_id, bye_user_id, player_ids FROM cup_matches
+       WHERE cup_id = ? AND round = ?`,
+    )
+    .bind(cup.id, round)
+    .all<MatchRow>();
+  const list = rows.results ?? [];
+  if (list.length === 0) return false;
+  const playable = list.filter((m) => !m.bye_user_id);
+  if (playable.some((m) => m.status === "ready")) return false;
+  if (playable.some((m) => m.status !== "done" && m.status !== "void")) return false;
+
+  const ids = advanceIds(list);
+  const size = tableSize(cup.game);
+  if (ids.length < size) {
+    // Field finished — mark a sentinel round so we do not retry forever.
+    await db
+      .prepare(`INSERT OR IGNORE INTO cup_rounds (cup_id, round, paired_at) VALUES (?, ?, ?)`)
+      .bind(cup.id, next, now)
+      .run();
+    return false;
+  }
+  if (cup.kind === "plus" && ids.length < 2) {
+    await db
+      .prepare(`INSERT OR IGNORE INTO cup_rounds (cup_id, round, paired_at) VALUES (?, ?, ?)`)
+      .bind(cup.id, next, now)
+      .run();
+    return false;
+  }
+  await insertRound(db, cup, next, ids, now);
+  return true;
+}
+
+async function insertRound(
+  db: D1Database,
+  cup: Cup,
+  round: number,
+  ids: string[],
+  now: number,
+): Promise<void> {
   const size = tableSize(cup.game);
   const { tables, byes } = splitTables(ids, size);
   const stmts: D1PreparedStatement[] = [
-    db.prepare(`INSERT OR IGNORE INTO cup_rounds (cup_id, round, paired_at) VALUES (?, 1, ?)`).bind(
+    db.prepare(`INSERT OR IGNORE INTO cup_rounds (cup_id, round, paired_at) VALUES (?, ?, ?)`).bind(
       cup.id,
+      round,
       now,
     ),
   ];
   let matchIndex = 0;
   for (const table of tables) {
-    const id = `m-${cup.id}-1-${matchIndex}`;
-    const code = mintCode();
-    const host = table[0];
+    const id = `m-${cup.id}-${round}-${matchIndex}`;
     stmts.push(
       db.prepare(
         `INSERT OR IGNORE INTO cup_matches
          (id, cup_id, round, match_index, room_code, host_user_id, player_ids, bye_user_id, winner_user_id, status, created_at)
-         VALUES (?, ?, 1, ?, ?, ?, ?, NULL, NULL, 'ready', ?)`,
-      ).bind(id, cup.id, matchIndex, code, host, JSON.stringify(table), now),
+         VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, 'ready', ?)`,
+      ).bind(id, cup.id, round, matchIndex, mintCode(), table[0], JSON.stringify(table), now),
     );
     matchIndex++;
   }
   for (const bye of byes) {
-    const id = `m-${cup.id}-1-${matchIndex}`;
+    const id = `m-${cup.id}-${round}-${matchIndex}`;
     stmts.push(
       db.prepare(
         `INSERT OR IGNORE INTO cup_matches
          (id, cup_id, round, match_index, room_code, host_user_id, player_ids, bye_user_id, winner_user_id, status, created_at)
-         VALUES (?, ?, 1, ?, NULL, NULL, ?, ?, ?, 'done', ?)`,
-      ).bind(id, cup.id, matchIndex, JSON.stringify([bye]), bye, bye, now),
+         VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, ?, 'done', ?)`,
+      ).bind(id, cup.id, round, matchIndex, JSON.stringify([bye]), bye, bye, now),
     );
     matchIndex++;
   }
   await db.batch(stmts);
 }
 
-type MatchInfo = {
-  matchId: string;
-  role: "host" | "guest" | "bye";
-  code?: string;
-  seats: number;
-  round: number;
-};
-
-async function matchFor(db: D1Database, cup: Cup, userId: string): Promise<MatchInfo | undefined> {
+async function matchFor(db: D1Database, cupId: string, userId: string): Promise<MatchInfo | undefined> {
   const rows = await db
     .prepare(
       `SELECT id, round, room_code, host_user_id, player_ids, bye_user_id, status
-       FROM cup_matches WHERE cup_id = ? AND round = 1`,
+       FROM cup_matches WHERE cup_id = ? ORDER BY round DESC, match_index ASC`,
     )
-    .bind(cup.id)
+    .bind(cupId)
     .all<MatchRow>();
+  let byeFallback: MatchInfo | undefined;
   for (const row of rows.results ?? []) {
     const players = parseIds(row.player_ids);
     if (!players.includes(userId) && row.bye_user_id !== userId) continue;
-    if (row.bye_user_id === userId || (row.status === "done" && !row.room_code)) {
-      return { matchId: row.id, role: "bye", seats: 1, round: Number(row.round) };
+    if (row.status === "ready" && row.room_code) {
+      return {
+        matchId: row.id,
+        role: row.host_user_id === userId ? "host" : "guest",
+        code: row.room_code,
+        seats: players.length,
+        round: Number(row.round),
+      };
     }
-    const out: MatchInfo = {
-      matchId: row.id,
-      role: row.host_user_id === userId ? "host" : "guest",
-      seats: players.length,
-      round: Number(row.round),
-    };
-    if (row.room_code) out.code = row.room_code;
-    return out;
+    if (row.bye_user_id === userId && row.status === "done") {
+      byeFallback = { matchId: row.id, role: "bye", seats: 1, round: Number(row.round) };
+    }
   }
-  return undefined;
+  return byeFallback;
+}
+
+async function reportMatch(
+  db: D1Database,
+  user: User,
+  matchId: string,
+  input: Record<string, unknown>,
+  now: number,
+): Promise<Response> {
+  const match = await db
+    .prepare(
+      `SELECT id, cup_id, round, match_index, room_code, host_user_id, player_ids, bye_user_id, winner_user_id, status, created_at
+       FROM cup_matches WHERE id = ?`,
+    )
+    .bind(matchId)
+    .first<MatchRow>();
+  if (!match || match.bye_user_id) return fail(404, "not_found");
+  const cup = cupById(match.cup_id, now);
+  if (!cup) return fail(404, "not_found");
+  const players = parseIds(match.player_ids);
+  if (!players.includes(user.id)) return fail(403, "forbidden");
+
+  if (match.status === "done" || match.status === "void") {
+    return json({ status: match.status, winnerId: match.winner_user_id });
+  }
+  if (match.status !== "ready") return fail(400, "bad_request");
+
+  const mySeat = Number(input.mySeat);
+  const humans = Number(input.humans);
+  const places = Array.isArray(input.places) ? input.places.map((n) => Number(n)) : [];
+  if (!Number.isInteger(mySeat) || mySeat < 0 || mySeat >= places.length) return fail(400, "bad_request");
+  if (!Number.isInteger(humans) || humans !== players.length || places.length !== humans) {
+    return fail(400, "bad_request");
+  }
+  if (places.some((p) => !Number.isInteger(p) || p < 1 || p > humans)) return fail(400, "bad_request");
+  const digest = digestPlaces(cup.game, places);
+  if (typeof input.digest !== "string" || input.digest !== digest) return fail(400, "bad_digest");
+
+  await db
+    .prepare(
+      `INSERT INTO cup_match_reports (match_id, user_id, digest, my_seat, places, humans, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(match_id, user_id) DO UPDATE SET
+         digest = excluded.digest, my_seat = excluded.my_seat, places = excluded.places,
+         humans = excluded.humans, created_at = excluded.created_at`,
+    )
+    .bind(matchId, user.id, digest, mySeat, JSON.stringify(places), humans, now)
+    .run();
+
+  const reports = (
+    await db
+      .prepare(
+        `SELECT match_id, user_id, digest, my_seat, places, humans, created_at
+         FROM cup_match_reports WHERE match_id = ?`,
+      )
+      .bind(matchId)
+      .all<ReportRow>()
+  ).results ?? [];
+
+  const mapped = reports.map((r) => ({
+    ...r,
+    my_seat: Number(r.my_seat),
+    humans: Number(r.humans),
+    created_at: Number(r.created_at),
+  }));
+  const firstAt = Math.min(...mapped.map((r) => r.created_at));
+  const agreed = mapped.every(
+    (r) =>
+      r.digest === digest &&
+      r.places === JSON.stringify(places) &&
+      r.humans === humans,
+  );
+  if (!agreed) {
+    await setMatchStatus(db, matchId, "void", null);
+    await ensurePairings(db, cup, now);
+    return json({ status: "void" });
+  }
+  const seats = new Set(mapped.map((r) => r.my_seat));
+  if (seats.size !== mapped.length) {
+    await setMatchStatus(db, matchId, "void", null);
+    await ensurePairings(db, cup, now);
+    return json({ status: "void" });
+  }
+  if (mapped.length < humans) {
+    if (now - firstAt > REPORT_WINDOW_MS) {
+      await setMatchStatus(db, matchId, "void", null);
+      await ensurePairings(db, cup, now);
+      return json({ status: "void" });
+    }
+    return json({ status: "pending" });
+  }
+
+  // Map seat → user: host is seat 0 convention for cup tables (host_user_id first in player_ids).
+  // Reports carry mySeat from the live room; order player_ids as [host, ...guests] at pair time.
+  const bySeat = new Map<number, string>();
+  for (const r of mapped) bySeat.set(r.my_seat, r.user_id);
+  // Prefer report seats; fall back to player_ids index if seats align with host=0.
+  let winnerId: string | null = null;
+  for (let seat = 0; seat < places.length; seat++) {
+    if (places[seat] === 1) {
+      winnerId = bySeat.get(seat) ?? players[seat] ?? null;
+      break;
+    }
+  }
+  if (!winnerId || !players.includes(winnerId)) {
+    await setMatchStatus(db, matchId, "void", null);
+    await ensurePairings(db, cup, now);
+    return json({ status: "void" });
+  }
+  await setMatchStatus(db, matchId, "done", winnerId);
+  await ensurePairings(db, cup, now);
+  return json({ status: "done", winnerId });
+}
+
+async function setMatchStatus(
+  db: D1Database,
+  matchId: string,
+  status: string,
+  winnerId: string | null,
+): Promise<void> {
+  await db
+    .prepare(`UPDATE cup_matches SET status = ?, winner_user_id = ? WHERE id = ? AND status = 'ready'`)
+    .bind(status, winnerId, matchId)
+    .run();
 }
 
 async function standings(
   db: D1Database,
   cup: Cup,
   user: User | null,
+  now: number,
 ): Promise<Record<string, unknown>> {
   const matches = await db
     .prepare(
@@ -424,34 +702,48 @@ async function standings(
     db,
     list.flatMap((m) => [...parseIds(m.player_ids), m.bye_user_id, m.winner_user_id].filter(Boolean) as string[]),
   );
+  const awarded = await db
+    .prepare(`SELECT awarded_at FROM cup_prizes WHERE cup_id = ?`)
+    .bind(cup.id)
+    .first<{ awarded_at: number }>();
 
   if (cup.kind === "plus") {
-    const bracket = list
-      .filter((m) => Number(m.round) === 1 && !m.bye_user_id)
-      .map((m) => {
-        const players = parseIds(m.player_ids);
-        return {
-          matchId: m.id,
-          a: { id: players[0], name: names.get(players[0]) ?? players[0] },
-          b: players[1]
-            ? { id: players[1], name: names.get(players[1]) ?? players[1] }
-            : null,
-          live: m.status === "ready",
-          winnerId: m.winner_user_id,
-          you: user ? players.includes(user.id) : false,
-        };
-      });
-    const byeRows = list
-      .filter((m) => m.bye_user_id)
-      .map((m) => ({
-        id: m.bye_user_id!,
-        name: names.get(m.bye_user_id!) ?? m.bye_user_id!,
-        you: user?.id === m.bye_user_id,
-      }));
-    return { format: "bracket", round: 1, matches: bracket, byes: byeRows };
+    const maxRound = list.reduce((m, r) => Math.max(m, Number(r.round)), 0);
+    const rounds: unknown[] = [];
+    for (let r = 1; r <= maxRound; r++) {
+      const bracket = list
+        .filter((m) => Number(m.round) === r && !m.bye_user_id)
+        .map((m) => {
+          const players = parseIds(m.player_ids);
+          return {
+            matchId: m.id,
+            round: r,
+            a: { id: players[0], name: names.get(players[0]!) ?? players[0] },
+            b: players[1]
+              ? { id: players[1], name: names.get(players[1]) ?? players[1] }
+              : null,
+            live: m.status === "ready",
+            winnerId: m.winner_user_id,
+            void: m.status === "void",
+            you: user ? players.includes(user.id) : false,
+          };
+        });
+      if (bracket.length) rounds.push({ round: r, matches: bracket });
+    }
+    return { format: "bracket", rounds, prizesAwarded: !!awarded };
   }
 
-  // Swiss: every checked-in player; W–L from byes / winners (results come later).
+  const rows = await swissRows(db, cup, list, names, user);
+  return { format: "swiss", rows, prizesAwarded: !!awarded };
+}
+
+async function swissRows(
+  db: D1Database,
+  cup: Cup,
+  list: MatchRow[],
+  names: Map<string, string>,
+  user: User | null,
+): Promise<{ userId: string; name: string; w: number; l: number; score: number; you: boolean; rank: number }[]> {
   const checked = await db
     .prepare(
       `SELECT user_id FROM cup_entries
@@ -468,14 +760,12 @@ async function standings(
       s.w += 1;
       s.score += 1;
     }
-    if (m.winner_user_id && stats.has(m.winner_user_id) && !m.bye_user_id) {
+    if (m.status === "done" && m.winner_user_id && stats.has(m.winner_user_id) && !m.bye_user_id) {
       const s = stats.get(m.winner_user_id)!;
       s.w += 1;
       s.score += 1;
       for (const id of parseIds(m.player_ids)) {
-        if (id !== m.winner_user_id && stats.has(id)) {
-          stats.get(id)!.l += 1;
-        }
+        if (id !== m.winner_user_id && stats.has(id)) stats.get(id)!.l += 1;
       }
     }
   }
@@ -490,17 +780,185 @@ async function standings(
       l: s.l,
       score: s.score,
       you: user?.id === id,
+      rank: 0,
     }))
     .sort((a, b) => b.score - a.score || b.w - a.w || a.name.localeCompare(b.name));
-  rows.forEach((r, i) => Object.assign(r, { rank: i + 1 }));
-  return { format: "swiss", rows };
+  rows.forEach((r, i) => {
+    r.rank = i + 1;
+  });
+  return rows;
+}
+
+async function maybeAwardPrizes(db: D1Database, cup: Cup, now: number): Promise<void> {
+  const already = await db
+    .prepare(`SELECT awarded_at FROM cup_prizes WHERE cup_id = ?`)
+    .bind(cup.id)
+    .first<{ awarded_at: number }>();
+  if (already) return;
+
+  const r1 = await db
+    .prepare(`SELECT paired_at FROM cup_rounds WHERE cup_id = ? AND round = 1`)
+    .bind(cup.id)
+    .first();
+  if (!r1) return;
+
+  const ready = await db
+    .prepare(`SELECT COUNT(*) AS n FROM cup_matches WHERE cup_id = ? AND status = 'ready'`)
+    .bind(cup.id)
+    .first<{ n: number }>();
+  if (Number(ready?.n ?? 0) > 0) return;
+
+  const matches = (
+    await db
+      .prepare(
+        `SELECT id, round, match_index, player_ids, bye_user_id, winner_user_id, status
+         FROM cup_matches WHERE cup_id = ? ORDER BY round ASC, match_index ASC`,
+      )
+      .bind(cup.id)
+      .all<MatchRow>()
+  ).results ?? [];
+  if (matches.length === 0) return;
+
+  const maxRound = matches.reduce((m, r) => Math.max(m, Number(r.round)), 0);
+  const last = matches.filter((m) => Number(m.round) === maxRound);
+  const advancing = advanceIds(last);
+  const size = tableSize(cup.game);
+  // Still room for another Swiss/bracket round — wait for tryAdvance (or round cap).
+  if (cup.kind === "weekly") {
+    if (maxRound < WEEKLY_SWISS_ROUNDS && advancing.length >= size) return;
+  } else if (advancing.length >= 2) {
+    return;
+  }
+
+  const places = await prizePlaces(db, cup, matches);
+  if (places.length === 0) return;
+
+  const lock = await db
+    .prepare(`INSERT OR IGNORE INTO cup_prizes (cup_id, awarded_at) VALUES (?, ?)`)
+    .bind(cup.id, now)
+    .run();
+  if (!lock.meta.changes) return;
+
+  const schedule = cup.kind === "weekly" ? WEEKLY_PRIZES : PLUS_PRIZES;
+  for (const p of schedule) {
+    const userId = places[p.place - 1];
+    if (!userId) continue;
+    const grantKey = `cup_prize:${cup.id}:${p.place}`;
+    const seen = await db
+      .prepare(`SELECT 1 AS ok FROM progress_grants WHERE user_id = ? AND grant_key = ?`)
+      .bind(userId, grantKey)
+      .first();
+    if (seen) continue;
+    if (p.stars > 0) await addStars(db, userId, p.stars, now);
+    if (p.title) await grantTitleCup(db, userId, now);
+    if (p.points > 0) await addPrizePoints(db, userId, p.points, now);
+    await db
+      .prepare(`INSERT OR IGNORE INTO progress_grants (user_id, grant_key, created_at) VALUES (?, ?, ?)`)
+      .bind(userId, grantKey, now)
+      .run();
+  }
+}
+
+async function prizePlaces(db: D1Database, cup: Cup, matches: MatchRow[]): Promise<string[]> {
+  if (cup.kind === "weekly") {
+    const rows = await swissRows(db, cup, matches, new Map(), null);
+    return rows.slice(0, 3).map((r) => r.userId);
+  }
+  const maxRound = matches.reduce((m, r) => Math.max(m, Number(r.round)), 0);
+  const finals = matches.filter((m) => Number(m.round) === maxRound && !m.bye_user_id && m.status === "done");
+  if (finals.length !== 1 || !finals[0]!.winner_user_id) return [];
+  const final = finals[0]!;
+  const finalPlayers = parseIds(final.player_ids);
+  const champion = final.winner_user_id as string;
+  const second = finalPlayers.find((id) => id !== champion) ?? null;
+  const prev = matches.filter((m) => Number(m.round) === maxRound - 1 && !m.bye_user_id && m.status === "done");
+  const semiLosers: string[] = [];
+  for (const m of prev) {
+    for (const id of parseIds(m.player_ids)) {
+      if (id !== m.winner_user_id) semiLosers.push(id);
+    }
+  }
+  const orderRows = await db
+    .prepare(
+      `SELECT user_id FROM cup_entries WHERE cup_id = ? AND checked_in_at IS NOT NULL
+       ORDER BY checked_in_at ASC`,
+    )
+    .bind(cup.id)
+    .all<{ user_id: string }>();
+  const order = (orderRows.results ?? []).map((r) => r.user_id);
+  const third = plusThird(
+    finalPlayers,
+    champion,
+    semiLosers.filter((id) => id !== second),
+    order,
+  );
+  return [champion, second, third].filter((id): id is string => !!id);
+}
+
+async function addStars(db: D1Database, userId: string, amount: number, now: number): Promise<void> {
+  const snap = await loadProgressSnap(db, userId);
+  const next = { ...snap, stars: num(snap.stars) + amount };
+  await db
+    .prepare(
+      `INSERT INTO progress (user_id, snapshot, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at`,
+    )
+    .bind(userId, JSON.stringify(next), now)
+    .run();
+}
+
+async function grantTitleCup(db: D1Database, userId: string, now: number): Promise<void> {
+  const row = await db
+    .prepare(`SELECT snapshot FROM cosmetics WHERE user_id = ?`)
+    .bind(userId)
+    .first<{ snapshot: string }>();
+  let owned: string[] = [];
+  let equipped: Record<string, unknown> = {};
+  if (row?.snapshot) {
+    try {
+      const parsed = JSON.parse(row.snapshot) as { owned?: unknown; equipped?: unknown };
+      owned = Array.isArray(parsed.owned) ? parsed.owned.filter((id): id is string => typeof id === "string") : [];
+      equipped =
+        parsed.equipped && typeof parsed.equipped === "object"
+          ? (parsed.equipped as Record<string, unknown>)
+          : {};
+    } catch {
+      /* empty */
+    }
+  }
+  const next = [...new Set([...owned, TITLE_CUP])];
+  await db
+    .prepare(
+      `INSERT INTO cosmetics (user_id, snapshot, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at`,
+    )
+    .bind(userId, JSON.stringify({ owned: next, equipped }), now)
+    .run();
+}
+
+async function addPrizePoints(db: D1Database, userId: string, amount: number, now: number): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO prize_points (user_id, balance, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET
+         balance = balance + excluded.balance,
+         updated_at = excluded.updated_at`,
+    )
+    .bind(userId, amount, now)
+    .run();
+}
+
+export async function prizePointsBalance(db: D1Database, userId: string): Promise<number> {
+  const row = await db
+    .prepare(`SELECT balance FROM prize_points WHERE user_id = ?`)
+    .bind(userId)
+    .first<{ balance: number }>();
+  return Number(row?.balance ?? 0);
 }
 
 async function namesFor(db: D1Database, ids: string[]): Promise<Map<string, string>> {
   const unique = [...new Set(ids.filter(Boolean))];
   const out = new Map<string, string>();
-  if (unique.length === 0) return out;
-  // D1 has no easy IN bind for dynamic lists; query one-by-one is fine for cup fields.
   for (const id of unique) {
     const row = await db.prepare(`SELECT name FROM users WHERE id = ?`).bind(id).first<{ name: string }>();
     if (row?.name) out.set(id, row.name);
@@ -511,12 +969,8 @@ async function namesFor(db: D1Database, ids: string[]): Promise<Map<string, stri
 async function enterCup(db: D1Database, user: User, cup: Cup, now: number): Promise<Response> {
   if (cup.status === "ended" || cup.status === "live") return fail(400, "cup_closed");
   const existing = await loadEntry(db, cup.id, user.id);
-  if (existing && existing.cancelled_at == null) {
-    return json(await enrich(db, user, cup, now));
-  }
-  if (cup.kind === "plus") {
-    if (!(await hasPlusAccess(db, user.id))) return fail(403, "plus_required");
-  }
+  if (existing && existing.cancelled_at == null) return json(await enrich(db, user, cup, now));
+  if (cup.kind === "plus" && !(await hasPlusAccess(db, user.id))) return fail(403, "plus_required");
   let starsSpent = 0;
   let nextStars: number | undefined;
   let progressSnap: Record<string, unknown> | null = null;
@@ -533,11 +987,8 @@ async function enterCup(db: D1Database, user: User, cup: Cup, now: number): Prom
       `INSERT INTO cup_entries (cup_id, user_id, kind, entered_at, checked_in_at, cancelled_at, stars_spent)
        VALUES (?, ?, ?, ?, NULL, NULL, ?)
        ON CONFLICT(cup_id, user_id) DO UPDATE SET
-         kind = excluded.kind,
-         entered_at = excluded.entered_at,
-         checked_in_at = NULL,
-         cancelled_at = NULL,
-         stars_spent = excluded.stars_spent`,
+         kind = excluded.kind, entered_at = excluded.entered_at, checked_in_at = NULL,
+         cancelled_at = NULL, stars_spent = excluded.stars_spent`,
     ).bind(cup.id, user.id, cup.kind, now, starsSpent),
   ];
   if (progressSnap && nextStars != null) {
