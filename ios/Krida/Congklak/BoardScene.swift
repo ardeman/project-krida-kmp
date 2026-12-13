@@ -58,7 +58,9 @@ final class BoardScene {
         let woodPair = Cosmetics.shared.congklakWood(boardId: boardId)
         let wood = woodPair.first as! KotlinFloatArray
         let woodDark = woodPair.second as! KotlinFloatArray
-        let seedColors = Cosmetics.shared.congklakSeeds(seedsId: seedsId) as! [KotlinFloatArray]
+        // Kotlin Array<FloatArray> arrives as KotlinArray, not an NSArray.
+        let seedArray = Cosmetics.shared.congklakSeeds(seedsId: seedsId)
+        let seedColors = (0..<seedArray.size).map { seedArray.get(index: $0)! }
         let palette = Palette()
         palette.add(CongklakBoard.shared.boardMesh(wood: wood, woodDark: woodDark))
         palette.add(CongklakBoard.shared.ringMesh())
