@@ -513,6 +513,8 @@ in the same commit as the code.
 - **Cups results (owner, 2026-12-13):** ranked-style digest consensus; void advances neither;
   weekly 4 Swiss rounds then top-3 stars/`title_cup`; Plus prize points to a D1 ledger
   (merch redeem / legal / IARC still open).
+- **Cup rules (owner, 2026-12-13):** canonical EN/ID pages on the site (`/aturan-piala/`,
+  `/en/cup-rules/`); Cups detail Rules opens them in the browser (same pattern as Plus terms).
 - **Tester page (owner, 2026-12-12):** the site follows Bilah Aksara's tester ledger: a
   line under the store buttons, a footer link, pages `/uji/` and `/en/test/`, and a
   sign-in (`/masuk/`, `/en/login/`) with a 30-minute password reset. iPhone uses the

@@ -112,7 +112,9 @@ private struct CupDetailScreen: View {
     @ObservedObject private var account = Account.shared
     @ObservedObject private var progress = ProgressStore.shared
     @ObservedObject private var plusStore = PlusStore.shared
+    @ObservedObject private var language = Language.shared
     @Environment(\.uiScale) private var s
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NearbyFrame(
@@ -133,6 +135,7 @@ private struct CupDetailScreen: View {
                     let checkInEnd = (cup["checkInEnd"] as? NSNumber)?.doubleValue ?? 0
                     let match = me?["match"] as? [String: Any]
                     let action = detailAction(cup)
+                    let canCancel = entered && status != "ended" && status != "live"
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12 * s) {
                             scheduleCard(
@@ -149,15 +152,14 @@ private struct CupDetailScreen: View {
                             if let standings {
                                 standingsCard(standings)
                             }
+                            if canCancel {
+                                Button("Cancel") { Task { await post("cancel") } }
+                                    .buttonStyle(SecondaryButtonStyle(height: 40 * s))
+                                    .disabled(busy)
+                            }
                             HStack(spacing: 10 * s) {
-                                if entered && status != "ended" && status != "live" {
-                                    Button("Cancel") { Task { await post("cancel") } }
-                                        .buttonStyle(SecondaryButtonStyle(height: 48 * s))
-                                        .disabled(busy)
-                                } else {
-                                    Button("Rules") {}
-                                        .buttonStyle(SecondaryButtonStyle(height: 48 * s))
-                                }
+                                Button("Rules") { openCupRules() }
+                                    .buttonStyle(SecondaryButtonStyle(height: 48 * s))
                                 if let match,
                                    (match["role"] as? String) != "bye",
                                    let code = match["code"] as? String, !code.isEmpty {
@@ -419,6 +421,11 @@ private struct CupDetailScreen: View {
         guard !code.isEmpty else { return }
         let matchId = match["matchId"] as? String ?? ""
         onOpenMatch(CupMatchOpen(matchId: matchId, role: role, code: code, gameId: gameId, seats: seats))
+    }
+
+    private func openCupRules() {
+        let url = language.code == .id ? Krida.shared.CUP_RULES_URL_ID : Krida.shared.CUP_RULES_URL_EN
+        if let link = URL(string: url) { openURL(link) }
     }
 
     private func load() async {

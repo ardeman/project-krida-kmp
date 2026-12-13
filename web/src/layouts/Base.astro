@@ -23,11 +23,19 @@ const ajakPath = lang === "en" ? `${root}/en/invite/` : `${root}/ajak/`;
 const loginPath = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
 const privacyPath = lang === "en" ? `${root}/en/privacy/` : `${root}/privasi/`;
 const termsPath = lang === "en" ? `${root}/en/terms/` : `${root}/ketentuan/`;
+const cupRulesPath = lang === "en" ? `${root}/en/cup-rules/` : `${root}/aturan-piala/`;
 const notesPath = lang === "en" ? `${root}/en/changelog/` : `${root}/catatan/`;
 const here = Astro.url.pathname.replace(/\/?$/, "/") || "/";
-const warmPaths = [homePath, ujiPath, ajakPath, loginPath, privacyPath, termsPath, notesPath].filter(
-  (path) => path.replace(/\/?$/, "/") !== here,
-);
+const warmPaths = [
+  homePath,
+  ujiPath,
+  ajakPath,
+  loginPath,
+  privacyPath,
+  termsPath,
+  cupRulesPath,
+  notesPath,
+].filter((path) => path.replace(/\/?$/, "/") !== here);
 ---
 
 <!doctype html>

@@ -6,6 +6,7 @@ congklak, ular tangga, ludo, perang kapal, gaple, werewolf and balok (pass-and-p
 Bluetooth or Wi-Fi, online through the relay). Update this file when a game or a data flow is added.
 
 Privacy policy: https://krida.ardeman.com/privasi/ (Indonesian, source `web/src/pages/privasi.astro`) and https://krida.ardeman.com/en/privacy/ (English, `web/src/pages/en/privacy.astro`).
+Cup rules: https://krida.ardeman.com/aturan-piala/ and https://krida.ardeman.com/en/cup-rules/.
 Contact email: mail@ardeman.com.
 **App Store support URL:** https://ardeman.com
 

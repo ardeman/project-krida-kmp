@@ -1,0 +1,95 @@
+---
+import Base from "../../layouts/Base.astro";
+import DocFooter from "../../components/DocFooter.astro";
+import Wordmark from "../../components/Wordmark.astro";
+import LangSwitch from "../../components/LangSwitch.astro";
+const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/`;
+const contact = "mail@ardeman.com";
+const alternates = { id: "aturan-piala/", en: "en/cup-rules/" };
+---
+
+<Base
+  title="Cup rules — Krida"
+  description="Official rules for Krida weekly cups and Plus tournaments."
+  lang="en"
+  alternates={alternates}
+>
+  <main>
+    <header class="nav">
+      <a class="logo" href={home}><Wordmark height={30} /></a>
+      <LangSwitch lang="en" alternates={alternates} />
+    </header>
+
+    <article class="doc doc-wide">
+      <h1>Cup rules</h1>
+      <p class="doc-date">Effective 13 December 2026</p>
+
+      <p>
+        These rules cover Krida cups and tournaments in the app. General play and Krida Plus are in the
+        <a href={`${home}terms/`}>terms</a>. Privacy is in the <a href={`${home}privacy/`}>privacy policy</a>.
+      </p>
+
+      <h2>Who can enter</h2>
+      <ul>
+        <li>You need a signed-in Krida account. Guests can browse Cups but cannot enter.</li>
+        <li>
+          The <strong>weekly cup</strong> is open to every signed-in player. Entry costs stars (shown before
+          you enter). Stars are not refunded if you cancel.
+        </li>
+        <li>
+          A <strong>Plus cup</strong> needs Krida Plus Active or Grace. There is no star entry fee for Plus
+          cups.
+        </li>
+        <li>Computers never fill a cup seat. Nearby, this-phone and bot seats do not count.</li>
+      </ul>
+
+      <h2>Check-in and pairing</h2>
+      <ul>
+        <li>Enter before or during the check-in window. Check in while the window is open.</li>
+        <li>
+          After check-in closes, players are paired into private online rooms. The assigned host opens the
+          table; guests join the same code.
+        </li>
+        <li>
+          Weekly cups use Swiss rounds (up to four). Plus cups use a single-elimination bracket (field
+          capped at eight for now).
+        </li>
+        <li>A bye advances you without playing that round.</li>
+      </ul>
+
+      <h2>Results</h2>
+      <ul>
+        <li>
+          Every human seat reports the same end result. If reports disagree or time out, the match is
+          <strong>void</strong>: neither side advances.
+        </li>
+        <li>Leaving the host seat mid-match can void the match the same way.</li>
+        <li>Void matches are not replayed in this version. Standings show the void.</li>
+      </ul>
+
+      <h2>Prizes</h2>
+      <ul>
+        <li>
+          Weekly cups: top places get stars and, for first place, the Cup champion title. Amounts are listed
+          on the cup screen before you enter.
+        </li>
+        <li>
+          Plus cups: top places get <strong>prize points</strong> on your account. Redeeming points for
+          Krida merch on the website is not available yet.
+        </li>
+        <li>Prizes are credited after the field finishes. Apple and Google are not sponsors of Krida prizes.</li>
+      </ul>
+
+      <h2>Fair play</h2>
+      <p>
+        Do not cheat, share accounts to farm seats, or disrupt tables on purpose. We may cancel an entry or
+        withhold prizes if we believe the rules were broken.
+      </p>
+
+      <h2>Contact</h2>
+      <p>Questions about cups? Email <a href={`mailto:${contact}`}>{contact}</a>.</p>
+    </article>
+
+    <DocFooter lang="en" />
+  </main>
+</Base>

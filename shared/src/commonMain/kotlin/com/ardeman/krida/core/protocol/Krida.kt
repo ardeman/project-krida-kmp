@@ -49,6 +49,9 @@ object Krida {
     /** Terms linked from the Krida Plus card. */
     const val TERMS_URL_ID: String = "$SITE_URL/ketentuan/"
     const val TERMS_URL_EN: String = "$SITE_URL/en/terms/"
+    /** Cup / tournament rules linked from Cups detail. */
+    const val CUP_RULES_URL_ID: String = "$SITE_URL/aturan-piala/"
+    const val CUP_RULES_URL_EN: String = "$SITE_URL/en/cup-rules/"
 
     /** Store listings opened by "Check for update" (menu). */
     const val PLAY_STORE_URL: String = "https://play.google.com/store/apps/details?id=com.ardeman.krida"

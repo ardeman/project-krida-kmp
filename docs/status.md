@@ -33,7 +33,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
   tournament merch prizes go live. **Cups** mockup approved 2026-12-13
   ([mockups/tournaments.md](mockups/tournaments.md)); hub through results,
   Swiss/bracket advance, weekly prizes and Plus prize-point ledger are in.
-  Merch redeem / rules page / IARC still open.
+  Cup rules pages EN/ID are in; Merch redeem / IARC still open.
 - **Balok** (8×8 block puzzle): shared rules, the this-phone screen, and nearby / online
   rooms are in on Android and iOS (2026-12-07, [mockups/balok.md](mockups/balok.md)).
   The relay allows `balok` rooms of 2–4. Line clear is a 3D shatter on the voxel board

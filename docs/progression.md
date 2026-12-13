@@ -143,8 +143,10 @@ and Plus prize-point ledger are in. Merch redeem, rules page and IARC remain.
       spends stars earned from the voluntary rewarded ad (2026-12-12).
 - [x] Fixed prizes listed before entry; weekly stars/`title_cup` and Plus prize points
       credited after the field finishes (merch redeem is phase 7).
-- [ ] Official rules page (in app + web, EN/ID), store listing and age-rating updates.
-- [ ] Depends on result integrity (phase 4) and Plus (phase 5).
+- [x] Official rules page (in app + web, EN/ID): `/aturan-piala/` and `/en/cup-rules/`;
+      Cups Rules opens the locale page (2026-12-13). Store listing and age-rating / IARC
+      when contests ship still open.
+- [x] Depends on result integrity (phase 4) and Plus (phase 5).
 
 ### 7. Merch redemption on the web
 

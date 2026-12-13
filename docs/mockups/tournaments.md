@@ -2,8 +2,8 @@
 
 Approved by the owner 2026-12-13: phase 6 of [progression.md](../progression.md). Open
 [the light and dark mockup](tournaments.svg). Landscape panels are 874 × 402. English is
-shown for review; Indonesian copy is below. Results, next rounds and prize credit are in;
-merch redeem / rules page / IARC remain.
+shown for review; Indonesian copy is below. Results, next rounds, prize credit and cup rules pages are in;
+merch redeem / IARC remain.
 
 Free **weekly cup** for every signed-in player (stars + cosmetics) and **Plus tournaments**
 per game (prize points for website merch). No wagering, no bots, fixed prizes shown before

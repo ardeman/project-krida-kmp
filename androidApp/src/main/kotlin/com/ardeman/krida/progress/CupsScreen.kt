@@ -1,5 +1,7 @@
 package com.ardeman.krida.progress
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -25,6 +28,7 @@ import com.ardeman.krida.core.progress.Plus
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.nearby.NearbyFrame
 import com.ardeman.krida.nearby.card
+import com.ardeman.krida.ui.Language
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.Theme
@@ -240,25 +244,35 @@ private fun CupDetailScreen(id: String, onBack: () -> Unit, onOpenMatch: (CupMat
             }
             standings?.let { StandingsCard(it) }
             val action = detailAction(c)
+            val context = LocalContext.current
+            val canCancel = entered && status != "ended" && status != "live"
+            if (canCancel) {
+                SecondaryButton(
+                    stringResource(R.string.cups_cancel),
+                    {
+                        if (busy) return@SecondaryButton
+                        busy = true
+                        scope.launch {
+                            val next = withContext(Dispatchers.IO) { postCup(id, "cancel") }
+                            if (next != null) cup = next
+                            busy = false
+                        }
+                    },
+                    Modifier.fillMaxWidth(),
+                    height = 40.dp,
+                )
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (entered && status != "ended" && status != "live") {
-                    SecondaryButton(
-                        stringResource(R.string.cups_cancel),
-                        {
-                            if (busy) return@SecondaryButton
-                            busy = true
-                            scope.launch {
-                                val next = withContext(Dispatchers.IO) { postCup(id, "cancel") }
-                                if (next != null) cup = next
-                                busy = false
-                            }
-                        },
-                        Modifier.weight(1f),
-                        height = 48.dp,
-                    )
-                } else {
-                    SecondaryButton(stringResource(R.string.cups_rules), {}, Modifier.weight(1f), height = 48.dp)
-                }
+                SecondaryButton(
+                    stringResource(R.string.cups_rules),
+                    {
+                        val idLocale = Language.current(context) == Language.Lang.ID
+                        val url = if (idLocale) Krida.CUP_RULES_URL_ID else Krida.CUP_RULES_URL_EN
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    },
+                    Modifier.weight(1f),
+                    height = 48.dp,
+                )
                 if (match != null && match.optString("role") != "bye" && !match.optString("code").isNullOrEmpty()) {
                     PrimaryButton(
                         stringResource(R.string.cups_open_table),

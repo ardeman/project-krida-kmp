@@ -1,0 +1,98 @@
+---
+import Base from "../layouts/Base.astro";
+import DocFooter from "../components/DocFooter.astro";
+import Wordmark from "../components/Wordmark.astro";
+import LangSwitch from "../components/LangSwitch.astro";
+const home = import.meta.env.BASE_URL;
+const contact = "mail@ardeman.com";
+const alternates = { id: "aturan-piala/", en: "en/cup-rules/" };
+---
+
+<Base
+  title="Aturan piala — Krida"
+  description="Aturan resmi piala mingguan dan turnamen Plus Krida."
+  lang="id"
+  alternates={alternates}
+>
+  <main>
+    <header class="nav">
+      <a class="logo" href={home}><Wordmark height={30} /></a>
+      <LangSwitch lang="id" alternates={alternates} />
+    </header>
+
+    <article class="doc doc-wide">
+      <h1>Aturan piala</h1>
+      <p class="doc-date">Berlaku sejak 13 Desember 2026</p>
+
+      <p>
+        Aturan ini mengatur piala dan turnamen di aplikasi Krida. Bermain umum dan Krida Plus ada di
+        <a href={`${home}ketentuan/`}>ketentuan</a>. Privasi ada di
+        <a href={`${home}privasi/`}>kebijakan privasi</a>.
+      </p>
+
+      <h2>Siapa yang bisa ikut</h2>
+      <ul>
+        <li>Perlu akun Krida yang sudah masuk. Tamu bisa melihat Piala tapi tidak bisa ikut.</li>
+        <li>
+          <strong>Piala mingguan</strong> terbuka untuk semua pemain yang masuk. Biaya masuk memakai bintang
+          (ditampilkan sebelum ikut). Bintang tidak dikembalikan kalau kamu batal.
+        </li>
+        <li>
+          <strong>Piala Plus</strong> membutuhkan Krida Plus Aktif atau Masa tenggang. Tidak ada biaya
+          bintang untuk piala Plus.
+        </li>
+        <li>Komputer tidak pernah mengisi kursi piala. Kursi Nearby, di ponsel ini, dan bot tidak dihitung.</li>
+      </ul>
+
+      <h2>Absen dan pasangan</h2>
+      <ul>
+        <li>Daftar sebelum atau selama jendela absen. Absen saat jendela masih terbuka.</li>
+        <li>
+          Setelah absen ditutup, pemain dipasangkan ke ruang daring pribadi. Host yang ditugaskan membuka
+          meja; tamu bergabung dengan kode yang sama.
+        </li>
+        <li>
+          Piala mingguan memakai babak Swiss (paling banyak empat). Piala Plus memakai bagan gugur (untuk
+          sekarang paling banyak delapan pemain).
+        </li>
+        <li>Bye membuatmu maju tanpa bermain di babak itu.</li>
+      </ul>
+
+      <h2>Hasil</h2>
+      <ul>
+        <li>
+          Setiap kursi manusia melaporkan hasil akhir yang sama. Jika laporan berbeda atau habis waktu,
+          pertandingan <strong>batal</strong>: tidak ada pihak yang maju.
+        </li>
+        <li>Host yang keluar di tengah pertandingan bisa membuat hasil batal dengan cara yang sama.</li>
+        <li>Pertandingan batal belum diulang di versi ini. Klasemen menampilkan status batal.</li>
+      </ul>
+
+      <h2>Hadiah</h2>
+      <ul>
+        <li>
+          Piala mingguan: peringkat atas mendapat bintang dan, untuk juara 1, gelar Juara piala. Jumlahnya
+          tercantum di layar piala sebelum kamu ikut.
+        </li>
+        <li>
+          Piala Plus: peringkat atas mendapat <strong>poin hadiah</strong> di akunmu. Penukaran poin menjadi
+          merch Krida di situs belum tersedia.
+        </li>
+        <li>
+          Hadiah dikreditkan setelah lapangan selesai. Apple dan Google bukan sponsor hadiah Krida.
+        </li>
+      </ul>
+
+      <h2>Bermain adil</h2>
+      <p>
+        Jangan curang, berbagi akun untuk mengisi kursi, atau sengaja mengacaukan meja. Kami dapat
+        membatalkan pendaftaran atau menahan hadiah jika aturan dilanggar.
+      </p>
+
+      <h2>Kontak</h2>
+      <p>Pertanyaan tentang piala? Kirim email ke <a href={`mailto:${contact}`}>{contact}</a>.</p>
+    </article>
+
+    <DocFooter lang="id" />
+  </main>
+</Base>
