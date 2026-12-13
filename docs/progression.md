@@ -122,13 +122,15 @@ paid period, `hapus_iklan` stays on sale. Price is the store's localized price.
       layout is in the card and only shown from a verified status, which is still absent.
 - [x] Client Subscribe / price / Manage / Restore wired for `krida_plus_monthly`
       (2026-12-13). Button shows "Subscribe · {price}" when the store returns a product;
-      muted until then. Restore reports found / not found only. Do not mark Plus active
-      from the receipt alone — still waiting on relay verification. Owner still creates
-      the product in Play Console and App Store Connect ([store.md](store.md)).
+      muted until then. Restore re-verifies an available subscription with the relay.
 - [x] Relay verifies and tracks status server side (2026-12-13): D1 `plus` row,
       `GET/POST /v1/plus`, Play Publisher + RTDN, App Store Server API + ASN V2. Client
-      Active/Grace and ads/Plus cosmetics follow relay only. Needs store products +
-      wrangler secrets ([store.md](store.md)) before verify succeeds in production.
+      Active/Grace and ads/Plus cosmetics follow relay only.
+- [x] Create monthly products at Rp19.000 in Indonesia and deploy the signed webhook
+      relay with store verification credentials (2026-12-13).
+- [ ] Finish [store setup and device tests](store.md#krida-plus-launch-checklist):
+      official Play RTDN, iPhone sandbox and Play license-test Subscribe/Restore,
+      Apple production notifications and review submission.
 - [x] `hapus_iklan` stays on sale (owner, 2026-12-12). Ads still key off that purchase
       until Plus status is verified.
 
@@ -174,6 +176,5 @@ and Plus prize-point ledger are in. Merch redeem, rules page and IARC remain.
 
 ## Open questions for the owner
 
-- The store price for `krida_plus_monthly` (set in Play Console and App Store Connect).
 - Prize points per placing, and the merch catalogue with point prices.
 - Referral percentage, pending period, minimum cash payout.

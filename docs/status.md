@@ -26,10 +26,26 @@ file in the same commit when an item is done or a new one comes up. Last updated
   monthly, 40 ★ per period, Remove ads stays on sale. Client Subscribe / price / Restore
   wired 2026-12-13 (Play Billing SUBS + StoreKit 2); muted until the store returns a
   price; the card does not show "You're on Plus" from a local receipt. Terms pages are
-  in the site (`/ketentuan/`, `/en/terms/`) and go live on the next web deploy. Next:
-  create `krida_plus_monthly` in Play Console and App Store Connect, set Plus relay
-  secrets, and point RTDN / ASN at the relay ([store.md](store.md)). Relay Plus
-  verify code is in (2026-12-13); push deploys it. Legal check needed before Plus
+  in the site (`/ketentuan/`, `/en/terms/`) and go live on the next web deploy.
+  `krida_plus_monthly` was created in both stores on 2026-12-13
+  with Indonesia pricing of Rp19.000 per month. Play base plan `monthly` is a draft;
+  App Store Connect subscription `6846652589` needs its review screenshot and submission
+  with the next app version ([store.md](store.md)). Relay Plus
+  notification routes are live (2026-12-13). All four verification secrets are in
+  Cloudflare, and the dedicated Krida Plus Relay key authenticated to StoreKit sandbox.
+  Play accepted a Krida-only order and subscription grant for
+  `krida-play-billing@pamer-studio.iam.gserviceaccount.com` (API state `INVITED`;
+  verify against a test purchase). The `pamer-studio` Pub/Sub topic `krida-play-rtdn`
+  allows the Google Play notification publisher. Signed webhook validation is live
+  (Worker version `44313d3b-d3fb-41fb-9567-95db04c63f74`). Apple Sandbox V2 TEST
+  reported SUCCESS. Authenticated Pub/Sub subscription `krida-play-rtdn-push`
+  delivered a synthetic test to the Worker (HTTP 204). Play Console hides monetization
+  setup and the official RTDN test while the production-access application is in review.
+  The current debug build is installed on the iPhone 17. Remote launch timed out.
+  Next: open Shop on that iPhone with an Apple sandbox tester and verify Subscribe
+  and Restore. The Pixel was offline from the Mac; run the Play license test when
+  monetization setup is available and the phone is connected. Apple production
+  notifications are still unconfigured. Legal check needed before Plus
   tournament merch prizes go live. **Cups** mockup approved 2026-12-13
   ([mockups/tournaments.md](mockups/tournaments.md)); hub through results,
   Swiss/bracket advance, weekly prizes and Plus prize-point ledger are in.

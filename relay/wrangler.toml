@@ -1,6 +1,7 @@
 name = "krida-relay"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 routes = [{ pattern = "krida-relay.ardeman.com", custom_domain = true }]
 
@@ -70,6 +71,9 @@ allowed_sender_addresses = ["uji@krida.ardeman.com"]
 
 [vars]
 APPLE_BUNDLE_ID = "com.ardeman.krida"
+APPLE_APP_ID = "6832093929"
+PLAY_RTDN_PUSH_EMAIL = "krida-play-rtdn@pamer-studio.iam.gserviceaccount.com"
+PLAY_RTDN_AUDIENCE = "https://krida-relay.ardeman.com/v1/plus/play-rtdn"
 PLAY_PACKAGE_NAME = "com.ardeman.krida"
 OWNER_EMAIL = "mail@ardeman.com"
 EMAIL_FROM = "uji@krida.ardeman.com"

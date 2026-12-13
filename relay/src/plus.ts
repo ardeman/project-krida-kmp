@@ -5,6 +5,7 @@
  * means the Shop card says "You're on Plus".
  */
 import type { Env } from "./index";
+import { verifyAppleJws, verifyGooglePush } from "./webhook-auth";
 
 export const PLUS_PRODUCT_ID = "krida_plus_monthly";
 export const PLUS_MONTHLY_STARS = 40;
@@ -70,7 +71,7 @@ export async function routePlus(
     return playRtdn(env, db, request, input);
   }
   if (path === "/v1/plus/apple" && method === "POST") {
-    return appleNotify(env, db, request, input);
+    return appleNotify(env, db, input);
   }
   if (!user) return fail(401, "unauthorized");
   if (path === "/v1/plus" && method === "GET") return getPlus(db, user);
@@ -123,11 +124,11 @@ async function playRtdn(
   request: Request,
   input: Record<string, unknown>,
 ): Promise<Response> {
-  // Google Pub/Sub push: optional OIDC check when Authorization is present.
   const auth = request.headers.get("Authorization");
-  if (auth?.startsWith("Bearer ")) {
-    const ok = await verifyGoogleOidc(auth.slice(7), request.url);
-    if (!ok) return fail(401, "unauthorized");
+  if (!env.PLAY_RTDN_PUSH_EMAIL || !env.PLAY_RTDN_AUDIENCE ||
+      !auth?.startsWith("Bearer ") ||
+      !await verifyGooglePush(auth.slice(7), env.PLAY_RTDN_AUDIENCE, env.PLAY_RTDN_PUSH_EMAIL)) {
+    return fail(401, "unauthorized");
   }
   const message = input.message as { data?: string } | undefined;
   const raw = typeof message?.data === "string" ? message.data : "";
@@ -144,14 +145,15 @@ async function playRtdn(
   const token = payload.subscriptionNotification?.purchaseToken;
   if (!token) return new Response(null, { status: 204 });
   const pkg = env.PLAY_PACKAGE_NAME ?? "com.ardeman.krida";
-  if (payload.packageName && payload.packageName !== pkg) {
+  if (payload.packageName !== pkg) {
     return new Response(null, { status: 204 });
   }
   let verified: Verified;
   try {
     verified = await verifyPlay(env, token);
-  } catch {
-    return new Response(null, { status: 204 });
+  } catch (error) {
+    if (error instanceof PlusError && error.code === "invalid_purchase") return new Response(null, { status: 204 });
+    return fail(503, "play_unavailable");
   }
   const row = await db
     .prepare("SELECT user_id FROM plus WHERE store = ? AND original_id = ?")
@@ -164,56 +166,40 @@ async function playRtdn(
 async function appleNotify(
   env: Env,
   db: D1Database,
-  _request: Request,
   input: Record<string, unknown>,
 ): Promise<Response> {
   const signed = typeof input.signedPayload === "string" ? input.signedPayload : "";
   if (!signed) return fail(400, "bad_request");
-  let notification: {
-    notificationType?: string;
-    subtype?: string;
-    data?: { signedTransactionInfo?: string };
-  };
+  let original: string;
+  let environment: "Production" | "Sandbox";
   try {
-    notification = decodeJwtPayload(signed);
+    const notification = await verifyAppleJws<{
+      data?: { signedTransactionInfo?: string; bundleId?: string; appAppleId?: number; environment?: string };
+    }>(signed);
+    const data = notification.data;
+    if (!data) return new Response(null, { status: 204 });
+    if (!env.APPLE_BUNDLE_ID || data.bundleId !== env.APPLE_BUNDLE_ID ||
+        (data.environment !== "Production" && data.environment !== "Sandbox") ||
+        (data.environment === "Production" && (!env.APPLE_APP_ID || String(data.appAppleId) !== env.APPLE_APP_ID))) {
+      return fail(401, "unauthorized");
+    }
+    if (!data.signedTransactionInfo) return new Response(null, { status: 204 });
+    const tx = await verifyAppleJws<{
+      originalTransactionId?: string; productId?: string; bundleId?: string; environment?: string;
+    }>(data.signedTransactionInfo);
+    if (tx.bundleId !== data.bundleId || tx.environment !== data.environment) return fail(401, "unauthorized");
+    if (tx.productId !== PLUS_PRODUCT_ID || !tx.originalTransactionId) return new Response(null, { status: 204 });
+    original = tx.originalTransactionId;
+    environment = data.environment;
   } catch {
-    return fail(400, "bad_request");
+    return fail(401, "unauthorized");
   }
-  const txJws = notification.data?.signedTransactionInfo;
-  if (!txJws) return new Response(null, { status: 204 });
-  let tx: { originalTransactionId?: string; productId?: string };
-  try {
-    tx = decodeJwtPayload(txJws);
-  } catch {
-    return fail(400, "bad_request");
-  }
-  const original = tx.originalTransactionId;
-  if (!original) return new Response(null, { status: 204 });
   let verified: Verified;
   try {
-    verified = await verifyApple(env, original);
-  } catch {
-    // Refunds / revokes may still be visible from the notification type.
-    if (
-      notification.notificationType === "REFUND" ||
-      notification.notificationType === "REVOKE"
-    ) {
-      const row = await db
-        .prepare("SELECT user_id FROM plus WHERE store = ? AND original_id = ?")
-        .bind("apple", original)
-        .first<{ user_id: string }>();
-      if (row) {
-        await applyVerified(db, row.user_id, {
-          status: "refunded",
-          store: "apple",
-          originalId: original,
-          productId: tx.productId ?? PLUS_PRODUCT_ID,
-          periodEnd: null,
-          starsPeriod: null,
-        });
-      }
-    }
-    return new Response(null, { status: 204 });
+    verified = await verifyApple(env, original, environment);
+  } catch (error) {
+    if (error instanceof PlusError && error.code === "invalid_purchase") return new Response(null, { status: 204 });
+    return fail(503, "apple_iap_unavailable");
   }
   const row = await db
     .prepare("SELECT user_id FROM plus WHERE store = ? AND original_id = ?")
@@ -451,14 +437,19 @@ async function verifyPlay(env: Env, purchaseToken: string): Promise<Verified> {
   };
 }
 
-async function verifyApple(env: Env, originalTransactionId: string): Promise<Verified> {
+async function verifyApple(
+  env: Env,
+  originalTransactionId: string,
+  environment?: "Production" | "Sandbox",
+): Promise<Verified> {
   if (!appleIapConfigured(env)) throw new PlusError(503, "apple_iap_unavailable");
   const token = await appleApiToken(env);
   const path = `/inApps/v1/subscriptions/${encodeURIComponent(originalTransactionId)}`;
-  let res = await fetch(`${APPLE_PROD}${path}`, {
+  const origin = environment === "Sandbox" ? APPLE_SANDBOX : APPLE_PROD;
+  let res = await fetch(`${origin}${path}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
-  if (res.status === 404 || res.status === 400) {
+  if (!environment && (res.status === 404 || res.status === 400)) {
     res = await fetch(`${APPLE_SANDBOX}${path}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -597,27 +588,6 @@ async function signRs256(
   const signed = `${head}.${body}`;
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(signed));
   return `${signed}.${base64Url(new Uint8Array(signature))}`;
-}
-
-async function verifyGoogleOidc(jwt: string, audienceUrl: string): Promise<boolean> {
-  try {
-    const parts = jwt.split(".");
-    if (parts.length !== 3) return false;
-    const payload = JSON.parse(new TextDecoder().decode(fromBase64Url(parts[1]))) as {
-      iss?: string;
-      aud?: string;
-      exp?: number;
-    };
-    if (payload.iss !== "https://accounts.google.com" && payload.iss !== "accounts.google.com") {
-      return false;
-    }
-    if (payload.aud !== audienceUrl && payload.aud !== audienceUrl.replace(/\/$/, "")) return false;
-    if (typeof payload.exp === "number" && payload.exp * 1000 < Date.now()) return false;
-    // Signature check skipped beyond iss/aud/exp for Worker size; Pub/Sub also locks the URL.
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function decodeJwtPayload(token: string): Record<string, unknown> {

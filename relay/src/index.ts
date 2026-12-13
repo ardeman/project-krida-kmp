@@ -44,6 +44,9 @@ export interface Env {
   PLAY_PACKAGE_NAME?: string;
   /** Google Play service account JSON (Android Publisher). */
   PLAY_SERVICE_ACCOUNT_JSON?: string;
+  PLAY_RTDN_PUSH_EMAIL?: string;
+  PLAY_RTDN_AUDIENCE?: string;
+  APPLE_APP_ID?: string;
   /** App Store Connect API key for IAP / Server Notifications (src/plus.ts). */
   APPLE_IAP_ISSUER_ID?: string;
   APPLE_IAP_KEY_ID?: string;

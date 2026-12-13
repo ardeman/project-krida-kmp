@@ -492,6 +492,8 @@ in the same commit as the code.
   ([mockups/plus.md](mockups/plus.md)). Monthly only (`krida_plus_monthly`); the price
   is the store's localized price. 40 ★ once per paid period. `hapus_iklan` stays on sale.
   Plus frame and emotes last only while subscribed. The voluntary star ad still plays.
+- **Plus price (owner, 2026-12-13):** Rp19.000 per month is the Indonesia launch
+  target on both Google Play and the App Store.
 - **Tournaments (owner, 2026-12-12):** a free weekly cup for everyone (cosmetic / star
   prizes) and Plus tournaments on every game. Plus winners get prize points redeemed on the
   website for Krida merch only (t-shirts, stickers, souvenirs), never pulsa, vouchers or

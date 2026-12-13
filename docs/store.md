@@ -122,27 +122,33 @@ https://krida.ardeman.com/en/privacy/.
 **In-app purchase** `hapus_iklan`, English (U.S.) localization on both stores: display name
 "Remove ads", description "Removes all ads and unlocks hints without ads."
 
-**Subscription** `krida_plus_monthly` (owner checklist — create before Subscribe shows a
-price). Same product id on Play and the App Store. Monthly auto-renewable; no free trial
-in this phase. Localized price from the store. App never treats a receipt alone as Plus;
-relay verification comes next ([progression.md](progression.md), [mockups/plus.md](mockups/plus.md)).
+### Krida Plus launch checklist
 
-1. **Play Console** → Monetize → Subscriptions → Create: product id `krida_plus_monthly`,
-   base plan monthly, activate. License testers can buy.
-2. **App Store Connect** → Subscriptions → group (or create one) → product id
-   `krida_plus_monthly`, 1 month, submit with the next app version that already wires the
-   client (Shop Plus card).
-3. After both stores return a price, signed-in Shop shows **Subscribe · {price}**. Restore
-   posts a verify to the relay when a subscription is found.
-4. **Relay secrets** (once per environment):
-   `wrangler secret put PLAY_SERVICE_ACCOUNT_JSON` (Play Console linked service account JSON
-   with Android Publisher access),
-   `wrangler secret put APPLE_IAP_ISSUER_ID`, `APPLE_IAP_KEY_ID`, `APPLE_IAP_PRIVATE_KEY`
-   (App Store Connect API key for In-App Purchase). Package / bundle are `[vars]`
-   `PLAY_PACKAGE_NAME` / `APPLE_BUNDLE_ID`.
-5. **Notifications:** Play RTDN Pub/Sub push URL
-   `https://krida-relay.ardeman.com/v1/plus/play-rtdn`; App Store Server Notifications V2 URL
-   `https://krida-relay.ardeman.com/v1/plus/apple`.
+`krida_plus_monthly` is configured in both stores as monthly auto-renewable with
+no trial and an Indonesia price of Rp19.000. Shop shows the localized store price
+and uses the relay's verified Plus status.
+
+- [x] **Relay** — signed webhook validation deployed. Production Worker holds
+  `PLAY_SERVICE_ACCOUNT_JSON`, `APPLE_IAP_ISSUER_ID`, `APPLE_IAP_KEY_ID`, and
+  `APPLE_IAP_PRIVATE_KEY`. Authenticated Pub/Sub push delivered a synthetic message
+  to `/v1/plus/play-rtdn` (HTTP 204). The push identity and audience are set in
+  `relay/wrangler.toml`.
+- [x] **Apple Sandbox notification** — App Store Server Notifications V2 points
+  to `https://krida-relay.ardeman.com/v1/plus/apple`. Apple's official TEST reported
+  SUCCESS.
+- [ ] **Apple sandbox purchase** — the current debug build is installed on the
+  iPhone 17. Open Shop signed in with a Krida test account and an Apple sandbox
+  tester. Check Subscribe, verified Plus status and the first 40 stars.
+  Run Restore on the same Krida account and check that it does not award another
+  40 stars for the same period.
+- [ ] **Google Play notification and purchase** — once production access is
+  approved and Monetize with Play opens, link RTDN to
+  `projects/pamer-studio/topics/krida-play-rtdn` and use **Send test message**.
+  The `monthly` base plan is still draft. When the plan is available to license
+  testers, check purchase and Restore with a Play license tester on the Pixel.
+- [ ] **Apple release** — add a review screenshot to subscription `6846652589`,
+  configure the production V2 notification URL, and submit the subscription
+  with the next app version.
 
 **Category:** Play: Games → Board. App Store: Games (primary), Board (sub-category); secondary
 category Family is not used (the app is not in Families / Kids).
