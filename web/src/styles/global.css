@@ -596,12 +596,6 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
     padding: 0 10px;
     font-size: 13px;
   }
-  /* Five landing links: size each to its label and keep it on one line. */
-  .nav:not([data-tester]) .pill {
-    flex: 0 1 auto;
-    padding: 0 6px;
-    white-space: nowrap;
-  }
   .lang-switch a, .lang-current { min-width: 32px; padding: 0 6px; }
 }
 
@@ -1017,9 +1011,3 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 
 #partner-payouts { overflow-wrap: anywhere; }
 #partner-payouts .uji-code { max-width: 100%; box-sizing: border-box; }
-
-/* The narrowest phones (320–360 px): tighter landing links so all five fit. */
-@media (max-width: 360px) {
-  .nav:not([data-tester]) .nav-links { gap: 0; }
-  .nav:not([data-tester]) .pill { padding: 0 3px; font-size: 12.5px; }
-}

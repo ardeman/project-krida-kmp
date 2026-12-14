@@ -9,16 +9,18 @@ const { lang, current } = Astro.props;
 const root = import.meta.env.BASE_URL.replace(/\/$/, "");
 const uji = lang === "en" ? `${root}/en/test/` : `${root}/uji/`;
 const ajak = lang === "en" ? `${root}/en/invite/` : `${root}/ajak/`;
+const merch = lang === "en" ? `${root}/en/merch/` : `${root}/merch/`;
 const login = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
 const copy =
   lang === "en"
-    ? { uji: "Test", ajak: "Partner", login: "Sign in", out: "Sign out", label: "Test, Partner, sign in" }
-    : { uji: "Uji", ajak: "Partner", login: "Masuk", out: "Keluar", label: "Uji, Partner, masuk" };
+    ? { uji: "Test", ajak: "Partner", merch: "Merch", login: "Sign in", out: "Sign out", label: "Test, Partner, Merch, sign in" }
+    : { uji: "Uji", ajak: "Partner", merch: "Merch", login: "Masuk", out: "Keluar", label: "Uji, Partner, Merch, masuk" };
 ---
 
 <nav class="nav-links" aria-label={copy.label} data-tester-nav>
   <a class="pill" href={uji} aria-current={current === "uji" ? "page" : undefined}>{copy.uji}</a>
   <a class="pill" href={ajak} aria-current={current === "ajak" ? "page" : undefined}>{copy.ajak}</a>
+  <a class="pill" href={merch}>{copy.merch}</a>
   <a class="pill" href={login} aria-current={current === "login" ? "page" : undefined} data-guest-tab>{copy.login}</a>
   <button type="button" class="pill" hidden data-logout>{copy.out}</button>
 </nav>
