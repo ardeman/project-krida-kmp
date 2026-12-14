@@ -329,55 +329,51 @@ struct CosmeticsScreen: View {
         return .offer
     }
 
-    @ViewBuilder
     private func plusCard(wide: Bool) -> some View {
         let stars = Int(Plus.shared.MONTHLY_STARS)
         let subscribed = plusStatus != .offer
         let cardWidth: CGFloat? = wide ? 280 * s : nil
-        VStack(alignment: .leading, spacing: 6 * s) {
-            Group {
-                if subscribed {
-                    Text("You're on Plus")
-                } else {
-                    Text("Krida Plus")
+        let monthly = String(format: String(localized: "%d ★ every month", bundle: .app), stars)
+        let card = VStack(alignment: .leading, spacing: 6 * s) {
+            HStack(spacing: 10 * s) {
+                Image(systemName: "crown.fill")
+                    .font(.system(size: 16 * s, weight: .bold))
+                    .foregroundStyle(Theme.inkOnLight)
+                    .frame(width: 36 * s, height: 36 * s)
+                    .clay(Circle(), fill: Theme.gold, size: .tile)
+                Group {
+                    if subscribed {
+                        Text("You're on Plus")
+                    } else {
+                        Text("Krida Plus")
+                    }
                 }
+                .font(Theme.font(18 * s, .heavy))
+                .foregroundStyle(Theme.ink)
             }
-            .font(Theme.font(18 * s, .heavy))
-            .foregroundStyle(Theme.ink)
+            .padding(.bottom, 4 * s)
             if subscribed {
-                Text(String(format: String(localized: "%d ★ every month", bundle: .app), stars))
-                    .font(Theme.font(13 * s, .bold))
-                    .foregroundStyle(Theme.muted)
+                plusBenefit("star.fill", monthly)
                 if plusStatus == .grace {
                     Text("Renew to keep Plus")
                         .font(Theme.font(13 * s, .bold))
                         .foregroundStyle(Theme.muted)
                 }
                 if let onOpenCups {
-                    plusLink("Cups", action: onOpenCups)
-                        .font(Theme.font(13 * s, .bold))
-                        .foregroundStyle(Theme.accent)
+                    plusBenefit("trophy.fill", String(localized: "Cups", bundle: .app), action: onOpenCups)
                 }
                 plusAction("Manage subscription", enabled: true) {
                     openPage("https://apps.apple.com/account/subscriptions")
                 }
             } else {
-                plusLine("No ads", already: ads.removed)
-                plusLine("Free hints", already: ads.removed)
-                Text(String(format: String(localized: "%d ★ every month", bundle: .app), stars))
-                    .font(Theme.font(13 * s, .bold))
-                    .foregroundStyle(Theme.muted)
-                Text("Exclusive dice, badge, emotes and game stats")
-                    .font(Theme.font(13 * s, .bold))
-                    .foregroundStyle(Theme.muted)
+                plusBenefit("nosign", plusLine("No ads", already: ads.removed))
+                plusBenefit("lightbulb.fill", plusLine("Free hints", already: ads.removed))
+                plusBenefit("star.fill", monthly)
+                plusBenefit("dice.fill", String(localized: "Exclusive dice, badge, emotes and game stats", bundle: .app))
                 if let onOpenCups {
-                    plusLink("Cups", action: onOpenCups)
-                        .font(Theme.font(13 * s, .bold))
-                        .foregroundStyle(Theme.accent)
+                    plusBenefit("trophy.fill", String(localized: "Cups", bundle: .app), action: onOpenCups)
                 } else {
-                    Text("Plus tournaments")
-                        .font(Theme.font(13 * s, .bold))
-                        .foregroundStyle(Theme.muted)
+                    plusBenefit("trophy.fill", String(localized: "Plus tournaments", bundle: .app))
                 }
                 if account.user == nil {
                     plusAction("Sign in to subscribe", enabled: true, action: onSignIn)
@@ -400,6 +396,8 @@ struct CosmeticsScreen: View {
                 Text("Your plan renews automatically until cancelled.")
                     .font(Theme.font(11 * s, .bold))
                     .foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 0) {
@@ -421,27 +419,71 @@ struct CosmeticsScreen: View {
             }
             .font(Theme.font(11 * s, .bold))
             .foregroundStyle(Theme.accent)
+            .frame(maxWidth: .infinity)
             if let restoreNote {
                 Text(restoreNote)
                     .font(Theme.font(11 * s, .bold))
                     .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity)
             }
         }
         .padding(.horizontal, 20 * s)
         .padding(.vertical, 16 * s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(width: cardWidth, alignment: .top)
         .clay(RoundedRectangle(cornerRadius: 20 * s, style: .continuous), fill: Theme.surface, size: .card)
+        // Landscape: the card scrolls in its own column (shadow room inside the clip).
+        return Group {
+            if wide {
+                ScrollView(showsIndicators: false) {
+                    card.padding(Clay.cardRoom * s)
+                }
+                .padding(-Clay.cardRoom * s)
+                .frame(width: cardWidth)
+            } else {
+                card
+            }
+        }
     }
 
-    private func plusLine(_ key: String, already: Bool) -> some View {
+    private func plusLine(_ key: String, already: Bool) -> String {
         let label = String(localized: String.LocalizationValue(key), bundle: .app)
-        let text = already
+        return already
             ? "\(label) · \(String(localized: "already yours", bundle: .app))"
             : label
-        return Text(text)
-            .font(Theme.font(13 * s, .bold))
-            .foregroundStyle(Theme.muted)
+    }
+
+    /// One Plus benefit: an accent icon in a soft chip circle, then its text; a link row ends in ›.
+    @ViewBuilder
+    private func plusBenefit(_ icon: String, _ text: String, action: (() -> Void)? = nil) -> some View {
+        let row = HStack(spacing: 10 * s) {
+            Image(systemName: icon)
+                .font(.system(size: 12 * s, weight: .bold))
+                .foregroundStyle(Theme.accent)
+                .frame(width: 28 * s, height: 28 * s)
+                .background(Theme.chip, in: Circle())
+            Text(text)
+                .font(Theme.font(13 * s, .bold))
+                .foregroundStyle(action == nil ? Theme.ink : Theme.accent)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            if action != nil {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12 * s, weight: .bold))
+                    .foregroundStyle(Theme.accent)
+            }
+        }
+        .padding(.vertical, 2 * s)
+        if let action {
+            Button {
+                Sounds.shared.play(.tap)
+                action()
+            } label: {
+                row.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            row
+        }
     }
 
     private func plusLink(_ title: String, action: @escaping () -> Void) -> some View {
