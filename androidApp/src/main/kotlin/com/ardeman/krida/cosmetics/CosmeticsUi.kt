@@ -96,16 +96,7 @@ fun CosmeticsScreen(onBack: () -> Unit, onSignIn: () -> Unit, onOpenCups: (() ->
         scrolls = false,
     ) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (tall && tab == ShopTab.Shop) PlusCard(wide = false, onSignIn = onSignIn, onOpenCups = onOpenCups)
-            Row(
-                Modifier.weight(1f).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (!tall && tab == ShopTab.Shop) PlusCard(wide = true, onSignIn = onSignIn, onOpenCups = onOpenCups)
-                Column(
-                    Modifier.weight(1f).fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
+            // The Shop / Locker bar sits on top, full width, on both tabs: switching never moves it.
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -138,6 +129,16 @@ fun CosmeticsScreen(onBack: () -> Unit, onSignIn: () -> Unit, onOpenCups: (() ->
                     }
                 }
             }
+            if (tall && tab == ShopTab.Shop) PlusCard(wide = false, onSignIn = onSignIn, onOpenCups = onOpenCups)
+            Row(
+                Modifier.weight(1f).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (!tall && tab == ShopTab.Shop) PlusCard(wide = true, onSignIn = onSignIn, onOpenCups = onOpenCups)
+                Column(
+                    Modifier.weight(1f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
             FilterRow(filter) { filter = it; confirmId = null }
             val catalog = Cosmetics.forFilter(filter).let { list ->
                 if (tab == ShopTab.Locker) list.filter { CosmeticsStore.owns(it.id) } else list
