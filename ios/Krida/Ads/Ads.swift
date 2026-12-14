@@ -19,6 +19,10 @@ final class Ads: NSObject, ObservableObject {
 
     /// The player owns "Remove ads". Cached so ads never flash on before the App Store answers.
     @Published private(set) var removed = UserDefaults.standard.bool(forKey: removedKey)
+    /// "Remove ads" itself was bought (not Plus or `-skipAds`); closes the partner offer.
+    @Published private(set) var ownsRemoveAds = UserDefaults.standard.bool(forKey: removedKey)
+    /// The "Remove ads" sheet with the optional partner code is up.
+    @Published var partnerSheet = false
     /// The consent rules for this user require a way back into the consent form.
     @Published private(set) var privacyOptionsRequired = false
     @Published private(set) var started = false
@@ -86,7 +90,17 @@ final class Ads: NSObject, ObservableObject {
     /// Re-reads purchases, e.g. when the app comes back to the foreground.
     func refresh() { Task { await store.refresh() } }
 
-    func buyRemoveAds() { Task { await store.buy() } }
+    /// A first purchase asks for an optional partner code before the App Store sheet opens.
+    func buyRemoveAds() {
+        if PurchasePartnerCode.shown {
+            Account.shared.purchaseCodeError = nil
+            partnerSheet = true
+        } else {
+            buyRemoveAdsNow()
+        }
+    }
+
+    func buyRemoveAdsNow() { Task { await store.buy() } }
 
     func buyPlus(yearly: Bool) { Task { await store.buyPlus(yearly: yearly) } }
 
@@ -214,6 +228,7 @@ final class Ads: NSObject, ObservableObject {
     private func updateOwned(_ value: Bool) {
         if skipAds { return }
         UserDefaults.standard.set(value, forKey: Self.removedKey)
+        ownsRemoveAds = value
         applyRemoved(value || plusBenefits)
     }
 
@@ -341,6 +356,13 @@ struct AdGateOverlay: View {
     @Environment(\.uiScale) private var s
 
     var body: some View {
+        ZStack {
+            gateView
+            if ads.partnerSheet { PartnerSheet() }
+        }
+    }
+
+    @ViewBuilder private var gateView: some View {
         if let gate = ads.gate {
             ZStack {
                 Color.black.opacity(0.45)
@@ -369,6 +391,45 @@ struct AdGateOverlay: View {
                 .padding(24 * s)
             }
             .allowsHitTesting(true)
+        }
+    }
+}
+
+/// "Remove ads" with the optional partner code, styled like the pre-ad gate.
+private struct PartnerSheet: View {
+    @ObservedObject private var ads = Ads.shared
+    @ObservedObject private var account = Account.shared
+    @Environment(\.uiScale) private var s
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.45)
+                .ignoresSafeArea()
+                .onTapGesture { ads.partnerSheet = false }
+            VStack(alignment: .leading, spacing: 12 * s) {
+                Text("Remove ads").font(Theme.font(20 * s, .black)).foregroundStyle(Theme.ink)
+                PurchasePartnerCode()
+                HStack(spacing: 10 * s) {
+                    Button("Cancel") { ads.partnerSheet = false }
+                        .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
+                        .frame(maxWidth: .infinity)
+                    Button("Continue") {
+                        account.claimThenBuy {
+                            ads.partnerSheet = false
+                            ads.buyRemoveAdsNow()
+                        }
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(account.claiming)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.horizontal, 24 * s)
+            .padding(.vertical, 22 * s)
+            .frame(maxWidth: 420 * s)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
+            .overlay(RoundedRectangle(cornerRadius: 20 * s).stroke(Theme.line, lineWidth: 1.5))
+            .padding(24 * s)
         }
     }
 }

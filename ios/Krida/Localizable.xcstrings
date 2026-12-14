@@ -13068,6 +13068,70 @@
           }
         }
       }
+    },
+    "Have a partner code? Sign in on the Account screen first so it counts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have a partner code? Sign in on the Account screen first so it counts."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punya Kode Partner? Masuk dulu di layar Akun agar kodenya tercatat."
+          }
+        }
+      }
+    },
+    "That partner code isn't valid. Fix it, or clear it to buy without one.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That partner code isn't valid. Fix it, or clear it to buy without one."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kode Partner itu tidak berlaku. Perbaiki, atau kosongkan untuk membeli tanpa kode."
+          }
+        }
+      }
+    },
+    "This account can't take a partner code any more. Clear it to buy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This account can't take a partner code any more. Clear it to buy."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akun ini sudah tidak bisa memakai Kode Partner. Kosongkan untuk membeli."
+          }
+        }
+      }
+    },
+    "Couldn't check the code. Try again, or clear it to buy without one.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't check the code. Try again, or clear it to buy without one."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kode belum bisa dicek. Coba lagi, atau kosongkan untuk membeli tanpa kode."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

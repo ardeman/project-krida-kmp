@@ -368,14 +368,16 @@ struct CosmeticsScreen: View {
                 if account.user == nil {
                     plusAction("Sign in to subscribe", enabled: true, action: onSignIn)
                 } else if ads.plusPrice != nil || ads.yearlyPrice != nil {
+                    // A first purchase may carry a partner code; it is attached before the App Store opens.
+                    PurchasePartnerCode().padding(.bottom, 4 * s)
                     if let price = ads.plusPrice {
-                        plusAction(String(format: String(localized: "Monthly · %@", bundle: .app), price), enabled: true) {
-                            ads.buyPlus(yearly: false)
+                        plusAction(String(format: String(localized: "Monthly · %@", bundle: .app), price), enabled: !account.claiming) {
+                            account.claimThenBuy { ads.buyPlus(yearly: false) }
                         }
                     }
                     if let price = ads.yearlyPrice {
-                        plusAction(String(format: String(localized: "Yearly · %@", bundle: .app), price), enabled: true) {
-                            ads.buyPlus(yearly: true)
+                        plusAction(String(format: String(localized: "Yearly · %@", bundle: .app), price), enabled: !account.claiming) {
+                            account.claimThenBuy { ads.buyPlus(yearly: true) }
                         }
                     }
                 } else {

@@ -31,6 +31,8 @@ final class Account: NSObject, ObservableObject {
     private struct Me: Decodable {
         let user: User
         let prizePoints: Int?
+        /// The account can still take a partner code before its first purchase.
+        let partnerOpen: Bool?
     }
 
     struct Friend: Decodable, Equatable, Identifiable {
@@ -40,6 +42,9 @@ final class Account: NSObject, ObservableObject {
     }
 
     /// Why the last add was refused; `failed` also covers an unreachable relay.
+    /// Why a partner code typed before a purchase was refused (`POST /v1/partner/claim`).
+    enum PartnerError { case invalid, closed, failed }
+
     enum FriendError {
         case notFound, own, already, full, tooMany, failed
     }
@@ -81,6 +86,13 @@ final class Account: NSObject, ObservableObject {
     /// The code being typed on the account screen; a friend link fills it in.
     @Published var partnerCode = ""
     @Published var friendDraft = ""
+    /// From `GET /v1/me`: this account can still take a partner code before its first purchase.
+    @Published private(set) var partnerOpen = false
+    /// The partner code typed on a first-purchase screen.
+    @Published var purchaseCode = ""
+    @Published var purchaseCodeError: PartnerError?
+    /// A partner code is being attached before a purchase.
+    @Published private(set) var claiming = false
     /// An add is running.
     @Published private(set) var addingFriend = false
     @Published var friendError: FriendError?
@@ -123,8 +135,9 @@ final class Account: NSObject, ObservableObject {
             if status == 401 {
                 clear()
             } else if status == 200, let me = try? JSONDecoder().decode(Me.self, from: data) {
-                store(token: saved, user: me.user)
+                store(token: saved, user: me.user, fetchMe: false)
                 prizePoints = me.prizePoints ?? 0
+                partnerOpen = me.partnerOpen ?? false
             }
         }
     }
@@ -358,10 +371,54 @@ final class Account: NSObject, ObservableObject {
         }
     }
 
-    private func store(token: String, user: User) {
+    /// Typing in the purchase screen's partner field.
+    func typePurchaseCode(_ value: String) {
+        purchaseCode = String(value.uppercased().filter {
+            $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-")
+        }.prefix(9))
+        purchaseCodeError = nil
+    }
+
+    /// Runs `buy` after attaching the typed partner code. An empty field, or no open
+    /// account, buys straight away; a refused code stays on screen and does not buy, so
+    /// the player can fix or clear it.
+    func claimThenBuy(_ buy: @escaping () -> Void) {
+        let code = purchaseCode.trimmingCharacters(in: .whitespaces)
+        guard !code.isEmpty, let session = token, partnerOpen else { return buy() }
+        guard !claiming else { return }
+        claiming = true
+        purchaseCodeError = nil
+        Task {
+            let status = await send("POST", "/v1/partner/claim", token: session, body: ["partner": code])?.0
+            claiming = false
+            guard token == session else { return }
+            switch status {
+            case 200:
+                partnerOpen = false
+                purchaseCode = ""
+                buy()
+            case 400: purchaseCodeError = .invalid
+            case 409: purchaseCodeError = .closed
+            default: purchaseCodeError = .failed
+            }
+        }
+    }
+
+    private func fetchPartnerOpen(_ session: String) {
+        Task {
+            guard let (status, data) = await send("GET", "/v1/me", token: session),
+                  token == session, status == 200,
+                  let me = try? JSONDecoder().decode(Me.self, from: data) else { return }
+            partnerOpen = me.partnerOpen ?? false
+        }
+    }
+
+    private func store(token: String, user: User, fetchMe: Bool = true) {
+        let fresh = self.token != token
         self.token = token
         self.user = user
         partnerCode = ""
+        if fetchMe && fresh { fetchPartnerOpen(token) }
         Ads.shared.refresh()
         Self.saveToken(token)
         UserDefaults.standard.set(try? JSONEncoder().encode(user), forKey: Self.userKey)
@@ -375,6 +432,9 @@ final class Account: NSObject, ObservableObject {
         token = nil
         user = nil
         prizePoints = 0
+        partnerOpen = false
+        purchaseCode = ""
+        purchaseCodeError = nil
         friendCode = nil
         friends = []
         addingFriend = false
