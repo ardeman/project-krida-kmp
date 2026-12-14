@@ -85,6 +85,8 @@ const copy = {
     ajakPath: "ajak/",
     masuk: "Masuk",
     masukPath: "masuk/",
+    merch: "Merch",
+    merchPath: "merch/",
     changelog: "Catatan perubahan",
     changelogPath: "catatan/",
     portfolio: "Ardeman",
@@ -152,6 +154,8 @@ const copy = {
     ajakPath: "en/invite/",
     masuk: "Sign in",
     masukPath: "en/login/",
+    merch: "Merch",
+    merchPath: "en/merch/",
     changelog: "Changelog",
     changelogPath: "en/changelog/",
     portfolio: "Ardeman",
@@ -174,6 +178,7 @@ const year = new Date().getFullYear();
           <a class="pill" href="#modes">{copy.modesTitle}</a>
           <a class="pill" href="#cups">{copy.cupsNav}</a>
           <a class="pill" href="#why">{copy.whyNav}</a>
+          <a class="pill" href={`${root}/${copy.merchPath}`}>{copy.merch}</a>
         </nav>
         <LangSwitch lang={lang} alternates={alternates} />
       </header>
@@ -206,6 +211,7 @@ const year = new Date().getFullYear();
         <p class="hero-uji">
           <a href={`${root}/${copy.ujiPath}`}>{copy.uji}</a>
           <a href={`${root}/${copy.ajakPath}`}>{copy.ajak}</a>
+          <a href={`${root}/${copy.merchPath}`}>{copy.merch}</a>
           <a href={`${root}/${copy.masukPath}`}>{copy.masuk}</a>
         </p>
       </div>
