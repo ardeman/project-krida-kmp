@@ -651,6 +651,14 @@ Optional `partner` on Google start (query, bound to OAuth state) or Apple sign-i
 A provider email matching the inviter is rejected when available. No automatic install
 attribution. The partner cannot see buyer identities or order IDs.
 
+An existing account can still take a code before its first purchase.
+`GET /v1/me` adds `partnerOpen` (bool): true while the account has no partner, no
+partner order and no Plus row. `POST /v1/partner/claim` takes the game Bearer session
+and `{partner}`; it answers `{ok:true}`, 400 `invalid_partner` (unknown code, or the
+partner's own tester-linked account) or 409 `already_attributed` / `already_purchased`.
+The relay cannot see Remove Ads bought without a partner, so the apps hide the field
+once it is owned; orders purchased before `joined` never count.
+
 `POST /v1/partner/remove-ads` takes the game Bearer session and `{store,receipt}`
 (Play purchase token or Apple original transaction ID). The relay checks store data
 for referred accounts. Plus verification supplies the initial order. No client price

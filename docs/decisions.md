@@ -562,7 +562,10 @@ in the same commit as the code.
   Workers `send_email` from `uji@krida.ardeman.com` (apex MX stays Zoho; Email Routing
   for that sender must be finished in the dashboard).
 - **Krida Partner (owner, 2026-12-14):** keep existing KR codes and community points.
-  Attribute one partner at game account creation. Only the first paid purchase of Remove
+  Attribute one partner at game account creation, or later on the first-purchase screen
+  (Plus card, Remove Ads sheet) while the signed-in account has no partner and no paid
+  purchase yet (owner, 2026-12-14; `POST /v1/partner/claim`, `partnerOpen` on `/v1/me`).
+  The code cannot be changed once set. Only the first paid purchase of Remove
   Ads or Plus earns 20% of net store proceeds, rounded down to whole IDR. If that purchase
   is monthly Plus, its first three paid renewals earn 5% each. Annual Plus and Remove
   Ads have no follow-up commission. Hold each order 30 days before owner review.
