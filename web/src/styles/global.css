@@ -218,6 +218,20 @@ h1 {
   gap: 12px 12px;
   margin: 0 0 14px;
 }
+.hero-ref {
+  max-width: 34em;
+  margin: 4px 0 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.hero-ref[hidden] { display: none; }
+.hero-ref-label { margin: 0 0 8px; font-weight: 700; }
+.hero-ref-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.hero-ref-row .install-link { margin: 0; }
+.uji-code.hero-ref-code { margin: 0; font-size: 22px; letter-spacing: 0.08em; }
+.hero-ref-hint { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
 .hero-uji {
   display: flex;
   flex-wrap: wrap;

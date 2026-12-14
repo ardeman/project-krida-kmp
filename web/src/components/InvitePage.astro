@@ -49,7 +49,7 @@ const copy = {
     shareTitle: "Teks untuk disebar",
     shareLead: "Bagikan kode ini ke teman, atau salin teks di bawah untuk WhatsApp atau Instagram.",
     share: `Main Krida bareng aku! Masukkan (tulis kodemu) di layar Akun sebelum pertama kali masuk. Aku bisa mendapat komisi dari pembelian awal dan tiga perpanjangan pertama Plus bulanan.
-${site}ajak/?ref=(tulis kodemu)`,
+${site}?ref=(tulis kodemu)`,
     copy: "Salin teks",
     copyCode: "Salin kode",
   },
@@ -86,7 +86,7 @@ ${site}ajak/?ref=(tulis kodemu)`,
     shareTitle: "Text to share",
     shareLead: "Share this code with friends, or copy the text below for WhatsApp or Instagram.",
     share: `Join me on Krida! Enter (write your code) on the Account screen before your first sign-in. I may earn a commission on your first purchase and up to three monthly Plus renewals.
-${site}invite/?ref=(write your code)`,
+${site}?ref=(write your code)`,
     copy: "Copy the text",
     copyCode: "Copy the code",
   },
@@ -178,6 +178,13 @@ ${site}invite/?ref=(write your code)`,
 
     <DocFooter lang={lang} />
   </main>
+<script is:inline define:vars={{ home: `${root}/` + (lang === "en" ? "en/" : "") }}>
+  // Older share links pointed here; the code now shows on the landing page.
+  (function () {
+    var ref = new URLSearchParams(location.search).get("ref");
+    if (ref) location.replace(home + "?ref=" + encodeURIComponent(ref));
+  })();
+</script>
 <script src={`${root}/partner-payouts.js`} is:inline></script>
 <script src={`${root}/uji-stepup.js`} is:inline></script>
 <script is:inline>

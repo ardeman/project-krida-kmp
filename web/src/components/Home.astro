@@ -86,6 +86,10 @@ const copy = {
     ajak: "Krida Partner",
     ajakPath: "ajak/",
     masuk: "Masuk",
+    refLabel: "Kode undangan dari temanmu",
+    refHint: "Setelah memasang Krida, masukkan kode ini di layar Akun sebelum pertama kali masuk.",
+    refCopy: "Salin kode",
+    refCopied: "Kode tersalin.",
     masukPath: "masuk/",
     merch: "Merch",
     merchPath: "merch/",
@@ -157,6 +161,10 @@ const copy = {
     ajak: "Krida Partner",
     ajakPath: "en/invite/",
     masuk: "Sign in",
+    refLabel: "Invite code from your friend",
+    refHint: "After installing Krida, enter this code on the Account screen before your first sign-in.",
+    refCopy: "Copy the code",
+    refCopied: "Code copied.",
     masukPath: "en/login/",
     merch: "Merch",
     merchPath: "en/merch/",
@@ -210,6 +218,14 @@ const year = new Date().getFullYear();
               mark="play"
             />
           </div>
+        </div>
+        <div class="hero-ref" id="hero-ref" hidden>
+          <p class="hero-ref-label">{copy.refLabel}</p>
+          <div class="hero-ref-row">
+            <span class="uji-code hero-ref-code" id="hero-ref-code"></span>
+            <button type="button" class="install-link" id="hero-ref-copy" data-done={copy.refCopied}>{copy.refCopy}</button>
+          </div>
+          <p class="hero-ref-hint" id="hero-ref-hint">{copy.refHint}</p>
         </div>
         <p class="hero-uji">
           <a href={`${root}/${copy.ujiPath}`}>{copy.uji}</a>
@@ -315,6 +331,27 @@ const year = new Date().getFullYear();
     </footer>
   </main>
   <script is:inline>
+    // A partner's share link lands here as /?ref=KR-XXXXXX: show the code by the
+    // download buttons so the new player can enter it in the app.
+    (function () {
+      var code = "";
+      try { code = (new URLSearchParams(location.search).get("ref") || "").trim().toUpperCase(); } catch (e) {}
+      if (!/^KR-[A-Z0-9]{4,12}$/.test(code)) return;
+      var box = document.getElementById("hero-ref");
+      var out = document.getElementById("hero-ref-code");
+      var btn = document.getElementById("hero-ref-copy");
+      if (!box || !out) return;
+      out.textContent = code;
+      box.hidden = false;
+      btn && btn.addEventListener("click", function () {
+        var done = function () { btn.textContent = btn.dataset.done || btn.textContent; };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(done).catch(function () { window.prompt("", code); });
+        } else {
+          window.prompt("", code);
+        }
+      });
+    })();
     (function () {
       var nav = document.querySelector(".nav-links");
       if (!nav) return;
