@@ -677,10 +677,10 @@ html[data-auth="wait"] .uji-guest,
 html[data-auth="wait"] [data-guest-tab] {
   display: none !important;
 }
-html[data-in] .nav [data-logout],
-html[data-in] .nav [data-logout][hidden],
-html[data-auth="wait"] .nav [data-logout],
-html[data-auth="wait"] .nav [data-logout][hidden] {
+html[data-in] .nav [data-signed-tab],
+html[data-in] .nav [data-signed-tab][hidden],
+html[data-auth="wait"] .nav [data-signed-tab],
+html[data-auth="wait"] .nav [data-signed-tab][hidden] {
   display: inline-flex !important;
 }
 html[data-in] #uji-pass,

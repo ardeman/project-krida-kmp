@@ -46,10 +46,6 @@ const copy = {
     password2: "Ulangi kata sandi",
     make: "Buat kode",
     yourCode: "Kodemu",
-    change: "Ganti kata sandi",
-    current: "Kata sandi sekarang",
-    next: "Kata sandi baru",
-    savePass: "Simpan",
     shareTitle: "Teks untuk disebar",
     shareLead: "Salin teks ini, lalu tempel di WhatsApp atau Instagram.",
     share: `Main Krida bareng aku! Masukkan (tulis kodemu) di layar Akun sebelum pertama kali masuk. Aku bisa mendapat komisi dari pembelian awal dan tiga perpanjangan pertama Plus bulanan.
@@ -87,10 +83,6 @@ ${site}ajak/?ref=(tulis kodemu)`,
     password2: "Repeat the password",
     make: "Make a code",
     yourCode: "Your code",
-    change: "Change password",
-    current: "Current password",
-    next: "New password",
-    savePass: "Save",
     shareTitle: "Text to share",
     shareLead: "Copy this text, then paste it on WhatsApp or Instagram.",
     share: `Join me on Krida! Enter (write your code) on the Account screen before your first sign-in. I may earn a commission on your first purchase and up to three monthly Plus renewals.
@@ -170,29 +162,6 @@ ${site}invite/?ref=(write your code)`,
         </form>
       </section>
 
-      <section class="uji-card" id="ajak-change-card" hidden>
-        <h2>{copy.change}</h2>
-        <form class="uji-form" id="ajak-change" novalidate>
-          <div class="uji-grid">
-            <div class="uji-span">
-              <label for="ajak-current">{copy.current}</label>
-              <input class="uji-field" id="ajak-current" name="current" type="password" required minlength="8" maxlength="72" autocomplete="current-password" />
-            </div>
-            <div>
-              <label for="ajak-next">{copy.next}</label>
-              <input class="uji-field" id="ajak-next" name="next" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
-            </div>
-            <div>
-              <label for="ajak-confirm">{copy.password2}</label>
-              <input class="uji-field" id="ajak-confirm" name="confirm" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
-            </div>
-          </div>
-          <div class="uji-actions">
-            <button class="install-link" type="submit">{copy.savePass}</button>
-          </div>
-          <p class="uji-result" id="ajak-pass-result" hidden></p>
-        </form>
-      </section>
 
       <section class="uji-card" id="partner-share" hidden>
         <h2>{copy.shareTitle}</h2>
@@ -273,10 +242,8 @@ ${site}invite/?ref=(write your code)`,
   const mineOut = document.getElementById("ajak-mine-out");
   const passFields = document.getElementById("ajak-pass-fields");
   const pass2Field = document.getElementById("ajak-pass2-field");
-  const changeCard = document.getElementById("ajak-change-card");
-  const change = document.getElementById("ajak-change");
   const guestTabs = document.querySelectorAll("[data-guest-tab]");
-  const outBtns = document.querySelectorAll("[data-logout]");
+  const signedTabs = document.querySelectorAll("[data-signed-tab]");
 
   function setSignedInChrome(on) {
     if (!on) {
@@ -285,7 +252,7 @@ ${site}invite/?ref=(write your code)`,
       payouts.hidden = true;
     }
     guestTabs.forEach((el) => { el.hidden = on; });
-    outBtns.forEach((el) => { el.hidden = !on; });
+    signedTabs.forEach((el) => { el.hidden = !on; });
   }
 
   function fillShare(code) {
@@ -391,7 +358,6 @@ ${site}invite/?ref=(write your code)`,
       mail.readOnly = true;
     }
     if (name && me.name && me.name !== "Pemilik") name.value = me.name;
-    if (changeCard) changeCard.hidden = !me.canPassword;
     const makeCard = document.getElementById("ajak-make");
     if (makeCard) makeCard.hidden = !!me.owner;
 
@@ -521,54 +487,6 @@ ${site}invite/?ref=(write your code)`,
       .then(() => {
         if (button) button.disabled = false;
       });
-  });
-
-  change?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const data = new FormData(change);
-    const box = document.getElementById("ajak-pass-result");
-    const note = (id, enText) => {
-      if (!box) return;
-      box.hidden = false;
-      box.textContent = t(id, enText);
-    };
-    fetch(relay + "/v1/testers/password", {
-      method: "POST",
-      headers: headers({ "content-type": "application/json" }),
-      body: JSON.stringify({
-        current: data.get("current"),
-        next: data.get("next"),
-        confirm: data.get("confirm"),
-      }),
-    })
-      .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
-      .then((out) => {
-        if (!out.ok) {
-          const code = out.body && out.body.error;
-          if (code === "password") note("Kata sandi sekarang tidak cocok.", "The current password does not match.");
-          else if (code === "password_match") note("Kedua kata sandi baru tidak sama.", "The two new passwords do not match.");
-          else note("Belum tersimpan.", "Not saved.");
-          return;
-        }
-        if (out.body.token) sessionStorage.setItem(KEY, out.body.token);
-        change.reset();
-        note("Kata sandi sudah diganti.", "The password is changed.");
-      })
-      .catch(() => note("Jaringan gagal.", "The network failed."));
-  });
-
-  outBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      fetch(relay + "/v1/testers/logout", {
-        method: "POST",
-        headers: headers({ "x-uji-stepup": sessionStorage.getItem("kridaUjiStep") || "" }),
-      }).catch(() => {});
-      sessionStorage.removeItem(KEY);
-      sessionStorage.removeItem("kridaUjiMe");
-      sessionStorage.removeItem("kridaUjiStep");
-      uiCookie("");
-      location.reload();
-    });
   });
 
   const copyBtn = document.getElementById("ajak-copy");

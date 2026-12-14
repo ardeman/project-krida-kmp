@@ -691,6 +691,7 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
   if (path === "/v1/testers/logout" && request.method === "POST") return postLogout(request, env);
   if (path === "/v1/testers/reports" && request.method === "POST") return postReport(request, env);
   if (path === "/v1/testers/password" && request.method === "POST") return postPassword(request, env);
+  if (path === "/v1/testers/name" && request.method === "POST") return postName(request, env);
   if (path === "/v1/testers/password/forgot" && request.method === "POST") return postForgot(request, env);
   if (path === "/v1/testers/password/reset" && request.method === "POST") return postReset(request, env);
   if (path === "/v1/testers/promo" && request.method === "POST") return postPromo(request, env);
@@ -1005,6 +1006,18 @@ async function postPassword(request: Request, env: TesterEnv): Promise<Response>
   await env.DB!.prepare(`DELETE FROM uji_sessions WHERE person_id = ?1`).bind(actor.id).run();
   const token = await openSession(env, actor.id);
   return json({ ok: true, token }, 200);
+}
+
+// Renames the signed-in tester. The new name shows on the public list for approved reports.
+async function postName(request: Request, env: TesterEnv): Promise<Response> {
+  if (await limited(env, clientIp(request), "name", 10, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  const actor = await sessionActor(request, env);
+  if (!actor || "owner" in actor) return json({ error: "login" }, 401);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const name = cleanName(body?.name);
+  if (!name) return json({ error: "incomplete" }, 400);
+  await env.DB!.prepare(`UPDATE uji_people SET name = ?2 WHERE id = ?1`).bind(actor.id, name).run();
+  return json({ ok: true, name }, 200);
 }
 
 async function postForgot(request: Request, env: TesterEnv): Promise<Response> {

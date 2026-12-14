@@ -224,27 +224,13 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
   };
 
   const guestTabs = document.querySelectorAll("[data-guest-tab]");
-  const outBtns = document.querySelectorAll("[data-logout]");
+  const signedTabs = document.querySelectorAll("[data-signed-tab]");
   const token = () => sessionStorage.getItem(KEY) || "";
   const setSignedInChrome = (on) => {
     guestTabs.forEach((el) => { el.hidden = on; });
-    outBtns.forEach((el) => { el.hidden = !on; });
+    signedTabs.forEach((el) => { el.hidden = !on; });
   };
   setSignedInChrome(!!token());
-  outBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      fetch(relay + "/v1/testers/logout", {
-        method: "POST",
-        headers: token() ? { authorization: "Bearer " + token() } : {},
-      }).catch(() => {});
-      sessionStorage.removeItem(KEY);
-      sessionStorage.removeItem("kridaUjiMe");
-      sessionStorage.removeItem("kridaUjiStep");
-      uiCookie("");
-      location.reload();
-    });
-  });
-
   if (mode === "reset" && location.search) {
     document.querySelectorAll(".lang-switch a").forEach((link) => {
       link.href += location.search;

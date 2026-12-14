@@ -42,6 +42,7 @@ const copy = {
     mine: "Laporanmu",
     report: "Laporkan temuan",
     reportLead: "Email mengumpulkan poinmu, bukan akun permainan. Gambar opsional, paling besar 1,5 MB.",
+    reportLeadIn: "Laporan masuk ke akun penguji yang sedang masuk. Gambar opsional, paling besar 1,5 MB.",
     name: "Nama untuk daftar",
     email: "Email",
     password: "Kata sandi (min. 8)",
@@ -60,10 +61,6 @@ const copy = {
     detail: "Apa yang terjadi",
     shot: "Tangkapan layar",
     send: "Kirim laporan",
-    change: "Ganti kata sandi",
-    current: "Kata sandi sekarang",
-    next: "Kata sandi baru",
-    savePass: "Simpan kata sandi",
     names: "Penguji",
     namesEmpty: "Belum ada nama.",
     inviteLead: "Punya kode ajakan? Atau mau buat satu?",
@@ -97,6 +94,7 @@ const copy = {
     mine: "Your reports",
     report: "Report a finding",
     reportLead: "The email collects your points. It is not a game account. A picture is optional, 1.5 MB at most.",
+    reportLeadIn: "Reports go to the signed-in tester account. A picture is optional, 1.5 MB at most.",
     name: "Name for the list",
     email: "Email",
     password: "Password (8 or more)",
@@ -115,10 +113,6 @@ const copy = {
     detail: "What happened",
     shot: "Screenshot",
     send: "Send the report",
-    change: "Change password",
-    current: "Current password",
-    next: "New password",
-    savePass: "Save password",
     names: "Testers",
     namesEmpty: "No names yet.",
     inviteLead: "Have an invite code? Or want to make one?",
@@ -197,14 +191,14 @@ const copy = {
 
       <section class="uji-card">
         <h2>{copy.report}</h2>
-        <p>{copy.reportLead}</p>
+        <p id="uji-report-lead" data-in={copy.reportLeadIn}>{copy.reportLead}</p>
         <form class="uji-form" id="uji-form" novalidate data-lang={lang} data-relay={relay} data-login={loginPath}>
           <div class="uji-grid">
-            <div>
+            <div id="uji-name-wrap">
               <label for="uji-name">{copy.name}</label>
               <input class="uji-field" id="uji-name" name="name" required maxlength="40" autocomplete="name" />
             </div>
-            <div>
+            <div id="uji-mail-wrap">
               <label for="uji-mail">{copy.email}</label>
               <input class="uji-field" id="uji-mail" name="contact" type="email" required maxlength="80" autocomplete="email" />
             </div>
@@ -252,29 +246,6 @@ const copy = {
         </form>
       </section>
 
-      <section class="uji-card" id="uji-change-card" hidden>
-        <h2>{copy.change}</h2>
-        <form class="uji-form" id="uji-change" novalidate>
-          <div class="uji-grid">
-            <div class="uji-span">
-              <label for="uji-current">{copy.current}</label>
-              <input class="uji-field" id="uji-current" name="current" type="password" required minlength="8" maxlength="72" autocomplete="current-password" />
-            </div>
-            <div>
-              <label for="uji-next">{copy.next}</label>
-              <input class="uji-field" id="uji-next" name="next" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
-            </div>
-            <div>
-              <label for="uji-confirm">{copy.password2}</label>
-              <input class="uji-field" id="uji-confirm" name="confirm" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
-            </div>
-          </div>
-          <div class="uji-actions">
-            <button class="install-link" type="submit">{copy.savePass}</button>
-          </div>
-          <p class="uji-result" id="uji-pass-result" hidden></p>
-        </form>
-      </section>
 
       <section class="uji-card">
         <h2>{copy.names}</h2>
@@ -351,14 +322,12 @@ const copy = {
   const mineTitle = document.getElementById("uji-mine-title");
   const mine = document.getElementById("uji-mine");
   const passBox = document.getElementById("uji-pass");
-  const changeCard = document.getElementById("uji-change-card");
-  const change = document.getElementById("uji-change");
   const guestTabs = document.querySelectorAll("[data-guest-tab]");
-  const outBtns = document.querySelectorAll("[data-logout]");
+  const signedTabs = document.querySelectorAll("[data-signed-tab]");
 
   function setSignedInChrome(on) {
     guestTabs.forEach((el) => { el.hidden = on; });
-    outBtns.forEach((el) => { el.hidden = !on; });
+    signedTabs.forEach((el) => { el.hidden = !on; });
   }
 
   function showSignedIn(me) {
@@ -381,11 +350,19 @@ const copy = {
     }
     const mail = document.getElementById("uji-mail");
     const name = document.getElementById("uji-name");
+    // The account already knows the name and email: keep them in the form data but
+    // out of sight. A field the account lacks stays visible so it can be filled.
     if (mail && me.contact) {
       mail.value = me.contact;
       mail.readOnly = true;
+      document.getElementById("uji-mail-wrap").hidden = true;
     }
-    if (name && me.name && me.name !== "Pemilik") name.value = me.name;
+    if (name && me.name && me.name !== "Pemilik") {
+      name.value = me.name;
+      document.getElementById("uji-name-wrap").hidden = true;
+    }
+    const lead = document.getElementById("uji-report-lead");
+    if (lead && lead.dataset.in) lead.textContent = lead.dataset.in;
     if (mineCard && mineTitle && mine) {
       mineCard.hidden = false;
       mineTitle.textContent = me.owner ? t("Laporan penguji", "Tester reports") : t("Laporanmu", "Your reports");
@@ -446,7 +423,6 @@ const copy = {
         mine.appendChild(audit);
       }
     }
-    if (changeCard) changeCard.hidden = !me.canPassword;
     showRewards(me.owner ? null : me.rewards);
     const reportCard = form?.closest("section");
     if (reportCard) reportCard.hidden = !!me.owner;
@@ -692,54 +668,6 @@ const copy = {
       .then(() => {
         if (button) button.disabled = false;
       });
-  });
-
-  change?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const data = new FormData(change);
-    const box = document.getElementById("uji-pass-result");
-    const note = (id, enText) => {
-      if (!box) return;
-      box.hidden = false;
-      box.textContent = t(id, enText);
-    };
-    fetch(relay + "/v1/testers/password", {
-      method: "POST",
-      headers: headers({ "content-type": "application/json" }),
-      body: JSON.stringify({
-        current: data.get("current"),
-        next: data.get("next"),
-        confirm: data.get("confirm"),
-      }),
-    })
-      .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
-      .then((out) => {
-        if (!out.ok) {
-          const code = out.body && out.body.error;
-          if (code === "password") note("Kata sandi sekarang tidak cocok.", "The current password does not match.");
-          else if (code === "password_match") note("Kedua kata sandi baru tidak sama.", "The two new passwords do not match.");
-          else note("Belum tersimpan.", "Not saved.");
-          return;
-        }
-        if (out.body.token) sessionStorage.setItem(KEY, out.body.token);
-        change.reset();
-        note("Kata sandi sudah diganti.", "The password is changed.");
-      })
-      .catch(() => note("Jaringan gagal.", "The network failed."));
-  });
-
-  outBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      fetch(relay + "/v1/testers/logout", {
-        method: "POST",
-        headers: headers({ "x-uji-stepup": sessionStorage.getItem("kridaUjiStep") || "" }),
-      }).catch(() => {});
-      sessionStorage.removeItem(KEY);
-      sessionStorage.removeItem("kridaUjiMe");
-      if (window.UjiStepUp) window.UjiStepUp.clear();
-      uiCookie("");
-      location.reload();
-    });
   });
 
   const names = document.getElementById("uji-names");

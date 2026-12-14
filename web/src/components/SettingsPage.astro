@@ -1,0 +1,279 @@
+---
+import Base, { type Lang } from "../layouts/Base.astro";
+import DocFooter from "./DocFooter.astro";
+import LangSwitch from "./LangSwitch.astro";
+import TesterNav from "./TesterNav.astro";
+import Wordmark from "./Wordmark.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const root = import.meta.env.BASE_URL.replace(/\/$/, "");
+const home = lang === "en" ? `${root}/en/` : `${root}/`;
+const login = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
+const alternates = { id: "pengaturan/", en: "en/settings/" };
+const relay = "https://krida-relay.ardeman.com";
+const copy = {
+  id: {
+    title: "Pengaturan — Krida",
+    h1: "Pengaturan",
+    lede: "Nama, kata sandi, dan keluar dari akun penguji.",
+    nameTitle: "Nama untuk daftar",
+    nameLead: "Nama ini tampil di daftar penguji setelah laporanmu lolos.",
+    name: "Nama",
+    saveName: "Simpan nama",
+    passTitle: "Ganti kata sandi",
+    current: "Kata sandi sekarang",
+    next: "Kata sandi baru (min. 8)",
+    confirm: "Ulangi kata sandi baru",
+    savePass: "Simpan kata sandi",
+    outTitle: "Keluar",
+    outLead: "Keluar dari akun ini di browser ini.",
+    out: "Keluar",
+  },
+  en: {
+    title: "Settings — Krida",
+    h1: "Settings",
+    lede: "Name, password, and signing out of the tester account.",
+    nameTitle: "Name for the list",
+    nameLead: "This name shows on the tester list once a report of yours passes.",
+    name: "Name",
+    saveName: "Save name",
+    passTitle: "Change password",
+    current: "Current password",
+    next: "New password (8 or more)",
+    confirm: "Repeat the new password",
+    savePass: "Save password",
+    outTitle: "Sign out",
+    outLead: "Sign out of this account in this browser.",
+    out: "Sign out",
+  },
+}[lang];
+---
+
+<Base title={copy.title} description={copy.title} lang={lang} alternates={alternates} authHint>
+  <main>
+    <header class="nav" data-tester>
+      <a class="logo" href={home}><Wordmark height={26} /></a>
+      <TesterNav lang={lang} current="settings" />
+      <LangSwitch lang={lang} alternates={alternates} />
+    </header>
+    <article class="doc doc-wide" id="set-root" data-lang={lang} data-relay={relay} data-login={login}>
+      <h1>{copy.h1}</h1>
+      <p class="doc-date">{copy.lede}</p>
+
+      <section class="uji-card" id="set-name-card" hidden>
+        <h2>{copy.nameTitle}</h2>
+        <p>{copy.nameLead}</p>
+        <form class="uji-form" id="set-name" novalidate>
+          <label for="set-name-field">{copy.name}</label>
+          <input class="uji-field" id="set-name-field" name="name" required maxlength="40" autocomplete="name" />
+          <p class="uji-muted" id="set-mail"></p>
+          <div class="uji-actions">
+            <button class="install-link" type="submit">{copy.saveName}</button>
+          </div>
+          <p class="uji-result" id="set-name-result" hidden></p>
+        </form>
+      </section>
+
+      <section class="uji-card" id="set-pass-card" hidden>
+        <h2>{copy.passTitle}</h2>
+        <form class="uji-form" id="set-pass" novalidate>
+          <div class="uji-grid">
+            <div class="uji-span">
+              <label for="set-current">{copy.current}</label>
+              <input class="uji-field" id="set-current" name="current" type="password" required minlength="8" maxlength="72" autocomplete="current-password" />
+            </div>
+            <div>
+              <label for="set-next">{copy.next}</label>
+              <input class="uji-field" id="set-next" name="next" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+            </div>
+            <div>
+              <label for="set-confirm">{copy.confirm}</label>
+              <input class="uji-field" id="set-confirm" name="confirm" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+            </div>
+          </div>
+          <div class="uji-actions">
+            <button class="install-link" type="submit">{copy.savePass}</button>
+          </div>
+          <p class="uji-result" id="set-pass-result" hidden></p>
+        </form>
+      </section>
+
+      <section class="uji-card">
+        <h2>{copy.outTitle}</h2>
+        <p>{copy.outLead}</p>
+        <div class="uji-actions">
+          <button class="install-link" type="button" id="set-out">{copy.out}</button>
+        </div>
+      </section>
+    </article>
+    <DocFooter lang={lang} />
+  </main>
+<script src={`${root}/uji-stepup.js`} is:inline></script>
+<script is:inline>
+  const rootEl = document.getElementById("set-root");
+  const lang = rootEl.dataset.lang || "id";
+  const relay = rootEl.dataset.relay || "";
+  const loginPath = rootEl.dataset.login || "/";
+  const t = (id, enText) => (lang === "en" ? enText : id);
+  const KEY = "kridaUji";
+  const ME_KEY = "kridaUjiMe";
+  const token = () => sessionStorage.getItem(KEY) || "";
+  const headers = (extra) => Object.assign({ authorization: "Bearer " + token() }, extra || {});
+  if (window.UjiStepUp) window.UjiStepUp.setRelay(relay);
+
+  const uiCookie = (value) => {
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    if (!value) {
+      document.cookie = "uji_ui=; Path=/; Max-Age=0; SameSite=Lax" + secure;
+      try { localStorage.removeItem("kridaUjiUi"); } catch (e) {}
+      delete document.documentElement.dataset.in;
+    } else {
+      document.cookie = "uji_ui=" + value + "; Path=/; Max-Age=" + (60 * 60 * 24 * 30) + "; SameSite=Lax" + secure;
+      try { localStorage.setItem("kridaUjiUi", value); } catch (e) {}
+      document.documentElement.dataset.in = value;
+    }
+    document.documentElement.dataset.auth = "ready";
+  };
+  const signOut = () => {
+    sessionStorage.removeItem(KEY);
+    sessionStorage.removeItem(ME_KEY);
+    sessionStorage.removeItem("kridaUjiStep");
+    if (window.UjiStepUp) window.UjiStepUp.clear();
+    uiCookie("");
+    location.replace(loginPath);
+  };
+  if (!token()) signOut();
+
+  const note = (id, idText, enText) => {
+    const box = document.getElementById(id);
+    if (!box) return;
+    box.hidden = false;
+    box.textContent = t(idText, enText);
+  };
+
+  const nameCard = document.getElementById("set-name-card");
+  const nameField = document.getElementById("set-name-field");
+  const mailLine = document.getElementById("set-mail");
+  const passCard = document.getElementById("set-pass-card");
+
+  function show(me) {
+    uiCookie(me.owner ? "admin" : "1");
+    // The owner signs in by the relay's own key and has no tester name to edit.
+    nameCard.hidden = !!me.owner;
+    if (!me.owner) {
+      if (document.activeElement !== nameField) nameField.value = me.name || "";
+      mailLine.textContent = me.contact
+        ? t("Email: " + me.contact + ". Email tidak bisa diubah.", "Email: " + me.contact + ". The email cannot be changed.")
+        : "";
+    }
+    passCard.hidden = !me.canPassword;
+  }
+  const remember = (me) => sessionStorage.setItem(ME_KEY, JSON.stringify({ token: token(), me }));
+
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(ME_KEY) || "null");
+    if (saved && saved.token === token() && saved.me) show(saved.me);
+  } catch (e) {}
+  if (token()) {
+    fetch(relay + "/v1/testers/me", { headers: headers() })
+      .then((res) => {
+        if (res.status === 401) {
+          signOut();
+          return null;
+        }
+        return res.ok ? res.json() : null;
+      })
+      .then((me) => {
+        if (!me) return;
+        remember(me);
+        show(me);
+      })
+      .catch(() => {});
+  }
+
+  document.getElementById("set-name").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector("button[type=submit]");
+    if (!nameField.value.trim()) {
+      note("set-name-result", "Isi nama dulu.", "Fill in a name first.");
+      return;
+    }
+    if (button) button.disabled = true;
+    fetch(relay + "/v1/testers/name", {
+      method: "POST",
+      headers: headers({ "content-type": "application/json" }),
+      body: JSON.stringify({ name: nameField.value }),
+    })
+      .then((res) => res.json().then((body) => ({ ok: res.ok, body })).catch(() => ({ ok: false, body: {} })))
+      .then((out) => {
+        if (!out.ok) {
+          const code = out.body && out.body.error;
+          if (code === "login") signOut();
+          else if (code === "slow_down") note("set-name-result", "Terlalu sering. Tunggu sebentar.", "Too many tries. Wait a moment.");
+          else note("set-name-result", "Belum tersimpan.", "Not saved.");
+          return;
+        }
+        nameField.value = out.body.name;
+        try {
+          const saved = JSON.parse(sessionStorage.getItem(ME_KEY) || "null");
+          if (saved && saved.me) {
+            saved.me.name = out.body.name;
+            sessionStorage.setItem(ME_KEY, JSON.stringify(saved));
+          }
+        } catch (e) {}
+        note("set-name-result", "Nama sudah diganti.", "The name is changed.");
+      })
+      .catch(() => note("set-name-result", "Jaringan gagal.", "The network failed."))
+      .then(() => {
+        if (button) button.disabled = false;
+      });
+  });
+
+  document.getElementById("set-pass").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const button = form.querySelector("button[type=submit]");
+    if (button) button.disabled = true;
+    fetch(relay + "/v1/testers/password", {
+      method: "POST",
+      headers: headers({ "content-type": "application/json" }),
+      body: JSON.stringify({ current: data.get("current"), next: data.get("next"), confirm: data.get("confirm") }),
+    })
+      .then((res) => res.json().then((body) => ({ ok: res.ok, body })).catch(() => ({ ok: false, body: {} })))
+      .then((out) => {
+        if (!out.ok) {
+          const code = out.body && out.body.error;
+          if (code === "password") note("set-pass-result", "Kata sandi sekarang tidak cocok.", "The current password does not match.");
+          else if (code === "password_match") note("set-pass-result", "Kedua kata sandi baru tidak sama, atau kurang dari 8 huruf.", "The two new passwords do not match, or they are shorter than 8 characters.");
+          else if (code === "slow_down") note("set-pass-result", "Terlalu sering. Tunggu sebentar.", "Too many tries. Wait a moment.");
+          else note("set-pass-result", "Belum tersimpan.", "Not saved.");
+          return;
+        }
+        // The relay closes every other session and hands back a fresh token.
+        if (out.body.token) {
+          sessionStorage.setItem(KEY, out.body.token);
+          sessionStorage.removeItem(ME_KEY);
+        }
+        form.reset();
+        note("set-pass-result", "Kata sandi sudah diganti.", "The password is changed.");
+      })
+      .catch(() => note("set-pass-result", "Jaringan gagal.", "The network failed."))
+      .then(() => {
+        if (button) button.disabled = false;
+      });
+  });
+
+  document.getElementById("set-out").addEventListener("click", () => {
+    fetch(relay + "/v1/testers/logout", {
+      method: "POST",
+      headers: headers({ "x-uji-stepup": sessionStorage.getItem("kridaUjiStep") || "" }),
+    }).catch(() => {});
+    signOut();
+  });
+</script>
+</Base>

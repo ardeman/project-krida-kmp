@@ -599,6 +599,8 @@ boolean `founding`. On the first tester request after rollout, the relay creates
 A pending report qualifies privately. Only approval publishes a name. Points are not redeemable.
 
 `POST /v1/testers/password` changes the password of the signed-in account.
+`POST /v1/testers/name` with `{name}` renames the signed-in account (40 characters at most)
+and answers `{ok, name}`.
 `POST /v1/testers/password/forgot` with `{contact}` stores a 30-minute reset and
 mails a link when the email binding is set. `POST /v1/testers/password/reset` with
 `{token, next, confirm}` sets the new password. A missing account still answers

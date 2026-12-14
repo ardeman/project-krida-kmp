@@ -170,3 +170,36 @@ test("manual withdrawals reserve approved IDR, protect destinations and release 
   assert.equal((await call("A")).payout.balance.shortfall,50000);
   raw.close();
 });
+
+test("a signed-in tester can rename; guests and blank names cannot", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const raw = new DatabaseSync(":memory:");
+  const worker = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}#rename`);
+  const DB = {
+    prepare(sql) {
+      const bind = (...args) => ({
+        first: () => raw.prepare(sql).get(...args),
+        all: () => ({ results: raw.prepare(sql).all(...args) }),
+        run: () => ({ meta: raw.prepare(sql).run(...args) }),
+      });
+      return { ...bind(), bind };
+    },
+    batch: statements => statements.map(stmt => stmt.run()),
+  };
+  const env = { DB };
+  const url = new URL("https://example.org/v1/testers/name");
+  const call = async (who, body) => {
+    const headers = { "content-type": "application/json" };
+    if (who) headers.authorization = "Bearer " + who.repeat(32);
+    const res = await worker.handleTesters(new Request(url, { method: "POST", headers, body: JSON.stringify(body) }), env, url);
+    return { status: res.status, ...await res.json() };
+  };
+  assert.equal((await call("", { name: "Nobody" })).status, 401);
+  raw.exec(`INSERT INTO uji_people (id,name,contact,created_at) VALUES ('a','Sari','sari@example.org','now')`);
+  raw.prepare("INSERT INTO uji_sessions VALUES (?,?,datetime('now'))").run("A".repeat(32), "a");
+  assert.equal((await call("A", { name: "   " })).status, 400);
+  const out = await call("A", { name: "  Sari   Wulan " });
+  assert.equal(out.status, 200);
+  assert.equal(out.name, "Sari Wulan");
+  assert.equal(raw.prepare("SELECT name FROM uji_people WHERE id = 'a'").get().name, "Sari Wulan");
+});
