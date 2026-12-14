@@ -772,7 +772,7 @@ const copy = {
     fetch(relay + "/v1/testers/shot?id=" + encodeURIComponent(id), { headers: headers() })
       .then((res) => (res.ok ? res.blob() : null))
       .then((blob) => {
-        if (!blob) throw new Error("shot");
+        if (!blob || !blob.type.startsWith("image/")) throw new Error("shot");
         const url = URL.createObjectURL(blob);
         const frame = document.createElement("button");
         frame.type = "button";

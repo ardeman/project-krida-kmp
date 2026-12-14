@@ -1246,9 +1246,12 @@ async function getShot(request: Request, env: TesterEnv, url: URL): Promise<Resp
   if (!/^[A-Z2-9]{8}$/.test(id)) return json({ error: "id" }, 400);
   const shot = await env.DB!.prepare(`SELECT mime, bytes FROM uji_shots WHERE report_id = ?1`)
     .bind(id)
-    .first<{ mime: string; bytes: ArrayBuffer }>();
+    .first<{ mime: string; bytes: ArrayBuffer | number[] }>();
   if (!shot) return json({ error: "missing" }, 404);
-  return new Response(shot.bytes, {
+  // D1 can hand a BLOB back as an array of numbers; a Response would send that as
+  // the text "137,80,…" instead of the picture's bytes.
+  const body = shot.bytes instanceof ArrayBuffer ? shot.bytes : new Uint8Array(shot.bytes);
+  return new Response(body, {
     headers: {
       "content-type": shot.mime,
       "cache-control": "private, max-age=3600",
