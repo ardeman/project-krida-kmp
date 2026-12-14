@@ -977,6 +977,8 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 /* Rows inside a card: a soft tint of the card, not the page orange. */
 .uji-rows { display: grid; gap: 8px; margin: 12px 0 0; }
 .uji-rows:empty { display: none; }
+/* Rewards sit side by side once there is room for two. */
+.uji-rows--grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
 .uji-report {
   margin: 0;
   padding: 12px 14px;

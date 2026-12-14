@@ -53,6 +53,7 @@ const items = [
             </button>
           </div>
           <p class="fine">{t("Belum punya akun? Masuk dulu dari menu akun di app Krida, lalu kembali ke sini.", "No account yet? Sign in from the account menu in the Krida app first, then come back.")}</p>
+          <p class="linked-hint" id="tester-link" hidden></p>
         </div>
         <div id="member" hidden>
           <p class="who" id="who" hidden>{t("Masuk sebagai", "Signed in as")} <strong id="who-name"></strong> <span class="via" id="who-via"></span></p>
@@ -151,6 +152,8 @@ const items = [
   .provider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .provider:disabled { opacity: .6; cursor: default; }
   .fine { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+  .linked-hint { font-size: 14px; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 14%, var(--surface)); }
+  .linked-hint[hidden] { display: none; }
   .who { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--muted); }
   .who strong { color: var(--ink); }
   .via { white-space: nowrap; }
@@ -382,4 +385,27 @@ const items = [
     update({ ...Object.fromEntries(new FormData(form)), sku:picked, action:"redeem", country:"ID", id:crypto.randomUUID() });
   };
   update();
+
+  // A tester signed in on /uji/ in this browser whose tester account is linked to a game
+  // account: name that account, so they sign in here with the same Apple or Google login.
+  // Merch itself still signs in only with the game account.
+  (async () => {
+    const tester = sessionStorage.getItem("kridaUji");
+    if (!tester || sessionStorage.getItem(key)) return;
+    try {
+      const res = await fetch(relay + "testers/me", { headers: { authorization: "Bearer " + tester } });
+      if (!res.ok) return;
+      const linked = (await res.json())?.rewards?.linked;
+      if (!linked || !$("guest") || $("guest").hidden) return;
+      const hint = $("tester-link");
+      const strong = document.createElement("strong");
+      strong.textContent = linked.name || t("akun Krida", "a Krida account");
+      hint.replaceChildren(
+        t("Akun penguji kamu tertaut ke ", "Your tester account is linked to "),
+        strong,
+        t(". Masuk dengan Apple atau Google yang sama dengan akun itu, supaya poinnya terbaca.", ". Sign in with the same Apple or Google login as that account, so its points show up."),
+      );
+      hint.hidden = false;
+    } catch {}
+  })();
 </script>
