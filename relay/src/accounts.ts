@@ -1,4 +1,4 @@
-import { PARTNER_SCHEMA, attribution, detachBuyer, ownerForCode, partnerCode } from "./partner";
+import { PARTNER_SCHEMA, attribution, canClaimPartner, claimPartner, detachBuyer, ownerForCode, partnerCode } from "./partner";
 /**
  * Accounts (online steps 10a–10d): sign in with Apple or Google, a session token, sign out,
  * account deletion, the friends list, invites, and the player's name and avatar. Users,
@@ -116,7 +116,7 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   const ranked = path === "/v1/ranked" || path.startsWith("/v1/ranked/");
   const plus = path === "/v1/plus" || path.startsWith("/v1/plus/");
   const cups = path === "/v1/cups" || path.startsWith("/v1/cups/");
-  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked && !plus && !cups && path !== "/v1/merch" && path !== "/v1/partner/remove-ads" && path !== "/v1/uji-link/code") return null;
+  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked && !plus && !cups && path !== "/v1/merch" && path !== "/v1/partner/remove-ads" && path !== "/v1/partner/claim" && path !== "/v1/uji-link/code") return null;
   const db = env.DB;
   if (!db) return fail(503, "accounts_unavailable");
   try {
@@ -139,7 +139,8 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     const user = await authed(db, request);
     if (!user) return fail(401, "unauthorized");
     const prizePoints = await prizePointsBalance(db, user.id);
-    return json({ user: publicUser(user), prizePoints });
+    // partnerOpen: the account can still take a Krida Partner code before buying.
+    return json({ user: publicUser(user), prizePoints, partnerOpen: await canClaimPartner(db, user.id) });
   }
   if (path === "/v1/me" && method === "PATCH") return patchMe(db, request, await body(request));
   if (path === "/v1/me" && method === "DELETE") return deleteAccount(env, db, request);
@@ -147,6 +148,12 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     const user = await authed(db, request);
     if (!user) return fail(401, "unauthorized");
     return verifyRemoveAds(env, db, user.id, await body(request));
+  }
+  if (path === "/v1/partner/claim" && method === "POST") {
+    const user = await authed(db, request);
+    if (!user) return fail(401, "unauthorized");
+    const result = await claimPartner(db, user.id, (await body(request)).partner);
+    return result === "ok" ? json({ ok: true }) : fail(result === "invalid_partner" ? 400 : 409, result);
   }
   if (path === "/v1/uji-link/code" && method === "POST") {
     // The game shows this code; the tester types it on /uji/ (src/uji-redeem.ts).

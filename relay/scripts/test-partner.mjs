@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { PARTNER_SCHEMA, HOLD_MS, attribution, detachBuyer, ownerForCode, partnerCode, commission,
+import { PARTNER_SCHEMA, HOLD_MS, attribution, canClaimPartner, claimPartner, detachBuyer, ownerForCode, partnerCode, commission,
   recordSale, reverseSale, partnerSummary, reviewQueue, reviewPartner } from "../src/partner.ts";
 
 function fixture() {
@@ -9,7 +9,10 @@ function fixture() {
   PARTNER_SCHEMA.forEach(sql => raw.exec(sql));
   raw.exec(`CREATE TABLE users (id TEXT PRIMARY KEY);
     CREATE TABLE uji_people (id TEXT PRIMARY KEY,contact TEXT);
-    INSERT INTO users VALUES ('a'),('b');
+    CREATE TABLE uji_links (person_id TEXT PRIMARY KEY,user_id TEXT);
+    CREATE TABLE plus (user_id TEXT PRIMARY KEY);
+    INSERT INTO users VALUES ('a'),('b'),('c'),('d'),('own');
+    INSERT INTO uji_links VALUES ('p','own');
     INSERT INTO uji_people VALUES ('p','test@example.org');
     INSERT INTO uji_promos VALUES ('KR-ABC234','p','2026-01-01')`);
   const db = { batch: list => list.map(q => q.run()), prepare(sql) {
@@ -113,4 +116,23 @@ test("annual or Remove Ads first never unlocks a later monthly renewal", async (
       renewal: { original: "monthly", sequence: 1 } });
     assert.deepEqual((await reviewQueue(db)).map(row => row.rate), [20]);
   }
+});
+
+test("an existing account takes a code only before its first purchase", async () => {
+  const db = fixture();
+  assert.equal(await claimPartner(db, "b", "KR-ZZZZZZ"), "invalid_partner");
+  assert.equal(await claimPartner(db, "own", "KR-ABC234"), "invalid_partner");
+  assert.equal(await canClaimPartner(db, "a"), false);
+  assert.equal(await claimPartner(db, "a", "KR-ABC234"), "already_attributed");
+  db.prepare("INSERT INTO plus VALUES ('c')").run();
+  assert.equal(await canClaimPartner(db, "c"), false);
+  assert.equal(await claimPartner(db, "c", "KR-ABC234"), "already_purchased");
+  assert.equal(await canClaimPartner(db, "b"), true);
+  assert.equal(await claimPartner(db, "b", " kr-abc234 ", 5000), "ok");
+  assert.equal(await canClaimPartner(db, "b"), false);
+  assert.equal(await claimPartner(db, "b", "KR-ABC234"), "already_attributed");
+  assert.equal((await partnerSummary(db, "p")).joined, 2);
+  await recordSale(db, "b", { ...sale, purchased: 4999 });
+  await recordSale(db, "b", { ...sale, order: "GPA.2", purchased: 6000 });
+  assert.deepEqual((await reviewQueue(db)).map(r => r.order_id), ["GPA.2"]);
 });

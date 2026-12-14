@@ -50,6 +50,32 @@ export function attribution(db: D1Database, newId: string, partner: string, now:
     SELECT id, ?, ? FROM users WHERE id = ?`).bind(partner, now, newId);
 }
 
+export type ClaimResult = "ok" | "invalid_partner" | "already_attributed" | "already_purchased";
+
+// An existing account may still take a code before its first paid purchase
+// (docs/decisions.md, Krida Partner). Plus is the only purchase the relay sees for
+// every account; the apps hide the field once Remove Ads is owned, and recordSale
+// only counts orders made after `joined`.
+const CLAIM_OPEN = `NOT EXISTS (SELECT 1 FROM partner_refs WHERE buyer=?1)
+  AND NOT EXISTS (SELECT 1 FROM partner_orders WHERE buyer=?1)
+  AND NOT EXISTS (SELECT 1 FROM plus WHERE user_id=?1)`;
+
+export async function canClaimPartner(db: D1Database, buyer: string) {
+  return !!await db.prepare(`SELECT 1 AS ok WHERE ${CLAIM_OPEN}`).bind(buyer).first();
+}
+
+export async function claimPartner(db: D1Database, buyer: string, raw: unknown, now = Date.now()): Promise<ClaimResult> {
+  // No email on a game account: a partner's own code is refused through the tester link.
+  const partner = await ownerForCode(db, partnerCode(raw), "");
+  if (!partner || await db.prepare("SELECT 1 AS ok FROM uji_links WHERE person_id=? AND user_id=?")
+    .bind(partner, buyer).first()) return "invalid_partner";
+  const out = await db.prepare(`INSERT OR IGNORE INTO partner_refs (buyer,partner,joined)
+    SELECT id,?2,?3 FROM users WHERE id=?1 AND ${CLAIM_OPEN}`).bind(buyer, partner, now).run();
+  if (out.meta.changes) return "ok";
+  return await db.prepare("SELECT 1 AS ok FROM partner_refs WHERE buyer=?").bind(buyer).first()
+    ? "already_attributed" : "already_purchased";
+}
+
 export async function ownerForCode(db: D1Database, code: string, email: unknown) {
   if (!code) return null;
   const promo = await db.prepare("SELECT person_id FROM uji_promos WHERE code=?").bind(code).first<{ person_id: string }>();
