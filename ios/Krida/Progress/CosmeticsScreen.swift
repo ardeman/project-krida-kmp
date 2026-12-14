@@ -113,6 +113,8 @@ struct CosmeticsScreen: View {
                             .fill(Theme.raised)
                     }
                 }
+                // The whole segment switches tabs, not just its label.
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
