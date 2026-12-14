@@ -254,7 +254,8 @@ Real users will try online play first; don't push for these, ask whether feedbac
   Data safety from `docs/store.md` (AdMob + online relay rows) when uploading.
   **Apply for production** granted (2026-12-14). **1.0.12 / versionCode 13** AAB built
   (14.8 MB install size), uploaded via Play Developer API, and submitted to **Production**
-  (`In review`, 177 countries + rest of world, 2026-12-14). iOS **build 14** uploaded with
+  (177 countries + rest of world, 2026-12-14); the public Play listing is live the same day
+  and the landing marks Android as available. iOS **build 14** uploaded with
   altool (VALID) and App Store version **1.0.12** created with it and both What's New texts
   (2026-12-14). Review screenshots (Shop's Plus card) added to both Plus subscriptions.
   Plus is sold in every country (owner, 2026-12-14): Apple prices equalized from the
