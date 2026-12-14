@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -433,35 +435,38 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Uni
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(
-            stringResource(if (subscribed) R.string.plus_active else R.string.plus_title),
-            style = Theme.font(18, FontWeight.ExtraBold, Theme.ink),
-        )
-        if (subscribed) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(
+                Modifier.size(36.dp).clay(CircleShape, Theme.gold, Clay.Tile),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(R.drawable.ic_crown), contentDescription = null, tint = Theme.inkOnLight, modifier = Modifier.size(20.dp))
+            }
             Text(
-                stringResource(R.string.plus_monthly_stars, stars),
-                style = Theme.font(13, FontWeight.Bold, Theme.muted),
+                stringResource(if (subscribed) R.string.plus_active else R.string.plus_title),
+                style = Theme.font(18, FontWeight.ExtraBold, Theme.ink),
             )
+        }
+        Spacer(Modifier.height(4.dp))
+        if (subscribed) {
+            PlusBenefit(R.drawable.ic_star, stringResource(R.string.plus_monthly_stars, stars))
             if (status == PlusCardStatus.Grace) {
                 Text(stringResource(R.string.plus_grace), style = Theme.font(13, FontWeight.Bold, Theme.muted))
             }
             if (onOpenCups != null) {
-                PlusLink(stringResource(R.string.plus_cups_link), onOpenCups)
+                PlusBenefit(R.drawable.ic_trophy, stringResource(R.string.plus_cups_link), onOpenCups)
             }
             Spacer(Modifier.height(4.dp))
             PlusAction(stringResource(R.string.plus_manage), enabled = true) { openPage(context, plusManageUrl()) }
         } else {
-            PlusLine(stringResource(R.string.plus_no_ads), adsRemoved)
-            PlusLine(stringResource(R.string.plus_hints), adsRemoved)
-            Text(
-                stringResource(R.string.plus_monthly_stars, stars),
-                style = Theme.font(13, FontWeight.Bold, Theme.muted),
-            )
-            Text(stringResource(R.string.plus_looks), style = Theme.font(13, FontWeight.Bold, Theme.muted))
+            PlusBenefit(R.drawable.ic_block, plusLine(stringResource(R.string.plus_no_ads), adsRemoved))
+            PlusBenefit(R.drawable.ic_hint, plusLine(stringResource(R.string.plus_hints), adsRemoved))
+            PlusBenefit(R.drawable.ic_star, stringResource(R.string.plus_monthly_stars, stars))
+            PlusBenefit(R.drawable.ic_dice, stringResource(R.string.plus_looks))
             if (onOpenCups != null) {
-                PlusLink(stringResource(R.string.plus_cups_link), onOpenCups)
+                PlusBenefit(R.drawable.ic_trophy, stringResource(R.string.plus_cups_link), onOpenCups)
             } else {
-                Text(stringResource(R.string.plus_tournaments), style = Theme.font(13, FontWeight.Bold, Theme.muted))
+                PlusBenefit(R.drawable.ic_trophy, stringResource(R.string.plus_tournaments))
             }
             Spacer(Modifier.height(4.dp))
             when {
@@ -479,10 +484,19 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Uni
                 }
                 else -> PlusAction(stringResource(R.string.plus_unavailable), enabled = false) {}
             }
-            Text(stringResource(R.string.plus_fine), style = Theme.font(11, FontWeight.Bold, Theme.muted))
+            Text(
+                stringResource(R.string.plus_fine),
+                style = Theme.font(11, FontWeight.Bold, Theme.muted),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         val id = Language.current(context) == Language.Lang.ID
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
             PlusLink(stringResource(R.string.plus_restore)) {
                 Ads.checkPlus { found ->
                     // checkPlus refreshes SUBS; Billing invokes PlusStore.verifyPlay on a token.
@@ -501,7 +515,14 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Uni
                 openPage(context, if (id) Krida.TERMS_URL_ID else Krida.TERMS_URL_EN)
             }
         }
-        restoreNote?.let { Text(it, style = Theme.font(11, FontWeight.Bold, Theme.muted)) }
+        restoreNote?.let {
+            Text(
+                it,
+                style = Theme.font(11, FontWeight.Bold, Theme.muted),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
@@ -516,9 +537,43 @@ private fun openPage(context: android.content.Context, url: String) {
 }
 
 @Composable
-private fun PlusLine(label: String, already: Boolean) {
-    val text = if (already) "$label · ${stringResource(R.string.plus_already)}" else label
-    Text(text, style = Theme.font(13, FontWeight.Bold, Theme.muted))
+private fun plusLine(label: String, already: Boolean): String =
+    if (already) "$label · ${stringResource(R.string.plus_already)}" else label
+
+/** One Plus benefit: an accent icon in a soft chip circle, then its text; a link row ends in ›. */
+@Composable
+private fun PlusBenefit(icon: Int, text: String, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onClick() }
+                } else {
+                    Modifier
+                },
+            )
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.size(28.dp).background(Theme.chip, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), contentDescription = null, tint = Theme.accent, modifier = Modifier.size(16.dp))
+        }
+        Text(
+            text,
+            style = Theme.font(13, FontWeight.Bold, if (onClick != null) Theme.accent else Theme.ink),
+            modifier = Modifier.weight(1f),
+        )
+        if (onClick != null) {
+            Icon(
+                painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = Theme.accent,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
 }
 
 @Composable
