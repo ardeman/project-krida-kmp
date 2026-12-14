@@ -52,6 +52,7 @@ const items = [
           <p class="fine">{t("Belum punya akun? Masuk dulu dari menu akun di app Krida, lalu kembali ke sini.", "No account yet? Sign in from the account menu in the Krida app first, then come back.")}</p>
         </div>
         <div id="member" hidden>
+          <p class="who" id="who" hidden>{t("Masuk sebagai", "Signed in as")} <strong id="who-name"></strong> <span class="via" id="who-via"></span></p>
           <div class="member-row">
             <div>
               <p class="label">{t("Poin hadiah", "Prize points")}</p>
@@ -144,6 +145,9 @@ const items = [
   .provider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .provider:disabled { opacity: .6; cursor: default; }
   .fine { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+  .who { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+  .who strong { color: var(--ink); }
+  .via { white-space: nowrap; }
   .member-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .label { margin: 0; font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .balance { margin: 0; font-size: 40px; font-weight: 800; line-height: 1.1; }
@@ -211,7 +215,7 @@ const items = [
     const headers = { "Content-Type": "application/json" };
     if (token) headers.Authorization = "Bearer " + token;
     const res = await fetch(relay + path, { method: body ? "POST" : "GET", headers, body: JSON.stringify(body) });
-    if (res.status === 401) sessionStorage.removeItem(key);
+    if (res.status === 401) { sessionStorage.removeItem(key); sessionStorage.removeItem(key+"User"); }
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error);
     return res.status === 204 ? null : res.json();
   }
@@ -226,7 +230,7 @@ const items = [
   }
   $("logout").onclick = async () => {
     try { await api("auth/signout", {}); }
-    finally { sessionStorage.removeItem(key); location.reload(); }
+    finally { sessionStorage.removeItem(key); sessionStorage.removeItem(key+"User"); location.reload(); }
   };
   function pick(sku) {
     picked = sku;
@@ -255,6 +259,13 @@ const items = [
     const { enabled, prices, balance, orders } = data;
     $("guest").hidden = true;
     $("member").hidden = false;
+    let user = null;
+    try { user = JSON.parse(sessionStorage.getItem(key+"User")); } catch {}
+    $("who").hidden = !user;
+    if (user) {
+      $("who-name").textContent = user.name || t("Pemain Krida", "Krida player");
+      $("who-via").textContent = "· " + (user.provider === "apple" ? "Apple" : "Google");
+    }
     $("balance").textContent = balance;
     $("paused").hidden = enabled;
     for (const card of cards) {
@@ -323,6 +334,7 @@ const items = [
         if (!verifier) throw new Error("signin:expired");
         const session = await api("auth/exchange", {code:params.get("code"), verifier});
         sessionStorage.setItem(key, session.token);
+        sessionStorage.setItem(key+"User", JSON.stringify(session.user));
       }
       if (sessionStorage.getItem(key)) render(await api("merch", body));
       if (body) notice(body.action === "cancel" ? t("Pesanan dibatalkan, poin dikembalikan.", "Order cancelled, points refunded.") : t("Pesanan diterima. Kami kabari lewat status di bawah.", "Order received. Follow its status below."));
