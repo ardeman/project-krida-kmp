@@ -44,6 +44,8 @@ struct CosmeticsScreen: View {
             onBack: onBack
         ) {
             VStack(spacing: 10 * s) {
+                // The Shop / Locker bar sits on top, full width, on both tabs: switching never moves it.
+                tabBar
                 if tall && tab == .shop {
                     plusCard(wide: false)
                 }
@@ -52,7 +54,6 @@ struct CosmeticsScreen: View {
                         plusCard(wide: true)
                     }
                     VStack(spacing: 10 * s) {
-                        tabBar
                         filterRow
                         ScrollView {
                             LazyVGrid(
