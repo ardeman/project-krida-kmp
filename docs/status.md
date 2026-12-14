@@ -289,8 +289,8 @@ Real users will try online play first; don't push for these, ask whether feedbac
   Plus subscriptions out of review) and that version renamed 1.0.13 with build 15, the new
   portrait/landscape screenshots and What's New; it waits in PREPARE_FOR_SUBMISSION to be
   resubmitted with both subscriptions and the group on the website. Play: listing images
-  replaced (phone, 7", 10", feature graphic, id + en-US) and versionCode 14 saved as a
-  draft production release.
+  replaced (phone, 7", 10", feature graphic, id + en-US) and versionCode 14 rolled out to
+  production at 100% (2026-12-15, through the API).
 - Check the card counters on a phone: "2–4 players · N online" on one line and "N played"
   beside the tagline, in both languages and on the narrowest card.
 - Play app signing SHA-256 added to `web/public/.well-known/assetlinks.json` (2026-11-14;
