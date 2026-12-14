@@ -393,20 +393,23 @@ struct ContentView: View {
             .frame(width: height * BrandWordmarkCrop.aspect, height: height)
             .accessibilityLabel("Krida")
             .clearPunchHole(hole, .topLeading, already: 24 * s)
-        let controls = HStack(spacing: 8 * s) {
-            ProgressPill(onClick: { showingProgress = true }, onShop: { showingShop = true })
-            accountMenuButton
+        // Beside the wordmark the controls hug their content; on their own row they fill it.
+        func controls(stretch: Bool = false) -> some View {
+            HStack(spacing: 8 * s) {
+                ProgressPill(onClick: { showingProgress = true }, onShop: { showingShop = true }, stretch: stretch)
+                accountMenuButton
+            }
         }
         return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8 * s) { wordmark; Spacer(minLength: 8 * s); controls }
+            HStack(spacing: 8 * s) { wordmark; Spacer(minLength: 8 * s); controls() }
             HStack(spacing: 8 * s) {
                 BrandDieMark(height: height).clearPunchHole(hole, .topLeading, already: 24 * s)
                 Spacer(minLength: 8 * s)
-                controls
+                controls()
             }
             VStack(alignment: .leading, spacing: 10 * s) {
                 wordmark
-                controls
+                controls(stretch: true)
             }
         }
     }

@@ -7,6 +7,8 @@ import Shared
 struct ProgressPill: View {
     let onClick: () -> Void
     let onShop: () -> Void
+    /// Fill the width it is given (the progress bar takes the extra room).
+    var stretch = false
     @ObservedObject private var store = ProgressStore.shared
     @Environment(\.uiScale) private var s
 
@@ -14,28 +16,32 @@ struct ProgressPill: View {
         let info = store.levelInfo()
         HStack(spacing: 0) {
             Button(action: { Sounds.shared.play(.tap); onClick() }) {
-                // The level bar goes first when the header row is tight; the numbers never do.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8 * s) {
-                        level(info)
-                        GeometryReader { geo in
-                            let frac = info.need <= 0 ? 0 : CGFloat(info.into) / CGFloat(info.need)
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(Theme.chip)
-                                Capsule().fill(Theme.gold).frame(width: geo.size.width * min(max(frac, 0), 1))
+                // Stretched: the bar takes the room between level and stars. Compact: the bar
+                // goes first when the header row is tight; the numbers never do.
+                Group {
+                    if stretch {
+                        HStack(spacing: 8 * s) {
+                            level(info)
+                            bar(info).frame(maxWidth: .infinity)
+                            starCount
+                        }
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 8 * s) {
+                                level(info)
+                                bar(info).frame(width: 56 * s)
+                                starCount
+                            }
+                            HStack(spacing: 8 * s) {
+                                level(info)
+                                starCount
                             }
                         }
-                        .frame(width: 56 * s, height: 8 * s)
-                        starCount
-                    }
-                    HStack(spacing: 8 * s) {
-                        level(info)
-                        starCount
                     }
                 }
                 .padding(.leading, 14 * s)
                 .padding(.trailing, 10 * s)
-                .frame(maxHeight: .infinity)
+                .frame(maxWidth: stretch ? .infinity : nil, maxHeight: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -59,6 +65,17 @@ struct ProgressPill: View {
         }
         .frame(height: 44 * s)
         .clay(Capsule(), fill: Theme.surface, size: .control)
+    }
+
+    private func bar(_ info: Progression.LevelInfo) -> some View {
+        GeometryReader { geo in
+            let frac = info.need <= 0 ? 0 : CGFloat(info.into) / CGFloat(info.need)
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.chip)
+                Capsule().fill(Theme.gold).frame(width: geo.size.width * min(max(frac, 0), 1))
+            }
+        }
+        .frame(height: 8 * s)
     }
 
     private func level(_ info: Progression.LevelInfo) -> some View {
