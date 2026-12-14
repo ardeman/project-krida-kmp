@@ -250,12 +250,12 @@ const copy = {
 
       <section class="uji-card">
         <h2>{copy.names}</h2>
-        <p>{copy.namesLead}</p>
+        <p id="uji-names-lead">{copy.namesLead}</p>
         <ul class="uji-names" id="uji-names">
-          <li class="uji-empty">{copy.namesEmpty}</li>
+          <li class="uji-empty" id="uji-names-empty">{copy.namesEmpty}</li>
         </ul>
       </section>
-      <p class="uji-muted uji-aside">
+      <p class="uji-muted uji-aside" id="uji-aside">
         {copy.inviteLead}{" "}
         <a href={ajak}>{copy.inviteLink}</a>
       </p>
@@ -342,9 +342,18 @@ const copy = {
     if (who && whoText) {
       who.hidden = false;
       const points = typeof me.points === "number" ? me.points : 0;
-      whoText.textContent = me.owner
-        ? t("Kamu meninjau laporan.", "You are reviewing reports.")
-        : t(me.name + " · " + points + " poin", me.name + " · " + points + " points");
+      if (me.owner) {
+        // Owner: what waits for review, so an empty queue is visible at a glance.
+        const waiting = (me.reports || []).filter((row) => row.status === "pending").length;
+        const orders = Array.isArray(me.merchOrders) ? me.merchOrders.length : 0;
+        const parts = [t("Mode admin", "Admin mode")];
+        if (waiting) parts.push(t(waiting + " laporan menunggu", waiting + (waiting === 1 ? " report waiting" : " reports waiting")));
+        if (orders) parts.push(t(orders + " pesanan merch", orders + (orders === 1 ? " merch order" : " merch orders")));
+        if (!waiting && !orders) parts.push(t("tidak ada yang menunggu", "nothing waiting"));
+        whoText.textContent = parts.join(" · ");
+      } else {
+        whoText.textContent = t(me.name + " · " + points + " poin", me.name + " · " + points + " points");
+      }
       if (me.founding) whoText.append(document.getElementById("founding-badge").content.cloneNode(true));
     }
     if (passBox) {
@@ -387,59 +396,69 @@ const copy = {
         head.append(title, chip);
         card.appendChild(head);
         if (me.owner) {
-          const whoLine = document.createElement("p");
-          whoLine.className = "uji-muted";
-          whoLine.textContent = (row.name || "") + " · " + (row.contact || "") + " · " + [row.device, row.phone_brand, row.phone_model].filter(Boolean).join(" ");
-          card.appendChild(whoLine);
+          const person = document.createElement("p");
+          person.className = "uji-muted uji-row-sub";
+          person.textContent = [row.name, row.contact].filter(Boolean).join(" · ");
+          card.appendChild(person);
+          const deviceName = { iphone: "iPhone", android: "Android" }[row.device] || row.device || "";
+          const phone = [row.phone_brand, row.phone_model].filter(Boolean);
+          // Skip the platform word when the phone name already says it ("iPhone 17").
+          if (deviceName && !phone.some((part) => part.toLowerCase().includes(deviceName.toLowerCase()))) phone.unshift(deviceName);
+          if (phone.length) {
+            const deviceLine = document.createElement("p");
+            deviceLine.className = "uji-muted uji-row-sub";
+            deviceLine.textContent = phone.join(" · ");
+            card.appendChild(deviceLine);
+          }
           if (row.detail) {
             const detail = document.createElement("p");
+            detail.className = "uji-detail";
             detail.textContent = row.detail;
             card.appendChild(detail);
           }
+          const actions = document.createElement("div");
+          actions.className = "uji-actions uji-review";
+          const addButton = (label, extra, onClick) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "install-link" + (extra ? " " + extra : "");
+            button.textContent = label;
+            button.addEventListener("click", onClick);
+            actions.appendChild(button);
+          };
           if (row.status === "pending") {
-            const actions = document.createElement("div");
-            actions.className = "uji-actions";
-            [["verified", false], ["rejected", false], ["rejected", true]].forEach(([status, all]) => {
-              const button = document.createElement("button");
-              button.type = "button";
-              button.className = "install-link";
-              button.textContent = status === "verified"
-                ? t("Lolos", "Pass")
-                : all ? t("Tolak semua dari orang ini", "Reject all from this person") : t("Tolak", "Reject");
-              button.addEventListener("click", () => {
-                if (all && !confirm(t("Tolak semua laporan yang menunggu dari " + (row.contact || "orang ini") + "?", "Reject every waiting report from " + (row.contact || "this person") + "?"))) return;
-                review(row.id, status, row.name, all);
-              });
-              actions.appendChild(button);
+            addButton(t("Lolos", "Pass"), "install-link--solid", () => review(row.id, "verified", row.name, false));
+            addButton(t("Tolak", "Reject"), "", () => review(row.id, "rejected", row.name, false));
+          }
+          if (row.image_type) addButton(t("Lihat gambar", "View picture"), "", () => openShot(row.id));
+          if (row.status === "pending") {
+            addButton(t("Tolak semua dari orang ini", "Reject all from this person"), "uji-danger", () => {
+              if (!confirm(t("Tolak semua laporan yang menunggu dari " + (row.contact || "orang ini") + "?", "Reject every waiting report from " + (row.contact || "this person") + "?"))) return;
+              review(row.id, "rejected", row.name, true);
             });
-            card.appendChild(actions);
           }
-          if (row.image_type) {
-            const shot = document.createElement("button");
-            shot.type = "button";
-            shot.className = "install-link";
-            shot.textContent = t("Lihat gambar", "View picture");
-            shot.addEventListener("click", () => openShot(row.id));
-            card.appendChild(shot);
-          }
+          if (actions.childElementCount) card.appendChild(actions);
         }
         mine.appendChild(card);
       });
       if (me.owner && Array.isArray(me.merchOrders) && me.merchOrders.length) showMerchQueue(me.merchOrders);
+      // Owner logs: labelled, small, under the reports.
+      const logLine = (label, text) => {
+        const p = document.createElement("p");
+        p.className = "uji-muted uji-log";
+        const strong = document.createElement("strong");
+        strong.textContent = label + " ";
+        p.append(strong, text);
+        mine.appendChild(p);
+      };
       if (me.owner && Array.isArray(me.mail) && me.mail.length) {
-        const log = document.createElement("p");
-        log.className = "uji-muted";
-        log.textContent = me.mail.map((row) => row.subject + (row.ok ? "" : " · " + t("gagal", "failed"))).join(" · ");
-        mine.appendChild(log);
+        logLine(t("Email terakhir:", "Recent email:"), me.mail.map((row) => row.subject + (row.ok ? "" : " (" + t("gagal", "failed") + ")")).join(" · "));
       }
       if (me.owner && Array.isArray(me.audit) && me.audit.length) {
-        const audit = document.createElement("p");
-        audit.className = "uji-muted";
-        audit.textContent = me.audit
+        logLine(t("Aktivitas:", "Activity:"), me.audit
           .slice(0, 8)
           .map((row) => (row.actor_label || "") + " · " + (row.action || "") + " · " + (row.target || ""))
-          .join(" · ");
-        mine.appendChild(audit);
+          .join(" · "));
       }
     }
     showRewards(me.owner ? null : me.rewards);
@@ -447,6 +466,15 @@ const copy = {
     if (reportCard) reportCard.hidden = !!me.owner;
     const intro = document.getElementById("uji-intro");
     if (intro) intro.hidden = !!me.owner;
+    // The tester list and the Partner note speak to testers; the owner sees what the list is.
+    const aside = document.getElementById("uji-aside");
+    if (aside) aside.hidden = !!me.owner;
+    if (me.owner) {
+      const namesLead = document.getElementById("uji-names-lead");
+      if (namesLead) namesLead.textContent = t("Nama ini tampil untuk publik setelah laporan mereka lolos. Kamu bisa menyembunyikan nama yang tidak pantas.", "These names are public once a report passes. You can hide a name that is not appropriate.");
+      const namesEmpty = document.getElementById("uji-names-empty");
+      if (namesEmpty) namesEmpty.textContent = t("Belum ada nama di daftar.", "No names on the list yet.");
+    }
   }
 
   // Last /me answer for this token, so a signed-in page renders at once instead of

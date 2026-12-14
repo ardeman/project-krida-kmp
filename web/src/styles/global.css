@@ -1004,6 +1004,21 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
   gap: 12px;
 }
 .uji-reward .install-link { flex: none; }
+/* Owner review: the tester's words set apart, actions in one row, bulk reject last. */
+.uji-report .uji-detail {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.uji-review { margin-top: 12px; gap: 8px; }
+.uji-review .uji-danger { margin-inline-start: auto; color: #b2492c; border-color: transparent; }
+.uji-review .uji-danger:hover { background: color-mix(in srgb, #b2492c 10%, transparent); }
+.uji-rows .uji-log { margin: 4px 2px 0; font-size: 13px; line-height: 1.45; }
+@media (prefers-color-scheme: dark) {
+  .uji-review .uji-danger { color: #f0a58c; }
+}
 .uji-chip {
   flex: none;
   display: inline-flex;
