@@ -871,6 +871,11 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
   color: var(--ink);
   font: inherit;
 }
+/* Browser default placeholder grey is near invisible on the orange light-mode field. */
+.uji-field::placeholder {
+  color: color-mix(in srgb, var(--ink) 68%, var(--bg));
+  opacity: 1;
+}
 .uji-field:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
