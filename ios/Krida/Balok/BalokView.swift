@@ -175,14 +175,18 @@ struct BalokView: View {
             Theme.backdropGradient.ignoresSafeArea()
             Group {
                 if tall {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 10 * s) {
-                            header
-                            playerSeats
-                            statusLine(timer: false)
-                            board.aspectRatio(1, contentMode: .fit)
-                            tray(stacked: false)
-                        }
+                    // The board takes the height left, so the tray stays on screen when the
+                    // window is only a little taller than wide (Duo cover); a phone is
+                    // width-bound and sees no change.
+                    VStack(alignment: .leading, spacing: 10 * s) {
+                        header
+                            .clearTopCamera(hole, already: 24 * s)
+                        playerSeats
+                            .clearTopCamera(hole, already: 24 * s)
+                        statusLine(timer: false)
+                        board.aspectRatio(1, contentMode: .fit)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        tray(stacked: false)
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 8 * s) {

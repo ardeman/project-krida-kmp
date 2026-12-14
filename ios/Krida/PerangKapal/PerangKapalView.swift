@@ -845,7 +845,9 @@ private struct PerangKapalBoardView: View {
                         .modifier(hudBox("buttons"))
                     }
                     .zIndex(1)
+                    .clearTopCamera(hole, already: 24 * s)
                     playerSeats
+                        .clearTopCamera(hole, already: 24 * s)
                     if table.canEmote {
                         EmoteHud(
                             canEmote: table.canEmote,
@@ -895,7 +897,7 @@ private struct PerangKapalBoardView: View {
                     }
                     .frame(width: 148 * s)
                     .frame(maxHeight: .infinity)
-                    .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
+                    .liftAbovePunchHole(hole, already: 14 * s)
                 }
             }
         }
@@ -921,7 +923,7 @@ private struct PerangKapalBoardView: View {
             bot: bot,
             live: on,
             mark: "\(ships)",
-            detail: [table.botLevel.flatMap { bot ? $0 : nil }, seatStatus(seat)].compactMap { $0 }.joined(separator: " · "),
+            detail: [table.botLevel.flatMap { bot ? $0 : nil }, seatStatus(seat)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "),
             linkBars: table.canEmote ? (table.linkBySeat[seat] ?? 0) : nil,
             frameId: table.players.frame(of: seat)
         )

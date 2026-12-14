@@ -181,8 +181,9 @@ final class UlarTanggaScene {
         guard size.width > 0, size.height > 0, room.width > 0, room.height > 0 else { return viewFrame }
         // Menu rotate reports thin in-between sizes. Fitting one snaps the board to a speck
         // and pulls the die up to the camera. A phone is about 0.46; those frames are flatter.
+        // The menu card's strip is that flat on a wide window (Duo, iPad), so it is exempt.
         let short = min(size.width, size.height), long = max(size.width, size.height)
-        if short / long < 0.32 { return viewFrame }
+        if menuFocus == nil, short / long < 0.32 { return viewFrame }
         let base = tan(board.CAMERA_VERTICAL_FOV_DEGREES * .pi / 360)
         let c = CGPoint(x: size.width / 2, y: size.height / 2)
         /// The whole-board fit: as large as it goes in `room` without covering `obstacles`.

@@ -89,7 +89,8 @@ enum PreviewShots {
 /// picture is still drawn once on first launch and kept in the cache.
 enum PreviewStore {
     static let cardNames = ["congklak", "ular", "ludo", "perang", "gaple", "balok", "werewolf"]
-    private static let revision = 1
+    /// Bump to drop pictures already cached on devices (2: ular shot too small on wide cards).
+    private static let revision = 2
 
     /// True when every board card was generated into this build.
     static var cardsReady: Bool {
@@ -104,7 +105,7 @@ enum PreviewStore {
               !PreviewShots.isBlank(image),
               let text = try? String(contentsOf: base.appendingPathExtension("frame"), encoding: .utf8)
         else { return nil }
-        let n = text.split(separator: " ").compactMap { Double($0) }
+        let n = text.split(whereSeparator: \.isWhitespace).compactMap { Double($0) }
         guard n.count == 4 else { return nil }
         return (image, CGRect(x: n[0], y: n[1], width: n[2], height: n[3]))
     }
@@ -115,11 +116,15 @@ enum PreviewStore {
               let url = Bundle.main.url(forResource: "card-preview-\(name)", withExtension: "png"),
               let data = try? Data(contentsOf: url),
               let image = UIImage(data: data),
-              !PreviewShots.isBlank(image)
+              !PreviewShots.isBlank(image),
+              // Baked on a phone; a card of another shape (Duo cover, iPad) would stretch it,
+              // so that card draws its own picture instead.
+              image.size.height > 0,
+              abs((image.size.width / image.size.height) / (size.width / size.height) - 1) < 0.12
         else { return nil }
         let text = Bundle.main.url(forResource: "card-preview-\(name)", withExtension: "txt")
             .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "0 0 1 1"
-        let n = text.split(separator: " ").compactMap { Double($0) }
+        let n = text.split(whereSeparator: \.isWhitespace).compactMap { Double($0) }
         guard n.count == 4 else { return nil }
         return (image, CGRect(
             x: n[0] * size.width, y: n[1] * size.height,

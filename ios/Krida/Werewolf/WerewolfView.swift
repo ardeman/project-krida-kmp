@@ -501,8 +501,10 @@ private struct WerewolfBoardView: View {
                             }
                         }
                         .zIndex(1)
+                        .clearTopCamera(hole, already: 24 * s)
                         if table.canEmote {
                             EmoteHud(canEmote: true, emotes: table.emotes, playerName: seatName, onSend: table.sendEmote, s: s)
+                                .clearTopCamera(hole, already: 24 * s)
                         }
                         centerPanel
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -646,14 +648,17 @@ private struct WerewolfBoardView: View {
     private var leftColumn: some View {
         VStack(alignment: .leading, spacing: 8 * s) {
             CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
-                .clearPunchHole(hole, .topLeading, already: 24 * s)
             Text(String(localized: "Werewolf", bundle: .app)).font(Theme.font(16 * s, .black))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
             Text(phaseTitle).font(Theme.font(11 * s, .bold)).foregroundStyle(boardMuted).lineLimit(2)
             Text(String(localized: "Day \(state.day)", bundle: .app))
                 .font(Theme.font(11 * s, .bold))
                 .foregroundStyle(boardMuted)
             Spacer(minLength: 0)
         }
+        // The rail is too narrow to step aside from a corner camera: start below it.
+        .dropBelowPunchHole(hole, already: 14 * s)
         .frame(width: 72 * s, alignment: .leading)
     }
 

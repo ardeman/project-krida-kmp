@@ -51,6 +51,9 @@ struct NearbyFrame<Content: View>: View {
             let top = PortraitEars.band(geometryTop: outer.safeAreaInsets.top, scale: s)
             let bottom = max(outer.safeAreaInsets.bottom, PortraitEars.windowSafeBottom, 14 * s)
             let earTop = PortraitEars.topPadding(band: top, scale: s)
+            // Duo cover: the first card starts below the clock, then scrolls under it.
+            let headerBottom = earTop + PortraitEars.iconSize * s + 10 * s
+            let cameraGap = max((hole?.topDepth ?? 0) + 6 * s - headerBottom, 0)
             VStack(alignment: .leading, spacing: 10 * s) {
                 // Back inline with title (same ear row as home die / Krida / crown).
                 HStack(alignment: .center, spacing: 12 * s) {
@@ -77,7 +80,7 @@ struct NearbyFrame<Content: View>: View {
                     VStack(spacing: 14 * s) { content }
                         .frame(maxWidth: .infinity)
                         .padding([.horizontal, .bottom], Clay.cardRoom * s)
-                        .padding(.top, 10 * s)
+                        .padding(.top, 10 * s + cameraGap)
                 }
                 .padding([.horizontal, .bottom], -Clay.cardRoom * s)
                 .padding(.top, -10 * s)

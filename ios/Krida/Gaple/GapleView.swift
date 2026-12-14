@@ -503,7 +503,9 @@ private struct GapleBoardView: View {
             VStack(alignment: .leading, spacing: 8 * s) {
                 CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
                     .clearPunchHole(hole, .topLeading, already: 24 * s)
+                // Under the back button, so the cover's corner camera reaches it too.
                 Text("Gaple").font(Theme.font(18 * s, .black))
+                    .clearPunchHole(hole, .topLeading, already: 24 * s)
                 if drawing {
                     Text("\(Int(GapleGame.shared.asideCount(state: state))) face down")
                         .font(Theme.font(12 * s, .bold))
@@ -547,6 +549,7 @@ private struct GapleBoardView: View {
                     // Only while it's your seat, even when the phone plays for you.
                     if seatOn(table.mySeat) {
                         Text("Your turn").font(Theme.font(13 * s, .bold))
+                            .fixedSize()
                     }
                     TurnTimer(
                         seconds: model.myTurn ? model.turnSeconds : 0,
@@ -557,7 +560,7 @@ private struct GapleBoardView: View {
                     )
                 }
                 .padding(.top, 10 * s)
-                .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
+                .liftAbovePunchHole(hole, already: 14 * s)
             }
             .frame(width: 136 * s)
             .frame(maxHeight: .infinity)

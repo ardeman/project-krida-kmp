@@ -92,6 +92,15 @@ struct PunchHole: Equatable {
         return tall ? .topTrailing : .bottomTrailing
     }
 
+    /// Upright, how far down the camera, time and signal reach from the screen's top.
+    /// iOS reports only the strip's width; on the iPhone Duo cover the stack is about
+    /// 1.85 times as tall (84pt strip, ~155pt deep). Zero for any other corner.
+    var topDepth: CGFloat { corner == .topTrailing ? inset * 1.85 : 0 }
+
+    /// In landscape, how far the camera reaches in from its corner's top or bottom edge
+    /// (iPhone Duo cover: an 84pt strip, the camera ends about 66pt in). Zero upright.
+    var cornerDepth: CGFloat { corner == .topTrailing ? 0 : inset * 0.86 }
+
     /// Extra padding on top of `already` (the screen's usual edge padding) for a control
     /// that sits in this hole's corner. Zero when the control is in the other corner.
     func extra(for corner: Corner, already: CGFloat = 0) -> CGFloat {
@@ -109,6 +118,27 @@ extension View {
         case .topLeading: padding(.leading, pad)
         case .topTrailing, .bottomTrailing: padding(.trailing, pad)
         }
+    }
+
+    /// For a full-width top row of an upright game (header, seats): clears a top-trailing
+    /// camera (Duo cover) on both sides so the row stays centered over the board. The board
+    /// below keeps the full width. No padding on any other screen.
+    func clearTopCamera(_ hole: PunchHole?, already: CGFloat = 0) -> some View {
+        padding(.horizontal, hole?.extra(for: .topTrailing, already: already) ?? 0)
+    }
+
+    /// For a narrow column in the landscape bottom-trailing corner (die and turn hint): lifts
+    /// it above the camera instead of narrowing it, so its text keeps the column's width.
+    func liftAbovePunchHole(_ hole: PunchHole?, already: CGFloat = 0) -> some View {
+        let depth = hole?.corner == .bottomTrailing ? hole?.cornerDepth ?? 0 : 0
+        return padding(.bottom, max(depth - already, 0))
+    }
+
+    /// For a rail too narrow to step aside (werewolf's left rail): starts it below a
+    /// top-leading camera instead of pushing its controls sideways.
+    func dropBelowPunchHole(_ hole: PunchHole?, already: CGFloat = 0) -> some View {
+        let depth = hole?.corner == .topLeading ? hole?.cornerDepth ?? 0 : 0
+        return padding(.top, max(depth - already, 0))
     }
 }
 

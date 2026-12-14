@@ -760,7 +760,9 @@ private struct LudoBoardView: View {
                         .modifier(hudBox("buttons"))
                     }
                     .zIndex(1)
+                    .clearTopCamera(hole, already: 24 * s)
                     playerSeats
+                        .clearTopCamera(hole, already: 24 * s)
                     if table.canEmote {
                         EmoteHud(
                             canEmote: table.canEmote,
@@ -815,7 +817,7 @@ private struct LudoBoardView: View {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         Spacer(minLength: 0)
                         dieColumn
-                            .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
+                            .liftAbovePunchHole(hole, already: 14 * s)
                     }
                     .frame(width: 148 * s)
                     .frame(maxHeight: .infinity)
