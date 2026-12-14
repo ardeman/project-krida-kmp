@@ -334,7 +334,7 @@ private fun FriendCodeField(modifier: Modifier, onDone: () -> Unit) {
 }
 
 @Composable
-private fun CodeField(modifier: Modifier, hint: String, value: String, change: (String) -> Unit, onDone: () -> Unit) {
+internal fun CodeField(modifier: Modifier, hint: String, value: String, change: (String) -> Unit, onDone: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     BasicTextField(
         value = value,

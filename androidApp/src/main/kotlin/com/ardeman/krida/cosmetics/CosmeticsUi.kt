@@ -466,11 +466,14 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Uni
             when {
                 !signedIn -> PlusAction(stringResource(R.string.plus_sign_in), enabled = true, onClick = onSignIn)
                 activity != null && (plusPrice != null || yearlyPrice != null) -> {
-                    if (plusPrice != null) PlusAction(stringResource(R.string.plus_subscribe, plusPrice), enabled = true) {
-                        Ads.buyPlus(activity, yearly = false)
+                    // A first purchase may carry a partner code; it is attached before Play opens.
+                    com.ardeman.krida.account.PurchasePartnerCode(Modifier.padding(bottom = 4.dp))
+                    val ready = !Account.claiming
+                    if (plusPrice != null) PlusAction(stringResource(R.string.plus_subscribe, plusPrice), enabled = ready) {
+                        Account.claimThenBuy { Ads.buyPlus(activity, yearly = false) }
                     }
-                    if (yearlyPrice != null) PlusAction(stringResource(R.string.plus_yearly, yearlyPrice), enabled = true) {
-                        Ads.buyPlus(activity, yearly = true)
+                    if (yearlyPrice != null) PlusAction(stringResource(R.string.plus_yearly, yearlyPrice), enabled = ready) {
+                        Account.claimThenBuy { Ads.buyPlus(activity, yearly = true) }
                     }
                 }
                 else -> PlusAction(stringResource(R.string.plus_unavailable), enabled = false) {}

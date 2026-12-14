@@ -882,4 +882,9 @@
     <string name="stats_modes">Wins/games · Online %1$d/%2$d · Local %3$d/%4$d</string>
     <string name="stats_note">Match totals and rates start with this update.</string>
     <string name="partner_code">Partner code (optional)</string>
+    <string name="partner_purchase_sign_in">Have a partner code? Sign in on the Account screen first so it counts.</string>
+    <string name="partner_purchase_invalid">That partner code isn\'t valid. Fix it, or clear it to buy without one.</string>
+    <string name="partner_purchase_closed">This account can\'t take a partner code any more. Clear it to buy.</string>
+    <string name="partner_purchase_failed">Couldn\'t check the code. Try again, or clear it to buy without one.</string>
+    <string name="partner_purchase_continue">Continue</string>
 </resources>

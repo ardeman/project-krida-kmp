@@ -49,6 +49,9 @@ object Account {
     /** Why the last add was refused; [Failed] also covers an unreachable relay. */
     enum class FriendError { NotFound, Own, Already, Full, TooMany, Failed }
 
+    /** Why a partner code typed before a purchase was refused (`POST /v1/partner/claim`). */
+    enum class PartnerError { Invalid, Closed, Failed }
+
     /** Why a profile save was refused. */
     enum class ProfileError { BadName, BadAvatar, Failed }
 
@@ -94,6 +97,18 @@ object Account {
     var partnerCode by mutableStateOf("")
     var friendDraft by mutableStateOf("")
 
+    /** From `GET /v1/me`: this account can still take a partner code before its first purchase. */
+    var partnerOpen by mutableStateOf(false)
+        private set
+
+    /** The partner code typed on a first-purchase screen. */
+    var purchaseCode by mutableStateOf("")
+    var purchaseCodeError by mutableStateOf<PartnerError?>(null)
+
+    /** A partner code is being attached before a purchase. */
+    var claiming by mutableStateOf(false)
+        private set
+
     /** An add is running. */
     var addingFriend by mutableStateOf(false)
         private set
@@ -131,8 +146,9 @@ object Account {
             if (code == 401) {
                 clear()
             } else if (code == 200) {
-                body?.get("user")?.let { store(saved, it.jsonObject) }
+                body?.get("user")?.let { store(saved, it.jsonObject, fetchMe = false) }
                 prizePoints = body?.get("prizePoints")?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+                partnerOpen = body?.get("partnerOpen")?.jsonPrimitive?.booleanOrNull == true
             }
         }
     }
@@ -329,6 +345,50 @@ object Account {
         }
     }
 
+    /** Typing in the purchase screen's partner field. */
+    fun typePurchaseCode(value: String) {
+        purchaseCode = value.uppercase().filter { it in 'A'..'Z' || it.isDigit() || it == '-' }.take(9)
+        purchaseCodeError = null
+    }
+
+    /**
+     * Runs [buy] after attaching the typed partner code. An empty field, or no open
+     * account, buys straight away; a refused code stays on screen and does not buy, so
+     * the player can fix or clear it.
+     */
+    fun claimThenBuy(buy: () -> Unit) {
+        val code = purchaseCode.trim()
+        val session = token
+        if (code.isEmpty() || session == null || !partnerOpen) return buy()
+        if (claiming) return
+        claiming = true
+        purchaseCodeError = null
+        val payload = buildJsonObject { put("partner", code) }.toString()
+        send(Request.Builder().url("$API/v1/partner/claim").header("Authorization", "Bearer $session")
+            .post(payload.toRequestBody(JSON_TYPE)).build()) { status, _ ->
+            claiming = false
+            if (token != session) return@send
+            when (status) {
+                200 -> {
+                    partnerOpen = false
+                    purchaseCode = ""
+                    buy()
+                }
+                400 -> purchaseCodeError = PartnerError.Invalid
+                409 -> purchaseCodeError = PartnerError.Closed
+                else -> purchaseCodeError = PartnerError.Failed
+            }
+        }
+    }
+
+    private fun fetchPartnerOpen(session: String) {
+        send(Request.Builder().url("$API/v1/me").header("Authorization", "Bearer $session").build()) { status, body ->
+            if (token == session && status == 200) {
+                partnerOpen = body?.get("partnerOpen")?.jsonPrimitive?.booleanOrNull == true
+            }
+        }
+    }
+
     internal fun reportRemoveAds(purchaseToken: String) {
         val session = token ?: return
         val payload = buildJsonObject { put("store", "play"); put("receipt", purchaseToken) }.toString()
@@ -336,11 +396,13 @@ object Account {
             .header("Authorization", "Bearer $session").post(payload.toRequestBody(JSON_TYPE)).build()) { _, _ -> }
     }
 
-    private fun store(session: String, signedIn: JsonObject) {
+    private fun store(session: String, signedIn: JsonObject, fetchMe: Boolean = true) {
         val decoded = decodeUser(signedIn.toString()) ?: return
+        val fresh = token != session
         token = session
         user = decoded
         partnerCode = ""
+        if (fetchMe && fresh) fetchPartnerOpen(session)
         com.ardeman.krida.ads.Ads.refresh()
         prefs().edit().putString(KEY_TOKEN, session).putString(KEY_USER, signedIn.toString()).apply()
         com.ardeman.krida.progress.Progress.syncWithAccount()
@@ -352,6 +414,9 @@ object Account {
         token = null
         user = null
         prizePoints = 0
+        partnerOpen = false
+        purchaseCode = ""
+        purchaseCodeError = null
         friendCode = null
         friends = emptyList()
         addingFriend = false

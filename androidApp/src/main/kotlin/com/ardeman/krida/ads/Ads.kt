@@ -45,6 +45,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.ardeman.krida.R
+import com.ardeman.krida.account.Account
+import com.ardeman.krida.account.PurchasePartnerCode
+import com.ardeman.krida.account.purchasePartnerCodeShown
 import com.ardeman.krida.ui.LocalTallWindow
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
@@ -87,6 +90,10 @@ object Ads {
     var removed by mutableStateOf(false)
         private set
 
+    /** "Hapus iklan" itself was bought (not Plus or the debug switch); closes the partner offer. */
+    var ownsRemoveAds by mutableStateOf(false)
+        private set
+
     /** The consent rules for this user require a way back into the consent form. */
     var privacyOptionsRequired by mutableStateOf(false)
         private set
@@ -123,7 +130,8 @@ object Ads {
             }
             debugRemoved = prefs().getBoolean(KEY_DEBUG_REMOVED, false)
         }
-        removed = debugRemoved || prefs().getBoolean(KEY_REMOVED, false) || plusBenefits
+        ownsRemoveAds = prefs().getBoolean(KEY_REMOVED, false)
+        removed = debugRemoved || ownsRemoveAds || plusBenefits
         Billing.connect(app, ::updateOwned) { token ->
             com.ardeman.krida.progress.PlusStore.verifyPlay(token)
         }
@@ -154,7 +162,10 @@ object Ads {
     /** Re-reads purchases, e.g. when the app comes back to the foreground. */
     fun refresh() = Billing.refresh()
 
-    fun buyRemoveAds(activity: Activity) = Billing.buy(activity)
+    /** A first purchase asks for an optional partner code before Play's sheet opens. */
+    fun buyRemoveAds(activity: Activity) {
+        if (purchasePartnerCodeShown) presentPartnerSheet(activity) else Billing.buy(activity)
+    }
 
     val yearlyPrice: String? get() = Billing.yearlyPrice
     fun buyPlus(activity: Activity, yearly: Boolean) = Billing.buyPlus(activity, yearly)
@@ -339,6 +350,7 @@ object Ads {
 
     private fun updateOwned(owned: Boolean) {
         prefs().edit().putBoolean(KEY_REMOVED, owned).apply()
+        ownsRemoveAds = owned
         applyRemoved(owned || debugRemoved || plusBenefits)
     }
 
@@ -429,6 +441,70 @@ object Ads {
             }
         }
         gateView = view
+        parent.addView(view)
+    }
+
+    private var partnerView: ComposeView? = null
+
+    private fun dismissPartnerSheet() {
+        partnerView?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        partnerView = null
+    }
+
+    /** "Hapus iklan" with the optional partner code, styled like [presentGate]. */
+    private fun presentPartnerSheet(activity: Activity) {
+        dismissPartnerSheet()
+        Account.purchaseCodeError = null
+        val parent = activity.findViewById<ViewGroup>(android.R.id.content)
+        val view = ComposeView(activity).apply {
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            setContent {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .clickable(role = Role.Button, onClick = { dismissPartnerSheet() }),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val shape = RoundedCornerShape(20.dp)
+                    Column(
+                        Modifier
+                            .widthIn(max = 420.dp)
+                            .padding(24.dp)
+                            .clip(shape)
+                            .background(Theme.surface)
+                            .border(1.5.dp, Theme.line, shape)
+                            .clickable(enabled = false, onClick = {})
+                            .padding(horizontal = 24.dp, vertical = 22.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(stringResource(R.string.shop_remove_ads), style = Theme.font(20, FontWeight.Black, Theme.ink))
+                        PurchasePartnerCode()
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SecondaryButton(
+                                stringResource(R.string.button_cancel),
+                                onClick = { dismissPartnerSheet() },
+                                Modifier.weight(1f),
+                                tint = Theme.muted,
+                            )
+                            PrimaryButton(
+                                stringResource(R.string.partner_purchase_continue),
+                                onClick = {
+                                    Account.claimThenBuy {
+                                        dismissPartnerSheet()
+                                        Billing.buy(activity)
+                                    }
+                                },
+                                Modifier.weight(1f),
+                                enabled = !Account.claiming,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        partnerView = view
         parent.addView(view)
     }
 
