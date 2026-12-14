@@ -318,35 +318,10 @@ h1 {
     border-color: #000;
   }
 }
-.avail {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.25;
-  color: var(--muted);
-}
-.avail-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  color: inherit;
-  text-decoration: none;
-}
-button.store-btn,
-button.avail-text {
+button.store-btn {
   font: inherit;
   cursor: pointer;
 }
-button.avail-text {
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-}
-a.avail-text:hover,
-button.avail-text:hover { color: var(--ink); }
 
 .install-link {
   display: inline-flex;
@@ -365,15 +340,6 @@ button.avail-text:hover { color: var(--ink); }
   background: color-mix(in srgb, var(--ink) 7%, transparent);
   outline: none;
 }
-.avail-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-top: 0.35em;
-  border-radius: 999px;
-}
-.avail-dot-live { background: #2f7a3e; }
-.avail-dot-store { background: var(--muted); }
 
 .hero-art { display: flex; justify-content: center; }
 .board {

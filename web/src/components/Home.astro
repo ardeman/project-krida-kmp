@@ -36,8 +36,6 @@ const copy = {
     downloadAndroid: "Unduh di Google Play",
     downloadAndroidTop: "DAPATKAN DI",
     downloadAndroidPlatform: "Google Play",
-    availIos: ["iPhone & iPad", "App Store"],
-    availAndroid: ["Android", "Google Play"],
     gamesLead: "Enam permainan: papan voxel dan werewolf sosial.",
     modesTitle: "Cara main",
     modesLead: "Satu meja, banyak cara duduk bersama.",
@@ -105,8 +103,6 @@ const copy = {
     downloadAndroid: "Get it on Google Play",
     downloadAndroidTop: "GET IT ON",
     downloadAndroidPlatform: "Google Play",
-    availIos: ["iPhone & iPad", "App Store"],
-    availAndroid: ["Android", "Google Play"],
     gamesLead: "Six games: voxel boards and social werewolf.",
     modesTitle: "How to play",
     modesLead: "One table, several ways to sit together.",
@@ -196,13 +192,6 @@ const year = new Date().getFullYear();
               platform={copy.downloadAppStorePlatform}
               mark="apple"
             />
-            <p class="avail">
-              <span class="avail-dot avail-dot-live" aria-hidden="true"></span>
-              <span class="avail-text">
-                <span>{copy.availIos[0]}</span>
-                <span>{copy.availIos[1]}</span>
-              </span>
-            </p>
           </div>
           <div class="store-slot">
             <StoreBtn
@@ -212,13 +201,6 @@ const year = new Date().getFullYear();
               platform={copy.downloadAndroidPlatform}
               mark="play"
             />
-            <p class="avail">
-              <span class="avail-dot avail-dot-live" aria-hidden="true"></span>
-              <a class="avail-text" href={playUrl} target="_blank" rel="noopener noreferrer">
-                <span>{copy.availAndroid[0]}</span>
-                <span>{copy.availAndroid[1]}</span>
-              </a>
-            </p>
           </div>
         </div>
         <p class="hero-uji">
