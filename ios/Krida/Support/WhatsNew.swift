@@ -35,11 +35,11 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "Progress, stars, XP, daily missions, and achievement badges for every game.",
-        "Cosmetics Shop & Locker: new board, dice and piece skins, frames, titles, and emotes.",
-        "Online Ranked mode and quarterly seasonal leaderboards (top 100).",
-        "Cups: free weekly tournaments and daily Plus cups with local schedule reminders.",
-        "Krida Plus (monthly & yearly): ad-free play, 100 stars/month, exclusive cosmetics, and detailed stats.",
+        "A tidier shop: each item shows its slot, and the Shop / Locker bar stays on top.",
+        "A new Krida Plus card with an icon for every benefit.",
+        "Partner codes now work before your first purchase.",
+        "The 3D board no longer jumps when the status line changes.",
+        "Landscape menu fixes, and the shop fully in Indonesian on iPhone.",
     ]
 }
 

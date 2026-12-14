@@ -1,6 +1,91 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "A tidier shop: each item shows its slot, and the Shop / Locker bar stays on top.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A tidier shop: each item shows its slot, and the Shop / Locker bar stays on top."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toko lebih rapi: jenis item tampil di atas namanya, dan bilah Toko / Koleksi tetap di atas."
+          }
+        }
+      }
+    },
+    "A new Krida Plus card with an icon for every benefit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new Krida Plus card with an icon for every benefit."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu Krida Plus baru dengan ikon untuk tiap manfaat."
+          }
+        }
+      }
+    },
+    "Partner codes now work before your first purchase.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner codes now work before your first purchase."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kode partner kini bisa dipakai sebelum pembelian pertama."
+          }
+        }
+      }
+    },
+    "The 3D board no longer jumps when the status line changes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The 3D board no longer jumps when the status line changes."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papan 3D tidak lagi bergeser saat teks status berganti."
+          }
+        }
+      }
+    },
+    "Landscape menu fixes, and the shop fully in Indonesian on iPhone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landscape menu fixes, and the shop fully in Indonesian on iPhone."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perbaikan menu lanskap, dan toko kini sepenuhnya berbahasa Indonesia di iPhone."
+          }
+        }
+      }
+    },
     "Dice": {
       "localizations": {
         "en": {

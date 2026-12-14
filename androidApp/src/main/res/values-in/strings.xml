@@ -96,11 +96,11 @@
     <string name="whats_new_title">Yang Baru</string>
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">
-        <item>Progres, bintang, XP, misi harian, dan lencana pencapaian di tiap permainan.</item>
-        <item>Toko &amp; Koleksi kosmetik: tema papan, dadu, bidak, bingkai, gelar, dan emote baru.</item>
-        <item>Mode Ranked online dan peringkat musim (100 besar tiap kuartal).</item>
-        <item>Piala (Cups): turnamen mingguan gratis dan piala harian dengan pengingat jadwal.</item>
-        <item>Krida Plus (bulanan &amp; tahunan): bebas iklan, 100 bintang/bulan, kosmetik eksklusif, dan statistik lengkap.</item>
+        <item>Toko lebih rapi: jenis item tampil di atas namanya, dan bilah Toko / Koleksi tetap di atas.</item>
+        <item>Kartu Krida Plus baru dengan ikon untuk tiap manfaat.</item>
+        <item>Kode partner kini bisa dipakai sebelum pembelian pertama.</item>
+        <item>Papan 3D tidak lagi bergeser saat teks status berganti.</item>
+        <item>Perbaikan menu lanskap, dan toko kini sepenuhnya berbahasa Indonesia di iPhone.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
     <string name="hint">Petunjuk (tonton iklan)</string>

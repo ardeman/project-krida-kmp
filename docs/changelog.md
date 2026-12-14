@@ -11,6 +11,24 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.13 (Android build 14 / iOS build 15) — 2026-12-15
+
+### id
+
+- Toko lebih rapi: jenis item tampil di atas namanya, dan bilah Toko / Koleksi tetap di atas.
+- Kartu Krida Plus baru dengan ikon untuk tiap manfaat.
+- Kode partner kini bisa dipakai sebelum pembelian pertama.
+- Papan 3D tidak lagi bergeser saat teks status berganti.
+- Perbaikan menu lanskap, dan toko kini sepenuhnya berbahasa Indonesia di iPhone.
+
+### en-US
+
+- A tidier shop: each item shows its slot, and the Shop / Locker bar stays on top.
+- A new Krida Plus card with an icon for every benefit.
+- Partner codes now work before your first purchase.
+- The 3D board no longer jumps when the status line changes.
+- Landscape menu fixes, and the shop fully in Indonesian on iPhone.
+
 ## 1.0.12 (Android build 13 / iOS build 14) — 2026-12-14
 
 ### id

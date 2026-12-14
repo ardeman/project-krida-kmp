@@ -101,11 +101,11 @@
     <string name="whats_new_title">What\'s New</string>
     <string name="whats_new_got_it">Got it</string>
     <string-array name="whats_new_bullets">
-        <item>Progress, stars, XP, daily missions, and achievement badges for every game.</item>
-        <item>Cosmetics Shop &amp; Locker: new board, dice and piece skins, frames, titles, and emotes.</item>
-        <item>Online Ranked mode and quarterly seasonal leaderboards (top 100).</item>
-        <item>Cups: free weekly tournaments and daily Plus cups with local schedule reminders.</item>
-        <item>Krida Plus (monthly &amp; yearly): ad-free play, 100 stars/month, exclusive cosmetics, and detailed stats.</item>
+        <item>A tidier shop: each item shows its slot, and the Shop / Locker bar stays on top.</item>
+        <item>A new Krida Plus card with an icon for every benefit.</item>
+        <item>Partner codes now work before your first purchase.</item>
+        <item>The 3D board no longer jumps when the status line changes.</item>
+        <item>Landscape menu fixes, and the shop fully in Indonesian on iPhone.</item>
     </string-array>
     <string name="menu_more">More options below</string>
     <string name="hint">Hint (watch an ad)</string>
