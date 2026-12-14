@@ -755,6 +755,16 @@ html[data-auth="wait"] .uji-who[hidden] {
   align-items: center;
 }
 .uji-stepup__row .uji-field { flex: 1 1 8rem; margin: 0; }
+.uji-stepup__timer {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.uji-stepup__timer.is-over { color: #b2492c; font-weight: 700; }
+@media (prefers-color-scheme: dark) {
+  .uji-stepup__timer.is-over { color: #f0a58c; }
+}
 button.install-link {
   font: inherit;
   cursor: pointer;

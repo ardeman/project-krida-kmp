@@ -3,6 +3,12 @@
   "use strict";
 
   var STEP_KEY = "kridaUjiStep";
+  // When the last code went out, so reopening the dialog shows its countdown instead of
+  // mailing (and rate-limiting) a new code each time.
+  var SENT_KEY = "kridaUjiStepSent";
+  var CODE_MS = 10 * 60 * 1000;
+  var RESEND_MS = 60 * 1000;
+  var ticker = null;
   var pending = null;
   var dialog = null;
   var relayBase = "";
@@ -24,6 +30,56 @@
     else sessionStorage.removeItem(STEP_KEY);
   }
 
+  function sentAt() {
+    return Number(sessionStorage.getItem(SENT_KEY)) || 0;
+  }
+
+  function clock(ms) {
+    var total = Math.max(0, Math.ceil(ms / 1000));
+    var minutes = Math.floor(total / 60);
+    var seconds = total % 60;
+    return minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
+  }
+
+  // Code lifetime and resend wait, redrawn every second while the dialog is open.
+  function tick() {
+    if (!dialog) return;
+    var timer = dialog.querySelector("[data-step-timer]");
+    var resend = dialog.querySelector("[data-step-resend]");
+    var at = sentAt();
+    var age = at ? Date.now() - at : Infinity;
+    if (age < CODE_MS) {
+      timer.hidden = false;
+      timer.classList.remove("is-over");
+      timer.textContent = say("Kode berlaku " + clock(CODE_MS - age) + " lagi", "Code expires in " + clock(CODE_MS - age));
+    } else if (at) {
+      timer.hidden = false;
+      timer.classList.add("is-over");
+      timer.textContent = say("Kode sudah habis. Kirim ulang untuk kode baru.", "The code expired. Resend for a new one.");
+    } else {
+      timer.hidden = true;
+    }
+    var wait = RESEND_MS - age;
+    if (wait > 0) {
+      resend.disabled = true;
+      resend.textContent = say("Kirim ulang (" + clock(wait) + ")", "Resend (" + clock(wait) + ")");
+    } else {
+      resend.disabled = false;
+      resend.textContent = say("Kirim ulang", "Resend");
+    }
+  }
+
+  function startTicker() {
+    stopTicker();
+    tick();
+    ticker = setInterval(tick, 1000);
+  }
+
+  function stopTicker() {
+    if (ticker) clearInterval(ticker);
+    ticker = null;
+  }
+
   function ensureDialog() {
     if (dialog) return dialog;
     dialog = document.createElement("dialog");
@@ -39,6 +95,7 @@
       '<input class="uji-field" id="uji-stepup-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required pattern="\\d{6}" />' +
       '<button class="install-link" type="submit" data-step-ok></button>' +
       "</div>" +
+      '<p class="uji-stepup__timer" data-step-timer aria-live="polite" hidden></p>' +
       '<p class="uji-result" data-step-err hidden></p>' +
       '<div class="uji-actions">' +
       '<button type="button" class="install-link" data-step-resend></button>' +
@@ -55,6 +112,7 @@
       event.preventDefault();
       confirmCode();
     });
+    dialog.addEventListener("close", stopTicker);
     dialog.addEventListener("cancel", function (event) {
       event.preventDefault();
       failOpen();
@@ -66,8 +124,8 @@
     var box = ensureDialog();
     box.querySelector("#uji-stepup-title").textContent = say("Konfirmasi admin", "Admin confirmation");
     box.querySelector("[data-step-lead]").textContent = say(
-      "Kami mengirim kode 6 digit ke email admin. Kode berlaku 10 menit; sesudah itu aksi staff bebas 15 menit.",
-      "We sent a 6-digit code to the admin email. It lasts 10 minutes; then staff actions stay open for 15 minutes.",
+      "Kami mengirim kode 6 digit ke email admin. Setelah kode diterima, aksi admin terbuka 15 menit.",
+      "We sent a 6-digit code to the admin email. Once it is accepted, admin actions stay open for 15 minutes.",
     );
     box.querySelector('label[for="uji-stepup-code"]').textContent = say("Kode", "Code");
     box.querySelector("[data-step-ok]").textContent = say("Lanjut", "Continue");
@@ -114,7 +172,9 @@
       })
       .then(function (out) {
         if (out.ok && out.body && out.body.sent) {
-          note(say("Kode terkirim. Cek email admin.", "Code sent. Check the admin email."));
+          sessionStorage.setItem(SENT_KEY, String(Date.now()));
+          tick();
+          note(say("Kode terkirim. Cek email admin, termasuk folder Spam.", "Code sent. Check the admin email, including Spam."));
           return;
         }
         if (out.ok && out.body && out.body.via === "token") {
@@ -168,6 +228,7 @@
           return;
         }
         if (out.body && out.body.token) setStepToken(out.body.token);
+        sessionStorage.removeItem(SENT_KEY);
         var job = pending;
         pending = null;
         if (dialog && dialog.open) dialog.close();
@@ -192,8 +253,16 @@
       };
       paint();
       ensureDialog().showModal();
+      startTicker();
+      var input = ensureDialog().querySelector("#uji-stepup-code");
+      // A code from the last ten minutes is still good: ask for it instead of a new one.
+      if (Date.now() - sentAt() < CODE_MS) {
+        note(say("Kode tadi masih berlaku. Cek email admin.", "The last code still works. Check the admin email."));
+        input.focus();
+        return;
+      }
       sendCode(false).then(function () {
-        ensureDialog().querySelector("#uji-stepup-code").focus();
+        input.focus();
       });
     });
   }
