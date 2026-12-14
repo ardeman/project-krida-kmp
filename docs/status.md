@@ -6,14 +6,14 @@ file in the same commit when an item is done or a new one comes up. Last updated
 ## Next
 
 - **Krida Partner (2026-12-14):** 20% on the first purchase and 5% on up to three
-  renewals of an initial monthly plan. Deploy relay before clients
-  and web. Confirm owner email step-up, production order reconciliation and refund
-  notifications before launch. The owner enters net IDR in the Partner order queue
-  after 30 days. Verify the renewal sequence against store records. Manual withdrawals are implemented locally.
-  Before enabling, verify legal and tax requirements, owner email OTP and identity checks.
-  Save a unique 32-byte key securely (generate with openssl rand -hex 32), then use
-  `npx wrangler secret put PARTNER_PAYOUT_KEY` in relay. Replacing the key without
-  migrating encrypted data makes outstanding destinations and receipts unreadable.
+  renewals of an initial monthly plan. Relay with Partner and manual withdrawals is
+  deployed (2026-12-14). `PARTNER_PAYOUT_KEY` is set in the relay (2026-12-14); the
+  owner keeps it in a password manager. Replacing the key without migrating encrypted
+  data makes outstanding destinations and receipts unreadable. Open: confirm owner
+  email step-up in production, production order reconciliation and refund
+  notifications; verify the renewal sequence against store records after a real
+  purchase. The owner enters net IDR in the Partner order queue after 30 days. Legal
+  and tax review follows later ([decisions.md](decisions.md)).
 
 - **Google Play (2026-12-14):** production access granted. Recheck monetization setup
   and RTDN. Weekly entry is free and merchandise points are weekly only. Plus prizes
