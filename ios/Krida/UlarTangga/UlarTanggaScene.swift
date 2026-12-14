@@ -195,6 +195,9 @@ final class UlarTanggaScene {
             // board toward the die without widening the fit AABB.
             let landscape = size.width > size.height
             let hulls = board.bounds(landscape: landscape).map { part in Self.convexHull(part.map { project(Self.vec($0), tanV: base, size: size) }) }
+            // Landscape gap between the two HUD columns (seats left; die and turn hint right).
+            // nil until the plain centred fit is found to cover a HUD box.
+            var gap: ClosedRange<CGFloat>?
             func place(_ k: CGFloat) -> CGPoint? {
                 let shapes = hulls.map { hull in hull.map { CGPoint(x: c.x + ($0.x - c.x) * k, y: c.y + ($0.y - c.y) * k) } }
                 // Room size follows the main board only (like ludo). The start pad may sit
@@ -207,7 +210,12 @@ final class UlarTanggaScene {
                 // Clearing the tiles and the die collapsed the board when those two met.
                 if landscape {
                     let inset: CGFloat = 8
-                    let shift = CGPoint(x: size.width / 2 - (x0 + x1) / 2, y: size.height / 2 - (y0 + y1) / 2)
+                    var shift = CGPoint(x: size.width / 2 - (x0 + x1) / 2, y: size.height / 2 - (y0 + y1) / 2)
+                    // Squat windows (iPad, Duo): stay between the columns, nearest the middle.
+                    if let gap {
+                        guard x1 - x0 <= gap.upperBound - gap.lowerBound else { return nil }
+                        shift.x = min(max(shift.x, gap.lowerBound - x0), gap.upperBound - x1)
+                    }
                     func inside(_ shape: [CGPoint]) -> Bool {
                         let minX = shape.map(\.x).min()! + shift.x
                         let maxX = shape.map(\.x).max()! + shift.x
@@ -241,13 +249,28 @@ final class UlarTanggaScene {
                 return best
             }
             // Search the scale on a log scale; `lo` always fits (or is the smallest tried).
-            var lo: CGFloat = log(0.05), hi: CGFloat = log(20)
-            for _ in 0..<20 {
-                let mid = (lo + hi) / 2
-                if place(exp(mid)) != nil { lo = mid } else { hi = mid }
+            func largest() -> (CGFloat, CGPoint) {
+                var lo: CGFloat = log(0.05), hi: CGFloat = log(20)
+                for _ in 0..<20 {
+                    let mid = (lo + hi) / 2
+                    if place(exp(mid)) != nil { lo = mid } else { hi = mid }
+                }
+                return (exp(lo), place(exp(lo)) ?? .zero)
             }
-            let k = exp(lo)
-            let best = place(k) ?? .zero
+            var (k, best) = largest()
+            // Phones (about 2.2:1) are height-bound: the centred board already sits between the
+            // columns and stays as it is. On a squat window it runs under the die and the turn
+            // hint, so fit it to the gap instead, unless that gap would shrink it below half.
+            if landscape, let main = hulls.first {
+                let shape = main.map { CGPoint(x: c.x + ($0.x - c.x) * k, y: c.y + ($0.y - c.y) * k) }
+                let left = obstacles.filter { $0.midX < c.x }.map(\.maxX).max() ?? 0
+                let right = obstacles.filter { $0.midX >= c.x }.map(\.minX).min() ?? size.width
+                if right > left, obstacles.contains(where: { Self.overlaps(shape, best, $0) }) {
+                    gap = left...right
+                    let fit = largest()
+                    if fit.0 >= k * 0.5 { (k, best) = fit } else { gap = nil }
+                }
+            }
             return (k, best.x, best.y)
         }
         var k: CGFloat
