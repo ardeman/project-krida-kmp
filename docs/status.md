@@ -80,7 +80,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
   ([mockups/tournaments.md](mockups/tournaments.md)); hub through results,
   Swiss/bracket advance, weekly prizes and weekly prize-point ledger are in.
   Cup rules pages EN/ID are in; [Merch redemption](merch.md) built for Google and Apple accounts (web + relay).
-  Open: Apple Services ID setup (see [merch](merch.md)), live checks, legal review and IARC. Redemption disabled by default. Revised join flow
+  Apple Services ID `com.ardeman.krida.web` set up 2026-12-14. Open: live checks, legal review and IARC. Redemption disabled by default. Revised join flow
   (home strip, local times, steps, phone reminders, Plus at 20.00
   WIB) is in on both platforms (2026-12-13); Android reminders use inexact alarms, so
   they can land a few minutes late in Doze and are re-added when the app opens after a

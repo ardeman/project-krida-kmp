@@ -71,6 +71,8 @@ allowed_sender_addresses = ["uji@krida.ardeman.com"]
 
 [vars]
 APPLE_BUNDLE_ID = "com.ardeman.krida"
+# Sign in with Apple on the merch website; grouped under the app's App ID (docs/merch.md).
+APPLE_SERVICES_ID = "com.ardeman.krida.web"
 APPLE_APP_ID = "6832093929"
 PLAY_RTDN_PUSH_EMAIL = "krida-play-rtdn@pamer-studio.iam.gserviceaccount.com"
 PLAY_RTDN_AUDIENCE = "https://krida-relay.ardeman.com/v1/plus/play-rtdn"
