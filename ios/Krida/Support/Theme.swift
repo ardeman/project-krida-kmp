@@ -67,23 +67,30 @@ extension EnvironmentValues {
     }
 }
 
-/// A camera hole in one corner of a landscape screen (a foldable's cover display). iOS
-/// reserves a whole strip on that side, but the hole itself is only in the corner:
-/// top-leading when the strip is on the leading side, bottom-trailing when it is on the
-/// trailing side. Clear **only that corner** — never pad the whole side (the rest of the
-/// strip is usable). iPhone's Dynamic Island uses both-side insets instead; see
-/// `LandscapeStage`.
+/// A camera hole in one corner of a foldable's cover display. iOS reserves a whole strip
+/// on that side, but the hole itself is only in the corner: in landscape top-leading when
+/// the strip is on the leading side, bottom-trailing when it is on the trailing side. Upright
+/// (iPhone Duo cover in portrait) the strip is on the trailing side and the hole, with the
+/// time and signal under it, is top-trailing. Clear **only that corner** — never pad the
+/// whole side (the rest of the strip is usable). iPhone's Dynamic Island uses both-side
+/// insets instead; see `LandscapeStage`.
 struct PunchHole: Equatable {
     enum Corner: Equatable {
         case topLeading
+        case topTrailing
         case bottomTrailing
     }
 
     var edge: HorizontalEdge
     /// Width of the strip iOS reserves; keep controls in the hole's corner this far in.
     var inset: CGFloat
+    /// The window is taller than wide (the stacked portrait layout).
+    var tall = false
 
-    var corner: Corner { edge == .leading ? .topLeading : .bottomTrailing }
+    var corner: Corner {
+        if edge == .leading { return .topLeading }
+        return tall ? .topTrailing : .bottomTrailing
+    }
 
     /// Extra padding on top of `already` (the screen's usual edge padding) for a control
     /// that sits in this hole's corner. Zero when the control is in the other corner.
@@ -100,7 +107,7 @@ extension View {
         let pad = hole?.extra(for: corner, already: already) ?? 0
         switch corner {
         case .topLeading: padding(.leading, pad)
-        case .bottomTrailing: padding(.trailing, pad)
+        case .topTrailing, .bottomTrailing: padding(.trailing, pad)
         }
     }
 }
@@ -366,7 +373,9 @@ struct LandscapeStage<Content: View>: View {
                     .frame(width: stage.width, height: stage.height)
                     .environment(\.uiScale, stage.scale)
                     .environment(\.tallWindow, stage.tallLayout)
-                    .environment(\.punchHole, turn ? nil : hole)
+                    .environment(\.punchHole, turn ? nil : hole.map {
+                        PunchHole(edge: $0.edge, inset: $0.inset, tall: stage.tallLayout)
+                    })
                     .environment(\.islandEdge, island ? (islandEdge == .leading ? .leading : .trailing) : nil)
                     // Portrait menus / upright games: show time + signal in the ear band.
                     // Landscape and turned boards stay immersive.

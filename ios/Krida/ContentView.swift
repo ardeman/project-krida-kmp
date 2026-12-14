@@ -566,6 +566,7 @@ struct ContentView: View {
                         VStack(spacing: 12 * s) {
                             cupsStrip
                                 .padding(.horizontal, side)
+                                .clearPunchHole(hole, .topTrailing, already: side)
                             GameCard(game: $game) { menuReady = true }
                                 // Short enough that the rules hint sits above the more-below band.
                                 .frame(maxHeight: 232 * s)
@@ -602,6 +603,7 @@ struct ContentView: View {
                         }
                         .frame(height: PortraitEars.rowHeight(scale: s), alignment: .center)
                         .padding(.horizontal, side)
+                        .clearPunchHole(hole, .topTrailing, already: side)
                         .padding(.top, earTop)
                     }
                 }
@@ -620,11 +622,25 @@ struct ContentView: View {
                         cupsStrip
                         menuScroll
                         if !ads.removed && ads.started {
-                            HStack(spacing: 8 * s) {
-                                AdBanner()
-                                RemoveAdsButton()
+                            // A narrow window (Duo cover) can't fit the 320pt banner, the
+                            // button and the camera gap on one line. The hole sits in the
+                            // band below the menu, so drop the side gap before stacking.
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 8 * s) {
+                                    AdBanner()
+                                    RemoveAdsButton()
+                                }
+                                .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
+                                HStack(spacing: 8 * s) {
+                                    AdBanner()
+                                    RemoveAdsButton(lines: 2)
+                                }
+                                .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
+                                HStack(spacing: 8 * s) {
+                                    AdBanner()
+                                    RemoveAdsButton(lines: 2)
+                                }
                             }
-                            .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
                         }
                     }
                 }
