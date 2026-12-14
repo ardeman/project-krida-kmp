@@ -15,13 +15,13 @@ file in the same commit when an item is done or a new one comes up. Last updated
   purchase. The owner enters net IDR in the Partner order queue after 30 days. Legal
   and tax review follows later ([decisions.md](decisions.md)).
 
-- **Tester point redemption (2026-12-14):** built, not deployed
+- **Tester point redemption (2026-12-14):** relay and site deployed 2026-12-14; the
+  game's link row ships with the next app release
   ([decisions.md](decisions.md)). Account → Link tester account shows an 8-character code
   (10 minutes, single use); the tester enters it in the Tukar poin card on `/uji/`
   (`relay/src/uji-redeem.ts`, `uji_links`, `uji_link_codes`, `uji_redemptions`). Balance
   is verified reports minus the ledger; 50 ★ for 2 points through `progress`, and
-  `frame_tester` for 5 points through `cosmetics`. Open: deploy relay before web; on
-  both phones, link, redeem and check that stars and the frame arrive after a sync;
+  `frame_tester` for 5 points through `cosmetics`. Open: on both phones, link, redeem and check that stars and the frame arrive after a sync;
   a staff unlink (none yet: ask the owner to fix links in D1); the client cosmetics
   sync trusts local `owned`, so Plus, season and tester items can be claimed by a
   modified client (also true before this). Later: a store-free Plus grant, and merch
