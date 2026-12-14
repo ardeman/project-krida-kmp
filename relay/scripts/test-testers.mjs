@@ -38,8 +38,6 @@ test("the same password and salt hash the same way", async () => {
 test("founding membership freezes once without changing points or exposing pending names", async () => {
   const { DatabaseSync } = await import("node:sqlite");
   const raw = new DatabaseSync(":memory:");
-  // The game account table lives in accounts.ts; the redeem card joins it.
-  raw.exec("CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT NOT NULL)");
   const DB = {
     prepare(sql) {
       const query = (...args) => ({
@@ -89,8 +87,6 @@ test("founding membership freezes once without changing points or exposing pendi
 test("manual withdrawals reserve approved IDR, protect destinations and release once", async () => {
   const { DatabaseSync } = await import("node:sqlite");
   const raw = new DatabaseSync(":memory:");
-  // The game account table lives in accounts.ts; the redeem card joins it.
-  raw.exec("CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT NOT NULL)");
   const worker = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}#payout`);
   const DB = {
     prepare(sql) {

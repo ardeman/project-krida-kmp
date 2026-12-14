@@ -128,10 +128,13 @@ export interface RewardsView {
 export async function rewardsView(db: D1Database, personId: string): Promise<RewardsView> {
   const bal = await db.prepare(`SELECT ${BALANCE_SQL} AS balance`).bind(personId, personId)
     .first<{ balance: number }>();
-  const link = await db
-    .prepare("SELECT u.name FROM uji_links l LEFT JOIN users u ON u.id = l.user_id WHERE l.person_id = ?")
-    .bind(personId)
-    .first<{ name: string | null }>();
+  const link = await db.prepare("SELECT user_id FROM uji_links WHERE person_id = ?").bind(personId)
+    .first<{ user_id: string }>();
+  // `users` belongs to accounts.ts and may not exist yet on a fresh database; a link
+  // always comes from a game account, so read the name only when there is one.
+  const user = link
+    ? await db.prepare("SELECT name FROM users WHERE id = ?").bind(link.user_id).first<{ name: string }>()
+    : null;
   const taken = await db
     .prepare("SELECT DISTINCT reward FROM uji_redemptions WHERE person_id = ?")
     .bind(personId)
@@ -139,7 +142,7 @@ export async function rewardsView(db: D1Database, personId: string): Promise<Rew
   const done = new Set((taken.results ?? []).map((r) => r.reward));
   return {
     balance: Math.max(0, Number(bal?.balance ?? 0)),
-    linked: link ? { name: link.name ?? "" } : null,
+    linked: link ? { name: user?.name ?? "" } : null,
     rewards: (Object.keys(REWARDS) as RewardId[]).map((id) => ({
       id,
       cost: REWARDS[id].cost,
