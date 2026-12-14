@@ -22,6 +22,8 @@ struct NearbyFrame<Content: View>: View {
     var online = false
     let backLabel: LocalizedStringKey
     let onBack: () -> Void
+    /// False when back asks first (a host leaving the room): the swipe then just runs it.
+    var swipePeek = true
     @ViewBuilder let content: Content
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
@@ -35,8 +37,10 @@ struct NearbyFrame<Content: View>: View {
                 wideBody
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.backdropGradient)
         .foregroundStyle(Theme.ink)
+        .edgeSwipeBack(interactive: swipePeek, onBack)
     }
 
     /// Portrait: back + title + place line on one ear row (same level as home die / Krida / crown).
@@ -191,7 +195,8 @@ struct RoomLobby: View {
                 subtitle: room.isHost ? placeLine(room.online, lan: room.lan) : Text(verbatim: guestSubtitle),
                 online: room.online,
                 backLabel: room.isHost ? "Back" : "Leave room",
-                onBack: onBack
+                onBack: onBack,
+                swipePeek: !room.isHost && !confirmingLeave && !inviting
             ) {
                 // NearbyFrame already stacks its children when tall; emit two cards, not one HStack.
                 codeCard

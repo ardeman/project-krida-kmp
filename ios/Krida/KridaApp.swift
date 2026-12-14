@@ -12,9 +12,12 @@ struct KridaApp: App {
     var body: some Scene {
         WindowGroup {
             // Every screen inside the stage: it sets `uiScale`, `tallWindow` and `punchHole`.
-            LandscapeStage(forceLandscape: orientation.forceLandscape) {
-                ContentView(roomCode: $roomCode)
-                    .overlay { AdGateOverlay() }
+            // BackPeekHost slides everything for the swipe-from-the-left-edge back gesture.
+            BackPeekHost {
+                LandscapeStage(forceLandscape: orientation.forceLandscape) {
+                    ContentView(roomCode: $roomCode)
+                        .overlay { AdGateOverlay() }
+                }
             }
                 // The app language, switched in-app without a relaunch (see Language).
                 .environment(\.locale, language.locale)

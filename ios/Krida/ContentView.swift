@@ -250,6 +250,9 @@ struct ContentView: View {
             UIApplication.shared.isIdleTimerDisabled = false
             OrientationGate.shared.forceLandscape = false
         }
+        .onChange(of: screenKey) { left, _ in
+            BackPeek.shared.screenChanged(left: left, back: backKey)
+        }
         .onAppear { AppUpdate.shared.checkOnLaunch() }
         // Launch args for simulator screenshots, UI tests and promo recording (pass after `--` to simctl).
         .onAppear { if ProcessInfo.processInfo.arguments.contains("-openCongklak") { startPassAndPlay() } }
@@ -421,6 +424,45 @@ struct ContentView: View {
 
     private var cupsStrip: some View {
         CupsStrip(onOpen: { openCup($0, checkIn: $1) }, onSignIn: { showingAccount = true })
+    }
+
+    /// The screens `body` could show, top first, in the same order as its if-chain.
+    private var activeScreens: [String] {
+        var keys: [String] = []
+        if FinaleDemo.places != nil || passAndPlay != nil || ularTable != nil || ludoTable != nil
+            || perangKapalTable != nil || gapleTable != nil || werewolfTable != nil || balokTable != nil {
+            keys.append("game")
+        }
+        if room != nil { keys.append("room") }
+        if creatingOnlineRoom { keys.append("createOnline") }
+        if playingQuickMatch { keys.append("quickMatch") }
+        if joining { keys.append(joinOnline ? "joinOnline" : "join") }
+        if showingAccount { keys.append("account") }
+        if showingRanks { keys.append("ranks") }
+        if showingCups { keys.append("cups") }
+        if showingProgress { keys.append("progress") }
+        if showingShop { keys.append("shop") }
+        keys.append("menu")
+        return keys
+    }
+
+    /// The screen on show, for the swipe-back snapshot (see BackPeek).
+    private var screenKey: String { activeScreens[0] }
+
+    /// The screen the current one's back leads to, mirroring the onBack closures in `body`.
+    private var backKey: String? {
+        let keys = activeScreens
+        switch keys[0] {
+        case "menu", "game": return nil
+        case "ranks": return "progress"
+        case "cups" where cupsInitialId == nil: return "progress"
+        case "room":
+            // leaveRoom: a guest in the lobby (or any host) ends on the menu side, without join.
+            let inRoom = room.map { $0.isHost || $0.stage == .lobby } ?? true
+            let rest = keys.dropFirst().filter { !inRoom || ($0 != "join" && $0 != "joinOnline") }
+            return rest.first
+        default: return keys.dropFirst().first
+        }
     }
 
     /// No game, lobby or search is up; links and notifications only apply here.
