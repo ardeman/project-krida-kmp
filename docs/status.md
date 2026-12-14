@@ -264,7 +264,7 @@ Real users will try online play first; don't push for these, ask whether feedbac
   both Plus subscriptions and the Krida Plus group (2026-12-14, through the website: the API
   refuses first subscriptions with `FIRST_SUBSCRIPTION_MUST_BE_SUBMITTED_ON_VERSION`; add
   the version, each subscription and the group to one draft). Release after approval.
-  Open: set the production App Store Server Notifications URL.
+  Production App Store Server Notifications V2 URL set to the relay (2026-12-14).
 - Check the card counters on a phone: "2–4 players · N online" on one line and "N played"
   beside the tagline, in both languages and on the narrowest card.
 - Play app signing SHA-256 added to `web/public/.well-known/assetlinks.json` (2026-11-14;
