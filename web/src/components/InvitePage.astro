@@ -31,7 +31,7 @@ const copy = {
     termsLabel: "Ketentuan",
     termsPath: "ketentuan/",
     intro: [
-      "Bagikan tautan dan kodemu. Pemain baru memasukkan kode di layar Akun sebelum masuk pertama kali. Satu akun hanya bisa memakai satu kode dan tidak bisa menggantinya.",
+      "Bagikan tautan dan kodemu. Pemain memasukkan kode di layar Akun sebelum pertama kali masuk, atau sebelum pembelian pertama. Satu akun hanya bisa memakai satu kode dan tidak bisa menggantinya.",
       "Jika pembelian pertama adalah Krida Plus bulanan, kamu juga mendapat 5% dari penerimaan bersih setiap kali paket itu diperpanjang, hingga tiga kali. Plus tahunan dan Hapus Iklan hanya memberi komisi awal 20%.",
       "Transaksi uji, pembelian gratis dan ajakan ke akun sendiri tidak dihitung. Pengembalian dana tidak menambah jatah perpanjangan.",
       "Setelah 30 hari sejak tiap pembayaran, kami mencocokkan transaksi dengan laporan toko. Komisi dihitung dari penerimaan bersih dalam rupiah dan dibulatkan ke bawah. Pengembalian dana membatalkan komisi. Pencairan mulai Rp50.000 ke rekening bank atau e-wallet atas namamu sendiri.",
@@ -48,7 +48,7 @@ const copy = {
     yourCode: "Kodemu",
     shareTitle: "Teks untuk disebar",
     shareLead: "Bagikan kode ini ke teman, atau salin teks di bawah untuk WhatsApp atau Instagram.",
-    share: `Main Krida bareng aku! Masukkan (tulis kodemu) di layar Akun sebelum pertama kali masuk. Aku bisa mendapat komisi dari pembelian awal dan tiga perpanjangan pertama Plus bulanan.
+    share: `Main Krida bareng aku! Masukkan (tulis kodemu) di layar Akun sebelum pertama kali masuk, atau sebelum pembelian pertama. Aku bisa mendapat komisi dari pembelian awal dan tiga perpanjangan pertama Plus bulanan.
 ${site}?ref=(tulis kodemu)`,
     copy: "Salin teks",
     copyCode: "Salin kode",
@@ -68,7 +68,7 @@ ${site}?ref=(tulis kodemu)`,
     termsLabel: "Terms",
     termsPath: "en/terms/",
     intro: [
-      "Share your link and code. New players enter it on the Account screen before their first sign-in. Each account can use one code and cannot change it later.",
+      "Share your link and code. Players enter it on the Account screen before their first sign-in, or before their first purchase. Each account can use one code and cannot change it later.",
       "If the first purchase is monthly Krida Plus, you also earn 5% of net proceeds on each of its first three renewals. Yearly Plus and Remove Ads earn only the initial 20%.",
       "Test orders, free purchases and self-referrals are excluded. A refund does not add another eligible renewal.",
       "After 30 days from each payment, we check the purchase against the store report. We calculate your share from net proceeds in rupiah and round down. Refunds cancel commissions. Withdraw at least Rp50,000 to your own bank account or e-wallet.",
@@ -85,7 +85,7 @@ ${site}?ref=(tulis kodemu)`,
     yourCode: "Your code",
     shareTitle: "Text to share",
     shareLead: "Share this code with friends, or copy the text below for WhatsApp or Instagram.",
-    share: `Join me on Krida! Enter (write your code) on the Account screen before your first sign-in. I may earn a commission on your first purchase and up to three monthly Plus renewals.
+    share: `Join me on Krida! Enter (write your code) on the Account screen before your first sign-in, or before your first purchase. I may earn a commission on your first purchase and up to three monthly Plus renewals.
 ${site}?ref=(write your code)`,
     copy: "Copy the text",
     copyCode: "Copy the code",
@@ -108,7 +108,7 @@ ${site}?ref=(write your code)`,
       <section class="uji-card" id="partner-invite" hidden>
         <h2>{lang === "en" ? "Your invitation" : "Undangan untukmu"}</h2>
         <p class="uji-code" id="partner-incoming"></p>
-        <p>{lang === "en" ? "Enter this code on the Account screen before signing in for the first time. The sender may earn a commission." : "Masukkan kode ini di layar Akun sebelum pertama kali masuk. Pengirim bisa mendapat komisi."}</p>
+        <p>{lang === "en" ? "Enter this code on the Account screen before signing in for the first time, or before your first purchase. The sender may earn a commission." : "Masukkan kode ini di layar Akun sebelum pertama kali masuk, atau sebelum pembelian pertama. Pengirim bisa mendapat komisi."}</p>
         <a class="install-link" href={home}>{lang === "en" ? "Get Krida" : "Unduh Krida"}</a>
       </section>
       <ol class="partner-steps">
