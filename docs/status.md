@@ -263,9 +263,11 @@ Real users will try online play first; don't push for these, ask whether feedbac
   `uji_ui` hint cookie avoids guest flash. iPhone stays the public App Store. Points
   are not redeemable; store-unlock / cash referral stays later. The owner signs in
   with `OWNER_PASSWORD` (`wrangler secret put` in `relay/`, email `mail@ardeman.com`).
-  Relay has `send_email` for `uji@krida.ardeman.com`; finish Email Routing for that
-  sender (do not replace Zoho MX on `ardeman.com`) and verify destination
-  `mail@ardeman.com` before reset/OTP letters go out. A relay deploy may blip
+  Relay has `send_email` for `uji@krida.ardeman.com`. `krida.ardeman.com` is a
+  Cloudflare Email Sending subdomain (2026-12-14: `cf-bounce` MX/SPF/DKIM and DMARC
+  `p=reject` on the subdomain; Zoho MX on `ardeman.com` untouched); destination
+  `mail@ardeman.com` is verified. Without that subdomain, sends were accepted but never
+  arrived. A relay deploy may blip
   sockets; mid-game should resume within grace. Verify both store links after the Play launch.
 - Play: create the app, upload the AAB to closed testing, the `hapus_iklan` product. Enter
   Data safety from `docs/store.md` (AdMob + online relay rows) when uploading.
