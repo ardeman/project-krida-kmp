@@ -853,6 +853,7 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 .uji-card > ol { margin: 0; }
 /* Two short cards side by side on wide screens. */
 .uji-pair { display: grid; gap: 0 14px; }
+.uji-pair[hidden] { display: none; }
 @media (min-width: 760px) {
   .uji-pair { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 }

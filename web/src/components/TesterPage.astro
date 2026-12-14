@@ -150,7 +150,7 @@ const copy = {
         <p id="uji-who-text"></p>
       </div>
 
-      <div class="uji-pair">
+      <div class="uji-pair" id="uji-intro">
       <section class="uji-card">
         <h2>{copy.install}</h2>
         <p>{copy.installLead}</p>
@@ -445,6 +445,8 @@ const copy = {
     showRewards(me.owner ? null : me.rewards);
     const reportCard = form?.closest("section");
     if (reportCard) reportCard.hidden = !!me.owner;
+    const intro = document.getElementById("uji-intro");
+    if (intro) intro.hidden = !!me.owner;
   }
 
   // Last /me answer for this token, so a signed-in page renders at once instead of
