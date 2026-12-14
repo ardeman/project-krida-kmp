@@ -813,10 +813,12 @@ private struct PerangKapalBoardView: View {
             } else if let notice = table.notice {
                 Text(notice).font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.error)
             } else {
-                Text(shotLine).font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted)
+                // A space when there is nothing to say: an empty Text collapses and the
+                // board, fitted around this box, would jump.
+                Text(shotLine.isEmpty ? " " : shotLine).font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted)
             }
         }
-        .lineLimit(2)
+        .lineLimit(2, reservesSpace: true)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .modifier(hudBox("status"))

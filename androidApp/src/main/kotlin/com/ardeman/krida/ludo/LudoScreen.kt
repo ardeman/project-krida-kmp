@@ -63,6 +63,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -802,9 +803,16 @@ private fun StatusLine(table: LudoTable, state: LudoState, canPick: Boolean, mod
             stringResource(R.string.ludo_capture_again)
         else -> stringResource(R.string.ular_turn_of, if (table.mySeat == state.turn) stringResource(R.string.bot_you) else table.name(state.turn))
     }
-    if (text.isNotEmpty()) {
-        Text(text, style = Theme.font(13, FontWeight.Bold, Theme.ink), textAlign = TextAlign.End, modifier = modifier.fillMaxWidth())
-    }
+    // Always drawn, two lines tall even when empty, so the die and the board don't move.
+    Text(
+        text,
+        style = Theme.font(13, FontWeight.Bold, Theme.ink),
+        textAlign = TextAlign.End,
+        minLines = 2,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

@@ -1064,8 +1064,9 @@ private fun ShotLine(state: PerangKapalState, canPlace: Boolean, canFire: Boolea
         state.lastHit == false -> stringResource(R.string.perang_kapal_miss)
         canFire -> stringResource(R.string.perang_kapal_your_turn)
         else -> null
-    } ?: return
-    Text(text, style = Theme.font(13, FontWeight.Bold, Theme.muted), textAlign = TextAlign.Center, maxLines = 1)
+    }
+    // Drawn even when empty, one line tall, so the board fitted around the status box stays put.
+    Text(text.orEmpty(), style = Theme.font(13, FontWeight.Bold, Theme.muted), textAlign = TextAlign.Center, maxLines = 1)
 }
 
 private fun shipName(kind: Int) = when (kind) {

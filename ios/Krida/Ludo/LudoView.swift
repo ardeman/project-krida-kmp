@@ -712,7 +712,9 @@ private struct LudoBoardView: View {
                 .accessibilityLabel(Text("Roll"))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { model.roll(.short) }
-            Text(status)
+            // An empty Text drops its reserved lines: keep a space so the box never collapses
+            // and the die and the board don't move.
+            Text(status.isEmpty ? " " : status)
                 .font(Theme.font(13 * s, .bold))
                 .foregroundStyle(Theme.ink)
                 .multilineTextAlignment(tall ? .center : .trailing)

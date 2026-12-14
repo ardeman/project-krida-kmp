@@ -643,7 +643,8 @@ private struct UlarTanggaBoardView: View {
                 .accessibilityLabel(Text("Roll"))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { model.roll(.short) }
-            Text(status)
+            // An empty Text drops its reserved lines: keep a space so the box never collapses.
+            Text(status.isEmpty ? " " : status)
                 .font(Theme.font(14 * s, .bold))
                 .foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
