@@ -354,11 +354,17 @@ ${site}invite/?ref=(write your code)`,
     pass2Field?.querySelectorAll("input").forEach((input) => { input.required = false; });
     const mail = document.getElementById("promo-mail");
     const name = document.getElementById("promo-name");
+    // The account already knows the name and email: keep them in the form data but
+    // out of sight, as on the tester page. A field the account lacks stays visible.
     if (mail && me.contact) {
       mail.value = me.contact;
       mail.readOnly = true;
+      mail.closest("div").hidden = true;
     }
-    if (name && me.name && me.name !== "Pemilik") name.value = me.name;
+    if (name && me.name && me.name !== "Pemilik") {
+      name.value = me.name;
+      name.closest("div").hidden = true;
+    }
     const makeCard = document.getElementById("ajak-make");
     if (makeCard) makeCard.hidden = !!me.owner;
 
@@ -403,7 +409,8 @@ ${site}invite/?ref=(write your code)`,
           lineIn(mineOut, t("Dibatalkan", "Reversed") + " · " + p.reversed);
         }
         showCode(me.code);
-        form?.querySelector("button[type=submit]")?.setAttribute("hidden", "");
+        // The code exists and cannot change, so nothing is left to fill in.
+        if (form) form.hidden = true;
       }
     }
   }
