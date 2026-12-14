@@ -539,7 +539,8 @@ in the same commit as the code.
   points and reports. At rollout freeze the set of accounts with at least one submitted
   report as Founding Testers. Invite codes alone do not qualify. The permanent badge is
   visible to the account holder and beside already public, approved credits only. Each
-  approved report still earns one point. Points are not redeemable.
+  approved report still earns one point. Points become redeemable for in-game rewards
+  (see "Tester point redemption" below); they still never turn into money.
 - **Invite codes on the site (owner, 2026-12-12):** `/ajak/` and `/en/invite/` share the
   same login. One code per email (`KR-…`) adds 1 point the first time it is made. The
   Uji and Ajakan pages use Bilah's card + tab layout in Krida clay style. Store-unlock
@@ -566,6 +567,15 @@ in the same commit as the code.
   offering commission now; the legal and tax check follows later. The page leads with
   three steps, keeps the full terms in a collapsible section and states the 18+ rule for
   withdrawals. The site nav calls the page "Partner".
+- **Tester point redemption (owner, 2026-12-14):** testers are not paid; instead points
+  buy in-game rewards. Starting prices: 50 stars for 2 points, a tester-only dice or frame
+  for 5, one month of Plus for 10 (at most once a month per account), 25 merchandise
+  points for 15. Prices may be tuned. Redeeming spends a balance; the lifetime total is
+  kept apart so the Founding badge and credits never drop. Points from invite codes
+  cannot be redeemed. Rewards go to a linked game account, never to cash, and nothing is
+  tied to store ratings or reviews. Roll out stars and the tester cosmetic first; Plus
+  needs a store-free grant, merch waits for merch redemption. Paid testers (per report or
+  a monthly panel) are deferred until the legal and tax review.
 - **Ranked (owner, 2026-12-12):** phase 4 mockup approved
   ([mockups/ranked.md](mockups/ranked.md)). Online, all-human rooms only, off by default.
   Rating starts at 1000 (bronze &lt;1100, silver &lt;1300, gold &lt;1500, master ≥1500).

@@ -15,6 +15,17 @@ file in the same commit when an item is done or a new one comes up. Last updated
   purchase. The owner enters net IDR in the Partner order queue after 30 days. Legal
   and tax review follows later ([decisions.md](decisions.md)).
 
+- **Tester point redemption (2026-12-14):** decided, not built
+  ([decisions.md](decisions.md)). Blocker: a tester account (`uji_people`, email and
+  password on the site) has no link to a game account (`users`, Google/Apple `sub`, no
+  email stored). The only bridge today is a Partner code typed at game account creation
+  (`partner_refs`), which is not proof of ownership. Needed: (1) a link flow, e.g. a
+  one-time code shown in the game and entered on `/uji/`, one game account per tester;
+  (2) a spendable balance beside lifetime `uji_people.points`, excluding invite-code
+  points; (3) deliver stars through `progress_grants`, the tester cosmetic through
+  `cosmetics`; (4) later a store-free Plus grant (the `plus` row assumes a store order)
+  and merch through `prize_points` once merch redemption is open.
+
 - **Google Play (2026-12-14):** production access granted. Recheck monetization setup
   and RTDN. Weekly entry is free and merchandise points are weekly only. Plus prizes
   are digital. Deploy relay and web, check both phones, update IARC and review rules
