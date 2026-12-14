@@ -61,9 +61,6 @@ const copy = {
     detail: "Apa yang terjadi",
     shot: "Tangkapan layar",
     send: "Kirim laporan",
-    logTitle: "Log admin",
-    logMail: "Email terakhir",
-    logAudit: "Aktivitas admin",
     names: "Daftar penguji",
     namesLead: "Nama penguji yang laporannya lolos tampil di sini. Kirim laporan, dan begitu lolos, namamu ikut tercantum.",
     namesEmpty: "Belum ada laporan yang lolos. Jadilah yang pertama.",
@@ -117,9 +114,6 @@ const copy = {
     detail: "What happened",
     shot: "Screenshot",
     send: "Send the report",
-    logTitle: "Admin log",
-    logMail: "Recent email",
-    logAudit: "Admin activity",
     names: "Tester list",
     namesLead: "Testers whose reports passed are listed here. Send a report, and once it passes, your name joins them.",
     namesEmpty: "No report has passed yet. Be the first.",
@@ -262,13 +256,6 @@ const copy = {
         </ul>
       </section>
 
-      <section class="uji-card uji-logs" id="uji-log-card" hidden>
-        <h2>{copy.logTitle}</h2>
-        <h3>{copy.logMail}</h3>
-        <ul class="uji-log-list" id="uji-log-mail"></ul>
-        <h3>{copy.logAudit}</h3>
-        <ul class="uji-log-list" id="uji-log-audit"></ul>
-      </section>
       <p class="uji-muted uji-aside" id="uji-aside">
         {copy.inviteLead}{" "}
         <a href={ajak}>{copy.inviteLink}</a>
@@ -463,7 +450,6 @@ const copy = {
       }
       if (me.owner && Array.isArray(me.merchOrders) && me.merchOrders.length) showMerchQueue(me.merchOrders);
     }
-    showLogs(me);
     showRewards(me.owner ? null : me.rewards);
     const reportCard = form?.closest("section");
     if (reportCard) reportCard.hidden = !!me.owner;
@@ -478,71 +464,6 @@ const copy = {
       const namesEmpty = document.getElementById("uji-names-empty");
       if (namesEmpty) namesEmpty.textContent = t("Belum ada nama di daftar.", "No names on the list yet.");
     }
-  }
-
-  // Owner-only log card: recent mail and admin actions, each with its time. Repeats of
-  // the same mail in a row collapse into one line ("Kode admin ×3").
-  const logTime = (raw) => {
-    const at = new Date(String(raw || "").replace(" ", "T") + "Z");
-    if (isNaN(at)) return "";
-    const today = new Date().toDateString() === at.toDateString();
-    return at.toLocaleString(en ? "en-GB" : "id-ID", today
-      ? { hour: "2-digit", minute: "2-digit" }
-      : { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  };
-  const auditWord = (action) => ({
-    report_pass: t("Laporan lolos", "Report passed"),
-    report_reject: t("Laporan ditolak", "Report rejected"),
-    report_reject_all: t("Tolak semua laporan", "Rejected all reports"),
-    merch_shipped: t("Merch dikirim", "Merch shipped"),
-    merch_cancelled: t("Merch dibatalkan", "Merch cancelled"),
-    credit_hide: t("Nama disembunyikan", "Name hidden"),
-    role_grant: t("Jadi admin", "Made admin"),
-    role_revoke: t("Admin dicabut", "Admin removed"),
-    rename: t("Ganti nama", "Renamed"),
-  })[action] || String(action || "").replace(/_/g, " ");
-  function logRow(list, time, text, bad) {
-    const li = document.createElement("li");
-    if (bad) li.className = "is-bad";
-    const when = document.createElement("span");
-    when.className = "uji-log-time";
-    when.textContent = time;
-    const what = document.createElement("span");
-    what.textContent = text;
-    li.append(when, what);
-    list.appendChild(li);
-  }
-  function showLogs(me) {
-    const card = document.getElementById("uji-log-card");
-    const mailList = document.getElementById("uji-log-mail");
-    const auditList = document.getElementById("uji-log-audit");
-    if (!card || !mailList || !auditList) return;
-    const mail = me.owner && Array.isArray(me.mail) ? me.mail : [];
-    const audit = me.owner && Array.isArray(me.audit) ? me.audit : [];
-    card.hidden = !me.owner;
-    if (!me.owner) return;
-    mailList.replaceChildren();
-    const groups = [];
-    mail.forEach((row) => {
-      const prev = groups[groups.length - 1];
-      if (prev && prev.subject === row.subject && !!prev.ok === !!row.ok) prev.count++;
-      else groups.push({ subject: row.subject, ok: row.ok, at: row.created_at, count: 1 });
-    });
-    groups.forEach((g) => logRow(
-      mailList,
-      logTime(g.at),
-      g.subject + (g.count > 1 ? " ×" + g.count : "") + (g.ok ? "" : " · " + t("gagal terkirim", "not sent")),
-      !g.ok,
-    ));
-    if (!groups.length) logRow(mailList, "", t("Belum ada email.", "No email yet."));
-    auditList.replaceChildren();
-    audit.slice(0, 10).forEach((row) => {
-      const subject = row.action === "rename"
-        ? (row.detail || "") + " → " + (row.target || "")
-        : row.detail || row.target || "";
-      logRow(auditList, logTime(row.created_at), [row.actor_label, auditWord(row.action), subject].filter(Boolean).join(" · "));
-    });
-    if (!audit.length) logRow(auditList, "", t("Belum ada aktivitas.", "No activity yet."));
   }
 
   // Last /me answer for this token, so a signed-in page renders at once instead of
