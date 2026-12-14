@@ -593,8 +593,9 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Landscape header in the narrow left column: wordmark, pill and account on one row;
-     * without room, the "Krida" letters go (die only); still without room, the pill and
-     * account move to a second row under the full wordmark.
+     * without room, the "Krida" letters go (die only); still without room, the pill moves
+     * to a second row under the full wordmark and fills it, the account staying beside the
+     * wordmark if it fits there (else it goes down with the pill).
      */
     @Composable
     private fun LandscapeHeader() {
@@ -629,14 +630,30 @@ class MainActivity : ComponentActivity() {
             val wordW = subcompose("word", wordmark).first().measure(loose).width
             val dieW = subcompose("die", die).first().measure(loose).width
             val controlsW = subcompose("controls", controls).first().measure(loose).width
+            val accountW = subcompose("account") { AccountMenuButton {} }.first().measure(loose).width
             val gap = 8.dp.roundToPx()
             val mode = when {
                 wordW + gap + controlsW <= constraints.maxWidth -> 0
                 dieW + gap + controlsW <= constraints.maxWidth -> 1
-                else -> 2
+                wordW + gap + accountW <= constraints.maxWidth -> 2
+                else -> 3
             }
             val placeables = subcompose("header") {
                 if (mode == 2) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            wordmark()
+                            Spacer(Modifier.weight(1f))
+                            AccountMenuButton { showingAccount = true }
+                        }
+                        com.ardeman.krida.progress.ProgressPill(
+                            onClick = { showingProgress = true },
+                            onShop = { showingShop = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            stretch = true,
+                        )
+                    }
+                } else if (mode == 3) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         wordmark()
                         stretchedControls(true)
