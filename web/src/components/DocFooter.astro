@@ -16,6 +16,8 @@ const copy =
         privacyPath: "en/privacy/",
         terms: "Terms",
         termsPath: "en/terms/",
+        cupRules: "Cup rules",
+        cupRulesPath: "en/cup-rules/",
       }
     : {
         changelog: "Catatan perubahan",
@@ -24,6 +26,8 @@ const copy =
         privacyPath: "privasi/",
         terms: "Ketentuan",
         termsPath: "ketentuan/",
+        cupRules: "Aturan piala",
+        cupRulesPath: "aturan-piala/",
       };
 ---
 
@@ -36,6 +40,8 @@ const copy =
     {" · "}
     <a href={`${root}/${copy.privacyPath}`}>{copy.privacy}</a>
     {" · "}
-    <a href={`${root}/${copy.termsPath}`}>{copy.terms}</a></span
+    <a href={`${root}/${copy.termsPath}`}>{copy.terms}</a>
+    {" · "}
+    <a href={`${root}/${copy.cupRulesPath}`}>{copy.cupRules}</a></span
   >
 </footer>
