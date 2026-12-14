@@ -521,6 +521,8 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
   box-shadow: var(--clay-shadow-lift);
 }
 .feature h3 { margin-top: 0; }
+.feature .feature-links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; }
+.feature-links a { color: var(--accent); font-weight: 600; }
 
 .voxel { display: inline-block; flex: none; }
 

@@ -25,7 +25,7 @@ const copy = {
   id: {
     title: "Krida — Board games Nusantara, main bareng di mana saja",
     description:
-      "Congklak, ular tangga, ludo, perang kapal, gaple dan werewolf. Lawan komputer, main offline lewat Bluetooth atau Wi‑Fi, atau online. Android dan iPhone bisa main bareng.",
+      "Congklak, ular tangga, ludo, perang kapal, gaple dan werewolf. Lawan komputer, main offline lewat Bluetooth atau Wi‑Fi, atau online, plus piala mingguan gratis. Android dan iPhone bisa main bareng.",
     gamesNav: "Permainan",
     whyNav: "Kenapa",
     h1: "Main bareng, di mana saja.",
@@ -55,6 +55,15 @@ const copy = {
       { name: "Gaple", players: "2–4 pemain", tagline: "Sambung ujungnya, habiskan kartumu." },
       { name: "Werewolf", players: "5–8 pemain", tagline: "Temukan serigala sebelum mereka menguasai desa." },
     ],
+    cupsNav: "Piala",
+    cupsTitle: "Piala & Plus",
+    cupsLead: "Main santai boleh, mau bersaing juga bisa.",
+    cups: [
+      { title: "Piala mingguan gratis", body: "Turnamen tiap minggu untuk semua pemain, dengan pengingat jadwal. Poin hadiahnya bisa ditukar merch.", links: [["Aturan piala", "aturan-piala/"], ["Merch", "merch/"]] },
+      { title: "Ranked & musim", body: "Main online di mode Ranked dan kejar 100 besar peringkat tiap kuartal." },
+      { title: "Progres & Toko", body: "Bintang, XP, misi harian, dan lencana di tiap permainan. Tukar bintang dengan tema papan, dadu, bidak, bingkai, dan emote." },
+      { title: "Krida Plus", body: "Langganan bulanan atau tahunan: bebas iklan, 100 bintang tiap bulan, kosmetik eksklusif, statistik lengkap, dan piala harian Plus. Semua permainan tetap gratis.", links: [["Ketentuan", "ketentuan/"]] },
+    ],
     whyTitle: "Kenapa Krida",
     whyLead: "Dirancang agar keluarga dan teman bisa duduk satu meja, apa pun HP-nya.",
     features: [
@@ -63,7 +72,7 @@ const copy = {
       { title: "Online juga bisa", body: "Bagikan kode room atau QR ke teman yang jauh, atau gabung room publik dan cari pemain lain." },
       { title: "Lawan komputer", body: "Main sendiri lawan komputer, atau gantian berdua di satu HP. Kursi kosong bisa diisi komputer." },
       { title: "Teman", body: "Akun opsional lewat Apple atau Google: tambah teman dengan kodenya dan undang mereka ke room." },
-      { title: "Ringan", body: "Aplikasi native, ukuran kecil, lancar di tablet kelas menengah." },
+      { title: "Ringan", body: "Aplikasi native tanpa mesin game berat, lancar di HP dan tablet kelas menengah." },
     ],
     lemaDef: "Alasan untuk duduk satu meja, menjadi lawan selama satu ronde, lalu tertawa bersama sesudahnya.",
     lemaSrc: "Dari Sanskerta",
@@ -85,7 +94,7 @@ const copy = {
   en: {
     title: "Krida — Board games from Indonesia, play together anywhere",
     description:
-      "Congklak, snakes & ladders, ludo, battleship, gaple and werewolf. Play the computer, offline over Bluetooth or Wi‑Fi, or online; Android and iPhone play together.",
+      "Congklak, snakes & ladders, ludo, battleship, gaple and werewolf. Play the computer, offline over Bluetooth or Wi‑Fi, or online, with free weekly cups. Android and iPhone play together.",
     gamesNav: "Games",
     whyNav: "Why",
     h1: "Play together, anywhere.",
@@ -115,6 +124,15 @@ const copy = {
       { name: "Gaple", players: "2–4 players", tagline: "Match the ends, empty your hand." },
       { name: "Werewolf", players: "5–8 players", tagline: "Find the wolves before they outnumber the village." },
     ],
+    cupsNav: "Cups",
+    cupsTitle: "Cups & Plus",
+    cupsLead: "Play for fun, or play to win.",
+    cups: [
+      { title: "Free weekly cups", body: "A tournament every week for every player, with schedule reminders. Prize points can be redeemed for merch.", links: [["Cup rules", "en/cup-rules/"], ["Merch", "en/merch/"]] },
+      { title: "Ranked & seasons", body: "Play online in Ranked mode and chase the top 100 each quarter." },
+      { title: "Progress & Shop", body: "Stars, XP, daily missions, and badges in every game. Spend stars on board, dice and piece skins, frames, and emotes." },
+      { title: "Krida Plus", body: "Monthly or yearly: no ads, 100 stars every month, exclusive cosmetics, detailed stats, and daily Plus cups. Every game stays free.", links: [["Terms", "en/terms/"]] },
+    ],
     whyTitle: "Why Krida",
     whyLead: "Built so family and friends can share one table, whatever phone they bring.",
     features: [
@@ -123,7 +141,7 @@ const copy = {
       { title: "Online too", body: "Share a room code or QR with a friend far away, or join a public room and find other players." },
       { title: "Against the computer", body: "Play solo against the computer, or take turns on one phone. Empty seats can go to the computer." },
       { title: "Friends", body: "An optional account with Apple or Google: add friends by their code and invite them to your room." },
-      { title: "Lightweight", body: "A native app, small download, smooth on a mid-range tablet." },
+      { title: "Lightweight", body: "A native app with no heavy game engine, smooth on mid-range phones and tablets." },
     ],
     lemaDef: "A reason to sit at one table, be rivals for a round, and laugh together afterwards.",
     lemaSrc: "Indonesian, from Sanskrit",
@@ -158,6 +176,7 @@ const year = new Date().getFullYear();
         <nav class="nav-links" aria-label="Krida">
           <a class="pill" href="#games">{copy.gamesNav}</a>
           <a class="pill" href="#modes">{copy.modesTitle}</a>
+          <a class="pill" href="#cups">{copy.cupsNav}</a>
           <a class="pill" href="#why">{copy.whyNav}</a>
         </nav>
         <LangSwitch lang={lang} alternates={alternates} />
@@ -242,6 +261,30 @@ const year = new Date().getFullYear();
               <span class="mode-num" aria-hidden="true">{i + 1}</span>
               <h3>{m.title}</h3>
               <p>{m.body}</p>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section id="cups" class="section">
+      <div class="section-head">
+        <h2>{copy.cupsTitle}</h2>
+        <p class="section-lead">{copy.cupsLead}</p>
+      </div>
+      <div class="features">
+        {
+          copy.cups.map((c) => (
+            <article class="feature">
+              <h3>{c.title}</h3>
+              <p>{c.body}</p>
+              {c.links && (
+                <p class="feature-links">
+                  {c.links.map(([label, path]) => (
+                    <a href={`${root}/${path}`}>{label}</a>
+                  ))}
+                </p>
+              )}
             </article>
           ))
         }

@@ -41,7 +41,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
   monthly or yearly, 100 ★ per month, Remove ads stays on sale. Client Subscribe / price / Restore
   wired 2026-12-13 (Play Billing SUBS + StoreKit 2); muted until the store returns a
   price; the card does not show "You're on Plus" from a local receipt. Terms pages are
-  in the site (`/ketentuan/`, `/en/terms/`) and go live on the next web deploy.
+  in the site (`/ketentuan/`, `/en/terms/`), live since 2026-12-13.
   `krida_plus_monthly` was created in both stores on 2026-12-13
   with Indonesia pricing of Rp19.000 per month. On 2026-12-14 added Rp149.000 yearly.
   Play base plans `monthly` and `yearly` are **Active** (2026-12-14), and Play RTDN
