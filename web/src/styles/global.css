@@ -1189,3 +1189,29 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 
 #partner-payouts { overflow-wrap: anywhere; }
 #partner-payouts .uji-code { max-width: 100%; box-sizing: border-box; }
+
+/* Loading spinner (public/busy.js marks the button a request came from). */
+@keyframes krida-spin { to { transform: rotate(360deg); } }
+button[aria-busy="true"],
+.is-busy {
+  cursor: progress;
+}
+button[aria-busy="true"] { pointer-events: none; align-items: center; }
+button[aria-busy="true"]::before,
+.is-busy::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+  margin-inline-end: 0.5em;
+  vertical-align: -0.12em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: krida-spin 0.7s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  button[aria-busy="true"]::before,
+  .is-busy::before { animation-duration: 1.6s; }
+}

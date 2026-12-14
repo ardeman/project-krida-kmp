@@ -134,10 +134,11 @@
     box.querySelector("#uji-stepup-code").value = "";
   }
 
-  function note(msg) {
+  function note(msg, busy) {
     var err = ensureDialog().querySelector("[data-step-err]");
     err.hidden = !msg;
     err.textContent = msg || "";
+    err.classList.toggle("is-busy", !!busy);
   }
 
   function failOpen() {
@@ -159,7 +160,7 @@
   }
 
   function sendCode(resend) {
-    note(resend ? say("Mengirim ulang…", "Resending…") : say("Mengirim kode…", "Sending code…"));
+    note(resend ? say("Mengirim ulang…", "Resending…") : say("Mengirim kode…", "Sending code…"), true);
     return fetch(relayBase + "/v1/testers/admin/stepup", {
       method: "POST",
       headers: authHeaders(),
@@ -203,7 +204,7 @@
       note(say("Isi 6 digit.", "Enter 6 digits."));
       return;
     }
-    note(say("Memeriksa…", "Checking…"));
+    note(say("Memeriksa…", "Checking…"), true);
     fetch(relayBase + "/v1/testers/admin/stepup", {
       method: "POST",
       headers: authHeaders(),
