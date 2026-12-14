@@ -238,7 +238,7 @@ async function run() {
   const webSession = await call("POST", "/v1/auth/exchange", { json: { code: webCode, verifier } });
   const webToken = webSession.data.token;
   const shop = await call("GET", "/v1/merch", { token: webToken });
-  assert.deepEqual(shop.data, { enabled: false, balance: 0, prices: { stickers: 100, shirt: 500 }, orders: [] });
+  assert.deepEqual(shop.data, { enabled: true, balance: 0, prices: { stickers: 100, shirt: 500 }, orders: [] });
   assert.equal((await call("GET", "/v1/merch")).status, 401);
   await call("POST", "/v1/auth/signout", { token: webToken });
   const stolen = await googleCode(verifier);
