@@ -121,10 +121,10 @@ extension View {
     }
 
     /// For a full-width top row of an upright game (header, seats): clears a top-trailing
-    /// camera (Duo cover) on both sides so the row stays centered over the board. The board
+    /// camera (Duo cover) on its side only, so the row keeps the width left of it. The board
     /// below keeps the full width. No padding on any other screen.
     func clearTopCamera(_ hole: PunchHole?, already: CGFloat = 0) -> some View {
-        padding(.horizontal, hole?.extra(for: .topTrailing, already: already) ?? 0)
+        padding(.trailing, hole?.extra(for: .topTrailing, already: already) ?? 0)
     }
 
     /// For a narrow column in the landscape bottom-trailing corner (die and turn hint): lifts
