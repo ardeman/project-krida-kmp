@@ -150,8 +150,7 @@ and uses the relay's verified Plus status.
   plans on `krida_plus_monthly` are **Active** (2026-12-14). Open: test purchase and
   Restore with a Play license tester on the Pixel.
 - [ ] **Apple release** — review screenshots added and both subscriptions submitted with 1.0.12 (2026-12-14); still open:
-  configure the production V2 notification URL, and submit both subscriptions
-  with the next app version.
+  configure the production V2 notification URL.
 
 **Category:** Play: Games → Board. App Store: Games (primary), Board (sub-category); secondary
 category Family is not used (the app is not in Families / Kids).
