@@ -18,6 +18,7 @@ import { merch, MERCH_SCHEMA } from "./merch";
 import { CUPS_SCHEMA, prizePointsBalance, routeCups } from "./cups";
 import { verifyRemoveAds, PLUS_SCHEMA, routePlus, syncAnnualBonus } from "./plus";
 import { RANKED_SCHEMA, routeRanked } from "./ranked";
+import { UJI_REDEEM_SCHEMA, issueLinkCode } from "./uji-redeem";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const STATE_MS = 10 * 60_000;
@@ -85,6 +86,7 @@ const SCHEMA = [
   ...PLUS_SCHEMA,
   ...CUPS_SCHEMA,
   ...MERCH_SCHEMA,
+  ...UJI_REDEEM_SCHEMA,
 ];
 
 interface User {
@@ -112,7 +114,7 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   const ranked = path === "/v1/ranked" || path.startsWith("/v1/ranked/");
   const plus = path === "/v1/plus" || path.startsWith("/v1/plus/");
   const cups = path === "/v1/cups" || path.startsWith("/v1/cups/");
-  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked && !plus && !cups && path !== "/v1/merch" && path !== "/v1/partner/remove-ads") return null;
+  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked && !plus && !cups && path !== "/v1/merch" && path !== "/v1/partner/remove-ads" && path !== "/v1/uji-link/code") return null;
   const db = env.DB;
   if (!db) return fail(503, "accounts_unavailable");
   try {
@@ -141,6 +143,12 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     const user = await authed(db, request);
     if (!user) return fail(401, "unauthorized");
     return verifyRemoveAds(env, db, user.id, await body(request));
+  }
+  if (path === "/v1/uji-link/code" && method === "POST") {
+    // The game shows this code; the tester types it on /uji/ (src/uji-redeem.ts).
+    const user = await authed(db, request);
+    if (!user) return fail(401, "unauthorized");
+    return json(await issueLinkCode(db, user.id));
   }
   if (path === "/v1/merch") {
     const user = await authed(db, request);
@@ -445,6 +453,8 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
     db.prepare("DELETE FROM plus WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM merch_orders WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM prize_points WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM uji_links WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM uji_link_codes WHERE user_id = ?").bind(user.id),
     ...detachBuyer(db, user.id),
     db.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
   ]);

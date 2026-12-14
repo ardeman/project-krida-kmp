@@ -20,12 +20,16 @@ object Cosmetics {
         ALL, CONGKLAK, LUDO, ULAR, GAPLE, KAPAL, BALOK, WEREWOLF, FRAME, TITLE, EMOTES,
     }
 
-    /** How an item is obtained. Plus rows require an active entitlement. Season rows are granted. */
+    /**
+     * How an item is obtained. Plus rows require an active entitlement. Season rows are granted.
+     * Tester rows are redeemed with tester points on the site and granted by the relay.
+     */
     enum class Price {
         FREE,
         STARS,
         PLUS,
         SEASON,
+        TESTER,
     }
 
     data class Item(
@@ -38,12 +42,16 @@ object Cosmetics {
         val isDefault: Boolean = false,
     )
 
+    /** Tester-only frame; the relay grants it (relay/src/uji-redeem.ts). */
+    const val TESTER_FRAME: String = "frame_tester"
+
     val ALL: List<Item> = listOf(
         Item("frame_default", Slot.FRAME, Price.FREE, isDefault = true),
         Item("frame_gold", Slot.FRAME, Price.STARS, 60),
         Item("frame_seed", Slot.FRAME, Price.STARS, 80),
         Item("frame_plus", Slot.FRAME, Price.PLUS),
         Item(Season.FRAME, Slot.FRAME, Price.SEASON),
+        Item(TESTER_FRAME, Slot.FRAME, Price.TESTER),
 
         Item("title_none", Slot.TITLE, Price.FREE, isDefault = true),
         Item(Season.TITLE, Slot.TITLE, Price.SEASON),
@@ -143,6 +151,7 @@ object Cosmetics {
         "frame_gold" -> floatArrayOf(0.95f, 0.78f, 0.28f)
         Season.FRAME -> floatArrayOf(0.98f, 0.72f, 0.18f)
         "frame_seed" -> floatArrayOf(0.72f, 0.52f, 0.28f)
+        TESTER_FRAME -> floatArrayOf(0.18f, 0.60f, 0.56f)
         else -> null
     }
 
@@ -311,7 +320,7 @@ object Cosmetics {
      * Keeps Android and iOS on the same RGB as the in-game helpers.
      */
     fun previewRgb(id: String): FloatArray? = when (id) {
-        "frame_gold", "frame_seed", Season.FRAME -> frameRgb(id)
+        "frame_gold", "frame_seed", Season.FRAME, TESTER_FRAME -> frameRgb(id)
         "congklak_board_ebony", "congklak_board_teak" -> congklakWood(id).first
         "congklak_seeds_jade", "congklak_seeds_classic" -> congklakSeeds(id)[0]
         "dice_ocean", "dice_orchid" -> diceColors(id).body

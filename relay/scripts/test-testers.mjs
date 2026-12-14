@@ -3,9 +3,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import ts from "typescript";
 const partnerUrl = new URL("../src/partner.ts", import.meta.url).href;
+const redeemUrl = new URL("../src/uji-redeem.ts", import.meta.url).href;
 
 const source = await readFile(new URL("../src/testers.ts", import.meta.url), "utf8");
-const compiled = ts.transpileModule(source.replace('"./partner"', JSON.stringify(partnerUrl)), {
+const compiled = ts.transpileModule(source
+  .replace('"./partner"', JSON.stringify(partnerUrl))
+  .replace('"./uji-redeem"', JSON.stringify(redeemUrl)), {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
 }).outputText;
 const testers = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
@@ -35,6 +38,8 @@ test("the same password and salt hash the same way", async () => {
 test("founding membership freezes once without changing points or exposing pending names", async () => {
   const { DatabaseSync } = await import("node:sqlite");
   const raw = new DatabaseSync(":memory:");
+  // The game account table lives in accounts.ts; the redeem card joins it.
+  raw.exec("CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT NOT NULL)");
   const DB = {
     prepare(sql) {
       const query = (...args) => ({
@@ -84,6 +89,8 @@ test("founding membership freezes once without changing points or exposing pendi
 test("manual withdrawals reserve approved IDR, protect destinations and release once", async () => {
   const { DatabaseSync } = await import("node:sqlite");
   const raw = new DatabaseSync(":memory:");
+  // The game account table lives in accounts.ts; the redeem card joins it.
+  raw.exec("CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT NOT NULL)");
   const worker = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}#payout`);
   const DB = {
     prepare(sql) {

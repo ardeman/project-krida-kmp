@@ -14,6 +14,8 @@ import com.ardeman.krida.core.account.Avatar
 import com.ardeman.krida.core.protocol.Krida
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -102,6 +104,20 @@ object Account {
 
     /** A profile save is running. */
     var savingProfile by mutableStateOf(false)
+        private set
+
+    /** One-time code to link a tester account on the site (`/uji/`); null until asked for. */
+    var testerCode by mutableStateOf<String?>(null)
+        private set
+
+    /** This game account is already linked to a tester account. */
+    var testerLinked by mutableStateOf(false)
+        private set
+
+    var testerBusy by mutableStateOf(false)
+        private set
+
+    var testerFailed by mutableStateOf(false)
         private set
 
     fun init(context: Context) {
@@ -295,6 +311,24 @@ object Account {
         }
     }
 
+    /** Asks the relay for a fresh link code (`POST /v1/uji-link/code`), valid 10 minutes. */
+    fun requestTesterCode() {
+        val saved = token ?: return
+        if (testerBusy) return
+        testerBusy = true
+        testerFailed = false
+        send(Request.Builder().url("$API/v1/uji-link/code").header("Authorization", "Bearer $saved")
+            .post("".toRequestBody(null)).build()) { status, body ->
+            testerBusy = false
+            if (status != 200 || body == null) {
+                testerFailed = true
+                return@send
+            }
+            testerLinked = body["linked"]?.jsonPrimitive?.booleanOrNull == true
+            testerCode = body["code"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotEmpty() }
+        }
+    }
+
     internal fun reportRemoveAds(purchaseToken: String) {
         val session = token ?: return
         val payload = buildJsonObject { put("store", "play"); put("receipt", purchaseToken) }.toString()
@@ -324,6 +358,10 @@ object Account {
         friendError = null
         profileError = null
         savingProfile = false
+        testerCode = null
+        testerLinked = false
+        testerBusy = false
+        testerFailed = false
         prefs().edit().remove(KEY_TOKEN).remove(KEY_USER).apply()
         com.ardeman.krida.progress.PlusStore.syncWithAccount()
     }

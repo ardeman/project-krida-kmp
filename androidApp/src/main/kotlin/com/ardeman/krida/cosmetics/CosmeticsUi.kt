@@ -251,6 +251,13 @@ private fun CosmeticsCard(
                     SecondaryButton(stringResource(R.string.shop_equip), onEquip, height = 34.dp)
                 }
             }
+            item.price == Cosmetics.Price.TESTER && !owned -> {
+                Text(
+                    stringResource(R.string.shop_tester_reward),
+                    style = Theme.font(11, FontWeight.Bold, Theme.muted),
+                    textAlign = TextAlign.Center,
+                )
+            }
             item.price == Cosmetics.Price.SEASON && !owned -> {
                 Text(
                     stringResource(R.string.shop_season_reward),
@@ -365,6 +372,7 @@ fun itemTitle(id: String): String = stringResource(
         "frame_seed" -> R.string.shop_item_frame_seed
         "frame_plus" -> R.string.shop_item_frame_plus
         "frame_season" -> R.string.shop_item_frame_season
+        "frame_tester" -> R.string.shop_item_frame_tester
         "title_none" -> R.string.shop_item_title_none
         "title_top100" -> R.string.shop_item_title_top100
         "title_cup" -> R.string.shop_item_title_cup

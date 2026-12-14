@@ -117,6 +117,23 @@ class CosmeticsTest {
     }
 
     @Test
+    fun testerFrameIsGrantedNotBought() {
+        val s = CosmeticsEngine.empty()
+        assertFalse(CosmeticsEngine.canBuy(s, 1000, Cosmetics.TESTER_FRAME))
+        assertNull(CosmeticsEngine.buy(s, 1000, Cosmetics.TESTER_FRAME))
+        assertEquals(s, CosmeticsEngine.equip(s, Cosmetics.TESTER_FRAME))
+        // The relay adds it to owned; a sync keeps it and it can be equipped.
+        val granted = CosmeticsState(owned = Cosmetics.defaults() + Cosmetics.TESTER_FRAME)
+        val merged = CosmeticsEngine.merge(s, granted)
+        assertTrue(CosmeticsEngine.owns(merged, Cosmetics.TESTER_FRAME))
+        assertEquals(
+            Cosmetics.TESTER_FRAME,
+            CosmeticsEngine.equippedId(CosmeticsEngine.equip(merged, Cosmetics.TESTER_FRAME), Cosmetics.Slot.FRAME),
+        )
+        assertNotNull(Cosmetics.frameRgb(Cosmetics.TESTER_FRAME))
+    }
+
+    @Test
     fun mergeUnionsOwned() {
         val a = CosmeticsEngine.buy(CosmeticsEngine.empty(), 200, "frame_gold")!!.cosmetics
         val b = CosmeticsEngine.buy(CosmeticsEngine.empty(), 200, "congklak_seeds_jade")!!.cosmetics

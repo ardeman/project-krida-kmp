@@ -26,7 +26,7 @@ const copy = {
     lede: "Main seperti biasa. Kalau ada yang mengganggu, ceritakan di sini.",
     intro: [
       "Gunakan versi resmi Krida dari Google Play atau App Store. Kamu bisa mengirim laporan kapan saja.",
-      "Setiap laporan yang disetujui menambah 1 poin dan menampilkan namamu di daftar penguji. Poin penguji terpisah dari poin piala dan tidak bisa ditukar.",
+      "Setiap laporan yang disetujui menambah 1 poin dan menampilkan namamu di daftar penguji. Poin dari laporan bisa ditukar dengan hadiah di dalam game untuk akun Krida-mu, tidak dengan uang. Poin penguji terpisah dari poin piala.",
     ],
     founding: "Pernah mengirim laporan sebelum program ini dimulai? Masuk dengan email lama untuk melihat lencana Founding Tester. Semua poinmu tetap tersimpan.",
     install: "Unduh atau perbarui Krida",
@@ -52,10 +52,10 @@ const copy = {
       { value: "iphone", label: "iPhone" },
       { value: "other", label: "Lainnya" },
     ],
-    brand: "Merek HP",
-    brandHint: "mis. Samsung",
-    model: "Tipe HP",
-    modelHint: "mis. Galaxy A15",
+    brand: "Merek & tipe HP",
+    brandHint: "mis. Samsung Galaxy A15",
+    model: "Tipe & versi OS",
+    modelHint: "mis. One UI 9.5 atau iOS 26",
     summary: "Judul temuan",
     detail: "Apa yang terjadi",
     shot: "Tangkapan layar",
@@ -68,6 +68,11 @@ const copy = {
     namesEmpty: "Belum ada nama.",
     inviteLead: "Punya kode ajakan? Atau mau buat satu?",
     inviteLink: "Buka Partner",
+    redeem: "Tukar poin",
+    redeemLead: "Poin dari laporan yang lolos bisa ditukar dengan hadiah untuk satu akun Krida. Poin dari kode ajakan tidak dihitung, dan hadiah tidak bisa diuangkan.",
+    linkCode: "Kode dari Krida",
+    linkHint: "Di Krida, buka Akun lalu Tautkan akun penguji.",
+    linkSend: "Tautkan",
   },
   en: {
     title: "Krida Community Tester",
@@ -76,7 +81,7 @@ const copy = {
     lede: "Play as usual. If something gets in the way, tell us here.",
     intro: [
       "Use the public release of Krida from Google Play or the App Store. Send feedback at any time.",
-      "Each approved report adds 1 point and lists your name on this page. Tester points are separate from cup points and cannot be redeemed.",
+      "Each approved report adds 1 point and lists your name on this page. Report points buy in-game rewards for your Krida account, never money. Tester points are separate from cup points.",
     ],
     founding: "Sent a report before this program started? Sign in with your original email to see your Founding Tester badge. You keep all your points.",
     install: "Get or update Krida",
@@ -102,10 +107,10 @@ const copy = {
       { value: "iphone", label: "iPhone" },
       { value: "other", label: "Other" },
     ],
-    brand: "Phone brand",
-    brandHint: "e.g. Samsung",
-    model: "Phone model",
-    modelHint: "e.g. Galaxy A15",
+    brand: "Phone brand & model",
+    brandHint: "e.g. Samsung Galaxy A15",
+    model: "OS & version",
+    modelHint: "e.g. One UI 9.5 or iOS 26",
     summary: "Title",
     detail: "What happened",
     shot: "Screenshot",
@@ -118,6 +123,11 @@ const copy = {
     namesEmpty: "No names yet.",
     inviteLead: "Have an invite code? Or want to make one?",
     inviteLink: "Open Partner",
+    redeem: "Redeem points",
+    redeemLead: "Points from passed reports buy rewards for one Krida account. Invite-code points do not count, and rewards cannot be turned into money.",
+    linkCode: "Code from Krida",
+    linkHint: "In Krida, open Account, then Link tester account.",
+    linkSend: "Link",
   },
 }[lang];
 ---
@@ -163,6 +173,26 @@ const copy = {
       <section class="uji-card" id="uji-mine-card" hidden>
         <h2 id="uji-mine-title">{copy.mine}</h2>
         <div id="uji-mine"></div>
+      </section>
+
+      <section class="uji-card" id="uji-redeem-card" hidden>
+        <h2>{copy.redeem}</h2>
+        <p>{copy.redeemLead}</p>
+        <p class="uji-muted" id="uji-balance"></p>
+        <form class="uji-form" id="uji-link" novalidate hidden>
+          <div class="uji-grid">
+            <div class="uji-span">
+              <label for="uji-link-code">{copy.linkCode}</label>
+              <input class="uji-field" id="uji-link-code" name="code" required maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD2345" />
+              <p class="uji-muted">{copy.linkHint}</p>
+            </div>
+          </div>
+          <div class="uji-actions">
+            <button class="install-link" type="submit">{copy.linkSend}</button>
+          </div>
+        </form>
+        <div id="uji-rewards"></div>
+        <p class="uji-result" id="uji-redeem-result" hidden></p>
       </section>
 
       <section class="uji-card">
@@ -300,7 +330,7 @@ const copy = {
       slow_down: ["Terlalu sering. Tunggu sebentar.", "Too many tries. Wait a moment."],
       password: ["Email dan kata sandi itu tidak cocok.", "That email and password do not match."],
       password_match: ["Kedua kata sandi tidak sama, atau kurang dari 8 huruf.", "The two passwords do not match, or they are shorter than 8 characters."],
-      incomplete: ["Lengkapi nama, email, perangkat, merek dan tipe HP, judul, dan cerita.", "Fill in the name, email, device, phone brand and model, title and what happened."],
+      incomplete: ["Lengkapi nama, email, perangkat, merek dan tipe HP, OS, judul, dan cerita.", "Fill in the name, email, device, phone brand and model, OS, title and what happened."],
       shot_large: ["Gambarnya lebih dari 1,5 MB.", "The picture is larger than 1.5 MB."],
       shot_type: ["Gambar harus PNG, JPEG, atau WebP.", "The picture must be PNG, JPEG or WebP."],
       account: ["Email ini bukan akun yang sedang masuk.", "That email is not the signed-in account."],
@@ -339,7 +369,7 @@ const copy = {
       const points = typeof me.points === "number" ? me.points : 0;
       whoText.textContent = me.owner
         ? t("Kamu meninjau laporan.", "You are reviewing reports.")
-        : t(me.name + " · " + points + " poin. Belum bisa ditukar.", me.name + " · " + points + " points. Not redeemable.");
+        : t(me.name + " · " + points + " poin", me.name + " · " + points + " points");
       if (me.founding) whoText.append(document.getElementById("founding-badge").content.cloneNode(true));
     }
     if (passBox) {
@@ -417,6 +447,7 @@ const copy = {
       }
     }
     if (changeCard) changeCard.hidden = !me.canPassword;
+    showRewards(me.owner ? null : me.rewards);
     const reportCard = form?.closest("section");
     if (reportCard) reportCard.hidden = !!me.owner;
   }
@@ -438,6 +469,126 @@ const copy = {
       else sessionStorage.removeItem(ME_KEY);
     } catch (e) {}
   };
+
+  // Tester point redemption: link one Krida account, then spend report points.
+  const redeemCard = document.getElementById("uji-redeem-card");
+  const balanceLine = document.getElementById("uji-balance");
+  const linkForm = document.getElementById("uji-link");
+  const rewardsBox = document.getElementById("uji-rewards");
+  const redeemResult = document.getElementById("uji-redeem-result");
+  const rewardName = (id) => ({
+    stars_50: t("50 ★ bintang", "50 ★ stars"),
+    frame_tester: t("Cincin penguji (bingkai profil)", "Tester ring (profile frame)"),
+  })[id] || id;
+  const redeemSay = (id, enText) => {
+    if (!redeemResult) return;
+    redeemResult.hidden = false;
+    redeemResult.textContent = t(id, enText);
+  };
+  const redeemFail = (code) => {
+    const lines = {
+      bad_code: ["Kode itu salah atau sudah kedaluwarsa. Buat kode baru di Krida.", "That code is wrong or has expired. Make a new one in Krida."],
+      already_linked: ["Akun penguji ini sudah tertaut ke akun Krida lain.", "This tester account is already linked to another Krida account."],
+      account_taken: ["Akun Krida itu sudah tertaut ke penguji lain.", "That Krida account is already linked to another tester."],
+      not_linked: ["Tautkan akun Krida dulu.", "Link a Krida account first."],
+      insufficient_points: ["Poinmu belum cukup.", "You do not have enough points yet."],
+      already_redeemed: ["Hadiah ini hanya bisa ditukar sekali.", "This reward can be redeemed only once."],
+      slow_down: ["Terlalu sering. Tunggu sebentar.", "Too many tries. Wait a moment."],
+    };
+    const pair = lines[code] || ["Belum berhasil. Coba lagi.", "That did not work. Try again."];
+    redeemSay(pair[0], pair[1]);
+  };
+  function showRewards(rewards) {
+    if (!redeemCard) return;
+    redeemCard.hidden = !rewards;
+    if (!rewards) return;
+    const balance = Number(rewards.balance) || 0;
+    if (balanceLine) {
+      balanceLine.textContent = t("Saldo: " + balance + " poin", "Balance: " + balance + " points") +
+        (rewards.linked
+          ? t(" · Tertaut ke " + (rewards.linked.name || "akun Krida"), " · Linked to " + (rewards.linked.name || "a Krida account"))
+          : t(" · Belum tertaut ke akun Krida", " · No Krida account linked yet"));
+    }
+    if (linkForm) linkForm.hidden = !!rewards.linked;
+    if (!rewardsBox) return;
+    rewardsBox.replaceChildren();
+    (rewards.rewards || []).forEach((row) => {
+      const card = document.createElement("div");
+      card.className = "uji-report";
+      const line = document.createElement("p");
+      line.textContent = rewardName(row.id) + " — " + t(row.cost + " poin", row.cost + " points");
+      card.appendChild(line);
+      const actions = document.createElement("div");
+      actions.className = "uji-actions";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "install-link";
+      if (!row.available) {
+        button.textContent = t("Sudah ditukar", "Redeemed");
+        button.disabled = true;
+      } else {
+        button.textContent = t("Tukar", "Redeem");
+        button.disabled = !rewards.linked || balance < row.cost;
+        button.addEventListener("click", () => redeemReward(row, button));
+      }
+      actions.appendChild(button);
+      card.appendChild(actions);
+      rewardsBox.appendChild(card);
+    });
+  }
+  function afterRewards(body) {
+    const me = cachedMe();
+    if (me && body.rewards) {
+      me.rewards = body.rewards;
+      cacheMe(me);
+    }
+    showRewards(body.rewards);
+  }
+  function redeemReward(row, button) {
+    const ask = t("Tukar " + row.cost + " poin dengan " + rewardName(row.id) + "?", "Spend " + row.cost + " points on " + rewardName(row.id) + "?");
+    if (!window.confirm(ask)) return;
+    button.disabled = true;
+    fetch(relay + "/v1/testers/redeem", {
+      method: "POST",
+      headers: headers({ "content-type": "application/json" }),
+      body: JSON.stringify({ reward: row.id }),
+    })
+      .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
+      .then((out) => {
+        if (!out.ok) {
+          redeemFail(out.body && out.body.error);
+          button.disabled = false;
+          return;
+        }
+        afterRewards(out.body);
+        redeemSay("Terkirim. Buka Krida untuk melihat hadiahmu.", "Sent. Open Krida to see your reward.");
+      })
+      .catch(() => {
+        redeemFail("");
+        button.disabled = false;
+      });
+  }
+  if (linkForm) {
+    linkForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.getElementById("uji-link-code");
+      const code = (input && input.value || "").trim();
+      if (!code) return redeemFail("bad_code");
+      fetch(relay + "/v1/testers/link", {
+        method: "POST",
+        headers: headers({ "content-type": "application/json" }),
+        body: JSON.stringify({ code }),
+      })
+        .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
+        .then((out) => {
+          if (!out.ok) return redeemFail(out.body && out.body.error);
+          if (input) input.value = "";
+          afterRewards(out.body);
+          redeemSay("Akun Krida tertaut.", "Krida account linked.");
+        })
+        .catch(() => redeemFail(""));
+    });
+  }
 
   function loadMe() {
     if (!token()) {

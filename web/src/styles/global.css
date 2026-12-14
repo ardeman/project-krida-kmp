@@ -761,6 +761,10 @@ button.install-link {
   background: transparent;
   margin-top: 0;
 }
+button.install-link:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 /* display:* on these nodes must not defeat [hidden]. */
 .uji-tabs [hidden],

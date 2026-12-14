@@ -12972,6 +12972,102 @@
           }
         }
       }
+    },
+    "Tester reward": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tester reward"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hadiah penguji"
+          }
+        }
+      }
+    },
+    "Tester ring": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tester ring"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cincin penguji"
+          }
+        }
+      }
+    },
+    "Link tester account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link tester account"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tautkan akun penguji"
+          }
+        }
+      }
+    },
+    "Tester link code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tester link code"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kode tautan penguji"
+          }
+        }
+      }
+    },
+    "Enter it at krida.ardeman.com/uji within 10 minutes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter it at krida.ardeman.com/uji within 10 minutes."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masukkan di krida.ardeman.com/uji dalam 10 menit."
+          }
+        }
+      }
+    },
+    "Linked to a Community Tester account.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linked to a Community Tester account."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tertaut ke akun Community Tester."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -505,6 +505,10 @@
     <string name="account_delete_detail">Your account and name are removed from Krida. This can\'t be undone.</string>
     <string name="account_failed">That didn\'t work. Check your connection and try again.</string>
     <string name="account_friends">Friends</string>
+    <string name="account_tester_link">Link tester account</string>
+    <string name="account_tester_code">Tester link code</string>
+    <string name="account_tester_code_hint">Enter it at krida.ardeman.com/uji within 10 minutes.</string>
+    <string name="account_tester_linked">Linked to a Community Tester account.</string>
     <string name="account_friend_code">Your friend code</string>
     <string name="account_friend_share_text">Add me as a friend on Krida: %1$s</string>
     <string name="account_friend_hint">Friend\'s code</string>
@@ -828,6 +832,7 @@
     <string name="plus_none">No subscription found</string>
     <string name="plus_privacy">Privacy</string>
     <string name="plus_terms">Terms</string>
+    <string name="shop_tester_reward">Tester reward</string>
     <string name="shop_season_reward">Season reward</string>
     <string name="shop_price_stars">%1$d ★</string>
     <string name="shop_filter_all">All</string>
@@ -839,6 +844,7 @@
     <string name="shop_item_frame_gold">Gold ring</string>
     <string name="shop_item_frame_seed">Seed wreath</string>
     <string name="shop_item_frame_plus">Plus badge</string>
+    <string name="shop_item_frame_tester">Tester ring</string>
     <string name="shop_item_frame_season">Season gold</string>
     <string name="shop_item_title_none">No title</string>
     <string name="shop_item_title_top100">Top 100</string>

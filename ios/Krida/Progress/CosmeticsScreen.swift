@@ -191,6 +191,11 @@ struct CosmeticsScreen: View {
                     Button("Equip") { store.equip(item.id) }
                         .buttonStyle(SecondaryButtonStyle(height: 34 * s))
                 }
+            } else if item.price == .tester && !owned {
+                Text("Tester reward")
+                    .font(Theme.font(11 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center)
             } else if item.price == .season && !owned {
                 Text("Season reward")
                     .font(Theme.font(11 * s, .bold))
@@ -277,6 +282,7 @@ struct CosmeticsScreen: View {
         case "frame_seed": return String(localized: "Seed wreath", bundle: .app)
         case "frame_plus": return String(localized: "Plus badge", bundle: .app)
         case "frame_season": return String(localized: "Season gold", bundle: .app)
+        case "frame_tester": return String(localized: "Tester ring", bundle: .app)
         case "title_none": return String(localized: "No title", bundle: .app)
         case "title_top100": return String(localized: "Top 100", bundle: .app)
         case "title_cup": return String(localized: "Cup champion", bundle: .app)

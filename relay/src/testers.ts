@@ -2,13 +2,15 @@ import {
   PARTNER_SCHEMA, partnerSummary, reviewPartner, reviewQueue, MIN_PAYOUT,
   payoutBalance, payoutHistory, validWithdrawal, requestPayout, cancelPayout, startPayout, closePayout,
 } from "./partner";
+import { UJI_REDEEM_SCHEMA, cleanLinkCode, redeem, redeemLinkCode, rewardsView } from "./uji-redeem";
 /**
  * Tester ledger for the marketing site (`/uji/`, `/ajak/`, and the EN paths).
  *
  * An account is an email plus a password. Sending a report creates the account
  * when it is new, and a passed report adds one point and the public name.
  * One invite code per email (`KR-…`) also adds one point the first time it is
- * made. Points are not redeemable. Store-unlock / cash referral stays later
+ * made. Report points buy in-game rewards for a linked game account
+ * (src/uji-redeem.ts); invite points do not. Cash referral stays later
  * (see docs/decisions.md).
  *
  * The site and the relay are different hosts, so a new session returns its
@@ -424,6 +426,7 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
              id TEXT PRIMARY KEY, subject TEXT NOT NULL, ok INTEGER NOT NULL, created_at TEXT NOT NULL)`,
         ),
         ...PARTNER_SCHEMA.map(sql => env.DB!.prepare(sql)),
+        ...UJI_REDEEM_SCHEMA.map(sql => env.DB!.prepare(sql)),
         env.DB!.prepare(
           `CREATE TABLE IF NOT EXISTS uji_rate_limits (
              key TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL)`,
@@ -691,6 +694,8 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
   if (path === "/v1/testers/password/forgot" && request.method === "POST") return postForgot(request, env);
   if (path === "/v1/testers/password/reset" && request.method === "POST") return postReset(request, env);
   if (path === "/v1/testers/promo" && request.method === "POST") return postPromo(request, env);
+  if (path === "/v1/testers/link" && request.method === "POST") return postLink(request, env);
+  if (path === "/v1/testers/redeem" && request.method === "POST") return postRedeem(request, env);
   if (path === "/v1/testers/review" && request.method === "POST") return postReview(request, env);
   if (path === "/v1/testers/role" && request.method === "POST") return postRole(request, env);
   if (path === "/v1/testers/admin/stepup" && request.method === "POST") return postAdminStepUp(request, env);
@@ -789,7 +794,8 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
       history: await payoutHistory(env.DB!, person.id),
     } : undefined,
     partner: promo ? await partnerSummary(env.DB!, person.id) : undefined,
-    redeemable: false,
+    redeemable: true,
+    rewards: await rewardsView(env.DB!, person.id),
     payable: false,
     reports: reports.results || [],
   }, 200);
@@ -956,6 +962,30 @@ async function postPromo(request: Request, env: TesterEnv): Promise<Response> {
   ]);
   await notifyOwner(env, "Kode ajakan baru: " + code, name + " (" + contact + ")\n" + code + "\n\n" + SITE + "/ajak/");
   return json({ code, points_added: PROMO_POINTS, token: token || undefined }, 200);
+}
+
+/** Links the signed-in tester to the game account that shows the code. */
+async function postLink(request: Request, env: TesterEnv): Promise<Response> {
+  const actor = await sessionActor(request, env);
+  if (!actor || "owner" in actor) return json({ error: "login" }, 401);
+  // 32^8 codes that live 10 minutes; a few tries per window keep guessing hopeless.
+  if (await limited(env, actor.id, "link", 10, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  if (await limited(env, clientIp(request), "link_ip", 30, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const result = await redeemLinkCode(env.DB!, actor.id, cleanLinkCode(body?.code));
+  if (!result.ok) return json({ error: result.error }, result.error === "bad_code" ? 400 : 409);
+  return json({ ok: true, rewards: await rewardsView(env.DB!, actor.id) }, 200);
+}
+
+/** Spends report points on one reward for the linked game account. */
+async function postRedeem(request: Request, env: TesterEnv): Promise<Response> {
+  const actor = await sessionActor(request, env);
+  if (!actor || "owner" in actor) return json({ error: "login" }, 401);
+  if (await limited(env, actor.id, "redeem", 20, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const result = await redeem(env.DB!, actor.id, body?.reward);
+  if (!result.ok) return json({ error: result.error }, result.error === "bad_reward" ? 400 : 409);
+  return json({ ok: true, reward: result.reward, rewards: await rewardsView(env.DB!, actor.id) }, 200);
 }
 
 async function postPassword(request: Request, env: TesterEnv): Promise<Response> {

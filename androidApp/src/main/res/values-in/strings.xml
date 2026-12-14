@@ -490,6 +490,10 @@
     <string name="account_delete_detail">Akun dan namamu dihapus dari Krida. Ini tidak bisa dibatalkan.</string>
     <string name="account_failed">Belum berhasil. Cek koneksimu lalu coba lagi.</string>
     <string name="account_friends">Teman</string>
+    <string name="account_tester_link">Tautkan akun penguji</string>
+    <string name="account_tester_code">Kode tautan penguji</string>
+    <string name="account_tester_code_hint">Masukkan di krida.ardeman.com/uji dalam 10 menit.</string>
+    <string name="account_tester_linked">Tertaut ke akun Community Tester.</string>
     <string name="account_friend_code">Kode temanmu</string>
     <string name="account_friend_share_text">Tambahkan aku jadi teman di Krida: %1$s</string>
     <string name="account_friend_hint">Kode teman</string>
@@ -811,6 +815,7 @@
     <string name="plus_none">Tidak ada langganan</string>
     <string name="plus_privacy">Privasi</string>
     <string name="plus_terms">Ketentuan</string>
+    <string name="shop_tester_reward">Hadiah penguji</string>
     <string name="shop_season_reward">Hadiah musim</string>
     <string name="shop_price_stars">%1$d ★</string>
     <string name="shop_filter_all">Semua</string>
@@ -822,6 +827,7 @@
     <string name="shop_item_frame_gold">Cincin emas</string>
     <string name="shop_item_frame_seed">Karangan biji</string>
     <string name="shop_item_frame_plus">Lencana Plus</string>
+    <string name="shop_item_frame_tester">Cincin penguji</string>
     <string name="shop_item_frame_season">Emas musim</string>
     <string name="shop_item_title_none">Tanpa gelar</string>
     <string name="shop_item_title_top100">100 besar</string>

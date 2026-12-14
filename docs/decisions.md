@@ -576,6 +576,9 @@ in the same commit as the code.
   tied to store ratings or reviews. Roll out stars and the tester cosmetic first; Plus
   needs a store-free grant, merch waits for merch redemption. Paid testers (per report or
   a monthly panel) are deferred until the legal and tax review.
+  Built 2026-12-14: one tester account links to one game account (a code from the
+  game, typed on `/uji/`), only staff may change a link, and the tester-only reward is
+  a profile frame, `frame_tester` (owner chose the frame over a dice skin).
 - **Ranked (owner, 2026-12-12):** phase 4 mockup approved
   ([mockups/ranked.md](mockups/ranked.md)). Online, all-human rooms only, off by default.
   Rating starts at 1000 (bronze &lt;1100, silver &lt;1300, gold &lt;1500, master ≥1500).
