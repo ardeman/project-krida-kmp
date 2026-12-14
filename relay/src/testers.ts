@@ -35,6 +35,14 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const REPORT_POINTS = 1;
 const PROMO_POINTS = 1;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+/** Abuse limits sized for a public launch; carrier NAT shares one IP among many people. */
+const SIGNUPS_PER_IP = 10;
+const MAX_PENDING = 10;
+const SHOTS_PER_DAY = 300;
+const REPORT_MAILS_PER_HOUR = 10;
+const RENAMES_PER_DAY = 3;
 const SITE = "https://krida.ardeman.com";
 const OTP_MINUTES = 10;
 const STEP_UP_MINUTES = 15;
@@ -699,6 +707,7 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
   if (path === "/v1/testers/redeem" && request.method === "POST") return postRedeem(request, env);
   if (path === "/v1/testers/review" && request.method === "POST") return postReview(request, env);
   if (path === "/v1/testers/role" && request.method === "POST") return postRole(request, env);
+  if (path === "/v1/testers/credit/hide" && request.method === "POST") return postCreditHide(request, env);
   if (path === "/v1/testers/admin/stepup" && request.method === "POST") return postAdminStepUp(request, env);
   if (path === "/v1/testers/shot" && request.method === "GET") return getShot(request, env, url);
   return json({ error: "not_found" }, 404);
@@ -803,10 +812,11 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
 }
 
 async function postLogin(request: Request, env: TesterEnv): Promise<Response> {
-  if (await limited(env, clientIp(request), "login", 8, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  if (await limited(env, clientIp(request), "login", 20, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return json({ error: "password" }, 401);
   const contact = cleanContact(body.contact);
+  if (contact && await limited(env, contact, "login-mail", 10, 15 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   const password = String(body.password ?? "");
   if (ownerEmail(env) && contact === ownerEmail(env)) {
     if (!(await envSecretOk(password, env.OWNER_PASSWORD))) return json({ error: "password" }, 401);
@@ -835,7 +845,7 @@ async function postLogout(request: Request, env: TesterEnv): Promise<Response> {
 }
 
 async function postReport(request: Request, env: TesterEnv): Promise<Response> {
-  if (await limited(env, clientIp(request), "report", 6, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  if (await limited(env, clientIp(request), "report", 20, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   const read = await readFields(request);
   if ("error" in read) return json({ error: read.error }, 400);
   const { fields, shot } = read;
@@ -863,6 +873,7 @@ async function postReport(request: Request, env: TesterEnv): Promise<Response> {
       .first<Person>();
     if (!existing) {
       if (!passwordsMatch(fields.password, fields.confirm)) return json({ error: "password_match" }, 400);
+      if (await limited(env, clientIp(request), "signup", SIGNUPS_PER_IP, HOUR)) return json({ error: "slow_down" }, 429);
       person = await personId(fields.contact);
       await env.DB!.prepare(
         `INSERT INTO uji_people (id, name, contact, points, role, created_at)
@@ -877,12 +888,24 @@ async function postReport(request: Request, env: TesterEnv): Promise<Response> {
         .first<Person>();
       await checkPassword(env, created!, fields.password);
     } else {
+      // A legacy account without a password is claimed only through the reset mail,
+      // never by whoever first types its email into a form.
+      if (!existing.pass_hash) return json({ error: "reset_needed" }, 401);
       if (await checkPassword(env, existing, fields.password)) return json({ error: "password" }, 401);
       person = existing.id;
     }
     token = await openSession(env, person);
   }
-  await env.DB!.prepare(`UPDATE uji_people SET name = ?2 WHERE id = ?1`).bind(person, fields.name).run();
+  if (await limited(env, person, "report-person", 5, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  const waiting = await env.DB!.prepare(`SELECT COUNT(*) AS n FROM uji_reports WHERE person_id = ?1 AND status = 'pending'`)
+    .bind(person)
+    .first<{ n: number }>();
+  if (Number(waiting?.n ?? 0) >= MAX_PENDING) return json({ error: "too_many_pending", token: token || undefined }, 429);
+  // Pictures live in D1; a daily budget keeps a flood from filling the database.
+  if (image.bytes && await limited(env, "all", "shots", SHOTS_PER_DAY, DAY)) {
+    return json({ error: "shot_busy", token: token || undefined }, 429);
+  }
+  await renameIfChanged(env, person, fields.name);
   const id = noteId(8);
   await env.DB!.prepare(
     `INSERT INTO uji_reports (id, person_id, device, phone_brand, phone_model, summary, detail, image_type, status, created_at)
@@ -895,7 +918,8 @@ async function postReport(request: Request, env: TesterEnv): Promise<Response> {
       .bind(id, image.type, image.bytes)
       .run();
   }
-  await notifyOwner(
+  // One mail per report until the hourly budget runs out; the queue on /uji/ has the rest.
+  if (!(await limited(env, "owner", "report-mail", REPORT_MAILS_PER_HOUR, HOUR))) await notifyOwner(
     env,
     "Laporan baru: " + fields.summary,
     fields.name + " (" + fields.contact + ") · " + [fields.device, fields.brand, fields.model].filter(Boolean).join(" ") + "\n" + fields.summary + "\n\n" + fields.detail.slice(0, 500),
@@ -929,6 +953,7 @@ async function postPromo(request: Request, env: TesterEnv): Promise<Response> {
       .first<Person>();
     if (!existing) {
       if (!passwordsMatch(password, body.password_confirm)) return json({ error: "password_match" }, 400);
+      if (await limited(env, clientIp(request), "signup", SIGNUPS_PER_IP, HOUR)) return json({ error: "slow_down" }, 429);
       person = await personId(contact);
       await env.DB!.prepare(
         `INSERT INTO uji_people (id, name, contact, points, role, created_at)
@@ -943,12 +968,13 @@ async function postPromo(request: Request, env: TesterEnv): Promise<Response> {
         .first<Person>();
       await checkPassword(env, created!, password);
     } else {
+      if (!existing.pass_hash) return json({ error: "reset_needed" }, 401);
       if (await checkPassword(env, existing, password)) return json({ error: "password" }, 401);
       person = existing.id;
     }
     token = await openSession(env, person);
   }
-  await env.DB!.prepare(`UPDATE uji_people SET name = ?2 WHERE id = ?1`).bind(person, name).run();
+  await renameIfChanged(env, person, name);
   const existing = await env.DB!.prepare(`SELECT code FROM uji_promos WHERE person_id = ?1`)
     .bind(person)
     .first<{ code: string }>();
@@ -1008,6 +1034,24 @@ async function postPassword(request: Request, env: TesterEnv): Promise<Response>
   return json({ ok: true, token }, 200);
 }
 
+/**
+ * Sets a tester's name and, when it changes, logs old and new in the owner's audit list.
+ * The public list keeps the name approved with each report, so a rename never edits it.
+ */
+async function renameIfChanged(env: TesterEnv, personId: string, name: string): Promise<void> {
+  const row = await env.DB!.prepare(`SELECT name, contact FROM uji_people WHERE id = ?1`)
+    .bind(personId)
+    .first<{ name: string; contact: string }>();
+  if (!row || row.name === name) return;
+  await env.DB!.batch([
+    env.DB!.prepare(`UPDATE uji_people SET name = ?2 WHERE id = ?1`).bind(personId, name),
+    env.DB!.prepare(
+      `INSERT INTO uji_admin_audit (id, actor_key, actor_label, action, target, detail, created_at)
+       VALUES (?1, ?2, ?3, 'rename', ?4, ?5, datetime('now'))`,
+    ).bind(noteId(10), personId, row.contact, name, row.name),
+  ]);
+}
+
 // Renames the signed-in tester. The new name shows on the public list for approved reports.
 async function postName(request: Request, env: TesterEnv): Promise<Response> {
   if (await limited(env, clientIp(request), "name", 10, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
@@ -1016,7 +1060,10 @@ async function postName(request: Request, env: TesterEnv): Promise<Response> {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const name = cleanName(body?.name);
   if (!name) return json({ error: "incomplete" }, 400);
-  await env.DB!.prepare(`UPDATE uji_people SET name = ?2 WHERE id = ?1`).bind(actor.id, name).run();
+  if (name !== actor.name && await limited(env, actor.id, "rename", RENAMES_PER_DAY, DAY)) {
+    return json({ error: "rename_limit" }, 429);
+  }
+  await renameIfChanged(env, actor.id, name);
   return json({ ok: true, name }, 200);
 }
 
@@ -1091,6 +1138,7 @@ async function postReview(request: Request, env: TesterEnv): Promise<Response> {
   const status = String(body.status || "");
   if (!/^[A-Z2-9]{8}$/.test(id)) return json({ error: "id" }, 400);
   if (status !== "verified" && status !== "rejected") return json({ error: "status" }, 400);
+  if (status === "rejected" && body.all === true) return rejectAllFrom(env, gate.actor, id);
   const report = await env.DB!.prepare(
     `SELECT r.id, r.person_id, r.status, p.name
      FROM uji_reports r JOIN uji_people p ON p.id = r.person_id
@@ -1100,6 +1148,10 @@ async function postReview(request: Request, env: TesterEnv): Promise<Response> {
     .first<{ id: string; person_id: string; status: string; name: string }>();
   if (!report) return json({ error: "missing" }, 404);
   if (report.status !== "pending") return json({ error: "already" }, 409);
+  // The name goes on the public list, so it must be the one the reviewer saw.
+  if (status === "verified" && typeof body.name === "string" && body.name !== report.name) {
+    return json({ error: "renamed", name: report.name }, 409);
+  }
   if (status === "rejected") {
     await env.DB!.prepare(`UPDATE uji_reports SET status = 'rejected' WHERE id = ?1 AND status = 'pending'`)
       .bind(id)
@@ -1117,6 +1169,37 @@ async function postReview(request: Request, env: TesterEnv): Promise<Response> {
   ]);
   await writeAudit(env, gate.actor, "report_pass", id, report.name);
   return json({ id, status: "verified", points: REPORT_POINTS, credit: report.name }, 200);
+}
+
+/** Rejects every pending report from the person who sent report `id` (spam floods). */
+async function rejectAllFrom(env: TesterEnv, actor: StepActor, id: string): Promise<Response> {
+  const owner = await env.DB!.prepare(
+    `SELECT r.person_id, p.name, p.contact FROM uji_reports r JOIN uji_people p ON p.id = r.person_id WHERE r.id = ?1`,
+  )
+    .bind(id)
+    .first<{ person_id: string; name: string; contact: string }>();
+  if (!owner) return json({ error: "missing" }, 404);
+  const done = await env.DB!.prepare(
+    `UPDATE uji_reports SET status = 'rejected' WHERE person_id = ?1 AND status = 'pending'`,
+  )
+    .bind(owner.person_id)
+    .run();
+  const count = Number(done.meta?.changes ?? 0);
+  await writeAudit(env, actor, "report_reject_all", owner.contact, owner.name + " · " + count);
+  return json({ status: "rejected", count }, 200);
+}
+
+/** Takes one name off the public list without touching points or reports. */
+async function postCreditHide(request: Request, env: TesterEnv): Promise<Response> {
+  const gate = await requireStepUp(request, env);
+  if ("error" in gate) return gate.error;
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const name = String(body?.name ?? "");
+  if (!name) return json({ error: "incomplete" }, 400);
+  const done = await env.DB!.prepare(`DELETE FROM uji_credits WHERE name = ?1`).bind(name).run();
+  if (!Number(done.meta?.changes ?? 0)) return json({ error: "missing" }, 404);
+  await writeAudit(env, gate.actor, "credit_hide", name);
+  return json({ ok: true }, 200);
 }
 
 async function postRole(request: Request, env: TesterEnv): Promise<Response> {

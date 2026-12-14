@@ -230,6 +230,7 @@ ${site}invite/?ref=(write your code)`,
       password_match: ["Kedua kata sandi tidak sama, atau kurang dari 8 huruf.", "The two passwords do not match, or they are shorter than 8 characters."],
       incomplete: ["Lengkapi nama dan email.", "Fill in the name and email."],
       account: ["Email ini bukan akun yang sedang masuk.", "That email is not the signed-in account."],
+      reset_needed: ["Akun ini belum punya kata sandi. Buat dulu lewat Lupa kata sandi di halaman Masuk.", "This account has no password yet. Set one with Forgot the password on the Sign in page."],
     };
     const pair = lines[code] || ["Belum tersimpan. Coba lagi.", "Not saved. Try again."];
     say(pair[0], pair[1]);

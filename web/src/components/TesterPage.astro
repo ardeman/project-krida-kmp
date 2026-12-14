@@ -166,6 +166,7 @@ const copy = {
 
       <section class="uji-card" id="uji-mine-card" hidden>
         <h2 id="uji-mine-title">{copy.mine}</h2>
+        <p class="uji-result" id="uji-review-result" hidden></p>
         <div id="uji-mine"></div>
       </section>
 
@@ -306,6 +307,9 @@ const copy = {
       shot_type: ["Gambar harus PNG, JPEG, atau WebP.", "The picture must be PNG, JPEG or WebP."],
       account: ["Email ini bukan akun yang sedang masuk.", "That email is not the signed-in account."],
       step_up: ["Konfirmasi admin belum selesai.", "Admin confirmation was not finished."],
+      reset_needed: ["Akun ini belum punya kata sandi. Buat dulu lewat Lupa kata sandi di halaman Masuk.", "This account has no password yet. Set one with Forgot the password on the Sign in page."],
+      too_many_pending: ["Sudah ada 10 laporanmu yang menunggu ditinjau. Tunggu sebagian selesai dulu.", "You already have 10 reports waiting for review. Wait until some are done."],
+      shot_busy: ["Gambar sedang tidak bisa diterima hari ini. Kirim tanpa gambar dulu.", "Pictures cannot be taken today. Send the report without one for now."],
     };
     const pair = lines[code] || ["Belum terkirim. Coba lagi, atau kirim ke mail@ardeman.com.", "Not sent. Try again, or email mail@ardeman.com."];
     say(pair[0], pair[1]);
@@ -333,6 +337,7 @@ const copy = {
   function showSignedIn(me) {
     setSignedInChrome(true);
     uiCookie(me.owner ? "admin" : "1");
+    if (me.owner && !document.querySelector(".uji-hide")) loadNames();
     if (who && whoText) {
       who.hidden = false;
       const points = typeof me.points === "number" ? me.points : 0;
@@ -386,12 +391,17 @@ const copy = {
           if (row.status === "pending") {
             const actions = document.createElement("div");
             actions.className = "uji-actions";
-            ["verified", "rejected"].forEach((status) => {
+            [["verified", false], ["rejected", false], ["rejected", true]].forEach(([status, all]) => {
               const button = document.createElement("button");
               button.type = "button";
               button.className = "install-link";
-              button.textContent = status === "verified" ? t("Lolos", "Pass") : t("Tolak", "Reject");
-              button.addEventListener("click", () => review(row.id, status));
+              button.textContent = status === "verified"
+                ? t("Lolos", "Pass")
+                : all ? t("Tolak semua dari orang ini", "Reject all from this person") : t("Tolak", "Reject");
+              button.addEventListener("click", () => {
+                if (all && !confirm(t("Tolak semua laporan yang menunggu dari " + (row.contact || "orang ini") + "?", "Reject every waiting report from " + (row.contact || "this person") + "?"))) return;
+                review(row.id, status, row.name, all);
+              });
               actions.appendChild(button);
             });
             card.appendChild(actions);
@@ -594,24 +604,51 @@ const copy = {
       });
   }
 
-  function review(id, status) {
-    const post = window.UjiStepUp
-      ? window.UjiStepUp.staffPost(relay + "/v1/testers/review", { id, status })
-      : fetch(relay + "/v1/testers/review", {
-          method: "POST",
-          headers: headers({ "content-type": "application/json" }),
-          body: JSON.stringify({ id, status }),
-        }).then((res) => res.json().then((body) => ({ ok: res.ok, body })));
-    post
+  // Owner actions report into the review list; the report form is hidden for the owner.
+  const reviewSay = (id, enText) => {
+    const box = document.getElementById("uji-review-result");
+    if (!box) return;
+    box.hidden = false;
+    box.textContent = t(id, enText);
+  };
+  const staffPost = (path, payload) => window.UjiStepUp
+    ? window.UjiStepUp.staffPost(relay + path, payload)
+    : fetch(relay + path, {
+        method: "POST",
+        headers: headers({ "content-type": "application/json" }),
+        body: JSON.stringify(payload),
+      }).then((res) => res.json().then((body) => ({ ok: res.ok, body })));
+  const staffFail = (code) => {
+    if (code === "renamed") reviewSay("Penguji ini baru ganti nama. Periksa nama barunya, lalu tinjau lagi.", "This tester just changed their name. Check the new name, then review again.");
+    else if (code === "step_up") reviewSay("Konfirmasi admin belum selesai.", "Admin confirmation was not finished.");
+    else if (code === "already") reviewSay("Laporan ini sudah ditinjau.", "This report was already reviewed.");
+    else reviewSay("Belum berhasil. Coba lagi.", "That did not work. Try again.");
+  };
+  function review(id, status, name, all) {
+    staffPost("/v1/testers/review", all ? { id, status, all: true } : { id, status, name })
       .then((out) => {
         if (!out.ok) {
-          fail(out.body && out.body.error);
+          staffFail(out.body && out.body.error);
+          loadMe();
           return;
         }
+        if (all) reviewSay(out.body.count + " laporan ditolak.", out.body.count + " reports rejected.");
         loadMe();
         loadNames();
       })
-      .catch(() => fail(""));
+      .catch(() => staffFail(""));
+  }
+  function hideCredit(name) {
+    if (!confirm(t("Sembunyikan \"" + name + "\" dari daftar penguji?", "Hide \"" + name + "\" from the tester list?"))) return;
+    staffPost("/v1/testers/credit/hide", { name })
+      .then((out) => {
+        if (!out.ok) {
+          staffFail(out.body && out.body.error);
+          return;
+        }
+        loadNames();
+      })
+      .catch(() => staffFail(""));
   }
 
   function openShot(id) {
@@ -678,10 +715,19 @@ const copy = {
         if (!names || !body || !Array.isArray(body.names) || body.names.length === 0) return;
         const founders = new Set(body.foundingNames || []);
         names.replaceChildren();
+        const staff = document.documentElement.dataset.in === "admin";
         body.names.forEach((name) => {
           const li = document.createElement("li");
           li.textContent = name;
           if (founders.has(name)) li.append(document.getElementById("founding-badge").content.cloneNode(true));
+          if (staff) {
+            const hide = document.createElement("button");
+            hide.type = "button";
+            hide.className = "uji-hide";
+            hide.textContent = t("Sembunyikan", "Hide");
+            hide.addEventListener("click", () => hideCredit(name));
+            li.append(" ", hide);
+          }
           names.appendChild(li);
         });
       })

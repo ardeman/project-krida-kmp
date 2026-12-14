@@ -214,6 +214,7 @@ const copy = {
           const code = out.body && out.body.error;
           if (code === "login") signOut();
           else if (code === "slow_down") note("set-name-result", "Terlalu sering. Tunggu sebentar.", "Too many tries. Wait a moment.");
+          else if (code === "rename_limit") note("set-name-result", "Nama sudah diganti 3 kali hari ini. Coba lagi besok.", "The name was changed 3 times today. Try again tomorrow.");
           else note("set-name-result", "Belum tersimpan.", "Not saved.");
           return;
         }

@@ -15,6 +15,12 @@ file in the same commit when an item is done or a new one comes up. Last updated
   purchase. The owner enters net IDR in the Partner order queue after 30 days. Legal
   and tax review follows later ([decisions.md](decisions.md)).
 
+- **Public launch of /uji/, /ajak/ and /merch/ (2026-12-14):** tester guards built
+  (legacy password takeover closed, flood limits, rename log and cap, reject-all, hide a
+  public name, Settings page). Deploy the relay before the web. Still open: weekly-cup merch
+  points can be farmed by one person with 4 Google/Apple accounts when few real players
+  enter (results are both-sides consensus); review merch orders by hand before shipping and
+  decide on a guard (account age, distinct devices, same address) before `MERCH_ENABLED`.
 - **Tester point redemption (2026-12-14):** relay and site deployed 2026-12-14; the
   game's link row ships with the next app release
   ([decisions.md](decisions.md)). Account → Link tester account shows an 8-character code

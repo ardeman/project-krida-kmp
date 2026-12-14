@@ -600,7 +600,20 @@ A pending report qualifies privately. Only approval publishes a name. Points are
 
 `POST /v1/testers/password` changes the password of the signed-in account.
 `POST /v1/testers/name` with `{name}` renames the signed-in account (40 characters at most)
-and answers `{ok, name}`.
+and answers `{ok, name}`; a third rename in a day answers `rename_limit`. Every rename,
+here or through a report or invite form, lands in the owner's audit list with the old name.
+The public list keeps the name approved with each report, so renaming never edits it.
+
+Public launch guards: a legacy account with no password answers `reset_needed` on the
+report and invite forms (only the reset mail can set its first password). New accounts are
+capped per IP per hour, logins per IP and per email, reports per IP and per person, and one
+person may have 10 reports waiting (`too_many_pending`). Pictures share a daily budget
+(`shot_busy`) and owner mail stops after 10 reports an hour.
+`POST /v1/testers/review` takes the optional `name` the reviewer saw; a pass answers
+`renamed` (409) when the tester changed it since. With `{id, status: "rejected", all: true}`
+it rejects every waiting report from that report's sender and answers `{count}`.
+`POST /v1/testers/credit/hide` with `{name}` (staff, step-up) takes one name off the
+public list without touching points.
 `POST /v1/testers/password/forgot` with `{contact}` stores a 30-minute reset and
 mails a link when the email binding is set. `POST /v1/testers/password/reset` with
 `{token, next, confirm}` sets the new password. A missing account still answers

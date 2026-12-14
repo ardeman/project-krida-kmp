@@ -203,3 +203,76 @@ test("a signed-in tester can rename; guests and blank names cannot", async () =>
   assert.equal(out.name, "Sari Wulan");
   assert.equal(raw.prepare("SELECT name FROM uji_people WHERE id = 'a'").get().name, "Sari Wulan");
 });
+
+test("public launch guards: legacy accounts, floods, renames and the public list", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const raw = new DatabaseSync(":memory:");
+  const worker = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}#launch`);
+  const DB = {
+    prepare(sql) {
+      const bind = (...args) => ({
+        first: () => raw.prepare(sql).get(...args),
+        all: () => ({ results: raw.prepare(sql).all(...args) }),
+        run: () => ({ meta: raw.prepare(sql).run(...args) }),
+      });
+      return { ...bind(), bind };
+    },
+    batch: statements => statements.map(stmt => stmt.run()),
+  };
+  const ADMIN = "admin-token-for-tests";
+  const env = { DB, ADMIN_TOKEN: ADMIN };
+  let ip = 0;
+  const call = async (path, body, auth) => {
+    const url = new URL("https://example.org/v1/testers/" + path);
+    const headers = { "content-type": "application/json", "cf-connecting-ip": "10.0.0." + (ip++ % 200) };
+    if (auth) headers.authorization = "Bearer " + auth;
+    const res = await worker.handleTesters(new Request(url, { method: "POST", headers, body: JSON.stringify(body) }), env, url);
+    return { ...await res.json(), status: res.status };
+  };
+  const report = (extra, auth) => call("reports", {
+    name: "Sari", contact: "sari@example.org", device: "android", phone_brand: "Pixel", phone_model: "9a",
+    summary: "Board freezes", detail: "After the third move", password: "long-enough", password_confirm: "long-enough", ...extra,
+  }, auth);
+
+  // Warm the schema, then plant a legacy account that never had a password.
+  await call("name", { name: "x" });
+  raw.exec(`INSERT INTO uji_people (id,name,contact,points,role,created_at) VALUES ('old','Old','old@example.org',0,'user','now')`);
+  const claim = await report({ contact: "old@example.org" });
+  assert.equal(claim.status, 401);
+  assert.equal(claim.error, "reset_needed");
+  assert.equal(raw.prepare("SELECT pass_hash FROM uji_people WHERE id='old'").get().pass_hash, null);
+  assert.equal((await call("promo", { name: "Old", contact: "old@example.org", password: "long-enough" })).error, "reset_needed");
+
+  // A new tester; ten waiting reports are the most one person can queue.
+  const first = await report({});
+  assert.equal(first.status, 200);
+  const token = first.token;
+  raw.exec("DELETE FROM uji_rate_limits");
+  for (let i = 1; i < 10; i++) {
+    if (i % 5 === 0) raw.exec("DELETE FROM uji_rate_limits");
+    assert.equal((await report({}, token)).status, 200);
+  }
+  raw.exec("DELETE FROM uji_rate_limits");
+  assert.equal((await report({}, token)).error, "too_many_pending");
+
+  // Renames are logged, capped per day, and never rewrite an approved credit.
+  const pending = raw.prepare("SELECT id FROM uji_reports WHERE status='pending' ORDER BY id LIMIT 2").all();
+  assert.equal((await call("review", { id: pending[0].id, status: "verified", name: "Sari" }, ADMIN)).status, 200);
+  assert.equal((await call("name", { name: "Sari W" }, token)).status, 200);
+  assert.equal(raw.prepare("SELECT detail FROM uji_admin_audit WHERE action='rename'").get().detail, "Sari");
+  assert.deepEqual(raw.prepare("SELECT name FROM uji_credits").all().map(r => r.name), ["Sari"]);
+  const stale = await call("review", { id: pending[1].id, status: "verified", name: "Sari" }, ADMIN);
+  assert.equal(stale.status, 409);
+  assert.equal(stale.error, "renamed");
+  assert.equal((await call("name", { name: "Sari X" }, token)).status, 200);
+  assert.equal((await call("name", { name: "Sari Y" }, token)).status, 200);
+  assert.equal((await call("name", { name: "Sari Z" }, token)).error, "rename_limit");
+
+  // The owner can clear one person's queue and take a name off the public list.
+  const all = await call("review", { id: pending[1].id, status: "rejected", all: true }, ADMIN);
+  assert.equal(all.count, 9);
+  assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM uji_reports WHERE status='pending'").get().n, 0);
+  assert.equal((await call("credit/hide", { name: "Sari" }, ADMIN)).status, 200);
+  assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM uji_credits").get().n, 0);
+  assert.equal(raw.prepare("SELECT points FROM uji_people WHERE contact='sari@example.org'").get().points, 1);
+});
