@@ -181,8 +181,10 @@ notes go on the store form.
 **Graphics:** shipping files in `docs/brand/store/` (Play icon 512×512, feature graphic
 1024×500, phone screenshots). The screenshot editor lives in Pamer Studio at
 `../project-pamerstudio-node/store-screenshots/` (shared editor for every app; skill +
-decks stay there, not in this app repo). App Store 6.9" iPhone (and 13" iPad when ready) use the same shots resized
-to the required pixel sizes.
+decks stay there, not in this app repo). Screenshots are portrait, in Indonesian and English
+(`screenshots/<device>/<id|en>/`): Android phone 1080×1920, iPhone 6.9" 1320×2868 and
+6.5" 1284×2778. Export them with `ORIENTATION=portrait DEVICES=iphone,android node
+scripts/export-krida-asc.mjs` from the editor folder (editor running on :3456).
 
 ## Play Console: App content
 
