@@ -151,7 +151,7 @@ struct ProgressScreen: View {
     private var todayCard: some View {
         let state = store.state
         let ids = ProgressEngine.shared.missionIds(state: state) as? [String] ?? []
-        return VStack(alignment: .leading, spacing: 10 * s) {
+        let content = VStack(alignment: .leading, spacing: 10 * s) {
             HStack {
                 Text("Today").font(Theme.font(18 * s, .heavy))
                 Spacer(minLength: 8 * s)
@@ -192,10 +192,19 @@ struct ProgressScreen: View {
                     .font(Theme.font(12 * s, .bold))
                     .foregroundStyle(Theme.muted)
             }
-            Spacer(minLength: 0)
         }
         .padding(16 * s)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        // Landscape: the card scrolls in its own column, so its height never pushes the
+        // header up or the achievements card past the screen (same as the achievements card).
+        return Group {
+            if tall {
+                content.frame(maxHeight: .infinity, alignment: .top)
+            } else {
+                ScrollView { content }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clay(RoundedRectangle(cornerRadius: 20 * s), fill: Theme.surface, size: .card)
     }
 
