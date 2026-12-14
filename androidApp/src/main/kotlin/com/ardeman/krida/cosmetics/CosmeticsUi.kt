@@ -175,7 +175,8 @@ fun CosmeticsScreen(onBack: () -> Unit, onSignIn: () -> Unit, onOpenCups: (() ->
 @Composable
 private fun FilterRow(current: Cosmetics.Filter, onChange: (Cosmetics.Filter) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        // Scrolls inside the column's width; vertical room keeps the chips' shadows unclipped.
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
