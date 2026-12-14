@@ -385,8 +385,9 @@ struct ContentView: View {
     }
 
     /// Landscape header in the narrow left column: wordmark, pill and account on one row;
-    /// without room, the "Krida" letters go (die only); still without room, the pill and
-    /// account move to a second row under the full wordmark.
+    /// without room, the "Krida" letters go (die only); still without room, the pill moves
+    /// to a second row under the full wordmark and fills it, the account staying beside the
+    /// wordmark if it fits there (else it goes down with the pill).
     private var landscapeHeader: some View {
         let height = 40 * s
         let wordmark = Image("Wordmark").resizable()
@@ -406,6 +407,10 @@ struct ContentView: View {
                 BrandDieMark(height: height).clearPunchHole(hole, .topLeading, already: 24 * s)
                 Spacer(minLength: 8 * s)
                 controls()
+            }
+            VStack(alignment: .leading, spacing: 10 * s) {
+                HStack(spacing: 8 * s) { wordmark; Spacer(minLength: 8 * s); accountMenuButton }
+                ProgressPill(onClick: { showingProgress = true }, onShop: { showingShop = true }, stretch: true)
             }
             VStack(alignment: .leading, spacing: 10 * s) {
                 wordmark
