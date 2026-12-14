@@ -443,6 +443,15 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
              created_at TEXT NOT NULL)`,
         ),
       ]);
+      // Phone brand and model came later; older databases predate the columns.
+      const info = await env.DB!.prepare("PRAGMA table_info(uji_reports)").all<{ name: string }>();
+      const cols = new Set((info.results ?? []).map((r) => r.name));
+      if (!cols.has("phone_brand")) {
+        await env.DB!.prepare("ALTER TABLE uji_reports ADD COLUMN phone_brand TEXT NOT NULL DEFAULT ''").run();
+      }
+      if (!cols.has("phone_model")) {
+        await env.DB!.prepare("ALTER TABLE uji_reports ADD COLUMN phone_model TEXT NOT NULL DEFAULT ''").run();
+      }
     })().catch((err) => {
       schemaReady = undefined;
       throw err;
@@ -579,6 +588,8 @@ type Fields = {
   name: string;
   contact: string;
   device: string;
+  brand: string;
+  model: string;
   summary: string;
   detail: string;
   password: string;
@@ -595,6 +606,8 @@ async function readFields(request: Request): Promise<{ error: string } | { field
         name: cleanName(form.get("name")),
         contact: cleanContact(form.get("contact")),
         device: String(form.get("device") || ""),
+        brand: cleanText(form.get("phone_brand"), 40),
+        model: cleanText(form.get("phone_model"), 60),
         summary: cleanText(form.get("summary"), 120),
         detail: cleanText(form.get("detail"), 2000),
         password: cleanPassword(form.get("password")),
@@ -610,6 +623,8 @@ async function readFields(request: Request): Promise<{ error: string } | { field
       name: cleanName(body.name),
       contact: cleanContact(body.contact),
       device: String(body.device || ""),
+      brand: cleanText(body.phone_brand, 40),
+      model: cleanText(body.phone_model, 60),
       summary: cleanText(body.summary, 120),
       detail: cleanText(body.detail, 2000),
       password: cleanPassword(body.password),
@@ -705,7 +720,7 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
   ).bind(actor.id).first();
   if (isStaff(actor)) {
     const reports = await env.DB!.prepare(
-      `SELECT r.id, r.device, r.summary, r.detail, r.status, r.created_at, r.image_type,
+      `SELECT r.id, r.device, r.phone_brand, r.phone_model, r.summary, r.detail, r.status, r.created_at, r.image_type,
               p.name, p.contact
        FROM uji_reports r JOIN uji_people p ON p.id = r.person_id
        ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END, r.created_at DESC
@@ -863,10 +878,10 @@ async function postReport(request: Request, env: TesterEnv): Promise<Response> {
   await env.DB!.prepare(`UPDATE uji_people SET name = ?2 WHERE id = ?1`).bind(person, fields.name).run();
   const id = noteId(8);
   await env.DB!.prepare(
-    `INSERT INTO uji_reports (id, person_id, device, summary, detail, image_type, status, created_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', datetime('now'))`,
+    `INSERT INTO uji_reports (id, person_id, device, phone_brand, phone_model, summary, detail, image_type, status, created_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'pending', datetime('now'))`,
   )
-    .bind(id, person, fields.device, fields.summary, fields.detail, image.type)
+    .bind(id, person, fields.device, fields.brand, fields.model, fields.summary, fields.detail, image.type)
     .run();
   if (image.bytes && image.type) {
     await env.DB!.prepare(`INSERT INTO uji_shots (report_id, mime, bytes) VALUES (?1, ?2, ?3)`)
@@ -876,7 +891,7 @@ async function postReport(request: Request, env: TesterEnv): Promise<Response> {
   await notifyOwner(
     env,
     "Laporan baru: " + fields.summary,
-    fields.name + " (" + fields.contact + ") · " + fields.device + "\n" + fields.summary + "\n\n" + fields.detail.slice(0, 500),
+    fields.name + " (" + fields.contact + ") · " + [fields.device, fields.brand, fields.model].filter(Boolean).join(" ") + "\n" + fields.summary + "\n\n" + fields.detail.slice(0, 500),
   );
   return json({ id, status: "pending", token: token || undefined }, 200);
 }

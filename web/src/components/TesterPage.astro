@@ -35,7 +35,7 @@ const copy = {
     android: "Android (Google Play)",
     play: "Cara membuat laporan",
     playItems: [
-      "Sebutkan versi Krida, model HP, permainan, dan mode yang kamu pakai.",
+      "Sebutkan versi Krida, permainan, dan mode yang kamu pakai.",
       "Untuk bug, tulis langkahnya, apa yang kamu harapkan, dan apa yang terjadi.",
       "Untuk saran atau koreksi terjemahan, sebutkan layar dan bagian yang perlu diperbaiki.",
     ],
@@ -52,6 +52,10 @@ const copy = {
       { value: "iphone", label: "iPhone" },
       { value: "other", label: "Lainnya" },
     ],
+    brand: "Merek HP",
+    brandHint: "mis. Samsung",
+    model: "Tipe HP",
+    modelHint: "mis. Galaxy A15",
     summary: "Judul temuan",
     detail: "Apa yang terjadi",
     shot: "Tangkapan layar",
@@ -81,7 +85,7 @@ const copy = {
     android: "Android (Google Play)",
     play: "How to report a problem",
     playItems: [
-      "Include your Krida version, phone model, game and play mode.",
+      "Include your Krida version, game and play mode.",
       "For bugs, describe the steps, what you expected and what happened.",
       "For suggestions or translation fixes, tell us which screen and what you would change.",
     ],
@@ -98,6 +102,10 @@ const copy = {
       { value: "iphone", label: "iPhone" },
       { value: "other", label: "Other" },
     ],
+    brand: "Phone brand",
+    brandHint: "e.g. Samsung",
+    model: "Phone model",
+    modelHint: "e.g. Galaxy A15",
     summary: "Title",
     detail: "What happened",
     shot: "Screenshot",
@@ -185,6 +193,14 @@ const copy = {
               <select class="uji-field" id="uji-device" name="device" required>
                 {copy.devices.map((d) => <option value={d.value}>{d.label}</option>)}
               </select>
+            </div>
+            <div>
+              <label for="uji-brand">{copy.brand}</label>
+              <input class="uji-field" id="uji-brand" name="phone_brand" required maxlength="40" placeholder={copy.brandHint} />
+            </div>
+            <div>
+              <label for="uji-model">{copy.model}</label>
+              <input class="uji-field" id="uji-model" name="phone_model" required maxlength="60" placeholder={copy.modelHint} />
             </div>
             <div class="uji-span">
               <label for="uji-summary">{copy.summary}</label>
@@ -284,7 +300,7 @@ const copy = {
       slow_down: ["Terlalu sering. Tunggu sebentar.", "Too many tries. Wait a moment."],
       password: ["Email dan kata sandi itu tidak cocok.", "That email and password do not match."],
       password_match: ["Kedua kata sandi tidak sama, atau kurang dari 8 huruf.", "The two passwords do not match, or they are shorter than 8 characters."],
-      incomplete: ["Lengkapi nama, email, perangkat, judul, dan cerita.", "Fill in the name, email, device, title and what happened."],
+      incomplete: ["Lengkapi nama, email, perangkat, merek dan tipe HP, judul, dan cerita.", "Fill in the name, email, device, phone brand and model, title and what happened."],
       shot_large: ["Gambarnya lebih dari 1,5 MB.", "The picture is larger than 1.5 MB."],
       shot_type: ["Gambar harus PNG, JPEG, atau WebP.", "The picture must be PNG, JPEG or WebP."],
       account: ["Email ini bukan akun yang sedang masuk.", "That email is not the signed-in account."],
@@ -353,7 +369,7 @@ const copy = {
         if (me.owner) {
           const whoLine = document.createElement("p");
           whoLine.className = "uji-muted";
-          whoLine.textContent = (row.name || "") + " · " + (row.contact || "") + " · " + (row.device || "");
+          whoLine.textContent = (row.name || "") + " · " + (row.contact || "") + " · " + [row.device, row.phone_brand, row.phone_model].filter(Boolean).join(" ");
           card.appendChild(whoLine);
           if (row.detail) {
             const detail = document.createElement("p");
@@ -461,6 +477,11 @@ const copy = {
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(form);
+    // The relay keeps brand and model optional for older pages; the form requires them.
+    if (!String(data.get("phone_brand") || "").trim() || !String(data.get("phone_model") || "").trim()) {
+      fail("incomplete");
+      return;
+    }
     const button = form.querySelector("button[type=submit]");
     if (button) button.disabled = true;
     fetch(relay + "/v1/testers/reports", { method: "POST", headers: headers(), body: data })
