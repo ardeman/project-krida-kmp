@@ -976,15 +976,23 @@ private final class BalokPanView: UIView, UIGestureRecognizerDelegate {
 private struct BalokStage: UIViewRepresentable {
     let view: ARView
     func makeUIView(context: Context) -> UIView {
-        let host = UIView()
+        let host = StageHost()
         host.isUserInteractionEnabled = false
         host.backgroundColor = .clear
-        view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         host.addSubview(view)
         return host
     }
     func updateUIView(_ uiView: UIView, context: Context) {
-        view.frame = uiView.bounds
+        uiView.setNeedsLayout()
+    }
+
+    /// Sizes the 3D view to the host on every layout. Autoresizing alone left it at the
+    /// portrait size after an iPad rotated mid-game, so the board ran off the screen.
+    private final class StageHost: UIView {
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            subviews.forEach { $0.frame = bounds }
+        }
     }
 }
 
