@@ -137,8 +137,10 @@ const items = [
   .merch > h2 { margin: 28px 0 12px; }
   .lead { color: var(--muted); margin-bottom: 10px; }
   .how { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 22px; counter-reset: step; }
-  .how li { counter-increment: step; font-size: 15px; padding: 6px 12px 6px 6px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 70%, transparent); margin: 0; }
-  .how li::before { content: counter(step); display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: var(--accent); color: var(--surface); font-weight: 800; font-size: 13px; }
+  .how li { counter-increment: step; display: flex; align-items: center; gap: 10px; margin: 0; padding: 7px 14px 7px 7px; border-radius: 999px;
+    font-size: 15px; line-height: 1.35; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+  .how li::before { content: counter(step); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--accent); color: var(--surface); font-weight: 800; font-size: 13px; }
   .rules { margin: -10px 0 22px; font-size: 15px; color: var(--muted); }
   .account h2 { margin-bottom: 4px; }
   .providers { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 10px; }
@@ -188,6 +190,10 @@ const items = [
   @media (max-width: 560px) {
     .uji-grid { grid-template-columns: 1fr; }
     .balance { font-size: 32px; }
+    .how { flex-direction: column; gap: 0; padding: 6px 14px; border-radius: 18px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+    .how li { background: none; padding: 8px 0; border-radius: 0; align-items: flex-start; }
+    .how li + li { border-top: 1px solid var(--line); }
+    .how li::before { margin-top: -1px; }
     .catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .item { padding: 14px; gap: 4px; }
     .item .voxel { width: 40px; height: 40px; }
