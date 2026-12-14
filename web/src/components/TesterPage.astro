@@ -806,6 +806,19 @@ const copy = {
     lightbox.showModal();
   }
 
+  // The device fields fill in from the last report sent from this browser.
+  const DEVICE_KEY = "kridaUjiDevice";
+  const DEVICE_FIELDS = ["device", "phone_brand", "phone_model"];
+  try {
+    const last = JSON.parse(localStorage.getItem(DEVICE_KEY) || "null");
+    if (form && last && typeof last === "object") {
+      DEVICE_FIELDS.forEach((name) => {
+        const field = form.elements.namedItem(name);
+        if (field && typeof last[name] === "string" && last[name]) field.value = last[name];
+      });
+    }
+  } catch (e) {}
+
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(form);
@@ -835,6 +848,11 @@ const copy = {
           "Laporan " + out.body.id + " masuk. Kalau lolos, namamu tertulis di daftar ini dan kamu mendapat 1 poin.",
           "Report " + out.body.id + " is in. If it passes, your name is listed here and you get 1 point.",
         );
+        try {
+          const saved = {};
+          DEVICE_FIELDS.forEach((name) => { saved[name] = String(data.get(name) || "").trim(); });
+          localStorage.setItem(DEVICE_KEY, JSON.stringify(saved));
+        } catch (e) {}
         ["summary", "detail", "shot"].forEach((name) => {
           const field = form.elements.namedItem(name);
           if (field) field.value = "";
