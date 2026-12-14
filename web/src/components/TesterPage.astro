@@ -430,7 +430,7 @@ const copy = {
             addButton(t("Lolos", "Pass"), "install-link--solid", () => review(row.id, "verified", row.name, false));
             addButton(t("Tolak", "Reject"), "", () => review(row.id, "rejected", row.name, false));
           }
-          if (row.image_type) addButton(t("Lihat gambar", "View picture"), "", () => openShot(row.id));
+          if (row.image_type) addButton(t("Lihat gambar", "View picture"), "", (event) => openShot(row.id, event.currentTarget, card, actions));
           if (row.status === "pending") {
             addButton(t("Tolak semua dari orang ini", "Reject all from this person"), "uji-danger", () => {
               if (!confirm(t("Tolak semua laporan yang menunggu dari " + (row.contact || "orang ini") + "?", "Reject every waiting report from " + (row.contact || "this person") + "?"))) return;
@@ -764,14 +764,63 @@ const copy = {
       .catch(() => staffFail(""));
   }
 
-  function openShot(id) {
+  // Report picture (owner only): load once into the card as a preview, toggle it with
+  // the same button, and open it full size in a dialog over the page.
+  function openShot(id, button, card, before) {
+    const shown = card.querySelector(".uji-shot");
+    if (shown) {
+      shown.hidden = !shown.hidden;
+      button.textContent = shown.hidden ? t("Lihat gambar", "View picture") : t("Sembunyikan gambar", "Hide picture");
+      return;
+    }
+    button.disabled = true;
+    button.textContent = t("Memuat gambar…", "Loading picture…");
     fetch(relay + "/v1/testers/shot?id=" + encodeURIComponent(id), { headers: headers() })
       .then((res) => (res.ok ? res.blob() : null))
       .then((blob) => {
-        if (!blob) return;
-        window.open(URL.createObjectURL(blob), "_blank", "noopener");
+        if (!blob) throw new Error("shot");
+        const url = URL.createObjectURL(blob);
+        const frame = document.createElement("button");
+        frame.type = "button";
+        frame.className = "uji-shot";
+        frame.title = t("Buka ukuran penuh", "Open full size");
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = t("Tangkapan layar dari penguji", "Screenshot from the tester");
+        frame.appendChild(img);
+        frame.addEventListener("click", () => showLightbox(url));
+        card.insertBefore(frame, before);
+        button.textContent = t("Sembunyikan gambar", "Hide picture");
       })
-      .catch(() => {});
+      .catch(() => {
+        button.textContent = t("Gambar gagal dimuat · coba lagi", "Picture failed · try again");
+      })
+      .then(() => {
+        button.disabled = false;
+      });
+  }
+  let lightbox = null;
+  function showLightbox(url) {
+    if (!lightbox) {
+      lightbox = document.createElement("dialog");
+      lightbox.className = "uji-lightbox";
+      const img = document.createElement("img");
+      img.alt = t("Tangkapan layar dari penguji", "Screenshot from the tester");
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "uji-lightbox__close";
+      close.setAttribute("aria-label", t("Tutup", "Close"));
+      close.textContent = "×";
+      close.addEventListener("click", () => lightbox.close());
+      // A click on the dark area around the picture closes it too.
+      lightbox.addEventListener("click", (event) => {
+        if (event.target === lightbox) lightbox.close();
+      });
+      lightbox.append(img, close);
+      document.body.appendChild(lightbox);
+    }
+    lightbox.querySelector("img").src = url;
+    lightbox.showModal();
   }
 
   form?.addEventListener("submit", (event) => {
