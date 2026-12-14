@@ -228,8 +228,15 @@ final class UlarTanggaScene {
                     if shapes.count > 1, !inside(shapes[1]) { return nil }
                     return shift
                 }
-                let loX = room.minX - x0, hiX = room.maxX - x1
+                var loX = room.minX - x0, hiX = room.maxX - x1
                 let loY = room.minY - y0, hiY = room.maxY - y1
+                // The start pad juts past the board's left side. A width-bound board (iPad
+                // portrait) put it past the screen edge, so keep it on screen as in landscape.
+                if shapes.count > 1 {
+                    let inset: CGFloat = 8
+                    loX = max(loX, inset - shapes[1].map(\.x).min()!)
+                    hiX = min(hiX, size.width - inset - shapes[1].map(\.x).max()!)
+                }
                 guard loX <= hiX, loY <= hiY else { return nil }
                 let mid = CGPoint(x: (loX + hiX) / 2, y: (loY + hiY) / 2)
                 var best: CGPoint?
