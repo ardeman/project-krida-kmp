@@ -47,11 +47,11 @@ const copy = {
     make: "Buat kode",
     yourCode: "Kodemu",
     shareTitle: "Teks untuk disebar",
-    shareLead: "Salin teks ini, lalu tempel di WhatsApp atau Instagram.",
+    shareLead: "Bagikan kode ini ke teman, atau salin teks di bawah untuk WhatsApp atau Instagram.",
     share: `Main Krida bareng aku! Masukkan (tulis kodemu) di layar Akun sebelum pertama kali masuk. Aku bisa mendapat komisi dari pembelian awal dan tiga perpanjangan pertama Plus bulanan.
 ${site}ajak/?ref=(tulis kodemu)`,
     copy: "Salin teks",
-    copied: "Tersalin. Tempel di WhatsApp atau Instagram.",
+    copyCode: "Salin kode",
   },
   en: {
     title: "Krida Partner",
@@ -84,11 +84,11 @@ ${site}ajak/?ref=(tulis kodemu)`,
     make: "Make a code",
     yourCode: "Your code",
     shareTitle: "Text to share",
-    shareLead: "Copy this text, then paste it on WhatsApp or Instagram.",
+    shareLead: "Share this code with friends, or copy the text below for WhatsApp or Instagram.",
     share: `Join me on Krida! Enter (write your code) on the Account screen before your first sign-in. I may earn a commission on your first purchase and up to three monthly Plus renewals.
 ${site}invite/?ref=(write your code)`,
     copy: "Copy the text",
-    copied: "Copied. Paste it on WhatsApp or Instagram.",
+    copyCode: "Copy the code",
   },
 }[lang];
 ---
@@ -134,8 +134,19 @@ ${site}invite/?ref=(write your code)`,
 
       <section class="uji-card" id="ajak-make">
         <h2>{copy.codeTitle}</h2>
-        <p>{copy.codeLead}</p>
-        <p class="uji-code" id="ajak-code" hidden></p>
+        <p id="ajak-lead" data-ready={copy.shareLead}>{copy.codeLead}</p>
+        <div class="ajak-ready" id="partner-share" hidden>
+          <div class="ajak-code-row">
+            <p class="uji-code ajak-code" id="ajak-code"></p>
+            <button type="button" class="install-link" id="ajak-copy-code">{copy.copyCode}</button>
+          </div>
+          <p class="ajak-share-label">{copy.shareTitle}</p>
+          <div class="uji-share">
+            <pre id="ajak-share">{copy.share}</pre>
+            <button type="button" class="install-link install-link--solid" id="ajak-copy">{copy.copy}</button>
+          </div>
+          <p class="uji-result" id="ajak-copied" hidden></p>
+        </div>
         <form class="uji-form" id="ajak-form" novalidate data-lang={lang} data-relay={relay}>
           <div class="uji-grid">
             <div>
@@ -163,15 +174,6 @@ ${site}invite/?ref=(write your code)`,
       </section>
 
 
-      <section class="uji-card" id="partner-share" hidden>
-        <h2>{copy.shareTitle}</h2>
-        <p>{copy.shareLead}</p>
-        <div class="uji-share">
-          <pre id="ajak-share">{copy.share}</pre>
-          <button type="button" class="install-link" id="ajak-copy">{copy.copy}</button>
-          <p class="uji-result" id="ajak-copied" hidden>{copy.copied}</p>
-        </div>
-      </section>
     </article>
 
     <DocFooter lang={lang} />
@@ -265,8 +267,9 @@ ${site}invite/?ref=(write your code)`,
   function showCode(code) {
     if (!codeEl || !code) return;
     document.getElementById("partner-share").hidden = false;
-    codeEl.hidden = false;
     codeEl.textContent = code;
+    const lead = document.getElementById("ajak-lead");
+    if (lead && lead.dataset.ready) lead.textContent = lead.dataset.ready;
     fillShare(code);
   }
 
@@ -401,12 +404,14 @@ ${site}invite/?ref=(write your code)`,
         mineOut.replaceChildren();
         if (me.partner) {
           const p = me.partner;
-          lineIn(mineOut, t("Komisi disetujui · ", "Approved commission · ") + money(p.approved)).className = "uji-code";
-          lineIn(mineOut, t("Pemain baru", "New players") + " · " + p.joined);
-          lineIn(mineOut, t("Pembelian pertama", "First purchases") + " · " + p.purchases);
-          lineIn(mineOut, t("Perpanjangan bulanan", "Monthly renewals") + " · " + (p.renewals ?? 0));
-          lineIn(mineOut, t("Menunggu tinjauan", "Pending review") + " · " + p.pending);
-          lineIn(mineOut, t("Dibatalkan", "Reversed") + " · " + p.reversed);
+          window.partnerHeadline(mineOut, money(p.approved), t("komisi disetujui", "approved commission"));
+          window.partnerStats(mineOut, [
+            [t("Pemain baru", "New players"), p.joined],
+            [t("Pembelian pertama", "First purchases"), p.purchases],
+            [t("Perpanjangan bulanan", "Monthly renewals"), p.renewals ?? 0],
+            [t("Menunggu tinjauan", "Pending review"), p.pending],
+            [t("Dibatalkan", "Reversed"), p.reversed],
+          ]);
         }
         showCode(me.code);
         // The code exists and cannot change, so nothing is left to fill in.
@@ -497,12 +502,12 @@ ${site}invite/?ref=(write your code)`,
       });
   });
 
-  const copyBtn = document.getElementById("ajak-copy");
   const copied = document.getElementById("ajak-copied");
-  copyBtn?.addEventListener("click", () => {
-    const text = (share?.textContent || "").replace(/^\n+|\n+$/g, "");
+  function copyOut(text, done) {
     const show = () => {
-      if (copied) copied.hidden = false;
+      if (!copied) return;
+      copied.textContent = done;
+      copied.hidden = false;
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(show).catch(() => {
@@ -511,6 +516,15 @@ ${site}invite/?ref=(write your code)`,
       return;
     }
     window.prompt(t("Salin teks ini:", "Copy this:"), text);
+  }
+  document.getElementById("ajak-copy")?.addEventListener("click", () => {
+    copyOut(
+      (share?.textContent || "").replace(/^\n+|\n+$/g, ""),
+      t("Teks tersalin. Tempel di WhatsApp atau Instagram.", "Text copied. Paste it on WhatsApp or Instagram."),
+    );
+  });
+  document.getElementById("ajak-copy-code")?.addEventListener("click", () => {
+    copyOut(codeEl?.textContent || "", t("Kode tersalin.", "Code copied."));
   });
 
   loadMe();

@@ -1,3 +1,33 @@
+// Headline amount plus a grid of small stat tiles, shared by the payout and results cards.
+window.partnerHeadline = function (parent, value, label) {
+  const line = document.createElement("div");
+  line.className = "uji-balance";
+  const num = document.createElement("span");
+  num.className = "uji-balance-num";
+  num.textContent = value;
+  const unit = document.createElement("span");
+  unit.className = "uji-balance-unit";
+  unit.textContent = label;
+  line.append(num, unit);
+  parent.appendChild(line);
+  return line;
+};
+window.partnerStats = function (parent, items) {
+  const grid = document.createElement("dl");
+  grid.className = "uji-stats";
+  items.forEach(([label, value]) => {
+    const tile = document.createElement("div");
+    tile.className = "uji-stat";
+    const dt = document.createElement("dt");
+    dt.textContent = label;
+    const dd = document.createElement("dd");
+    dd.textContent = String(value);
+    tile.append(dt, dd);
+    grid.appendChild(tile);
+  });
+  parent.appendChild(grid);
+  return grid;
+};
 // The transfer happens outside the website. Only the owner can record its outcome.
 window.renderPartnerPayouts = function (me, { relay, t, money, headers, loadMe, en }) {
   const root = document.getElementById("partner-payouts");
@@ -68,12 +98,13 @@ window.renderPartnerPayouts = function (me, { relay, t, money, headers, loadMe, 
   add(root, "h2", t("Pencairan komisi", "Commission withdrawals"));
   if (!owner) {
     const b = data.balance;
-    add(root, "p", t("Tersedia · ", "Available · ") + money(b.available), "uji-code");
-    add(root, "p", t("Ditahan ", "Reserved ") + money(b.held) + t(" · Dibayar ", " · Paid ") + money(b.paid));
-    if (b.shortfall) add(root, "p", t("Koreksi saldo akibat refund · ", "Refund adjustment · ") + money(b.shortfall));
+    window.partnerHeadline(root, money(b.available), t("tersedia", "available"));
+    const stats = [[t("Ditahan", "Reserved"), money(b.held)], [t("Dibayar", "Paid"), money(b.paid)]];
+    if (b.shortfall) stats.push([t("Koreksi refund", "Refund adjustment"), money(b.shortfall)]);
+    window.partnerStats(root, stats);
     if (!data.enabled) add(root, "p", errors.disabled);
     else if (b.held) add(root, "p", t("Tunggu pengajuan ini selesai sebelum mengajukan lagi.", "Wait for this request to finish before requesting another."));
-    else if (b.available < data.minimum) add(root, "p", t("Minimum pencairan · ", "Withdrawal minimum · ") + money(data.minimum));
+    else if (b.available < data.minimum) add(root, "p", t("Bisa dicairkan setelah saldo mencapai ", "You can withdraw once the balance reaches ") + money(data.minimum) + ".", "uji-muted");
     else requestForm(b.available);
   }
   function requestForm(available) {

@@ -943,6 +943,18 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
   font-size: 14px;
   line-height: 1.45;
 }
+.ajak-code-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 4px 0 18px;
+}
+.ajak-code-row .install-link { margin: 0; }
+.uji-code.ajak-code { margin: 0; font-size: 24px; padding: 10px 18px; letter-spacing: 0.08em; }
+.ajak-share-label { margin: 0 0 6px; font-weight: 700; font-size: 14px; color: var(--muted); }
+.ajak-ready .uji-share pre { font-family: inherit; font-size: 15px; line-height: 1.55; }
+.ajak-ready .uji-share .install-link { margin: 0; }
 .uji-result { font-weight: 700; margin: 10px 0 0; }
 .uji-empty { color: var(--muted); }
 .uji-card .uji-names {
@@ -1198,6 +1210,26 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 
 #partner-payouts { overflow-wrap: anywhere; }
 #partner-payouts .uji-code { max-width: 100%; box-sizing: border-box; }
+.uji-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.uji-stat {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.uji-stat dt { color: var(--muted); font-size: 14px; }
+.uji-stat dd {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
 
 /* Loading spinner (public/busy.js marks the button a request came from). */
 @keyframes krida-spin { to { transform: rotate(360deg); } }
