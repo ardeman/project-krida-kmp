@@ -426,11 +426,11 @@ const copy = {
             button.addEventListener("click", onClick);
             actions.appendChild(button);
           };
+          if (row.image_type) addButton(t("Lihat gambar", "View picture"), "", (event) => openShot(row.id, event.currentTarget));
           if (row.status === "pending") {
             addButton(t("Lolos", "Pass"), "install-link--solid", () => review(row.id, "verified", row.name, false));
             addButton(t("Tolak", "Reject"), "", () => review(row.id, "rejected", row.name, false));
           }
-          if (row.image_type) addButton(t("Lihat gambar", "View picture"), "", (event) => openShot(row.id, event.currentTarget, card, actions));
           if (row.status === "pending") {
             addButton(t("Tolak semua dari orang ini", "Reject all from this person"), "uji-danger", () => {
               if (!confirm(t("Tolak semua laporan yang menunggu dari " + (row.contact || "orang ini") + "?", "Reject every waiting report from " + (row.contact || "this person") + "?"))) return;
@@ -764,17 +764,11 @@ const copy = {
       .catch(() => staffFail(""));
   }
 
-  // Report picture (owner only): load once into the card as a preview, toggle it with
-  // the same button, and open it full size in a dialog over the page.
-  function openShot(id, button, card, before) {
-    const shown = card.querySelector(".uji-shot");
-    if (shown) {
-      shown.hidden = !shown.hidden;
-      button.textContent = shown.hidden ? t("Lihat gambar", "View picture") : t("Sembunyikan gambar", "Hide picture");
-      return;
-    }
+  // Report picture (owner only): once loaded, the button becomes a small square preview
+  // the same height as its neighbours; the preview opens the picture full size.
+  function openShot(id, button) {
     button.disabled = true;
-    button.textContent = t("Memuat gambar…", "Loading picture…");
+    button.textContent = t("Memuat…", "Loading…");
     fetch(relay + "/v1/testers/shot?id=" + encodeURIComponent(id), { headers: headers() })
       .then((res) => (res.ok ? res.blob() : null))
       .then((blob) => {
@@ -783,20 +777,20 @@ const copy = {
         const frame = document.createElement("button");
         frame.type = "button";
         frame.className = "uji-shot";
-        frame.title = t("Buka ukuran penuh", "Open full size");
+        frame.title = t("Buka gambar", "Open picture");
+        frame.setAttribute("aria-label", t("Buka gambar", "Open picture"));
+        frame.style.height = frame.style.width = button.offsetHeight + "px";
         const img = document.createElement("img");
         img.src = url;
-        img.alt = t("Tangkapan layar dari penguji", "Screenshot from the tester");
+        img.alt = "";
         frame.appendChild(img);
         frame.addEventListener("click", () => showLightbox(url));
-        card.insertBefore(frame, before);
-        button.textContent = t("Sembunyikan gambar", "Hide picture");
+        button.replaceWith(frame);
+        frame.focus();
       })
       .catch(() => {
-        button.textContent = t("Gambar gagal dimuat · coba lagi", "Picture failed · try again");
-      })
-      .then(() => {
         button.disabled = false;
+        button.textContent = t("Gambar gagal dimuat · coba lagi", "Picture failed · try again");
       });
   }
   let lightbox = null;
