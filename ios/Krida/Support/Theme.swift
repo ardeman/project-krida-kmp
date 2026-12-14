@@ -127,6 +127,14 @@ extension View {
         padding(.trailing, hole?.extra(for: .topTrailing, already: already) ?? 0)
     }
 
+    /// For a full-width view below an upright game's top rows (werewolf's scene panel): if it
+    /// starts beside the camera, time and signal (Duo cover), pushes its content down past
+    /// them so its top corner does not run under them. Keeps the full width. No padding on
+    /// any other screen.
+    func dropBelowTopCamera(_ hole: PunchHole?) -> some View {
+        modifier(DropBelowTopCamera(depth: hole?.topDepth ?? 0))
+    }
+
     /// For a narrow column in the landscape bottom-trailing corner (die and turn hint): lifts
     /// it above the camera instead of narrowing it, so its text keeps the column's width.
     func liftAbovePunchHole(_ hole: PunchHole?, already: CGFloat = 0) -> some View {
@@ -139,6 +147,27 @@ extension View {
     func dropBelowPunchHole(_ hole: PunchHole?, already: CGFloat = 0) -> some View {
         let depth = hole?.corner == .topLeading ? hole?.cornerDepth ?? 0 : 0
         return padding(.top, max(depth - already, 0))
+    }
+}
+
+/// Measures where the view starts on screen (outside the padding, so the padding cannot move
+/// it) and pads its top by whatever of `depth` it still overlaps.
+private struct DropBelowTopCamera: ViewModifier {
+    let depth: CGFloat
+    @State private var top: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        if depth > 0 {
+            content
+                .padding(.top, max(depth - top, 0))
+                .background(GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { top = proxy.frame(in: .global).minY }
+                        .onChange(of: proxy.frame(in: .global).minY) { _, y in top = y }
+                })
+        } else {
+            content
+        }
     }
 }
 

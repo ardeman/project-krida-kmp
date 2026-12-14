@@ -508,6 +508,7 @@ private struct WerewolfBoardView: View {
                         }
                         centerPanel
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .dropBelowTopCamera(hole)
                         rightColumn
                     }
                 } else {
