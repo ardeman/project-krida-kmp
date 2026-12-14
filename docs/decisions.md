@@ -562,6 +562,10 @@ in the same commit as the code.
   Reverse refunds. Approved commission can be withdrawn from Rp50,000 by verified adults
   via manual bank or e-wallet transfer. Record a unique reference and optional masked
   receipt. Tester points and game currency stay separate and cannot be withdrawn.
+- **Partner stays live before legal/tax review (owner, 2026-12-14):** `/ajak/` keeps
+  offering commission now; the legal and tax check follows later. The page leads with
+  three steps, keeps the full terms in a collapsible section and states the 18+ rule for
+  withdrawals. The site nav calls the page "Partner".
 - **Ranked (owner, 2026-12-12):** phase 4 mockup approved
   ([mockups/ranked.md](mockups/ranked.md)). Online, all-human rooms only, off by default.
   Rating starts at 1000 (bronze &lt;1100, silver &lt;1300, gold &lt;1500, master ≥1500).

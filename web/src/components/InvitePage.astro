@@ -21,6 +21,15 @@ const copy = {
     description: "Dapatkan 20% dari pembelian pertama dan 5% dari tiga perpanjangan pertama Plus bulanan, dihitung dari penerimaan bersih Krida.",
     h1: "Krida Partner",
     lede: "Dapatkan 20% dari pendapatan bersih Krida atas pembelian pertama pemain yang kamu ajak.",
+    steps: [
+      "Buat kode ajakanmu di bawah.",
+      "Bagikan tautan dan kodemu ke teman.",
+      "Dapat 20% saat pemain yang kamu ajak membeli pertama kali, plus 5% dari tiga perpanjangan pertama Plus bulanan.",
+    ],
+    detailsTitle: "Syarat lengkap",
+    adult: "Pencairan hanya untuk Partner berusia 18 tahun ke atas. Lihat",
+    termsLabel: "Ketentuan",
+    termsPath: "ketentuan/",
     intro: [
       "Bagikan tautan dan kodemu. Pemain baru memasukkan kode di layar Akun sebelum masuk pertama kali. Satu akun hanya bisa memakai satu kode dan tidak bisa menggantinya.",
       "Jika pembelian pertama adalah Krida Plus bulanan, kamu juga mendapat 5% dari penerimaan bersih setiap kali paket itu diperpanjang, hingga tiga kali. Plus tahunan dan Hapus Iklan hanya memberi komisi awal 20%.",
@@ -53,6 +62,15 @@ ${site}ajak/?ref=(tulis kodemu)`,
     description: "Earn 20% of net proceeds on the first purchase and 5% on the first three renewals of an initial monthly Plus plan.",
     h1: "Krida Partner",
     lede: "Earn 20% of Krida’s net proceeds from each invited player’s first purchase.",
+    steps: [
+      "Make your invite code below.",
+      "Share your link and code with friends.",
+      "Earn 20% when an invited player first buys, plus 5% on the first three renewals of monthly Plus.",
+    ],
+    detailsTitle: "Full terms",
+    adult: "Withdrawals are for Partners aged 18 or over. See the",
+    termsLabel: "Terms",
+    termsPath: "en/terms/",
     intro: [
       "Share your link and code. New players enter it on the Account screen before their first sign-in. Each account can use one code and cannot change it later.",
       "If the first purchase is monthly Krida Plus, you also earn 5% of net proceeds on each of its first three renewals. Yearly Plus and Remove Ads earn only the initial 20%.",
@@ -101,9 +119,14 @@ ${site}invite/?ref=(write your code)`,
         <p>{lang === "en" ? "Enter this code on the Account screen before signing in for the first time. The sender may earn a commission." : "Masukkan kode ini di layar Akun sebelum pertama kali masuk. Pengirim bisa mendapat komisi."}</p>
         <a class="install-link" href={home}>{lang === "en" ? "Get Krida" : "Unduh Krida"}</a>
       </section>
-      <div>
+      <ol class="partner-steps">
+        {copy.steps.map((p) => <li>{p}</li>)}
+      </ol>
+      <details class="partner-details">
+        <summary>{copy.detailsTitle}</summary>
         {copy.intro.map((p) => <p>{p}</p>)}
-      </div>
+        <p>{copy.adult} <a href={`${root}/${copy.termsPath}`}>{copy.termsLabel}</a>.</p>
+      </details>
 
       <template id="founding-badge"><span class="uji-founder"><span aria-hidden="true">★</span> Founding Tester</span></template>
       <div class="uji-who" id="ajak-who" hidden>
