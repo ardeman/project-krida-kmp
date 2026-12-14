@@ -71,7 +71,13 @@ import com.ardeman.krida.ui.reduceMotion
  * opens the shop. The XP bar is dropped when the header row is too narrow for it.
  */
 @Composable
-fun ProgressPill(onClick: () -> Unit, onShop: () -> Unit, modifier: Modifier = Modifier) {
+fun ProgressPill(
+    onClick: () -> Unit,
+    onShop: () -> Unit,
+    modifier: Modifier = Modifier,
+    // Fill the width it is given (the progress bar takes the extra room).
+    stretch: Boolean = false,
+) {
     val info = Progress.levelInfo()
     val stars = Progress.state.stars
     val progressLabel = stringResource(R.string.progress_title)
@@ -84,16 +90,17 @@ fun ProgressPill(onClick: () -> Unit, onShop: () -> Unit, modifier: Modifier = M
     ) {
         BoxWithConstraints(
             Modifier
-                .weight(1f, fill = false)
+                .weight(1f, fill = stretch)
                 .fillMaxHeight()
                 .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onClick() }
                 .semantics { contentDescription = progressLabel },
             contentAlignment = Alignment.Center,
         ) {
-            // The bar goes first when space is tight; the numbers never do.
-            val showBar = maxWidth >= 160.dp
+            // Stretched: the bar takes the room between level and stars. Compact: the bar goes
+            // first when space is tight; the numbers never do.
+            val showBar = stretch || maxWidth >= 160.dp
             Row(
-                Modifier.padding(start = 14.dp, end = 10.dp),
+                (if (stretch) Modifier.fillMaxWidth() else Modifier).padding(start = 14.dp, end = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -105,7 +112,9 @@ fun ProgressPill(onClick: () -> Unit, onShop: () -> Unit, modifier: Modifier = M
                 )
                 if (showBar) {
                     Box(
-                        Modifier.width(56.dp).height(8.dp).background(Theme.chip, RoundedCornerShape(4.dp)),
+                        (if (stretch) Modifier.weight(1f) else Modifier.width(56.dp))
+                            .height(8.dp)
+                            .background(Theme.chip, RoundedCornerShape(4.dp)),
                     ) {
                         val frac = if (info.need <= 0) 0f else info.into.toFloat() / info.need
                         Box(

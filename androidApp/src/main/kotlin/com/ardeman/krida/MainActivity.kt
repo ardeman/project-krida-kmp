@@ -598,12 +598,23 @@ class MainActivity : ComponentActivity() {
      */
     @Composable
     private fun LandscapeHeader() {
-        val controls = @Composable {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                com.ardeman.krida.progress.ProgressPill(onClick = { showingProgress = true }, onShop = { showingShop = true })
+        // Beside the wordmark the controls hug their content; on their own row they fill it.
+        val stretchedControls = @Composable { stretch: Boolean ->
+            Row(
+                if (stretch) Modifier.fillMaxWidth() else Modifier,
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                com.ardeman.krida.progress.ProgressPill(
+                    onClick = { showingProgress = true },
+                    onShop = { showingShop = true },
+                    modifier = if (stretch) Modifier.weight(1f) else Modifier,
+                    stretch = stretch,
+                )
                 AccountMenuButton { showingAccount = true }
             }
         }
+        val controls = @Composable { stretchedControls(false) }
         val wordmark = @Composable {
             Image(
                 rememberWordmark(),
@@ -628,7 +639,7 @@ class MainActivity : ComponentActivity() {
                 if (mode == 2) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         wordmark()
-                        controls()
+                        stretchedControls(true)
                     }
                 } else {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
