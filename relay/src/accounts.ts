@@ -9,7 +9,8 @@ import { PARTNER_SCHEMA, attribution, detachBuyer, ownerForCode, partnerCode } f
  * Google runs as a browser flow through the relay (the client secret stays here), bound to
  * the app with a PKCE-style challenge so another app catching the krida:// redirect cannot
  * use the code. Apple sends the identity token from the native sheet, verified against
- * Apple's keys.
+ * Apple's keys. The merch website signs in with Apple through the same relay (a Services ID
+ * grouped under the app's App ID, so Apple gives the same user id as in the app).
  */
 import type { Env } from "./index";
 import { INVITE_MS, type Invite } from "./inbox";
@@ -31,6 +32,7 @@ const GOOGLE_ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
 /** Only this host may appear as a Google picture URL returned to other phones. */
 const GOOGLE_PICTURE_HOST = "lh3.googleusercontent.com";
 const APPLE_ISSUER = "https://appleid.apple.com";
+const APPLE_AUTH_URL = "https://appleid.apple.com/auth/authorize";
 const APPLE_JWKS_URL = "https://appleid.apple.com/auth/keys";
 const APPLE_TOKEN_URL = "https://appleid.apple.com/auth/token";
 const APPLE_REVOKE_URL = "https://appleid.apple.com/auth/revoke";
@@ -130,6 +132,8 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   if (path === "/v1/auth/google/callback" && method === "GET") return googleCallback(env, db, url);
   if (path === "/v1/auth/exchange" && method === "POST") return exchange(db, await body(request));
   if (path === "/v1/auth/apple" && method === "POST") return appleSignIn(env, db, await body(request));
+  if (path === "/v1/auth/apple/start" && method === "GET") return appleWebStart(env, db, url);
+  if (path === "/v1/auth/apple/callback" && method === "POST") return appleWebCallback(env, db, request);
   if (path === "/v1/auth/signout" && method === "POST") return signOut(db, request);
   if (path === "/v1/me" && method === "GET") {
     const user = await authed(db, request);
@@ -250,10 +254,7 @@ async function googleCallback(env: Env, db: D1Database, url: URL): Promise<Respo
   if (!pending) return backToApp({ error: "expired" });
 
   const lang = /^(en|id):/.exec(pending.challenge)?.[1];
-  const finish = (params: Record<string, string>) => lang
-    ? Response.redirect("https://krida.ardeman.com/" + (lang === "en" ? "en/" : "") +
-        "merch/#" + new URLSearchParams(params), 302)
-    : backToApp(params);
+  const finish = (params: Record<string, string>) => lang ? backToMerch(lang, params) : backToApp(params);
   if (!code) return finish({ error: "cancelled" });
   const reply = await fetch(env.GOOGLE_TOKEN_URL ?? GOOGLE_TOKEN_URL, {
     method: "POST",
@@ -280,10 +281,7 @@ async function googleCallback(env: Env, db: D1Database, url: URL): Promise<Respo
   const partner = await ownerForCode(db, referral, claims.email);
   if (referral && !partner) return finish({ error: "invalid_partner" });
   const user = await upsertUser(db, "google", claims.sub, claims.given_name ?? claims.name, claims.picture, partner);
-  const appCode = randomToken();
-  await db.prepare("INSERT INTO auth_pending (id, kind, challenge, user_id, expires) VALUES (?, 'code', ?, ?, ?)")
-    .bind(appCode, pending.challenge.split(":").pop()!, user.id, Date.now() + CODE_MS).run();
-  return finish({ code: appCode });
+  return finish({ code: await issueAppCode(db, pending.challenge.split(":").pop()!, user.id) });
 }
 
 async function exchange(db: D1Database, input: Record<string, unknown>): Promise<Response> {
@@ -298,6 +296,20 @@ async function exchange(db: D1Database, input: Record<string, unknown>): Promise
     "SELECT id, name, provider, avatar, picture FROM users WHERE id = ?",
   ).bind(pending.user_id).first<User>();
   return user ? json({ token: await newSession(db, user.id), user: publicUser(user) }) : fail(401, "bad_code");
+}
+
+/** Back to the merch page in the chosen language, with the result in the fragment. */
+function backToMerch(lang: string, params: Record<string, string>): Response {
+  return Response.redirect("https://krida.ardeman.com/" + (lang === "en" ? "en/" : "") +
+    "merch/#" + new URLSearchParams(params), 302);
+}
+
+/** Gives the page a one-time code bound to its challenge, as the Google flow does. */
+async function issueAppCode(db: D1Database, challenge: string, userId: string): Promise<string> {
+  const appCode = randomToken();
+  await db.prepare("INSERT INTO auth_pending (id, kind, challenge, user_id, expires) VALUES (?, 'code', ?, ?, ?)")
+    .bind(appCode, challenge, userId, Date.now() + CODE_MS).run();
+  return appCode;
 }
 
 function googleRedirect(url: URL): string {
@@ -349,7 +361,55 @@ async function appleSignIn(env: Env, db: D1Database, input: Record<string, unkno
   return json({ token: await newSession(db, user.id), user: publicUser(user) });
 }
 
-async function verifyAppleToken(env: Env, token: string): Promise<{ sub: string; email?: unknown } | null> {
+/**
+ * Sign in with Apple on the merch website. No scope is asked, so Apple sends no name or
+ * email; the id token comes back in a form POST. Its nonce must equal the state, which
+ * ties the token to this one start, and the state is spent on first use.
+ */
+async function appleWebStart(env: Env, db: D1Database, url: URL): Promise<Response> {
+  const lang = url.searchParams.get("merch") === "en" ? "en" : "id";
+  if (!env.APPLE_SERVICES_ID) return backToMerch(lang, { error: "apple_unavailable" });
+  const challenge = url.searchParams.get("challenge") ?? "";
+  if (!TOKEN_RE.test(challenge)) return fail(400, "bad_challenge");
+  const now = Date.now();
+  const state = randomToken();
+  await db.batch([
+    db.prepare("DELETE FROM auth_pending WHERE expires < ?").bind(now),
+    db.prepare("INSERT INTO auth_pending (id, kind, challenge, expires) VALUES (?, 'apple_state', ?, ?)")
+      .bind(state, lang + ":" + challenge, now + STATE_MS),
+  ]);
+  const to = new URL(APPLE_AUTH_URL);
+  to.searchParams.set("client_id", env.APPLE_SERVICES_ID);
+  to.searchParams.set("redirect_uri", `${url.origin}/v1/auth/apple/callback`);
+  to.searchParams.set("response_type", "code id_token");
+  to.searchParams.set("response_mode", "form_post");
+  to.searchParams.set("state", state);
+  to.searchParams.set("nonce", state);
+  return Response.redirect(to.toString(), 302);
+}
+
+async function appleWebCallback(env: Env, db: D1Database, request: Request): Promise<Response> {
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return fail(400, "bad_request");
+  }
+  const state = String(form.get("state") ?? "");
+  if (!TOKEN_RE.test(state)) return backToMerch("id", { error: "cancelled" });
+  const pending = await takePending(db, state, "apple_state");
+  if (!pending) return backToMerch("id", { error: "expired" });
+  const [lang, challenge] = pending.challenge.split(":");
+  if (form.get("error") || !env.APPLE_SERVICES_ID) return backToMerch(lang, { error: "cancelled" });
+  const claims = await verifyAppleToken(env, String(form.get("id_token") ?? ""), env.APPLE_SERVICES_ID);
+  if (!claims || claims.nonce !== state) return backToMerch(lang, { error: "failed" });
+  const user = await upsertUser(db, "apple", claims.sub, "");
+  return backToMerch(lang, { code: await issueAppCode(db, challenge, user.id) });
+}
+
+async function verifyAppleToken(
+  env: Env, token: string, audience = env.APPLE_BUNDLE_ID,
+): Promise<{ sub: string; email?: unknown; nonce?: unknown } | null> {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   const header = jwtPart(token, 0);
@@ -363,13 +423,13 @@ async function verifyAppleToken(env: Env, token: string): Promise<{ sub: string;
   if (!(await crypto.subtle.verify(algorithm, key, fromBase64Url(parts[2]), signed))) return null;
   const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
   if (
-    claims.iss !== APPLE_ISSUER || !audiences.includes(env.APPLE_BUNDLE_ID) ||
+    claims.iss !== APPLE_ISSUER || !audience || !audiences.includes(audience) ||
     typeof claims.exp !== "number" || claims.exp * 1000 < Date.now() ||
     typeof claims.sub !== "string" || !claims.sub
   ) {
     return null;
   }
-  return { sub: claims.sub, email: claims.email };
+  return { sub: claims.sub, email: claims.email, nonce: claims.nonce };
 }
 
 async function appleJwks(env: Env): Promise<JsonWebKey[]> {

@@ -430,6 +430,8 @@ creation time. For Partner codes we compare the provider email if supplied but d
 | `POST /v1/auth/apple` | `{identityToken, authorizationCode?, name?}` from the native sheet | `{token, user}` |
 | `GET /v1/auth/google/start` | `?challenge=` base64url SHA-256 of a 32-byte random verifier | 302 to Google |
 | `GET /v1/auth/google/callback` | Google's `code` and `state` | a page that opens `krida://auth?code=…` (or `?error=cancelled\|expired\|failed`) |
+| `GET /v1/auth/apple/start` | `?challenge=` as for Google, `merch=id\|en` (website only) | 302 to Apple (`form_post`, no scope, `nonce` = `state`) |
+| `POST /v1/auth/apple/callback` | Apple's form post: `state`, `id_token` (audience: the Services ID) | 302 to the merch page with `#code=…` (or `#error=apple_unavailable\|cancelled\|expired\|failed`) |
 | `POST /v1/auth/exchange` | `{code, verifier}` | `{token, user}` |
 | `GET /v1/me` | `Authorization: Bearer <token>` | `{user}`, or 401 |
 | `PATCH /v1/me` | Bearer, `{name?, avatar?}` | `{user}`; or `bad_name` / `bad_avatar` (400) |
@@ -523,6 +525,8 @@ becomes `winner_user_id`. When the field is finished, both kinds credit 50/25/10
 `title_cup` for 1st; only weekly credits 100/50/25 into `prize_points` (exposed as `prizePoints` on
 `GET /v1/me`). The web Google start route accepts optional `merch=id|en` for a fixed Krida
 merch redirect with a single-use code in the URL fragment. PKCE exchange is unchanged.
+The Apple start route does the same for the website; Apple's user id is the app's when the
+Services ID is grouped under the app's App ID, so it is the same account.
 Bearer `GET /v1/merch` returns `{enabled,prices,balance,orders}` without shipping details.
 POST to the same route with `{action:"redeem",id,sku,size?,country:"ID",recipient,phone,address,postal,consent}`
 or `{action:"cancel",id}` returns the same shape. IDs are client UUIDs. Duplicate IDs,

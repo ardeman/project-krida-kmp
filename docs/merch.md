@@ -1,7 +1,20 @@
 # Merch fulfilment
 
-The web pages at `/merch/` and `/en/merch/` use the player's Google account.
-Apple-only accounts cannot sign in yet. Keep the Worker variable `MERCH_ENABLED`
+The web pages at `/merch/` and `/en/merch/` show the catalogue to everyone and sign in with
+the player's game account, Apple or Google, to redeem.
+
+Sign in with Apple on the web needs a one-time setup in Apple Developer, or the Apple button
+only says it is not available yet:
+
+1. Identifiers → Services IDs → new, e.g. `com.ardeman.krida.web`. Enable Sign in with Apple
+   and set the **primary App ID to `com.ardeman.krida`**. Without that grouping Apple gives
+   a different user id on the web and players get a second, empty account.
+2. Domain `krida-relay.ardeman.com`, return URL
+   `https://krida-relay.ardeman.com/v1/auth/apple/callback`.
+3. Set `APPLE_SERVICES_ID` under `[vars]` in `relay/wrangler.toml` to that id and deploy.
+
+The web flow asks Apple for no name or email and needs no key. An account first made on
+the web has no Apple refresh token, so deleting it cannot revoke at Apple. Keep the Worker variable `MERCH_ENABLED`
 unset until legal review, consent process, inventory and Indonesian shipping are ready.
 Only the literal string `true` opens new orders. Turning it off leaves cancellations open.
 A guardian self-declares consent for a minor. There is no independent age or identity check.

@@ -2,6 +2,7 @@
 import Base, { type Lang } from "../layouts/Base.astro";
 import DocFooter from "./DocFooter.astro";
 import LangSwitch from "./LangSwitch.astro";
+import Voxel from "./Voxel.astro";
 import Wordmark from "./Wordmark.astro";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -9,6 +10,14 @@ const t = (id: string, en: string) => lang === "id" ? id : en;
 const home = import.meta.env.BASE_URL.replace(/\/$/, "") + t("/", "/en/");
 const alternates = { id: "merch/", en: "en/merch/" };
 const description = t("Tukar poin hadiah Piala Mingguan. Pengiriman hanya ke Indonesia.", "Redeem weekly cup prize points. Shipping within Indonesia only.");
+// Shown before sign-in. The relay (relay/src/merch.ts) owns the prices; after sign-in the
+// page shows the prices it returns.
+const items = [
+  { sku: "stickers", cost: 100, color: "#e39a5c", name: t("Stiker", "Stickers"),
+    about: t("Stiker Krida untuk laptop, botol atau buku.", "Krida stickers for your laptop, bottle or notebook.") },
+  { sku: "shirt", cost: 500, color: "#7a9e5c", name: t("Kaus", "T-shirt"),
+    about: t("Kaus Krida. Ukuran S sampai XL.", "Krida tee. Sizes S to XL.") },
+];
 ---
 <Base title="Merch — Krida" lang={lang} alternates={alternates} description={description}>
   <main>
@@ -16,115 +25,285 @@ const description = t("Tukar poin hadiah Piala Mingguan. Pengiriman hanya ke Ind
       <a class="logo" href={home}><Wordmark height={30} /></a>
       <LangSwitch lang={lang} alternates={alternates} />
     </header>
-    <article class="doc">
+    <article class="doc doc-wide merch">
       <h1>Merch Krida</h1>
-      <p>{description}</p>
-      <noscript>{t("Aktifkan JavaScript untuk masuk.", "Enable JavaScript to sign in.")}</noscript>
-      <button id="login">{t("Masuk dengan Google", "Sign in with Google")}</button>
-      <section id="shop" hidden>
-        <button id="logout">{t("Keluar", "Sign out")}</button>
-        <h2 id="balance"></h2>
-        <p id="paused">{t("Penukaran belum dibuka.", "Redemption is currently closed.")}</p>
-        <form autocomplete="off" method="dialog">
-          <div id="items"></div>
-          <fieldset hidden>
-            <label id="sizes" hidden>{t("Ukuran kaus", "Shirt size")}
-              <select name="size"><option>S</option><option>M</option><option>L</option><option>XL</option></select>
-            </label>
-            <h2>{t("Pengiriman", "Shipping")} · Indonesia</h2>
-            <label>{t("Nama penerima", "Recipient name")}<input name="recipient" required minlength="2" maxlength="80" /></label>
-            <label>{t("Nomor HP", "Mobile number")}<input name="phone" type="tel" placeholder="081234567890" pattern="(0|[+]62)8[0-9]{8,11}" required /></label>
-            <label>{t("Alamat lengkap, kota dan provinsi", "Full address, city and province")}<textarea name="address" required minlength="15" maxlength="400"></textarea></label>
-            <label>{t("Kode pos", "Postal code")}<input name="postal" inputmode="numeric" required pattern="[1-9][0-9]{4}" /></label>
-            <p>{t("Di bawah 18 tahun? Minta orang tua atau wali mengisi dan menyetujui pesanan.", "Under 18? Ask a parent or guardian to complete and approve this order.")}</p>
-            <label><input type="radio" name="consent" value="adult" required /> {t("Saya berusia 18 tahun ke atas.", "I am 18 or older.")}</label>
-            <label><input type="radio" name="consent" value="guardian" /> {t("Saya orang tua atau wali dan menyetujui pesanan anak ini.", "I am the parent or guardian and approve this child's order.")}</label>
-            <p><a href={home + t("privasi/", "privacy/")}>{t("Kebijakan privasi", "Privacy policy")}</a></p>
-            <button id="redeem"></button>
-          </fieldset>
-        </form>
-        <h2>{t("Pesananku", "My orders")}</h2>
-        <div id="orders"></div>
+      <p class="lead">{description}</p>
+      <ol class="how">
+        <li>{t("Ikut Piala Mingguan di app Krida.", "Play the weekly cup in the Krida app.")}</li>
+        <li>{t("Kumpulkan poin hadiah dari peringkatmu.", "Earn prize points from your placing.")}</li>
+        <li>{t("Masuk di sini dengan akun yang sama, lalu tukar.", "Sign in here with the same account and redeem.")}</li>
+      </ol>
+
+      <section class="uji-card account" aria-live="polite">
+        <div id="guest">
+          <h2>{t("Masuk untuk menukar", "Sign in to redeem")}</h2>
+          <p class="uji-muted">{t("Pakai akun Apple atau Google yang sama dengan di game, supaya poinmu terbaca.", "Use the same Apple or Google account as in the game so your points show up.")}</p>
+          <noscript><p>{t("Aktifkan JavaScript untuk masuk.", "Enable JavaScript to sign in.")}</p></noscript>
+          <div class="providers">
+            <button class="provider apple" data-provider="apple" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z"/></svg>
+              {t("Lanjutkan dengan Apple", "Continue with Apple")}
+            </button>
+            <button class="provider google" data-provider="google" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9c-.3 1.4-1 2.5-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8C3.9 20.6 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.8 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V7H2.1C1.4 8.5 1 10.2 1 12s.4 3.5 1.1 5l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2C17.5 2.1 15 1 12 1 7.7 1 3.9 3.4 2.1 7l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>
+              {t("Lanjutkan dengan Google", "Continue with Google")}
+            </button>
+          </div>
+          <p class="fine">{t("Belum punya akun? Masuk dulu dari menu akun di app Krida, lalu kembali ke sini.", "No account yet? Sign in from the account menu in the Krida app first, then come back.")}</p>
+        </div>
+        <div id="member" hidden>
+          <div class="member-row">
+            <div>
+              <p class="label">{t("Poin hadiah", "Prize points")}</p>
+              <p class="balance"><span id="balance">0</span> <span class="unit">{t("poin", "points")}</span></p>
+            </div>
+            <button id="logout" class="install-link" type="button">{t("Keluar", "Sign out")}</button>
+          </div>
+          <p id="paused" class="paused" hidden>{t("Penukaran belum dibuka. Poinmu tetap aman sampai dibuka.", "Redemption is not open yet. Your points stay safe until it opens.")}</p>
+        </div>
       </section>
-      <p id="notice" role="status"></p>
+
+      <h2>{t("Pilih hadiah", "Choose a prize")}</h2>
+      <div class="catalog" id="items">
+        {items.map((item) => (
+          <button class="item" type="button" data-sku={item.sku} data-cost={item.cost} aria-pressed="false">
+            <Voxel color={item.color} size={56} />
+            <span class="item-name">{item.name}</span>
+            <span class="item-about">{item.about}</span>
+            <span class="price"><span class="cost">{item.cost}</span> {t("poin", "points")}</span>
+            <span class="short" hidden></span>
+          </button>
+        ))}
+      </div>
+
+      <form id="order" class="uji-form uji-card" autocomplete="on" novalidate hidden>
+        <h2 id="order-title"></h2>
+        <fieldset>
+          <div class="uji-grid">
+            <div class="uji-span" id="sizes" hidden>
+              <label for="size">{t("Ukuran kaus", "Shirt size")}</label>
+              <select class="uji-field" id="size" name="size"><option>S</option><option selected>M</option><option>L</option><option>XL</option></select>
+            </div>
+            <div>
+              <label for="recipient">{t("Nama penerima", "Recipient name")}</label>
+              <input class="uji-field" id="recipient" name="recipient" autocomplete="name" required minlength="2" maxlength="80" />
+            </div>
+            <div>
+              <label for="phone">{t("Nomor HP", "Mobile number")}</label>
+              <input class="uji-field" id="phone" name="phone" type="tel" autocomplete="tel" placeholder="081234567890" pattern="(0|[+]62)8[0-9]{8,11}" required />
+            </div>
+            <div class="uji-span">
+              <label for="address">{t("Alamat lengkap, kota dan provinsi", "Full address, city and province")}</label>
+              <textarea class="uji-field" id="address" name="address" autocomplete="street-address" rows="3" required minlength="15" maxlength="400"></textarea>
+            </div>
+            <div>
+              <label for="postal">{t("Kode pos", "Postal code")}</label>
+              <input class="uji-field" id="postal" name="postal" inputmode="numeric" autocomplete="postal-code" required pattern="[1-9][0-9]{4}" />
+            </div>
+            <div>
+              <label>{t("Negara", "Country")}</label>
+              <p class="uji-field static">Indonesia</p>
+            </div>
+          </div>
+          <div class="consent">
+            <p class="uji-muted">{t("Di bawah 18 tahun? Minta orang tua atau wali mengisi dan menyetujui pesanan.", "Under 18? Ask a parent or guardian to complete and approve this order.")}</p>
+            <label class="choice"><input type="radio" name="consent" value="adult" required /> {t("Saya berusia 18 tahun ke atas.", "I am 18 or older.")}</label>
+            <label class="choice"><input type="radio" name="consent" value="guardian" /> {t("Saya orang tua atau wali dan menyetujui pesanan anak ini.", "I am the parent or guardian and approve this child's order.")}</label>
+          </div>
+          <p class="fine">{t("Alamat hanya dipakai untuk pengiriman dan dihapus setelah paket dikirim.", "Your address is used only for shipping and is deleted once the parcel ships.")} <a href={home + t("privasi/", "privacy/")}>{t("Kebijakan privasi", "Privacy policy")}</a></p>
+          <div class="uji-actions">
+            <button id="redeem" class="cta" type="submit"></button>
+            <button id="cancel-pick" class="install-link" type="button">{t("Batal", "Cancel")}</button>
+          </div>
+        </fieldset>
+      </form>
+
+      <p id="notice" class="notice" role="status" hidden></p>
+
+      <section id="history" class="uji-card" hidden>
+        <h2>{t("Pesananku", "My orders")}</h2>
+        <ul id="orders" class="orders"></ul>
+      </section>
     </article>
     <DocFooter lang={lang} />
   </main>
 </Base>
 <style>
-  button, input, textarea, select { font: inherit; border: 1px solid var(--line); border-radius: 12px; padding: .7rem; }
-  button { background: var(--accent); color: white; font-weight: bold; cursor: pointer; }
-  button:disabled { opacity: .5; cursor: default; }
-  #logout { float: right; }
+  .merch h1 { margin-bottom: 4px; }
+  .merch > h2 { margin: 28px 0 12px; }
+  .lead { color: var(--muted); margin-bottom: 10px; }
+  .how { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 22px; counter-reset: step; }
+  .how li { counter-increment: step; font-size: 15px; padding: 6px 12px 6px 6px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 70%, transparent); margin: 0; }
+  .how li::before { content: counter(step); display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: var(--accent); color: var(--surface); font-weight: 800; font-size: 13px; }
+  .account h2 { margin-bottom: 4px; }
+  .providers { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 10px; }
+  .provider { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 15rem; flex: 1 1 15rem; max-width: 20rem; padding: 12px 18px; border-radius: 12px; font: 600 16px/1.2 system-ui, -apple-system, sans-serif; cursor: pointer; border: 1px solid transparent; }
+  .provider svg { width: 20px; height: 20px; flex: none; }
+  .provider.apple { background: #000; color: #fff; }
+  .provider.google { background: #fff; color: #1f1f1f; border-color: #747775; }
+  .provider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .provider:disabled { opacity: .6; cursor: default; }
+  .fine { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+  .member-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .label { margin: 0; font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .balance { margin: 0; font-size: 40px; font-weight: 800; line-height: 1.1; }
+  .unit { font-size: 18px; font-weight: 600; color: var(--muted); }
+  .paused { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 14%, transparent); font-size: 15px; }
+  .catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .item { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; font: inherit; color: var(--ink); padding: 18px; cursor: pointer;
+    border: 2px solid transparent; border-radius: var(--radius); background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--clay-rim) border-box; box-shadow: var(--clay-shadow); transition: transform var(--ease); }
+  .item:hover:not(:disabled) { transform: translateY(-2px); }
+  .item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .item[aria-pressed="true"] { background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(var(--accent), var(--accent)) border-box; }
+  .item:disabled { cursor: default; }
+  .item:disabled .voxel { opacity: .55; }
+  .item-name { font-size: 20px; font-weight: 800; margin-top: 4px; }
+  .item-about { color: var(--muted); font-size: 15px; line-height: 1.4; }
+  .price { margin-top: 6px; padding: 4px 12px; border-radius: 999px; background: var(--accent); color: var(--surface); font-weight: 800; font-size: 15px; }
+  .short { font-size: 13px; color: var(--muted); }
   fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-  label:not([hidden]), #items :global(label) { display: block; margin: 1rem 0; }
-  #items :global(label) { padding: 1rem; border-radius: 16px; background: var(--surface); box-shadow: var(--clay-shadow); }
-  input:not([type=radio]), textarea, select { display: block; width: 100%; background: var(--surface); }
-  #orders :global(button) { display: block; margin-top: .5rem; }
+  textarea.uji-field { resize: vertical; }
+  .static { margin: 0 0 12px; color: var(--muted); }
+  .consent { margin: 4px 0 8px; }
+  .choice { display: flex !important; gap: 8px; align-items: flex-start; font-weight: 600 !important; font-size: 15px !important; margin: 8px 0 !important; }
+  .choice input { margin-top: 4px; }
+  .cta { font: inherit; font-weight: 800; padding: 11px 22px; border-radius: 999px; border: 0; background: var(--accent); color: var(--surface); cursor: pointer; }
+  .cta:disabled { opacity: .5; cursor: default; }
+  .notice { padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 600; }
+  .orders { list-style: none; padding: 0; margin: 8px 0 0; }
+  .orders li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .orders li:first-child { border-top: 0; }
+  .orders .what { font-weight: 700; }
+  .orders .when { color: var(--muted); font-size: 14px; }
+  .status { font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .status.shipped { background: color-mix(in srgb, #7a9e5c 30%, transparent); }
+  @media (max-width: 560px) {
+    .uji-grid { grid-template-columns: 1fr; }
+    .balance { font-size: 32px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .item { transition: none; } .item:hover:not(:disabled) { transform: none; } }
 </style>
 <script define:vars={{lang}}>
   const t = (id, en) => lang === "id" ? id : en;
   const $ = id => document.getElementById(id);
-  const form = $("shop").querySelector("form");
-  const fields = form.querySelector("fieldset");
+  const form = $("order");
   const relay = "https://krida-relay.ardeman.com/v1/";
   const key = "kridaMerch";
   const encode = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/, "");
   const points = n => n + t(" poin", " points");
   const names = { stickers: t("Stiker", "Stickers"), shirt: t("Kaus", "T-shirt") };
   const statuses = { pending: t("Diproses", "Pending"), shipped: t("Dikirim", "Shipped"), cancelled: t("Poin dikembalikan", "Refunded") };
+  const errors = {
+    apple_unavailable: t("Masuk dengan Apple belum tersedia. Coba Google, atau kembali nanti.", "Sign in with Apple is not available yet. Try Google, or come back later."),
+    cancelled: t("Masuk dibatalkan.", "Sign-in was cancelled."),
+    expired: t("Waktu masuk habis. Coba lagi.", "Sign-in timed out. Try again."),
+  };
+  const cards = [...document.querySelectorAll(".item")];
+  let state = null;
+  let picked = null;
+
+  function notice(text) {
+    $("notice").textContent = text || "";
+    $("notice").hidden = !text;
+  }
   async function api(path, body) {
     const token = sessionStorage.getItem(key);
     const headers = { "Content-Type": "application/json" };
     if (token) headers.Authorization = "Bearer " + token;
     const res = await fetch(relay + path, { method: body ? "POST" : "GET", headers, body: JSON.stringify(body) });
     if (res.status === 401) sessionStorage.removeItem(key);
-    if (!res.ok) throw new Error((await res.json()).error);
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error);
     return res.status === 204 ? null : res.json();
   }
-  $("login").onclick = async () => {
-    const verifier = encode(crypto.getRandomValues(new Uint8Array(32)));
-    sessionStorage.setItem(key+"Verifier", verifier);
-    const challenge = encode(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
-    location.assign(relay+"auth/google/start?merch="+lang+"&challenge="+challenge);
-  };
+  for (const button of document.querySelectorAll(".provider")) {
+    button.onclick = async () => {
+      button.disabled = true;
+      const verifier = encode(crypto.getRandomValues(new Uint8Array(32)));
+      sessionStorage.setItem(key+"Verifier", verifier);
+      const challenge = encode(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+      location.assign(relay+"auth/"+button.dataset.provider+"/start?merch="+lang+"&challenge="+challenge);
+    };
+  }
   $("logout").onclick = async () => {
     try { await api("auth/signout", {}); }
     finally { sessionStorage.removeItem(key); location.reload(); }
   };
-  function render({ enabled, prices, balance, orders }) {
-    $("login").hidden = true;
-    $("shop").hidden = false;
-    $("balance").textContent = points(balance);
+  function pick(sku) {
+    picked = sku;
+    for (const card of cards) card.setAttribute("aria-pressed", String(card.dataset.sku === sku));
+    form.hidden = !sku;
+    if (!sku) return;
+    const cost = state.prices[sku];
+    $("order-title").textContent = t("Kirim ", "Ship ") + names[sku].toLowerCase() + t(" ke", " to");
+    $("sizes").hidden = sku !== "shirt";
+    $("redeem").textContent = t("Tukar ", "Redeem ") + points(cost);
+    form.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
+  for (const card of cards) {
+    card.onclick = () => {
+      if (!state) {
+        notice(t("Masuk dulu untuk menukar poin.", "Sign in first to redeem points."));
+        $("guest").scrollIntoView({ block: "center" });
+        return;
+      }
+      pick(picked === card.dataset.sku ? null : card.dataset.sku);
+    };
+  }
+  $("cancel-pick").onclick = () => pick(null);
+  function render(data) {
+    state = data;
+    const { enabled, prices, balance, orders } = data;
+    $("guest").hidden = true;
+    $("member").hidden = false;
+    $("balance").textContent = balance;
     $("paused").hidden = enabled;
-    form.reset();
-    fields.hidden = true;
-    fields.disabled = true;
-    $("items").replaceChildren();
-    for (const [sku, cost] of Object.entries(prices)) {
-      const label = document.createElement("label");
-      const radio = document.createElement("input");
-      Object.assign(radio, { type:"radio", name:"sku", value:sku, disabled: !enabled || balance < cost, required:true });
-      radio.onchange = () => {
-        fields.hidden = fields.disabled = false;
-        $("sizes").hidden = sku !== "shirt";
-        $("redeem").textContent = t("Tukar ", "Redeem ") + points(cost);
-      };
-      label.append(radio, " " + names[sku] + " · " + points(cost));
-      $("items").append(label);
+    for (const card of cards) {
+      const cost = prices[card.dataset.sku];
+      card.hidden = cost === undefined;
+      if (cost === undefined) continue;
+      card.querySelector(".cost").textContent = cost;
+      card.disabled = !enabled || balance < cost;
+      const short = card.querySelector(".short");
+      short.hidden = !enabled || balance >= cost;
+      short.textContent = t("Kurang ", "Need ") + points(cost - balance) + t(" lagi", " more");
     }
-    $("orders").textContent = orders.length ? "" : t("Belum ada pesanan.", "No orders yet.");
+    form.reset();
+    pick(null);
+    $("history").hidden = false;
+    $("orders").replaceChildren();
+    if (!orders.length) {
+      const empty = document.createElement("li");
+      empty.className = "uji-empty";
+      empty.textContent = t("Belum ada pesanan.", "No orders yet.");
+      $("orders").append(empty);
+    }
     for (const order of orders) {
-      const row = document.createElement("p");
-      row.textContent = [new Date(order.created).toLocaleDateString(lang), names[order.sku], points(order.cost), statuses[order.status]].join(" · ");
+      const row = document.createElement("li");
+      const info = document.createElement("div");
+      const what = document.createElement("div");
+      what.className = "what";
+      what.textContent = names[order.sku] + " · " + points(order.cost);
+      const when = document.createElement("div");
+      when.className = "when";
+      when.textContent = new Date(order.created).toLocaleDateString(lang, { dateStyle: "medium" });
+      info.append(what, when);
+      const side = document.createElement("div");
+      const status = document.createElement("span");
+      status.className = "status " + order.status;
+      status.textContent = statuses[order.status];
+      side.append(status);
       if (order.status === "pending") {
         const cancel = document.createElement("button");
-        cancel.textContent = t("Batalkan dan kembalikan poin", "Cancel and refund points");
+        cancel.type = "button";
+        cancel.className = "install-link";
+        cancel.style.marginLeft = "8px";
+        cancel.textContent = t("Batalkan", "Cancel");
         cancel.onclick = () => {
-          if (confirm(t("Batalkan pesanan ini?", "Cancel this order?"))) update({action:"cancel", id:order.id});
+          if (confirm(t("Batalkan pesanan ini? Poin dikembalikan.", "Cancel this order? Your points come back."))) update({action:"cancel", id:order.id});
         };
-        row.append(cancel);
+        side.append(cancel);
       }
+      row.append(info, side);
       $("orders").append(row);
     }
   }
@@ -132,33 +311,44 @@ const description = t("Tukar poin hadiah Piala Mingguan. Pengiriman hanya ke Ind
   async function update(body) {
     if (busy) return;
     busy = true;
-    $("notice").textContent = "";
+    form.querySelector("fieldset").disabled = true;
+    notice("");
     try {
       const params = new URLSearchParams(location.hash.slice(1));
       if (params.has("code") || params.has("error")) {
         history.replaceState(null, "", location.pathname);
         const verifier = sessionStorage.getItem(key+"Verifier");
         sessionStorage.removeItem(key+"Verifier");
-        if (!verifier || !params.has("code")) throw new Error();
+        if (params.has("error")) throw new Error("signin:" + params.get("error"));
+        if (!verifier) throw new Error("signin:expired");
         const session = await api("auth/exchange", {code:params.get("code"), verifier});
         sessionStorage.setItem(key, session.token);
       }
       if (sessionStorage.getItem(key)) render(await api("merch", body));
-      if (body) $("notice").textContent = t("Pesanan diperbarui.", "Orders updated.");
+      if (body) notice(body.action === "cancel" ? t("Pesanan dibatalkan, poin dikembalikan.", "Order cancelled, points refunded.") : t("Pesanan diterima. Kami kabari lewat status di bawah.", "Order received. Follow its status below."));
     } catch (e) {
-      if (e.message === "invalid") {
-        $("notice").textContent = t("Periksa data pengiriman.", "Check shipping details.");
+      const message = e.message || "";
+      if (message.startsWith("signin:")) {
+        notice(errors[message.slice(7)] || t("Gagal masuk. Coba lagi.", "Sign-in failed. Try again."));
+      } else if (message === "invalid") {
+        notice(t("Periksa data pengiriman.", "Check shipping details."));
+      } else if (!sessionStorage.getItem(key)) {
+        state = null;
+        $("guest").hidden = false;
+        $("member").hidden = $("history").hidden = form.hidden = true;
+        notice(t("Sesi berakhir. Masuk lagi.", "Your session ended. Sign in again."));
       } else {
-        fields.disabled = true;
-        $("login").hidden = !!sessionStorage.getItem(key);
-        $("shop").hidden = !$("login").hidden;
-        $("notice").textContent = t("Muat ulang dan periksa pesanan sebelum mencoba lagi.", "Reload and check orders before trying again.");
+        notice(t("Muat ulang dan periksa pesanan sebelum mencoba lagi.", "Reload and check orders before trying again."));
       }
-    } finally { busy = false; }
+    } finally {
+      form.querySelector("fieldset").disabled = false;
+      busy = false;
+    }
   }
   form.onsubmit = event => {
     event.preventDefault();
-    update({ ...Object.fromEntries(new FormData(form)), action:"redeem", country:"ID", id:crypto.randomUUID() });
+    if (!form.reportValidity()) return;
+    update({ ...Object.fromEntries(new FormData(form)), sku:picked, action:"redeem", country:"ID", id:crypto.randomUUID() });
   };
   update();
 </script>

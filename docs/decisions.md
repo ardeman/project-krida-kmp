@@ -618,3 +618,10 @@ in the same commit as the code.
 ### Merch catalogue (owner, 2026-12-13)
 
 Stickers cost 100 weekly cup prize points and a T-shirt costs 500. See [merch](merch.md).
+
+### Merch sign-in (owner, 2026-12-14)
+
+The merch page shows its catalogue to everyone; signing in is only needed to redeem. It
+signs in with the game account, Apple or Google, through the relay, not with a tester
+account and not with a code from the game. Tester points reach merch through the linked
+game account.

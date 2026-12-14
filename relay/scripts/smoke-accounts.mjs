@@ -11,6 +11,7 @@ const MOCK_PORT = 8792;
 const relay = `http://localhost:${RELAY_PORT}`;
 const mock = `http://localhost:${MOCK_PORT}`;
 const BUNDLE = "com.ardeman.krida";
+const SERVICES = "com.ardeman.krida.web";
 const GOOGLE_CLIENT = "test-client";
 // Short session lifetime so the cleanup cron can be checked (only runs on /__scheduled).
 const SESSION_TTL_MS = 4000;
@@ -60,7 +61,7 @@ const dev = spawn("npx", [
   "wrangler", "dev", "--test-scheduled", "--var", `SESSION_TTL_MS:${SESSION_TTL_MS}`, "--port", String(RELAY_PORT), "--persist-to", `.wrangler/smoke-accounts-${Date.now()}`,
   "--var", `APPLE_JWKS_URL:${mock}/keys`, "--var", `GOOGLE_TOKEN_URL:${mock}/token`,
   "--var", `GOOGLE_CLIENT_ID:${GOOGLE_CLIENT}`, "--var", "GOOGLE_CLIENT_SECRET:test-secret",
-  "--var", `APNS_URL:${mock}`, "--var", "APPLE_TEAM_ID:TEAM123456", "--var", "APNS_KEY_ID:KEY1234567",
+  "--var", `APPLE_SERVICES_ID:${SERVICES}`, "--var", `APNS_URL:${mock}`, "--var", "APPLE_TEAM_ID:TEAM123456", "--var", "APNS_KEY_ID:KEY1234567",
   "--var", `APNS_PRIVATE_KEY:${apns.privateKey.export({ format: "der", type: "pkcs8" }).toString("base64")}`,
 ], { stdio: ["ignore", "pipe", "pipe"] });
 let log = "";
@@ -198,6 +199,37 @@ async function run() {
   assert.equal((await call("POST", "/v1/auth/signout", { token: apple.data.token })).status, 204);
   assert.equal((await call("GET", "/v1/me", { token: apple.data.token })).status, 401);
   assert.equal((await call("GET", "/v1/me", { token: appleAgain.data.token })).status, 200);
+
+  // Apple on the merch website: same Apple user id, so the same account as in the app.
+  {
+    const verifier = randomBytes(32).toString("base64url");
+    const challenge = createHash("sha256").update(verifier).digest("base64url");
+    const start = await call("GET", `/v1/auth/apple/start?merch=en&challenge=${challenge}`);
+    assert.equal(start.status, 302);
+    const to = new URL(start.location);
+    assert.equal(to.origin + to.pathname, "https://appleid.apple.com/auth/authorize");
+    assert.equal(to.searchParams.get("client_id"), SERVICES);
+    assert.equal(to.searchParams.get("response_mode"), "form_post");
+    assert.equal(to.searchParams.get("scope"), null, "no name or email is asked");
+    const state = to.searchParams.get("state");
+    assert.equal(to.searchParams.get("nonce"), state);
+    const post = (fields) => fetch(relay + "/v1/auth/apple/callback", {
+      method: "POST", redirect: "manual", body: new URLSearchParams(fields),
+    }).then((r) => r.headers.get("location"));
+    // The app's audience or another nonce is refused, and the attempt spends the state.
+    assert.match(await post({ state, id_token: appleToken({ aud: BUNDLE, nonce: state }) }), /^https:\/\/krida\.ardeman\.com\/en\/merch\/#error=failed/);
+    assert.match(await post({ state, id_token: appleToken({ aud: SERVICES, nonce: state }) }), /#error=expired/);
+    const again = new URL((await call("GET", `/v1/auth/apple/start?merch=en&challenge=${challenge}`)).location).searchParams.get("state");
+    assert.match(await post({ state: again, id_token: appleToken({ aud: SERVICES, nonce: "other" }) }), /#error=failed/);
+    const fresh = new URL((await call("GET", `/v1/auth/apple/start?merch=id&challenge=${challenge}`)).location).searchParams.get("state");
+    const back = await post({ state: fresh, id_token: appleToken({ aud: SERVICES, nonce: fresh }) });
+    assert.match(back, /^https:\/\/krida\.ardeman\.com\/merch\/#code=/);
+    const code = new URLSearchParams(new URL(back).hash.slice(1)).get("code");
+    const web = await call("POST", "/v1/auth/exchange", { json: { code, verifier } });
+    assert.equal(web.data.user.id, apple.data.user.id);
+    assert.equal(web.data.user.name, "Ayu W", "a web sign-in keeps the name from the app");
+    await call("POST", "/v1/auth/signout", { token: web.data.token });
+  }
 
   // Google
   assert.equal((await call("GET", "/v1/auth/google/start?challenge=short")).status, 400);

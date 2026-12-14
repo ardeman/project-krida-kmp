@@ -27,6 +27,8 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   APPLE_BUNDLE_ID?: string;
+  /** Services ID for Sign in with Apple on the merch website; unset turns the web button off. */
+  APPLE_SERVICES_ID?: string;
   /** Sign in with Apple key, only used to revoke access when an account is deleted. */
   APPLE_TEAM_ID?: string;
   APPLE_KEY_ID?: string;
