@@ -184,6 +184,13 @@ const items = [
   @media (max-width: 560px) {
     .uji-grid { grid-template-columns: 1fr; }
     .balance { font-size: 32px; }
+    .catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .item { padding: 14px; gap: 4px; }
+    .item .voxel { width: 40px; height: 40px; }
+    .item-name { font-size: 17px; }
+    .item-about { font-size: 13.5px; }
+    .price { font-size: 14px; padding: 3px 10px; margin-top: auto; }
+    .item-about { margin-bottom: 6px; }
   }
   @media (prefers-reduced-motion: reduce) { .item { transition: none; } .item:hover:not(:disabled) { transform: none; } }
 </style>
