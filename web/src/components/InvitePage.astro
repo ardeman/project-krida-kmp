@@ -441,22 +441,45 @@ ${site}invite/?ref=(write your code)`,
     }
   }
 
+  // Last /me answer for this token, so a signed-in page renders at once instead of
+  // showing the guest layout until the relay answers.
+  const ME_KEY = "kridaUjiMe";
+  const cachedMe = () => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(ME_KEY) || "null");
+      return saved && saved.token === token() ? saved.me : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  const cacheMe = (me) => {
+    try {
+      if (me) sessionStorage.setItem(ME_KEY, JSON.stringify({ token: token(), me }));
+      else sessionStorage.removeItem(ME_KEY);
+    } catch (e) {}
+  };
+
   function loadMe() {
     if (!token()) {
+      cacheMe(null);
       uiCookie("");
       setSignedInChrome(false);
       return;
     }
+    const cached = cachedMe();
+    if (cached) showSignedIn(cached);
     fetch(relay + "/v1/testers/me", { headers: headers() })
       .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
       .then((out) => {
         if (!out.ok) {
+          cacheMe(null);
           sessionStorage.removeItem(KEY);
           sessionStorage.removeItem("kridaUjiStep");
           uiCookie("");
           setSignedInChrome(false);
           return;
         }
+        cacheMe(out.body);
         showSignedIn(out.body);
       })
       .catch(() => {
@@ -541,6 +564,7 @@ ${site}invite/?ref=(write your code)`,
         headers: headers({ "x-uji-stepup": sessionStorage.getItem("kridaUjiStep") || "" }),
       }).catch(() => {});
       sessionStorage.removeItem(KEY);
+      sessionStorage.removeItem("kridaUjiMe");
       sessionStorage.removeItem("kridaUjiStep");
       uiCookie("");
       location.reload();

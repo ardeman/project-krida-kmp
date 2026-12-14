@@ -238,6 +238,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
         headers: token() ? { authorization: "Bearer " + token() } : {},
       }).catch(() => {});
       sessionStorage.removeItem(KEY);
+      sessionStorage.removeItem("kridaUjiMe");
       sessionStorage.removeItem("kridaUjiStep");
       uiCookie("");
       location.reload();
