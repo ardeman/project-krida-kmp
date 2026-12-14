@@ -153,7 +153,7 @@ missing → default. No new message type.
 | English | Indonesian |
 |---|---|
 | Shop | Toko |
-| Locker | Lemari |
+| Locker | Koleksi |
 | Buy | Beli |
 | Buy for 80 ★? | Beli seharga 80 ★? |
 | Owned | Dimiliki |

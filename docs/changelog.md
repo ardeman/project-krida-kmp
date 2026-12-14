@@ -16,7 +16,7 @@ marketing versions aligned on both stores.
 ### id
 
 - Progres, bintang, XP, misi harian, dan lencana pencapaian di tiap permainan.
-- Toko & Loker kosmetik: tema papan, dadu, bidak, bingkai, gelar, dan emote baru.
+- Toko & Koleksi kosmetik: tema papan, dadu, bidak, bingkai, gelar, dan emote baru.
 - Mode Ranked online dan peringkat musim (100 besar tiap kuartal).
 - Piala (Cups): turnamen mingguan gratis dan piala harian dengan pengingat jadwal.
 - Krida Plus (bulanan & tahunan): bebas iklan, 100 bintang/bulan, kosmetik eksklusif, dan statistik lengkap.
