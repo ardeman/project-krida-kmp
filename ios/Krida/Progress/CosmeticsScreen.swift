@@ -157,6 +157,24 @@ struct CosmeticsScreen: View {
         ]
     }
 
+    private func slotLabel(_ slot: Cosmetics.Slot) -> String {
+        switch slot {
+        case .frame: return String(localized: "Frame", bundle: .app)
+        case .title: return String(localized: "Title", bundle: .app)
+        case .emotes: return String(localized: "Emotes", bundle: .app)
+        case .dice: return String(localized: "Dice", bundle: .app)
+        case .congklakBoard: return String(localized: "Congklak board", bundle: .app)
+        case .congklakSeeds: return String(localized: "Congklak seeds", bundle: .app)
+        case .ludoPawns: return String(localized: "Ludo pawns", bundle: .app)
+        case .ularBoard: return String(localized: "Snakes & Ladders board", bundle: .app)
+        case .gapleTiles: return String(localized: "Gaple tiles", bundle: .app)
+        case .kapalShips: return String(localized: "Battleship fleet", bundle: .app)
+        case .balokPieces: return String(localized: "Balok pieces", bundle: .app)
+        case .werewolfRing: return String(localized: "Werewolf village", bundle: .app)
+        default: return slot.name
+        }
+    }
+
     private func filterLabel(_ f: Cosmetics.Filter) -> String {
         switch f {
         case .all: return String(localized: "All", bundle: .app)
@@ -182,11 +200,18 @@ struct CosmeticsScreen: View {
         let short = Int(CosmeticsEngine.shared.starsShort(state: store.state, stars: Int32(stars), itemId: item.id))
         VStack(spacing: 8 * s) {
             preview(item)
-            Text(itemTitle(item.id))
-                .font(Theme.font(13 * s, .heavy))
-                .foregroundStyle(Theme.ink)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
+            // What the item dresses: several slots share a name ("Classic"), so say which.
+            VStack(spacing: 2 * s) {
+                Text(slotLabel(item.slot))
+                    .font(Theme.font(11 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+                Text(itemTitle(item.id))
+                    .font(Theme.font(13 * s, .heavy))
+                    .foregroundStyle(Theme.ink)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+            }
             if item.price == .plus && !owned {
                 Text("Krida Plus")
                     .font(Theme.font(12 * s, .heavy))
