@@ -61,7 +61,7 @@ struct ProgressPill: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Shop"))
+            .accessibilityLabel(Text("Shop", bundle: .app))
         }
         .frame(height: 44 * s)
         .clay(Capsule(), fill: Theme.surface, size: .control)

@@ -483,6 +483,8 @@ in the same commit as the code.
 
 - **Plan (owner, 2026-12-12):** animations, free rewards, cosmetics, ranked play, a
   subscription, tournaments and merch redemption, in phases in [progression.md](progression.md).
+- **Locker tab name (owner, 2026-12-15):** in Indonesian the shop's Locker tab is
+  "Koleksi", not "Lemari" (a household cupboard), on both platforms.
 - **No wagering (owner, 2026-12-12):** the game must stay playable for kids, so nothing is
   staked on a game or won from another player. Stars are the only currency: earned by
   playing, never sold. No paid currency or gem top-up.

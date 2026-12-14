@@ -786,7 +786,7 @@
     <string name="shop_subtitle">★ %1$d</string>
     <string name="shop_subtitle_with_prizes">★ %1$d · %2$d poin hadiah</string>
     <string name="shop_tab_shop">Toko</string>
-    <string name="shop_tab_locker">Lemari</string>
+    <string name="shop_tab_locker">Koleksi</string>
     <string name="shop_buy">Beli</string>
     <string name="shop_cancel">Batal</string>
     <string name="shop_buy_confirm">Beli seharga %1$d ★?</string>

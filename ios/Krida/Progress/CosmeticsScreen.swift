@@ -37,7 +37,7 @@ struct CosmeticsScreen: View {
             ? String(format: String(localized: "★ %d · %d prize points", bundle: .app), stars, prizePoints)
             : "★ \(stars)"
         NearbyFrame(
-            title: Text("Shop"),
+            title: Text("Shop", bundle: .app),
             subtitle: Text(verbatim: subtitle),
             online: true,
             backLabel: "Back",
@@ -96,7 +96,7 @@ struct CosmeticsScreen: View {
         .clay(RoundedRectangle(cornerRadius: 12 * s, style: .continuous), fill: Theme.chip, size: .tile)
     }
 
-    private func tabChip(_ t: ShopTab, _ label: String) -> some View {
+    private func tabChip(_ t: ShopTab, _ label: LocalizedStringKey) -> some View {
         let on = tab == t
         return Button {
             Sounds.shared.play(.tap)
@@ -109,7 +109,7 @@ struct CosmeticsScreen: View {
                 confirmId = nil
             }
         } label: {
-            Text(label)
+            Text(label, bundle: .app)
                 .font(Theme.font(14 * s, .bold))
                 .foregroundStyle(on ? Theme.ink : Theme.muted)
                 .frame(maxWidth: .infinity)
@@ -192,7 +192,7 @@ struct CosmeticsScreen: View {
         case .emotes: return String(localized: "Emotes", bundle: .app)
         case .congklak: return String(localized: "Congklak", bundle: .app)
         case .ludo: return String(localized: "Ludo", bundle: .app)
-        case .ular: return String(localized: "Snakes & Ladders", bundle: .app)
+        case .ular: return String(localized: "Snakes & ladders", bundle: .app)
         case .gaple: return String(localized: "Gaple", bundle: .app)
         case .kapal: return String(localized: "Battleship", bundle: .app)
         case .balok: return String(localized: "Balok", bundle: .app)
