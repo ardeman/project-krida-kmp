@@ -205,6 +205,8 @@ struct ProgressScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Scrolled or bouncing rows stay inside the card.
+        .clipShape(RoundedRectangle(cornerRadius: 20 * s))
         .clay(RoundedRectangle(cornerRadius: 20 * s), fill: Theme.surface, size: .card)
     }
 
@@ -242,6 +244,8 @@ struct ProgressScreen: View {
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Scrolled or bouncing rows stay inside the card.
+        .clipShape(RoundedRectangle(cornerRadius: 20 * s))
         .clay(RoundedRectangle(cornerRadius: 20 * s), fill: Theme.surface, size: .card)
     }
 
