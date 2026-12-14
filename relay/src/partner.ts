@@ -44,7 +44,7 @@ export function partnerCode(raw: unknown): string {
 }
 
 // Use only in the transaction that inserts a new game account. On login the proposed
-// random ID is unused, so a later login cannot attach or change a referral.
+// random ID is unused; an existing account goes through attachPartner instead.
 export function attribution(db: D1Database, newId: string, partner: string, now: number) {
   return db.prepare(`INSERT OR IGNORE INTO partner_refs (buyer,partner,joined)
     SELECT id, ?, ? FROM users WHERE id = ?`).bind(partner, now, newId);
@@ -64,13 +64,20 @@ export async function canClaimPartner(db: D1Database, buyer: string) {
   return !!await db.prepare(`SELECT 1 AS ok WHERE ${CLAIM_OPEN}`).bind(buyer).first();
 }
 
+// Attaches a resolved partner to an existing account while CLAIM_OPEN holds. Never
+// replaces a partner, and refuses the partner's own game account (tester link).
+export function attachPartner(db: D1Database, buyer: string, partner: string, now: number) {
+  return db.prepare(`INSERT OR IGNORE INTO partner_refs (buyer,partner,joined)
+    SELECT id,?2,?3 FROM users WHERE id=?1 AND ${CLAIM_OPEN}
+      AND NOT EXISTS (SELECT 1 FROM uji_links WHERE person_id=?2 AND user_id=?1)`).bind(buyer, partner, now);
+}
+
 export async function claimPartner(db: D1Database, buyer: string, raw: unknown, now = Date.now()): Promise<ClaimResult> {
   // No email on a game account: a partner's own code is refused through the tester link.
   const partner = await ownerForCode(db, partnerCode(raw), "");
   if (!partner || await db.prepare("SELECT 1 AS ok FROM uji_links WHERE person_id=? AND user_id=?")
     .bind(partner, buyer).first()) return "invalid_partner";
-  const out = await db.prepare(`INSERT OR IGNORE INTO partner_refs (buyer,partner,joined)
-    SELECT id,?2,?3 FROM users WHERE id=?1 AND ${CLAIM_OPEN}`).bind(buyer, partner, now).run();
+  const out = await attachPartner(db, buyer, partner, now).run();
   if (out.meta.changes) return "ok";
   return await db.prepare("SELECT 1 AS ok FROM partner_refs WHERE buyer=?").bind(buyer).first()
     ? "already_attributed" : "already_purchased";

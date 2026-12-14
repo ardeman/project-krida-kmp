@@ -647,7 +647,9 @@ Never change the meaning of an existing field. Add optional fields only. Bump
 ## Krida Partner
 
 Optional `partner` on Google start (query, bound to OAuth state) or Apple sign-in
-(JSON) uses a website `KR-…` code. Only the new account insert can bind a referral.
+(JSON) uses a website `KR-…` code. A new account takes it on insert; an existing
+account takes it under the same rule as `POST /v1/partner/claim` below, else the code
+is ignored and the sign-in still succeeds.
 A provider email matching the inviter is rejected when available. No automatic install
 attribution. The partner cannot see buyer identities or order IDs.
 

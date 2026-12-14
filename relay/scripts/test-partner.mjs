@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { PARTNER_SCHEMA, HOLD_MS, attribution, canClaimPartner, claimPartner, detachBuyer, ownerForCode, partnerCode, commission,
+import { PARTNER_SCHEMA, HOLD_MS, attachPartner, attribution, canClaimPartner, claimPartner, detachBuyer, ownerForCode, partnerCode, commission,
   recordSale, reverseSale, partnerSummary, reviewQueue, reviewPartner } from "../src/partner.ts";
 
 function fixture() {
@@ -116,6 +116,21 @@ test("annual or Remove Ads first never unlocks a later monthly renewal", async (
       renewal: { original: "monthly", sequence: 1 } });
     assert.deepEqual((await reviewQueue(db)).map(row => row.rate), [20]);
   }
+});
+
+test("signing in again attaches a code only while the account is open", async () => {
+  const db = fixture();
+  await attachPartner(db, "b", "p", 5000).run();
+  assert.equal(await canClaimPartner(db, "b"), false);
+  await attachPartner(db, "a", "q", 5000).run();
+  assert.equal(db.prepare("SELECT partner FROM partner_refs WHERE buyer='a'").first().partner, "p");
+  db.prepare("INSERT INTO plus VALUES ('c')").run();
+  await attachPartner(db, "c", "p", 5000).run();
+  assert.equal(db.prepare("SELECT 1 FROM partner_refs WHERE buyer='c'").first(), undefined);
+  await attachPartner(db, "own", "p", 5000).run();
+  assert.equal(db.prepare("SELECT 1 FROM partner_refs WHERE buyer='own'").first(), undefined);
+  await attachPartner(db, "nobody", "p", 5000).run();
+  assert.equal(db.prepare("SELECT 1 FROM partner_refs WHERE buyer='nobody'").first(), undefined);
 });
 
 test("an existing account takes a code only before its first purchase", async () => {

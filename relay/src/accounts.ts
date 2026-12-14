@@ -1,4 +1,4 @@
-import { PARTNER_SCHEMA, attribution, canClaimPartner, claimPartner, detachBuyer, ownerForCode, partnerCode } from "./partner";
+import { PARTNER_SCHEMA, attachPartner, attribution, canClaimPartner, claimPartner, detachBuyer, ownerForCode, partnerCode } from "./partner";
 /**
  * Accounts (online steps 10a–10d): sign in with Apple or Google, a session token, sign out,
  * account deletion, the friends list, invites, and the player's name and avatar. Users,
@@ -636,6 +636,9 @@ async function upsertUser(
     ? (await db.batch<User>([upsert, attribution(db, candidate, partner, now)]))[0].results[0]
     : await upsert.first<User>();
   if (!user) throw new Error("user upsert returned nothing");
+  // Signing in again with a code still counts before the first purchase, same rule as
+  // POST /v1/partner/claim; otherwise the code is ignored and the sign-in goes on.
+  if (partner && user.id !== candidate) await attachPartner(db, user.id, partner, now).run();
   return user;
 }
 
