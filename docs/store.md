@@ -124,7 +124,7 @@ https://krida.ardeman.com/en/privacy/.
 
 ### Krida Plus launch checklist
 
-Verified 2026-12-14 for Indonesia. Play subscription `krida_plus_monthly` has draft
+Verified 2026-12-14 for Indonesia; on sale in every country since 2026-12-14 (store-equalized prices). Play subscription `krida_plus_monthly` has draft
 base plans `monthly` (Rp19.000) and `yearly` (Rp149.000). Apple group `22698828`
 contains `krida_plus_monthly` (6846652589) and `krida_plus_yearly` (6846863349)
 at the same prices. Both renew automatically without a trial. Both give 100 stars
@@ -149,7 +149,7 @@ and uses the relay's verified Plus status.
   **Send test notification** succeeded (HTTP 200), and both `monthly` and `yearly` base
   plans on `krida_plus_monthly` are **Active** (2026-12-14). Open: test purchase and
   Restore with a Play license tester on the Pixel.
-- [ ] **Apple release** — add review screenshots to both subscriptions,
+- [ ] **Apple release** — review screenshots added and both subscriptions submitted with 1.0.12 (2026-12-14); still open:
   configure the production V2 notification URL, and submit both subscriptions
   with the next app version.
 

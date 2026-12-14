@@ -254,7 +254,17 @@ Real users will try online play first; don't push for these, ask whether feedbac
   Data safety from `docs/store.md` (AdMob + online relay rows) when uploading.
   **Apply for production** granted (2026-12-14). **1.0.12 / versionCode 13** AAB built
   (14.8 MB install size), uploaded via Play Developer API, and submitted to **Production**
-  (`In review`, 177 countries + rest of world, 2026-12-14).
+  (`In review`, 177 countries + rest of world, 2026-12-14). iOS **build 14** uploaded with
+  altool (VALID) and App Store version **1.0.12** created with it and both What's New texts
+  (2026-12-14). Review screenshots (Shop's Plus card) added to both Plus subscriptions.
+  Plus is sold in every country (owner, 2026-12-14): Apple prices equalized from the
+  Indonesia price in all 175 territories (US$0.99 / US$7.99), available in new territories,
+  both `READY_TO_SUBMIT`; Play base plans priced in all 174 regions plus other regions
+  (regions version 2026/01). **1.0.12 (build 14)** submitted for App Review together with
+  both Plus subscriptions and the Krida Plus group (2026-12-14, through the website: the API
+  refuses first subscriptions with `FIRST_SUBSCRIPTION_MUST_BE_SUBMITTED_ON_VERSION`; add
+  the version, each subscription and the group to one draft). Release after approval.
+  Open: set the production App Store Server Notifications URL.
 - Check the card counters on a phone: "2–4 players · N online" on one line and "N played"
   beside the tagline, in both languages and on the narrowest card.
 - Play app signing SHA-256 added to `web/public/.well-known/assetlinks.json` (2026-11-14;
