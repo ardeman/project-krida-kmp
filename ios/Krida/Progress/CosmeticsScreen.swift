@@ -99,8 +99,14 @@ struct CosmeticsScreen: View {
         let on = tab == t
         return Button {
             Sounds.shared.play(.tap)
-            tab = t
-            confirmId = nil
+            // The switch moves the bar (the Plus card comes or goes): no animation, or the
+            // labels would slide in after their highlight, carried by the button's press animation.
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) {
+                tab = t
+                confirmId = nil
+            }
         } label: {
             Text(label)
                 .font(Theme.font(14 * s, .bold))
