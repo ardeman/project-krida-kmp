@@ -1068,7 +1068,16 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
-.uji-rows .uji-log { margin: 4px 2px 0; font-size: 13px; line-height: 1.45; }
+.uji-logs h3 { margin: 14px 0 6px; font-size: 15px; }
+.uji-logs h3:first-of-type { margin-top: 4px; }
+.uji-card .uji-log-list { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.uji-log-list li { display: flex; gap: 12px; padding: 5px 0; border-top: 1px solid var(--line); }
+.uji-log-list li:first-child { border-top: 0; }
+.uji-log-list li.is-bad { color: #b2492c; }
+.uji-log-time { flex: none; min-width: 7.5em; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (prefers-color-scheme: dark) {
+  .uji-log-list li.is-bad { color: #f0a58c; }
+}
 @media (prefers-color-scheme: dark) {
   .uji-review .uji-danger { color: #f0a58c; }
 }
