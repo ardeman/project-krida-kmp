@@ -2,6 +2,7 @@ import {
   PARTNER_SCHEMA, partnerSummary, reviewPartner, reviewQueue, MIN_PAYOUT,
   payoutBalance, payoutHistory, validWithdrawal, requestPayout, cancelPayout, startPayout, closePayout,
 } from "./partner";
+import { closeOrder, merchQueue } from "./merch";
 import { UJI_REDEEM_SCHEMA, cleanLinkCode, redeem, redeemLinkCode, rewardsView } from "./uji-redeem";
 /**
  * Tester ledger for the marketing site (`/uji/`, `/ajak/`, and the EN paths).
@@ -708,6 +709,7 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
   if (path === "/v1/testers/review" && request.method === "POST") return postReview(request, env);
   if (path === "/v1/testers/role" && request.method === "POST") return postRole(request, env);
   if (path === "/v1/testers/credit/hide" && request.method === "POST") return postCreditHide(request, env);
+  if (path === "/v1/testers/merch" && request.method === "POST") return postMerchClose(request, env);
   if (path === "/v1/testers/admin/stepup" && request.method === "POST") return postAdminStepUp(request, env);
   if (path === "/v1/testers/shot" && request.method === "GET") return getShot(request, env, url);
   return json({ error: "not_found" }, 404);
@@ -777,6 +779,8 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
       promos: promos.results || [],
       payouts: "owner" in actor && actor.owner ? await payoutHistory(env.DB!) : undefined,
       partnerOrders: "owner" in actor && actor.owner ? await reviewQueue(env.DB!) : undefined,
+      // Shipping addresses: the owner only, never other admins.
+      merchOrders: "owner" in actor && actor.owner ? await merchQueue(env.DB!).catch(() => []) : undefined,
       mail: mail.results || [],
       admins: admins.results || [],
       audit: audit.results || [],
@@ -1187,6 +1191,20 @@ async function rejectAllFrom(env: TesterEnv, actor: StepActor, id: string): Prom
   const count = Number(done.meta?.changes ?? 0);
   await writeAudit(env, actor, "report_reject_all", owner.contact, owner.name + " · " + count);
   return json({ status: "rejected", count }, 200);
+}
+
+/** Owner marks a merch order shipped, or cancels it (points go back). */
+async function postMerchClose(request: Request, env: TesterEnv): Promise<Response> {
+  const gate = await requireStepUp(request, env);
+  if ("error" in gate) return gate.error;
+  if (!gate.actor.owner) return json({ error: "owner_only" }, 403);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const id = String(body?.id ?? "");
+  const status = body?.status === "shipped" || body?.status === "cancelled" ? body.status : "";
+  if (!/^[a-f0-9-]{36}$/.test(id) || !status) return json({ error: "incomplete" }, 400);
+  if (!(await closeOrder(env.DB!, id, status))) return json({ error: "already" }, 409);
+  await writeAudit(env, gate.actor, "merch_" + status, id);
+  return json({ ok: true }, 200);
 }
 
 /** Takes one name off the public list without touching points or reports. */

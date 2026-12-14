@@ -4,11 +4,13 @@ import { readFile } from "node:fs/promises";
 import ts from "typescript";
 const partnerUrl = new URL("../src/partner.ts", import.meta.url).href;
 const redeemUrl = new URL("../src/uji-redeem.ts", import.meta.url).href;
+const merchUrl = new URL("../src/merch.ts", import.meta.url).href;
 
 const source = await readFile(new URL("../src/testers.ts", import.meta.url), "utf8");
 const compiled = ts.transpileModule(source
   .replace('"./partner"', JSON.stringify(partnerUrl))
-  .replace('"./uji-redeem"', JSON.stringify(redeemUrl)), {
+  .replace('"./uji-redeem"', JSON.stringify(redeemUrl))
+  .replace('"./merch"', JSON.stringify(merchUrl)), {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
 }).outputText;
 const testers = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
@@ -275,4 +277,6 @@ test("public launch guards: legacy accounts, floods, renames and the public list
   assert.equal((await call("credit/hide", { name: "Sari" }, ADMIN)).status, 200);
   assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM uji_credits").get().n, 0);
   assert.equal(raw.prepare("SELECT points FROM uji_people WHERE contact='sari@example.org'").get().points, 1);
+  // Shipping addresses are for the owner alone, not for admins or the admin token.
+  assert.equal((await call("merch", { id: crypto.randomUUID(), status: "shipped" }, ADMIN)).error, "owner_only");
 });

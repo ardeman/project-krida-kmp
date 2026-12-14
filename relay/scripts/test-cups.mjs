@@ -75,7 +75,7 @@ async function memoryDb() {
     ...cups.CUPS_SCHEMA,
     `CREATE TABLE progress (user_id TEXT PRIMARY KEY, snapshot TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
     `CREATE TABLE progress_grants (user_id TEXT NOT NULL, grant_key TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (user_id, grant_key))`,
-    `CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT NOT NULL)`,
+    `CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at INTEGER)`,
   ]) raw.exec(sql);
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
@@ -217,7 +217,9 @@ for (const kind of ["weekly", "plus"]) {
     const now = Date.UTC(2026, 11, 19, 15);
     const cat = cups.catalogue(now);
     const cup = kind === "weekly" ? cat.weekly : cat.plus[0];
-    for (const id of ["a", "b"]) {
+    // Eight settled accounts checked in, so weekly merch points are allowed.
+    for (const id of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+      db.raw.prepare("INSERT INTO users (id, name, created_at) VALUES (?, ?, ?)").run(id, id, now - 30 * 86_400_000);
       db.raw.prepare("INSERT INTO cup_entries (cup_id, user_id, kind, entered_at, checked_in_at) VALUES (?, ?, ?, ?, ?)")
         .run(cup.id, id, kind, now, now);
     }
@@ -241,3 +243,24 @@ for (const kind of ["weekly", "plus"]) {
     }
   });
 }
+
+test("weekly merch points need 8 check-ins and accounts 14 days old; shared IPs are flagged", async () => {
+  const db = await memoryDb();
+  const now = Date.UTC(2026, 11, 19, 14, 5);
+  const day = 24 * 60 * 60 * 1000;
+  const add = (id, ageDays, ip) => {
+    db.raw.prepare(`INSERT INTO users (id, name, created_at) VALUES (?, ?, ?)`).run(id, id, now - ageDays * day);
+    db.raw.prepare(`INSERT INTO cup_entries (cup_id, user_id, kind, entered_at, checked_in_at) VALUES ('w', ?, 'weekly', ?, ?)`).run(id, now, now);
+    if (ip) db.raw.prepare(`INSERT INTO cup_checkin_ips (cup_id, user_id, ip_hash) VALUES ('w', ?, ?)`).run(id, ip);
+  };
+  for (const id of ["a", "b", "c", "d", "e", "f", "g"]) add(id, 30, id);
+  let check = await cups.merchCheck(db, "w");
+  assert.equal(check.field, 7);
+  assert.equal(check.eligible.size, 0);
+  add("h", 3, "a");
+  check = await cups.merchCheck(db, "w");
+  assert.equal(check.field, 8);
+  assert.deepEqual([...check.eligible].sort(), ["a", "b", "c", "d", "e", "f", "g"]);
+  assert.deepEqual([...check.sharedIp].sort(), ["a", "h"]);
+  assert.equal(cups.MERCH_MIN_FIELD, 8);
+});

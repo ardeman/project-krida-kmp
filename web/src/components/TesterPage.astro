@@ -61,10 +61,11 @@ const copy = {
     detail: "Apa yang terjadi",
     shot: "Tangkapan layar",
     send: "Kirim laporan",
-    names: "Penguji",
-    namesEmpty: "Belum ada nama.",
-    inviteLead: "Punya kode ajakan? Atau mau buat satu?",
-    inviteLink: "Buka Partner",
+    names: "Daftar penguji",
+    namesLead: "Nama penguji yang laporannya lolos tampil di sini. Kirim laporan, dan begitu lolos, namamu ikut tercantum.",
+    namesEmpty: "Belum ada laporan yang lolos. Jadilah yang pertama.",
+    inviteLead: "Mau ajak teman main Krida dan dapat komisi? Itu program terpisah:",
+    inviteLink: "Krida Partner",
     redeem: "Tukar poin",
     redeemLead: "Poin dari laporan yang lolos bisa ditukar dengan hadiah untuk satu akun Krida. Poin dari kode ajakan tidak dihitung, dan hadiah tidak bisa diuangkan.",
     linkCode: "Kode dari Krida",
@@ -113,10 +114,11 @@ const copy = {
     detail: "What happened",
     shot: "Screenshot",
     send: "Send the report",
-    names: "Testers",
-    namesEmpty: "No names yet.",
-    inviteLead: "Have an invite code? Or want to make one?",
-    inviteLink: "Open Partner",
+    names: "Tester list",
+    namesLead: "Testers whose reports passed are listed here. Send a report, and once it passes, your name joins them.",
+    namesEmpty: "No report has passed yet. Be the first.",
+    inviteLead: "Want to invite friends to Krida and earn a commission? That is a separate program:",
+    inviteLink: "Krida Partner",
     redeem: "Redeem points",
     redeemLead: "Points from passed reports buy rewards for one Krida account. Invite-code points do not count, and rewards cannot be turned into money.",
     linkCode: "Code from Krida",
@@ -148,6 +150,7 @@ const copy = {
         <p id="uji-who-text"></p>
       </div>
 
+      <div class="uji-pair">
       <section class="uji-card">
         <h2>{copy.install}</h2>
         <p>{copy.installLead}</p>
@@ -163,30 +166,27 @@ const copy = {
           {copy.playItems.map((item) => <li>{item}</li>)}
         </ul>
       </section>
+      </div>
 
       <section class="uji-card" id="uji-mine-card" hidden>
         <h2 id="uji-mine-title">{copy.mine}</h2>
         <p class="uji-result" id="uji-review-result" hidden></p>
-        <div id="uji-mine"></div>
+        <div class="uji-rows" id="uji-mine"></div>
       </section>
 
       <section class="uji-card" id="uji-redeem-card" hidden>
         <h2>{copy.redeem}</h2>
         <p>{copy.redeemLead}</p>
-        <p class="uji-muted" id="uji-balance"></p>
-        <form class="uji-form" id="uji-link" novalidate hidden>
-          <div class="uji-grid">
-            <div class="uji-span">
-              <label for="uji-link-code">{copy.linkCode}</label>
-              <input class="uji-field" id="uji-link-code" name="code" required maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD2345" />
-              <p class="uji-muted">{copy.linkHint}</p>
-            </div>
+        <div class="uji-balance" id="uji-balance"></div>
+        <form class="uji-form uji-link" id="uji-link" novalidate hidden>
+          <label for="uji-link-code">{copy.linkCode}</label>
+          <div class="uji-inline">
+            <input class="uji-field uji-code-field" id="uji-link-code" name="code" required maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD2345" />
+            <button class="install-link install-link--solid" type="submit">{copy.linkSend}</button>
           </div>
-          <div class="uji-actions">
-            <button class="install-link" type="submit">{copy.linkSend}</button>
-          </div>
+          <p class="uji-muted uji-hint">{copy.linkHint}</p>
         </form>
-        <div id="uji-rewards"></div>
+        <div class="uji-rows" id="uji-rewards"></div>
         <p class="uji-result" id="uji-redeem-result" hidden></p>
       </section>
 
@@ -250,10 +250,11 @@ const copy = {
 
       <section class="uji-card">
         <h2>{copy.names}</h2>
+        <p>{copy.namesLead}</p>
         <ul class="uji-names" id="uji-names">
           <li class="uji-empty">{copy.namesEmpty}</li>
         </ul>
-        <p class="uji-muted" style="margin: 12px 0 0;">
+        <p class="uji-muted uji-aside">
           {copy.inviteLead}{" "}
           <a href={ajak}>{copy.inviteLink}</a>
         </p>
@@ -375,9 +376,16 @@ const copy = {
       (me.reports || []).forEach((row) => {
         const card = document.createElement("div");
         card.className = "uji-report";
+        const head = document.createElement("div");
+        head.className = "uji-row-head";
         const title = document.createElement("p");
-        title.textContent = (row.summary || row.id) + " — " + statusWord(row.status);
-        card.appendChild(title);
+        title.className = "uji-row-title";
+        title.textContent = row.summary || row.id;
+        const chip = document.createElement("span");
+        chip.className = "uji-chip uji-chip--" + (row.status || "pending");
+        chip.textContent = statusWord(row.status);
+        head.append(title, chip);
+        card.appendChild(head);
         if (me.owner) {
           const whoLine = document.createElement("p");
           whoLine.className = "uji-muted";
@@ -417,6 +425,7 @@ const copy = {
         }
         mine.appendChild(card);
       });
+      if (me.owner && Array.isArray(me.merchOrders) && me.merchOrders.length) showMerchQueue(me.merchOrders);
       if (me.owner && Array.isArray(me.mail) && me.mail.length) {
         const log = document.createElement("p");
         log.className = "uji-muted";
@@ -490,22 +499,36 @@ const copy = {
     if (!rewards) return;
     const balance = Number(rewards.balance) || 0;
     if (balanceLine) {
-      balanceLine.textContent = t("Saldo: " + balance + " poin", "Balance: " + balance + " points") +
-        (rewards.linked
-          ? t(" · Tertaut ke " + (rewards.linked.name || "akun Krida"), " · Linked to " + (rewards.linked.name || "a Krida account"))
-          : t(" · Belum tertaut ke akun Krida", " · No Krida account linked yet"));
+      const num = document.createElement("span");
+      num.className = "uji-balance-num";
+      num.textContent = String(balance);
+      const unit = document.createElement("span");
+      unit.className = "uji-balance-unit";
+      unit.textContent = t("poin", balance === 1 ? "point" : "points");
+      const linked = document.createElement("span");
+      linked.className = "uji-chip " + (rewards.linked ? "uji-chip--verified" : "uji-chip--pending");
+      linked.textContent = rewards.linked
+        ? t("Tertaut ke " + (rewards.linked.name || "akun Krida"), "Linked to " + (rewards.linked.name || "a Krida account"))
+        : t("Belum tertaut ke akun Krida", "No Krida account linked yet");
+      balanceLine.replaceChildren(num, unit, linked);
     }
     if (linkForm) linkForm.hidden = !!rewards.linked;
     if (!rewardsBox) return;
     rewardsBox.replaceChildren();
     (rewards.rewards || []).forEach((row) => {
       const card = document.createElement("div");
-      card.className = "uji-report";
-      const line = document.createElement("p");
-      line.textContent = rewardName(row.id) + " — " + t(row.cost + " poin", row.cost + " points");
-      card.appendChild(line);
-      const actions = document.createElement("div");
-      actions.className = "uji-actions";
+      card.className = "uji-report uji-reward";
+      const text = document.createElement("div");
+      const name = document.createElement("p");
+      name.className = "uji-row-title";
+      name.textContent = rewardName(row.id);
+      const cost = document.createElement("p");
+      cost.className = "uji-muted uji-row-sub";
+      const short = row.available && rewards.linked && balance < row.cost ? row.cost - balance : 0;
+      cost.textContent = t(row.cost + " poin", row.cost + " points") +
+        (!row.available ? "" : !rewards.linked ? t(" · tautkan akun dulu", " · link an account first")
+          : short ? t(" · kurang " + short, " · " + short + " more needed") : "");
+      text.append(name, cost);
       const button = document.createElement("button");
       button.type = "button";
       button.className = "install-link";
@@ -515,10 +538,10 @@ const copy = {
       } else {
         button.textContent = t("Tukar", "Redeem");
         button.disabled = !rewards.linked || balance < row.cost;
+        if (!button.disabled) button.classList.add("install-link--solid");
         button.addEventListener("click", () => redeemReward(row, button));
       }
-      actions.appendChild(button);
-      card.appendChild(actions);
+      card.append(text, button);
       rewardsBox.appendChild(card);
     });
   }
@@ -637,6 +660,66 @@ const copy = {
         loadNames();
       })
       .catch(() => staffFail(""));
+  }
+  // Pending merch orders (owner only): what to check before shipping, then ship or cancel.
+  function showMerchQueue(orders) {
+    const head = document.createElement("h3");
+    head.textContent = t("Pesanan merch menunggu", "Merch orders waiting");
+    mine.appendChild(head);
+    orders.forEach((o) => {
+      const card = document.createElement("div");
+      card.className = "uji-report";
+      const line = (text, muted) => {
+        const p = document.createElement("p");
+        if (muted) p.className = "uji-muted";
+        p.textContent = text;
+        card.appendChild(p);
+      };
+      const ship = o.shipping || {};
+      line((o.sku === "shirt" ? t("Kaos", "Shirt") + " " + (ship.size || "") : t("Stiker", "Stickers")) + " · " + o.cost + t(" poin", " points"));
+      line([ship.recipient, ship.phone, ship.address, ship.postal].filter(Boolean).join(" · "));
+      line(
+        (o.name || o.user) + " · " +
+          (o.accountDays >= 0 ? t("akun " + o.accountDays + " hari", "account " + o.accountDays + " days") : "") +
+          " · " + t("sisa " + o.balance + " poin", o.balance + " points left"),
+        true,
+      );
+      const flags = [];
+      if (o.accountDays >= 0 && o.accountDays < 30) flags.push(t("akun baru", "new account"));
+      if ((o.wins || []).some((w) => w.sharedIp)) flags.push(t("IP sama dengan pemain lain di piala", "same IP as another player in a cup"));
+      if (!(o.wins || []).length) flags.push(t("tidak ada catatan menang piala", "no recorded cup wins"));
+      (o.wins || []).forEach((w) => {
+        line(w.cup + " · " + t("juara ", "place ") + w.place + " · " + w.points + t(" poin · ", " points · ") + w.field + t(" pemain", " players") + (w.sharedIp ? " · ⚠ IP" : ""), true);
+      });
+      if (flags.length) line("⚠ " + flags.join(" · "));
+      const actions = document.createElement("div");
+      actions.className = "uji-actions";
+      [["shipped", t("Tandai terkirim", "Mark shipped")], ["cancelled", t("Batalkan, kembalikan poin", "Cancel and refund")]].forEach(([status, label]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "install-link";
+        button.textContent = label;
+        button.addEventListener("click", () => {
+          if (status === "cancelled" && !confirm(t("Batalkan pesanan ini dan kembalikan poinnya?", "Cancel this order and refund its points?"))) return;
+          staffPost("/v1/testers/merch", { id: o.id, status })
+            .then((out) => {
+              if (!out.ok) {
+                staffFail(out.body && out.body.error);
+                return;
+              }
+              reviewSay(
+                status === "shipped" ? "Pesanan ditandai terkirim. Alamatnya sudah dihapus." : "Pesanan dibatalkan, poin dikembalikan.",
+                status === "shipped" ? "Order marked shipped. Its address is erased." : "Order cancelled, points refunded.",
+              );
+              loadMe();
+            })
+            .catch(() => staffFail(""));
+        });
+        actions.appendChild(button);
+      });
+      card.appendChild(actions);
+      mine.appendChild(card);
+    });
   }
   function hideCredit(name) {
     if (!confirm(t("Sembunyikan \"" + name + "\" dari daftar penguji?", "Hide \"" + name + "\" from the tester list?"))) return;

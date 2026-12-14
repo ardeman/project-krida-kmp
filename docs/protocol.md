@@ -614,6 +614,12 @@ person may have 10 reports waiting (`too_many_pending`). Pictures share a daily 
 it rejects every waiting report from that report's sender and answers `{count}`.
 `POST /v1/testers/credit/hide` with `{name}` (staff, step-up) takes one name off the
 public list without touching points.
+For the owner (not admins), `GET /v1/testers/me` adds `merchOrders`: pending merch orders
+with shipping details, account age in days, prize balance and the weekly cups that paid
+merch points (`{cup, place, points, field, sharedIp}`). `POST /v1/testers/merch` with
+`{id, status: "shipped" | "cancelled"}` (owner, step-up) closes one; a cancel refunds.
+`POST /v1/merch` answers `contact_taken` (409) when the phone or address already belongs to
+another account.
 `POST /v1/testers/password/forgot` with `{contact}` stores a 30-minute reset and
 mails a link when the email binding is set. `POST /v1/testers/password/reset` with
 `{token, next, confirm}` sets the new password. A missing account still answers

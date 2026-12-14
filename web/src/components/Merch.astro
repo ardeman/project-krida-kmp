@@ -361,6 +361,8 @@ const items = [
         notice(errors[message.slice(7)] || t("Gagal masuk. Coba lagi.", "Sign-in failed. Try again."));
       } else if (message === "invalid") {
         notice(t("Periksa data pengiriman.", "Check shipping details."));
+      } else if (message === "contact_taken") {
+        notice(t("Nomor HP atau alamat ini sudah dipakai akun lain. Satu tujuan hanya untuk satu akun.", "This mobile number or address is already used by another account. One destination serves one account."));
       } else if (!sessionStorage.getItem(key)) {
         state = null;
         $("guest").hidden = false;

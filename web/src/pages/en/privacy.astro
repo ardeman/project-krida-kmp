@@ -92,7 +92,11 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         We store the recipient name, mobile number, address, postal code and shirt size in Cloudflare D1
         for delivery within Indonesia and share necessary shipping details with the courier.
         We erase shipping details on dispatch or cancellation. Order history, points and the consent
-        declaration remain until account deletion.
+        declaration remain until account deletion. So that one destination cannot serve many accounts,
+        we keep a hash of the mobile number and of the address, not the values themselves. These hashes
+        stay after the order closes and after account deletion. When you check in to the weekly cup,
+        we keep a hash of your IP address mixed with the cup's name to check for duplicate accounts. It
+        is erased once that cup's prizes are given out, within about two weeks.
       </p>
 
       <h2>Game counters</h2>

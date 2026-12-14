@@ -532,6 +532,12 @@ in the same commit as the code.
   roll on to next Saturday and never went live), and Plus cups are one per game per UTC
   day (`plus-<game>-YYYY-MM-DD`), `live` after check-in until the day ends. Weekly
   "Swiss" still advances winners only (a knockout); revisit when fields grow.
+- **Weekly merch guards (owner, 2026-12-14):** weekly merch points are paid only when at
+  least 8 players check in, and only to accounts at least 14 days old at check-in; stars
+  and the title are unchanged. One phone and one address per account (hashes kept after
+  the order closes and after account deletion). Check-in IPs are hashed per cup and only
+  flag a shared IP on the owner's merch queue on `/uji/`, never block; they are erased once
+  the cup's prizes are out. The owner ships or cancels each order there.
 - **Cup rules (owner, 2026-12-13):** canonical EN/ID pages on the site (`/aturan-piala/`,
   `/en/cup-rules/`); Cups detail Rules opens them in the browser (same pattern as Plus terms).
 - **Krida Community Tester (owner, 2026-12-14):** public builds from Google Play and

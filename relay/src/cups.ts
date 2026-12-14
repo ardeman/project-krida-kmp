@@ -50,7 +50,70 @@ export const CUPS_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS cup_calloffs (
      cup_id TEXT PRIMARY KEY,
      called_at INTEGER NOT NULL)`,
+  // Hashed check-in IPs, kept only until the cup's prizes are given out.
+  `CREATE TABLE IF NOT EXISTS cup_checkin_ips (
+     cup_id TEXT NOT NULL,
+     user_id TEXT NOT NULL,
+     ip_hash TEXT NOT NULL,
+     PRIMARY KEY (cup_id, user_id))`,
+  // Weekly merch points actually paid, with what the owner should look at before shipping.
+  `CREATE TABLE IF NOT EXISTS prize_point_log (
+     cup_id TEXT NOT NULL,
+     user_id TEXT NOT NULL,
+     place INTEGER NOT NULL,
+     points INTEGER NOT NULL,
+     field INTEGER NOT NULL,
+     shared_ip INTEGER NOT NULL,
+     created_at INTEGER NOT NULL,
+     PRIMARY KEY (cup_id, user_id))`,
 ];
+
+/** Weekly merch points need a real field and settled accounts (owner, 2026-12-14). */
+export const MERCH_MIN_FIELD = 8;
+export const MERCH_MIN_ACCOUNT_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+
+export type MerchCheck = { field: number; eligible: Set<string>; sharedIp: Set<string> };
+
+/**
+ * Which checked-in players may receive weekly merch points: none below MERCH_MIN_FIELD
+ * check-ins, and only accounts at least MERCH_MIN_ACCOUNT_AGE_MS old when they checked in.
+ * `sharedIp` marks players whose check-in IP matched another player's in the same cup;
+ * phones on one carrier often share an IP, so it is a flag for review, never a block.
+ */
+export async function merchCheck(db: D1Database, cupId: string): Promise<MerchCheck> {
+  const rows = (
+    await db
+      .prepare(
+        `SELECT e.user_id, e.checked_in_at, u.created_at, i.ip_hash
+         FROM cup_entries e
+         LEFT JOIN users u ON u.id = e.user_id
+         LEFT JOIN cup_checkin_ips i ON i.cup_id = e.cup_id AND i.user_id = e.user_id
+         WHERE e.cup_id = ? AND e.checked_in_at IS NOT NULL AND e.cancelled_at IS NULL`,
+      )
+      .bind(cupId)
+      .all<{ user_id: string; checked_in_at: number; created_at: number | null; ip_hash: string | null }>()
+  ).results ?? [];
+  const eligible = new Set<string>();
+  const sharedIp = new Set<string>();
+  const byIp = new Map<string, string[]>();
+  for (const r of rows) {
+    if (r.ip_hash) byIp.set(r.ip_hash, [...(byIp.get(r.ip_hash) ?? []), r.user_id]);
+  }
+  for (const ids of byIp.values()) if (ids.length > 1) ids.forEach((id) => sharedIp.add(id));
+  if (rows.length < MERCH_MIN_FIELD) return { field: rows.length, eligible, sharedIp };
+  for (const r of rows) {
+    if (r.created_at != null && Number(r.created_at) <= Number(r.checked_in_at) - MERCH_MIN_ACCOUNT_AGE_MS) {
+      eligible.add(r.user_id);
+    }
+  }
+  return { field: rows.length, eligible, sharedIp };
+}
+
+async function ipHash(cupId: string, ip: string): Promise<string> {
+  // Salted with the cup id, so hashes never link one player's check-ins across cups.
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cupId + "|" + ip));
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 export const TITLE_CUP = "title_cup";
 const WEEKLY_SWISS_ROUNDS = 4;
@@ -389,7 +452,9 @@ export async function routeCups(
     const cup = cupById(parsed.id, now);
     if (!cup) return fail(404, "not_found");
     if (parsed.action === "enter") return enterCup(db, user, cup, now);
-    if (parsed.action === "check-in") return checkInCup(db, user, cup, now);
+    if (parsed.action === "check-in") {
+      return checkInCup(db, user, cup, now, request.headers.get("cf-connecting-ip") || "");
+    }
     if (parsed.action === "cancel") return cancelCup(db, user, cup, now);
   }
 
@@ -494,6 +559,7 @@ async function callOff(db: D1Database, cup: Cup, now: number): Promise<void> {
   await db.batch([
     db.prepare(`INSERT OR IGNORE INTO cup_calloffs (cup_id, called_at) VALUES (?, ?)`).bind(cup.id, now),
     db.prepare(`INSERT OR IGNORE INTO cup_rounds (cup_id, round, paired_at) VALUES (?, 1, ?)`).bind(cup.id, now),
+    db.prepare(`DELETE FROM cup_checkin_ips WHERE cup_id = ?`).bind(cup.id),
   ]);
 }
 
@@ -892,6 +958,7 @@ async function maybeAwardPrizes(db: D1Database, cup: Cup, now: number): Promise<
     .run();
   if (!lock.meta.changes) return;
 
+  const merch = cup.kind === "weekly" ? await merchCheck(db, cup.id) : null;
   for (const p of cup.prizes) {
     const userId = places[p.place - 1];
     if (!userId) continue;
@@ -903,12 +970,22 @@ async function maybeAwardPrizes(db: D1Database, cup: Cup, now: number): Promise<
     if (seen) continue;
     if (p.stars) await addStars(db, userId, p.stars, now);
     if (p.item === TITLE_CUP) await grantTitleCup(db, userId, now);
-    if (cup.kind === "weekly" && p.points) await addPrizePoints(db, userId, p.points, now);
+    if (merch && p.points && merch.eligible.has(userId)) {
+      await addPrizePoints(db, userId, p.points, now);
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO prize_point_log (cup_id, user_id, place, points, field, shared_ip, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(cup.id, userId, p.place, p.points, merch.field, merch.sharedIp.has(userId) ? 1 : 0, now)
+        .run();
+    }
     await db
       .prepare(`INSERT OR IGNORE INTO progress_grants (user_id, grant_key, created_at) VALUES (?, ?, ?)`)
       .bind(userId, grantKey, now)
       .run();
   }
+  await db.prepare(`DELETE FROM cup_checkin_ips WHERE cup_id = ?`).bind(cup.id).run();
 }
 
 async function prizePlaces(db: D1Database, cup: Cup, matches: MatchRow[]): Promise<string[]> {
@@ -1034,7 +1111,7 @@ async function enterCup(db: D1Database, user: User, cup: Cup, now: number): Prom
   return json(await enrich(db, user, cup, now));
 }
 
-async function checkInCup(db: D1Database, user: User, cup: Cup, now: number): Promise<Response> {
+async function checkInCup(db: D1Database, user: User, cup: Cup, now: number, ip: string): Promise<Response> {
   if (cup.status !== "check_in") return fail(400, "check_in_closed");
   const entry = await loadEntry(db, cup.id, user.id);
   if (!entry || entry.cancelled_at != null) return fail(400, "not_entered");
@@ -1042,6 +1119,12 @@ async function checkInCup(db: D1Database, user: User, cup: Cup, now: number): Pr
     await db
       .prepare(`UPDATE cup_entries SET checked_in_at = ? WHERE cup_id = ? AND user_id = ? AND cancelled_at IS NULL`)
       .bind(now, cup.id, user.id)
+      .run();
+  }
+  if (cup.kind === "weekly" && ip) {
+    await db
+      .prepare(`INSERT OR REPLACE INTO cup_checkin_ips (cup_id, user_id, ip_hash) VALUES (?, ?, ?)`)
+      .bind(cup.id, user.id, await ipHash(cup.id, ip))
       .run();
   }
   return json(await enrich(db, user, cup, now));

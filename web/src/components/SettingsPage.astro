@@ -28,7 +28,6 @@ const copy = {
     next: "Kata sandi baru (min. 8)",
     confirm: "Ulangi kata sandi baru",
     savePass: "Simpan kata sandi",
-    outTitle: "Keluar",
     outLead: "Keluar dari akun ini di browser ini.",
     out: "Keluar",
   },
@@ -45,7 +44,6 @@ const copy = {
     next: "New password (8 or more)",
     confirm: "Repeat the new password",
     savePass: "Save password",
-    outTitle: "Sign out",
     outLead: "Sign out of this account in this browser.",
     out: "Sign out",
   },
@@ -60,7 +58,10 @@ const copy = {
       <LangSwitch lang={lang} alternates={alternates} />
     </header>
     <article class="doc doc-wide" id="set-root" data-lang={lang} data-relay={relay} data-login={login}>
-      <h1>{copy.h1}</h1>
+      <div class="doc-head">
+        <h1>{copy.h1}</h1>
+        <button class="install-link" type="button" id="set-out" title={copy.outLead}>{copy.out}</button>
+      </div>
       <p class="doc-date">{copy.lede}</p>
 
       <section class="uji-card" id="set-name-card" hidden>
@@ -101,13 +102,6 @@ const copy = {
         </form>
       </section>
 
-      <section class="uji-card">
-        <h2>{copy.outTitle}</h2>
-        <p>{copy.outLead}</p>
-        <div class="uji-actions">
-          <button class="install-link" type="button" id="set-out">{copy.out}</button>
-        </div>
-      </section>
     </article>
     <DocFooter lang={lang} />
   </main>

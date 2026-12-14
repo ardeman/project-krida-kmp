@@ -16,7 +16,7 @@ import type { Env } from "./index";
 import { INVITE_MS, type Invite } from "./inbox";
 import { PUSH_SCHEMA, pushInvite, savePushToken } from "./push";
 import { merch, MERCH_SCHEMA } from "./merch";
-import { CUPS_SCHEMA, prizePointsBalance, routeCups } from "./cups";
+import { CUPS_SCHEMA, prizePointsBalance, routeCups, weeklyCup } from "./cups";
 import { verifyRemoveAds, PLUS_SCHEMA, routePlus, syncAnnualBonus } from "./plus";
 import { RANKED_SCHEMA, routeRanked } from "./ranked";
 import { UJI_REDEEM_SCHEMA, issueLinkCode } from "./uji-redeem";
@@ -512,6 +512,10 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
     db.prepare("DELETE FROM ranked_reward WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM plus WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM merch_orders WHERE user_id = ?").bind(user.id),
+    // Contact hashes stay, detached, so a deleted account cannot free its phone or address.
+    db.prepare("UPDATE merch_contacts SET user_id = 'deleted' WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM prize_point_log WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM cup_checkin_ips WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM prize_points WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM uji_links WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM uji_link_codes WHERE user_id = ?").bind(user.id),
@@ -553,6 +557,10 @@ export async function cleanUpAccounts(env: Env): Promise<void> {
     db.prepare("DELETE FROM sessions WHERE COALESCE(last_used, created_at) < ?").bind(now - ttl),
     db.prepare("DELETE FROM push_tokens WHERE session NOT IN (SELECT token_hash FROM sessions)"),
     db.prepare("DELETE FROM auth_pending WHERE expires < ?").bind(now),
+    // Check-in IPs matter only until a weekly cup's prizes are out; awards and call-offs
+    // clear their own, and this drops any older than last week's cup.
+    db.prepare("DELETE FROM cup_checkin_ips WHERE cup_id NOT IN (?, ?)")
+      .bind(weeklyCup(now).id, weeklyCup(now - 7 * 24 * 60 * 60 * 1000).id),
   ]);
 }
 
