@@ -61,7 +61,7 @@ test("founding membership freezes once without changing points or exposing pendi
     raw.prepare("INSERT INTO uji_people (id,name,contact,points,created_at) VALUES (?,?,?,?,datetime('now'))")
       .run(key, key, key + "@example.org", points);
     raw.prepare("INSERT INTO uji_sessions VALUES (?,?,datetime('now'))").run(key.repeat(32), key);
-    if (status) raw.prepare("INSERT INTO uji_reports VALUES (?,?,'android','title','text',NULL,?,datetime('now'))")
+    if (status) raw.prepare("INSERT INTO uji_reports (id,person_id,device,summary,detail,image_type,status,created_at) VALUES (?,?,'android','title','text',NULL,?,datetime('now'))")
       .run(key, key, status);
     if (status === "verified") raw.prepare("INSERT INTO uji_credits VALUES (?,?,datetime('now'))").run(key, key);
   };
