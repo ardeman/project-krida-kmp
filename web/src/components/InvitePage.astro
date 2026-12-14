@@ -339,6 +339,7 @@ ${site}invite/?ref=(write your code)`,
     card.appendChild(note);
   }
 
+  let autoMade = false;
   function showSignedIn(me) {
     window.renderPartnerPayouts(me, { relay, t, money, headers, loadMe, en });
     setSignedInChrome(true);
@@ -417,6 +418,12 @@ ${site}invite/?ref=(write your code)`,
         // The code exists and cannot change, so nothing is left to fill in.
         if (form) form.hidden = true;
       }
+    }
+    // One account serves the tester and partner pages, so a signed-in tester gets a
+    // code here without pressing the button. A field the account lacks stays visible.
+    if (!me.owner && !me.code && !autoMade && form && mail?.value && name?.value) {
+      autoMade = true;
+      form.requestSubmit();
     }
   }
 

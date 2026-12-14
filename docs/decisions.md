@@ -573,6 +573,10 @@ in the same commit as the code.
   offering commission now; the legal and tax check follows later. The page leads with
   three steps, keeps the full terms in a collapsible section and states the 18+ rule for
   withdrawals. The site nav calls the page "Partner".
+- **One sign-up for tester and partner (owner, 2026-12-14):** the Uji and Partner pages
+  share one account, so nobody applies twice. A signed-in user without a `KR-` code gets
+  one made on opening `/ajak/` (same `POST /v1/testers/promo`, same one-time point); the
+  name and email come from the account and are not asked again.
 - **Tester point redemption (owner, 2026-12-14):** testers are not paid; instead points
   buy in-game rewards. Starting prices: 50 stars for 2 points, a tester-only dice or frame
   for 5, one month of Plus for 10 (at most once a month per account), 25 merchandise
