@@ -820,6 +820,15 @@
     <string name="shop_price_stars">%1$d ★</string>
     <string name="shop_filter_all">Semua</string>
     <string name="shop_filter_frame">Bingkai</string>
+    <string name="shop_slot_dice">Dadu</string>
+    <string name="shop_slot_congklak_board">Papan congklak</string>
+    <string name="shop_slot_congklak_seeds">Biji congklak</string>
+    <string name="shop_slot_ludo_pawns">Pion ludo</string>
+    <string name="shop_slot_ular_board">Papan ular tangga</string>
+    <string name="shop_slot_gaple_tiles">Kartu gaple</string>
+    <string name="shop_slot_kapal_ships">Armada perang kapal</string>
+    <string name="shop_slot_balok_pieces">Keping balok</string>
+    <string name="shop_slot_werewolf_ring">Desa werewolf</string>
     <string name="shop_filter_title">Gelar</string>
     <string name="shop_filter_emotes">Emote</string>
     <string name="shop_open">Toko</string>

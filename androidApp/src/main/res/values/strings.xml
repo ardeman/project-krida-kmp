@@ -837,6 +837,15 @@
     <string name="shop_price_stars">%1$d ★</string>
     <string name="shop_filter_all">All</string>
     <string name="shop_filter_frame">Frame</string>
+    <string name="shop_slot_dice">Dice</string>
+    <string name="shop_slot_congklak_board">Congklak board</string>
+    <string name="shop_slot_congklak_seeds">Congklak seeds</string>
+    <string name="shop_slot_ludo_pawns">Ludo pawns</string>
+    <string name="shop_slot_ular_board">Snakes &amp; Ladders board</string>
+    <string name="shop_slot_gaple_tiles">Gaple tiles</string>
+    <string name="shop_slot_kapal_ships">Battleship fleet</string>
+    <string name="shop_slot_balok_pieces">Balok pieces</string>
+    <string name="shop_slot_werewolf_ring">Werewolf village</string>
     <string name="shop_filter_title">Title</string>
     <string name="shop_filter_emotes">Emotes</string>
     <string name="shop_open">Shop</string>

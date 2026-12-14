@@ -224,13 +224,23 @@ private fun CosmeticsCard(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ItemPreview(item)
-        Text(
-            itemTitle(item.id),
-            style = Theme.font(13, FontWeight.ExtraBold, Theme.ink),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
+        // What the item dresses: several slots share a name ("Classic"), so say which.
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                slotLabel(item.slot),
+                style = Theme.font(11, FontWeight.Bold, Theme.muted),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                itemTitle(item.id),
+                style = Theme.font(13, FontWeight.ExtraBold, Theme.ink),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
         when {
             item.price == Cosmetics.Price.PLUS && !owned -> {
                 Text(
@@ -349,6 +359,24 @@ private fun previewColor(id: String): Color? {
     val rgb = Cosmetics.previewRgb(id) ?: return null
     return Color(rgb[0], rgb[1], rgb[2])
 }
+
+@Composable
+private fun slotLabel(slot: Cosmetics.Slot): String = stringResource(
+    when (slot) {
+        Cosmetics.Slot.FRAME -> R.string.shop_filter_frame
+        Cosmetics.Slot.TITLE -> R.string.shop_filter_title
+        Cosmetics.Slot.EMOTES -> R.string.shop_filter_emotes
+        Cosmetics.Slot.DICE -> R.string.shop_slot_dice
+        Cosmetics.Slot.CONGKLAK_BOARD -> R.string.shop_slot_congklak_board
+        Cosmetics.Slot.CONGKLAK_SEEDS -> R.string.shop_slot_congklak_seeds
+        Cosmetics.Slot.LUDO_PAWNS -> R.string.shop_slot_ludo_pawns
+        Cosmetics.Slot.ULAR_BOARD -> R.string.shop_slot_ular_board
+        Cosmetics.Slot.GAPLE_TILES -> R.string.shop_slot_gaple_tiles
+        Cosmetics.Slot.KAPAL_SHIPS -> R.string.shop_slot_kapal_ships
+        Cosmetics.Slot.BALOK_PIECES -> R.string.shop_slot_balok_pieces
+        Cosmetics.Slot.WEREWOLF_RING -> R.string.shop_slot_werewolf_ring
+    },
+)
 
 @Composable
 private fun filterLabel(f: Cosmetics.Filter): String = stringResource(
