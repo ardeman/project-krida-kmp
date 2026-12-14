@@ -63,10 +63,15 @@ struct CosmeticsScreen: View {
                                     card(item)
                                 }
                             }
-                            .padding(Clay.cardRoom * s)
+                            // Shadow room inside the clip. The top stays inside the column so
+                            // scrolled cards never slide over the filter chips.
+                            .padding(.horizontal, Clay.cardRoom * s)
+                            .padding(.top, 6 * s)
+                            .padding(.bottom, Clay.cardRoom * s)
                             .onPreferenceChange(CardHeightKey.self) { cardHeight = $0 }
                         }
-                        .padding(-Clay.cardRoom * s)
+                        .padding(.horizontal, -Clay.cardRoom * s)
+                        .padding(.bottom, -Clay.cardRoom * s)
                     }
                 }
             }
@@ -113,28 +118,37 @@ struct CosmeticsScreen: View {
     }
 
     private var filterRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6 * s) {
-                ForEach(filterCases, id: \.name) { f in
-                    let on = filter == f
-                    Button {
-                        Sounds.shared.play(.tap)
-                        filter = f
-                        confirmId = nil
-                    } label: {
-                        Text(filterLabel(f))
-                            .font(Theme.font(12 * s, .heavy))
-                            .foregroundStyle(on ? Theme.ink : Theme.muted)
-                            .padding(.horizontal, 10 * s)
-                            .padding(.vertical, 6 * s)
-                            .clayChip(Capsule(), on: on)
+        // Scrolls inside the column's width; shadow room only above and below.
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6 * s) {
+                    ForEach(filterCases, id: \.name) { f in
+                        let on = filter == f
+                        Button {
+                            Sounds.shared.play(.tap)
+                            filter = f
+                            confirmId = nil
+                        } label: {
+                            Text(filterLabel(f))
+                                .font(Theme.font(12 * s, .heavy))
+                                .foregroundStyle(on ? Theme.ink : Theme.muted)
+                                .padding(.horizontal, 10 * s)
+                                .padding(.vertical, 6 * s)
+                                .clayChip(Capsule(), on: on)
+                        }
+                        .buttonStyle(.plain)
+                        .id(f.name)
                     }
-                    .buttonStyle(.plain)
                 }
+                .padding(.vertical, Clay.chipRoom * s)
             }
-            .padding(Clay.chipRoom * s)
+            .clipped()
+            .padding(.vertical, -Clay.chipRoom * s)
+            .onAppear { proxy.scrollTo(filter.name) }
+            .onChange(of: filter.name) { _, name in
+                withAnimation { proxy.scrollTo(name) }
+            }
         }
-        .padding(-Clay.chipRoom * s)
     }
 
     private var filterCases: [Cosmetics.Filter] {
