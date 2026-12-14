@@ -193,7 +193,10 @@ struct BalokView: View {
                         header
                         HStack(spacing: 12 * s) {
                             VStack(alignment: .leading, spacing: 8 * s) {
+                                // Duo cover: the corner camera reaches below the header
+                                // (screen padding, back button, spacing above this column).
                                 scoreColumn
+                                    .dropBelowPunchHole(hole, already: (14 + 44 + 8) * s)
                                 Spacer(minLength: 0)
                                 statusLine(timer: true)
                             }

@@ -504,7 +504,10 @@ private struct GapleBoardView: View {
                 CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
                     .clearPunchHole(hole, .topLeading, already: 24 * s)
                 // Under the back button, so the cover's corner camera reaches it too.
+                // Beside the cover's camera the column is narrow: shrink, never wrap.
                 Text("Gaple").font(Theme.font(18 * s, .black))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .clearPunchHole(hole, .topLeading, already: 24 * s)
                 if drawing {
                     Text("\(Int(GapleGame.shared.asideCount(state: state))) face down")
