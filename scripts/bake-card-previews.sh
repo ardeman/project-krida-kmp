@@ -1,7 +1,9 @@
 #!/bin/sh
 # Draws the menu card pictures on the booted iPhone simulator and copies them
-# into the iOS and Android builds. Re-run when a board's menu picture changes.
+# into the iOS and Android builds as WebP (needs cwebp: brew install webp).
+# Re-run when a board's menu picture changes.
 set -e
+command -v cwebp >/dev/null || { echo "bake-card-previews: install cwebp first" >&2; exit 1; }
 cd "$(dirname "$0")/.."
 
 udid=$(xcrun simctl list devices booted | sed -n 's/.*(\([A-F0-9-]*\)) (Booted).*/\1/p' | head -n 1)
@@ -42,8 +44,8 @@ for name in congklak ular ludo perang gaple balok werewolf; do
   size=$(basename "$png" .png | sed "s/^$name-//")
   w=${size%x*}
   h=${size#*x}
-  cp "$png" "$ios/card-preview-$name.png"
-  cp "$png" "$android/card-preview-$name.png"
+  cwebp -quiet -q 85 -alpha_q 100 "$png" -o "$android/card-preview-$name.webp"
+  cp "$android/card-preview-$name.webp" "$ios/card-preview-$name.webp"
   # The sidecar is in points of this card. Store it as fractions so any phone can scale it.
   awk -v w="$w" -v h="$h" '{ printf "%.6f %.6f %.6f %.6f\n", $1/w, $2/h, $3/w, $4/h }' "$frame" > "$ios/card-preview-$name.txt"
 done

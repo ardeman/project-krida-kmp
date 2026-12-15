@@ -94,7 +94,7 @@ enum PreviewStore {
 
     /// True when every board card was generated into this build.
     static var cardsReady: Bool {
-        cardNames.allSatisfy { Bundle.main.url(forResource: "card-preview-\($0)", withExtension: "png") != nil }
+        cardNames.allSatisfy { Bundle.main.url(forResource: "card-preview-\($0)", withExtension: "webp") != nil }
     }
 
     static func picture(_ name: String, _ size: CGSize) -> (UIImage, CGRect)? {
@@ -113,7 +113,7 @@ enum PreviewStore {
     /// `card-preview-<name>.txt` is the crop as fractions of the card (x y w h).
     private static func bundled(_ name: String, _ size: CGSize) -> (UIImage, CGRect)? {
         guard size.width > 1, size.height > 1,
-              let url = Bundle.main.url(forResource: "card-preview-\(name)", withExtension: "png"),
+              let url = Bundle.main.url(forResource: "card-preview-\(name)", withExtension: "webp"),
               let data = try? Data(contentsOf: url),
               let image = UIImage(data: data),
               !PreviewShots.isBlank(image),

@@ -67,7 +67,7 @@ internal object PreviewFiles {
             else -> key
         }
         return runCatching {
-            context.assets.open("card-previews/card-preview-$name.png").use { BitmapFactory.decodeStream(it) }
+            context.assets.open("card-previews/card-preview-$name.webp").use { BitmapFactory.decodeStream(it) }
         }.getOrNull()?.takeIf { hasBoard(it) }
     }
 

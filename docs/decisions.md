@@ -119,7 +119,8 @@ in the same commit as the code.
 - Voice lines exist in both languages (same voice) and switch live with the in-app language.
 - **Music follows the moment (owner, 2026-12-10):** the gamelan loop stays on the menus; each
   game has its own calm loop, and werewolf switches between night, day and vote loops. Tracks
-  crossfade, and the music dips while a voice line plays. About 4.4 MB of music in total.
+  crossfade, and the music dips while a voice line plays. Ten HE-AAC loops at 48 kbps, about 3.7 MB in total (smaller
+  downloads, owner, 2026-12-15); encode new ones the same way: `afconvert -f m4af -d aach -b 48000`.
 
 ## Congklak
 
