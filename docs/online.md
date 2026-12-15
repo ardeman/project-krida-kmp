@@ -210,6 +210,28 @@ line a minute); `where` is the route or handler, such as
 - New code: let unexpected errors throw, they are logged at the edge. Call `logError` only in a
   `catch` that carries on, and `logFailure` when another service answers badly.
 
+## Relay watch
+
+`.github/workflows/relay-watch.yml` runs `scripts/watch-relay.sh` every 15 minutes, from
+outside Cloudflare, so it also notices when all of the relay is gone. The run fails, and
+GitHub mails the owner, when:
+
+- `GET /v1/health` does not answer 200 after four tries in about a minute. The route asks
+  the database and a Durable Object, and answers 503 if either fails.
+- The relay logged 10 or more problems (`error` and `failure` lines) in the last half hour.
+  The count is in the `Stats` object; it holds numbers only. Change `MAX_PROBLEMS` in the
+  script if an ordinary day sets it off.
+
+While a fault lasts there is one mail per six hours. GitHub may start a scheduled run late,
+sometimes by more than half an hour, and turns schedules off after 60 days without a commit
+(it mails first). The mail needs GitHub → Settings → Notifications → Actions on "Email" and
+goes to whoever last changed the schedule. To try it, run the workflow by hand with
+`test_mail`:
+
+```sh
+gh workflow run relay-watch.yml -f test_mail=true
+```
+
 Backup and recovery of the database: [backup.md](backup.md).
 
 ## Relay limits

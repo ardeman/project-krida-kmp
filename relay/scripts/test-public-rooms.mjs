@@ -8,7 +8,7 @@ async function load(file) {
     .replace('import { GroupMatchmaker } from "./group-matchmaker";', 'class GroupMatchmaker {}')
     .replace('import { Inbox } from "./inbox";', 'class Inbox {}')
     .replace('import { checkLimits, type LimitsEnv } from "./limits";', 'interface LimitsEnv {} const checkLimits = async (request) => request;')
-    .replace('import { logError, logFailure, logThrows, route } from "./log";', 'const logError = () => {}, logFailure = logError, logThrows = logError, route = (path) => path;')
+    .replace('import { logError, logFailure, logThrows, route, takeProblems } from "./log";', 'const logError = () => {}, logFailure = logError, logThrows = logError, route = (path) => path, takeProblems = () => 0;')
     .replace('import { STATS_REFRESH_MS, Stats } from "./stats";', 'class Stats {} const STATS_REFRESH_MS = 120_000;')
     // A data: module cannot resolve relative imports; these tests don't touch the account routes.
     .replace('import { cleanUpAccounts, handleAccounts } from "./accounts";', 'const handleAccounts = async () => null; const cleanUpAccounts = async () => {};')

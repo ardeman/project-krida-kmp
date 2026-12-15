@@ -25,6 +25,10 @@ export const PLAYED_MAX_PER_GAME = 50;
 const PLAYED_PER_ADDRESS = 200;
 const PLAYED_WINDOW_MS = 60 * 60_000;
 
+/** Problems (src/log.ts) are counted in slots of this length, and kept for [PROBLEM_SLOTS]. */
+const PROBLEM_SLOT_MS = 5 * 60_000;
+const PROBLEM_SLOTS = 6;
+
 type Entry = { game: string; players: number; at: number };
 
 export class Stats implements DurableObject {
@@ -43,6 +47,7 @@ export class Stats implements DurableObject {
       return Response.json({ ok: true });
     }
     if (path === "/played") return this.played(request);
+    if (path === "/problems") return this.problems(Number(await request.text()) || 0);
 
     const now = Date.now();
     const games: Record<string, number> = {};
@@ -58,6 +63,20 @@ export class Stats implements DurableObject {
       if (n > 0) played[key.slice("played:".length)] = n;
     }
     return Response.json({ games, played });
+  }
+
+  /** Adds [n] problems and answers how many there were in the last half hour. */
+  private async problems(n: number): Promise<Response> {
+    const slot = Math.floor(Date.now() / PROBLEM_SLOT_MS);
+    const all = (await this.ctx.storage.get<[number, number][]>("problems")) ?? [];
+    const slots = all.filter(([at]) => at > slot - PROBLEM_SLOTS);
+    if (n > 0) {
+      const last = slots.at(-1);
+      if (last && last[0] === slot) last[1] += n;
+      else slots.push([slot, n]);
+      await this.ctx.storage.put("problems", slots);
+    }
+    return Response.json({ problems: slots.reduce((sum, [, count]) => sum + count, 0) });
   }
 
   private async played(request: Request): Promise<Response> {

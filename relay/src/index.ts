@@ -4,7 +4,7 @@ import { cleanUpAccounts, handleAccounts } from "./accounts";
 import { cleanUpTesters, handleTesters } from "./testers";
 import { STATS_REFRESH_MS, Stats } from "./stats";
 import { checkLimits, type LimitsEnv } from "./limits";
-import { logError, logFailure, logThrows, route } from "./log";
+import { logError, logFailure, logThrows, route, takeProblems } from "./log";
 /**
  * Krida online relay: one Durable Object per room forwards bytes between the host phone
  * and up to seven guest sockets (eight players for Werewolf). It knows no game rules; the
@@ -107,10 +107,12 @@ export default {
     } catch (e) {
       logError("cron", e);
       throw e;
+    } finally {
+      await countProblems(env);
     }
   },
 
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const where = `${request.method} ${route(url.pathname)}`;
     try {
@@ -122,12 +124,42 @@ export default {
     } catch (e) {
       logError(where, e);
       return Response.json({ error: "failed" }, { status: 500 });
+    } finally {
+      ctx?.waitUntil(countProblems(env));
     }
   },
 } satisfies ExportedHandler<Env>;
 
+/** Adds the problems logged here to the shared count. Never throws: it runs while things break. */
+async function countProblems(env: Env): Promise<void> {
+  const n = takeProblems();
+  if (!n) return;
+  await problems(env, n).catch(() => undefined);
+}
+
+/** Problems of the last half hour, after adding [n]. */
+async function problems(env: Env, n = 0): Promise<number> {
+  const answer = await env.STATS.get(env.STATS.idFromName("global"))
+    .fetch(new Request("https://internal/problems", { method: "POST", body: String(n) }));
+  return ((await answer.json()) as { problems: number }).problems;
+}
+
+/**
+ * For the watch that mails the owner (.github/workflows/relay-watch.yml): 200 when the
+ * database and the Durable Objects answer, with the number of recent problems; else 503.
+ */
+async function health(env: Env): Promise<Response> {
+  const [db, recent] = await Promise.allSettled([env.DB?.prepare("SELECT COUNT(*) FROM sqlite_master").run(), problems(env)]);
+  const ok = db.status === "fulfilled" && recent.status === "fulfilled";
+  return Response.json({
+    ok, database: db.status === "fulfilled", objects: recent.status === "fulfilled",
+    problems: recent.status === "fulfilled" ? recent.value : null,
+  }, { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
+}
+
 async function serve(request: Request, env: Env, url: URL): Promise<Response> {
   if (url.pathname === "/") return new Response("krida relay\n");
+  if (url.pathname === "/v1/health" && request.method === "GET") return health(env);
 
   const web = request.headers.get("Origin") === "https://krida.ardeman.com" &&
     ["/v1/merch", "/v1/auth/exchange", "/v1/auth/signout"].includes(url.pathname);
@@ -586,10 +618,10 @@ export class Matchmaker implements DurableObject {
   }
 }
 
-logThrows(Room, "Room");
-logThrows(Matchmaker, "Matchmaker");
-logThrows(GroupMatchmaker, "GroupMatchmaker");
-logThrows(Inbox, "Inbox");
+logThrows(Room, "Room", countProblems);
+logThrows(Matchmaker, "Matchmaker", countProblems);
+logThrows(GroupMatchmaker, "GroupMatchmaker", countProblems);
+logThrows(Inbox, "Inbox", countProblems);
 logThrows(Stats, "Stats");
 export { GroupMatchmaker, Inbox, Stats };
 

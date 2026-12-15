@@ -21,8 +21,19 @@ export function route(path: string): string {
     .join("/");
 }
 
+/** Problems logged since [takeProblems]; only how many, for `GET /v1/health`. */
+let problems = 0;
+
+/** How many problems were logged since the last call. */
+export function takeProblems(): number {
+  const n = problems;
+  problems = 0;
+  return n;
+}
+
 /** Logs an error that was caught. [where] is a fixed name or a [route], never raw input. */
 export function logError(where: string, error: unknown): void {
+  problems++;
   const e = error instanceof Error ? error : new Error(String(error));
   // A JSON parse error quotes the text it could not read.
   const message = e instanceof SyntaxError ? e.message.replace(/["'`].*["'`]/s, "[input]") : e.message;
@@ -32,6 +43,7 @@ export function logError(where: string, error: unknown): void {
 
 /** Logs a provider or our own route answering badly; [detail] is its error text, if any. */
 export function logFailure(where: string, status: number, detail = ""): void {
+  problems++;
   console.error(JSON.stringify({ event: "failure", where, status, detail: scrub(detail) }));
 }
 
@@ -46,8 +58,13 @@ export function logLimited(limit: string, path: string): void {
   console.warn(JSON.stringify({ event: "limited", limit, where: route(path) }));
 }
 
-/** Makes a Durable Object log what its handlers throw. The error still reaches the runtime. */
-export function logThrows(type: { prototype: object; name: string }, name: string): void {
+/**
+ * Makes a Durable Object log what its handlers throw. The error still reaches the runtime.
+ * [report] then gets the object's `env`, to count the problem.
+ */
+export function logThrows<E>(
+  type: { prototype: object; name: string }, name: string, report?: (env: E) => Promise<void>,
+): void {
   const proto = type.prototype as Record<string, unknown>;
   for (const method of ["fetch", "webSocketMessage", "webSocketClose", "webSocketError", "alarm"]) {
     const original = proto[method];
@@ -57,6 +74,8 @@ export function logThrows(type: { prototype: object; name: string }, name: strin
         return await original.apply(this, args);
       } catch (e) {
         logError(`${name}.${method}`, e);
+        const env = (this as { env?: E }).env;
+        if (env) await report?.(env);
         throw e;
       }
     };

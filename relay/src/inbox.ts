@@ -23,7 +23,8 @@ export interface Invite {
 }
 
 export class Inbox implements DurableObject {
-  constructor(private ctx: DurableObjectState) {}
+  /** [env] is read by `logThrows` (src/log.ts). */
+  constructor(private ctx: DurableObjectState, readonly env?: unknown) {}
 
   async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;

@@ -1,0 +1,48 @@
+# Looks at the live relay every 15 minutes, from outside Cloudflare. A failed run is the
+# alert: GitHub mails the owner. See "Relay watch" in docs/online.md.
+name: Relay mati atau error melonjak
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_mail:
+        description: Fail on purpose, to see whether the mail arrives
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: relay-watch
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - name: Test mail
+        if: inputs.test_mail
+        run: |
+          echo "::error title=Tes::Ini hanya tes pemberitahuan. Relay tidak bermasalah."
+          exit 1
+      - name: Check the relay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/watch-relay.sh && exit 0
+          # One mail per six hours while it lasts. If GitHub can't tell, mail anyway.
+          since="$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
+          sent="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow relay-watch.yml --event schedule \
+            --status failure --created ">=$since" --limit 1 --json databaseId --jq length || echo 0)"
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$sent" != 0 ]; then
+            echo "Still failing; a mail already went out in the last six hours."
+            exit 0
+          fi
+          exit 1

@@ -7,7 +7,7 @@ import { build } from "esbuild";
 const source = (await build({
   entryPoints: [fileURLToPath(new URL("../src/log.ts", import.meta.url))], bundle: true, write: false, format: "esm",
 })).outputFiles[0].text;
-const { logError, logFailure, logThrows, route, scrub } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
+const { logError, logFailure, logThrows, route, scrub, takeProblems } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 
 /** What [run] wrote to the log, parsed. */
 async function logged(run) {
@@ -60,4 +60,43 @@ test("object handlers log and still throw, and keep their result", async () => {
   const lines = await logged(() => assert.rejects(thing.alarm(), /storage lost/));
   assert.equal(lines.length, 1);
   assert.equal(lines[0].where, "Thing.alarm");
+});
+
+test("every problem is counted once, also in an object", async () => {
+  takeProblems();
+  class Thing {
+    env = { name: "env" };
+    async alarm() { throw new Error("storage lost"); }
+  }
+  const seen = [];
+  logThrows(Thing, "Thing", async (env) => { seen.push([env.name, takeProblems()]); });
+  await logged(async () => {
+    logError("a", new Error("x"));
+    logFailure("b", 503);
+    assert.equal(takeProblems(), 2);
+    assert.equal(takeProblems(), 0);
+    await assert.rejects(new Thing().alarm(), /storage lost/);
+  });
+  assert.deepEqual(seen, [["env", 1]]);
+});
+
+test("problems add up for half an hour, then drop out", async (t) => {
+  const code = (await build({
+    entryPoints: [fileURLToPath(new URL("../src/stats.ts", import.meta.url))], bundle: true, write: false, format: "esm",
+  })).outputFiles[0].text;
+  const { Stats } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+  let now = 1_800_000_000_000;
+  t.mock.method(Date, "now", () => now);
+  const kept = new Map();
+  const stats = new Stats({ storage: { get: async (k) => structuredClone(kept.get(k)), put: async (k, v) => void kept.set(k, v) } });
+  const add = async (n) => (await (await stats.fetch(new Request("https://internal/problems", { method: "POST", body: String(n) }))).json()).problems;
+  assert.equal(await add(0), 0);
+  assert.equal(await add(3), 3);
+  assert.equal(await add(1), 4);
+  now += 20 * 60_000;
+  assert.equal(await add(2), 6);
+  now += 15 * 60_000;
+  assert.equal(await add(0), 2);
+  now += 30 * 60_000;
+  assert.equal(await add(0), 0);
 });
