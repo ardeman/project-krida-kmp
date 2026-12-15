@@ -1,0 +1,110 @@
+/** App usage for the owner: totals only, per Jakarta day (src/usage.ts, src/stats.ts). */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+
+async function load(name) {
+  const source = (await build({
+    entryPoints: [fileURLToPath(new URL(`../src/${name}.ts`, import.meta.url))], bundle: true, write: false, format: "esm",
+    external: ["node:*", "cloudflare:*"],
+  })).outputFiles[0].text;
+  return import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
+}
+const { usageReport, wibDay } = await load("usage");
+const { Stats } = await load("stats");
+const { handleTesters } = await load("testers");
+
+const DAY = 86_400_000;
+const NOW = Date.parse("2026-12-15T18:00:00Z"); // 16 December, 01.00 in Jakarta.
+
+function d1(raw) {
+  return {
+    prepare(sql) {
+      const query = (...args) => ({
+        first: async () => raw.prepare(sql).get(...args) ?? null,
+        all: async () => ({ results: raw.prepare(sql).all(...args) }),
+        run: async () => raw.prepare(sql).run(...args),
+      });
+      return { ...query(), bind: query };
+    },
+    batch: (statements) => Promise.all(statements.map((s) => s.run())),
+  };
+}
+
+/** The storage calls Stats makes, over a sorted Map. */
+function storage(map = new Map()) {
+  return {
+    map,
+    get: async (key) => Array.isArray(key) ? new Map(key.filter((k) => map.has(k)).map((k) => [k, map.get(k)])) : map.get(key),
+    put: async (key, value) => { for (const [k, v] of typeof key === "string" ? [[key, value]] : Object.entries(key)) map.set(k, v); },
+    delete: async (keys) => { for (const k of [keys].flat()) map.delete(k); },
+    list: async ({ prefix, start = "", limit = Infinity }) =>
+      new Map([...map].filter(([k]) => k.startsWith(prefix) && k >= start).sort(([a], [b]) => (a < b ? -1 : 1)).slice(0, limit)),
+  };
+}
+
+test("days start at midnight in Jakarta", () => {
+  assert.equal(wibDay(Date.parse("2026-12-15T16:59:59Z")), "2026-12-15");
+  assert.equal(wibDay(Date.parse("2026-12-15T17:00:00Z")), "2026-12-16");
+});
+
+test("accounts and Plus are counted once, and a broken part does not hide the rest", async () => {
+  const raw = new DatabaseSync(":memory:");
+  raw.exec(`CREATE TABLE users (id TEXT, created_at INTEGER);
+    CREATE TABLE sessions (user_id TEXT, created_at INTEGER, last_used INTEGER);
+    CREATE TABLE plus (store TEXT, status TEXT, period_end INTEGER)`);
+  const user = raw.prepare("INSERT INTO users VALUES (?,?)");
+  user.run("a", NOW - 100 * DAY); user.run("b", NOW - DAY); user.run("c", NOW - 60_000);
+  const session = raw.prepare("INSERT INTO sessions VALUES (?,?,?)");
+  session.run("a", NOW - 100 * DAY, NOW - 20 * DAY);
+  session.run("b", NOW - DAY, null); session.run("b", NOW - DAY, NOW); // Two phones, one person.
+  session.run("c", NOW - 60 * DAY, NOW - 50 * DAY);
+  const plus = raw.prepare("INSERT INTO plus VALUES (?,?,?)");
+  plus.run("play", "active", NOW + DAY); plus.run("play", "active", NOW - DAY);
+  plus.run("apple", "grace", NOW + DAY); plus.run("apple", "refunded", NOW + DAY);
+
+  const real = console.error;
+  console.error = () => {};
+  const report = await usageReport(d1(raw), async () => { throw new Error("down"); }, NOW).finally(() => { console.error = real; });
+  assert.equal(report.today, "2026-12-16");
+  assert.equal(report.games, null);
+  assert.deepEqual(report.plus, { play: 1, apple: 1 });
+  assert.deepEqual(JSON.parse(JSON.stringify(report.accounts)), {
+    total: 3, active7: 1, active30: 2,
+    created: [{ day: "2026-12-15", count: 1 }, { day: "2026-12-16", count: 1 }],
+  });
+});
+
+test("played games add to the total and the day; the public answer has no days", async () => {
+  const today = wibDay(Date.now());
+  const store = storage(new Map([["played:ludo", 10], ["day:2020-01-01", { ludo: 10 }]]));
+  const stats = new Stats({ storage: store });
+  const play = (games) => stats.fetch(new Request("https://internal/played", { method: "POST", body: JSON.stringify({ games }) }));
+  assert.equal((await play({ ludo: 2, balok: 1 })).status, 200);
+  assert.equal((await play({ ludo: 3 })).status, 200);
+  assert.deepEqual(await (await stats.fetch(new Request("https://internal/"))).json(), { games: {}, played: { balok: 1, ludo: 15 } });
+  assert.deepEqual(await (await stats.fetch(new Request("https://internal/usage"))).json(), {
+    online: {}, played: { balok: 1, ludo: 15 }, days: [{ day: today, games: { ludo: 5, balok: 1 } }], since: "2020-01-01",
+  });
+});
+
+test("only the owner may read usage", async () => {
+  const raw = new DatabaseSync(":memory:");
+  const env = { DB: d1(raw), STATS: { idFromName: () => "global", get: () => new Stats({ storage: storage() }) } };
+  const get = async (token) => {
+    const url = new URL("https://example.org/v1/testers/usage");
+    return handleTesters(new Request(url, { headers: token ? { authorization: `Bearer ${token}` } : {} }), env, url);
+  };
+  assert.equal((await get()).status, 401);
+  raw.exec(`INSERT INTO uji_people (id,name,contact,points,created_at,role) VALUES ('P','P','p@example.org',0,datetime('now'),'admin')`);
+  raw.prepare("INSERT INTO uji_sessions VALUES (?,?,datetime('now'))").run("A".repeat(32), "P");
+  raw.prepare("INSERT INTO uji_sessions VALUES (?,?,datetime('now'))").run("B".repeat(32), "owner");
+  assert.equal((await get("A".repeat(32))).status, 403);
+  const real = console.error;
+  console.error = () => {}; // This database has no game accounts.
+  const owner = await get("B".repeat(32)).finally(() => { console.error = real; });
+  assert.equal(owner.status, 200);
+  assert.deepEqual((await owner.json()).games, { online: {}, played: {}, days: [], since: null });
+});

@@ -8,9 +8,12 @@
  *
  * Played: a running total per game. The hosting phone sends the games it started, also
  * offline ones once it is back online; only the game id and a count, nothing about the
- * player. Served as `GET /v1/stats` and `POST /v1/played`, documented under "Players online
+ * player. The same counts are also kept per day (Jakarta time, by arrival) for the owner's
+ * usage view (src/usage.ts). Served as `GET /v1/stats` and `POST /v1/played`, documented under "Players online
  * and games played" in docs/protocol.md.
  */
+
+import { USAGE_DAYS, wibDay, type GameUsage } from "./usage";
 
 /** A room counts this long after its last report. */
 const STALE_MS = 10 * 60_000;
@@ -62,7 +65,17 @@ export class Stats implements DurableObject {
     for (const [key, n] of await this.ctx.storage.list<number>({ prefix: "played:" })) {
       if (n > 0) played[key.slice("played:".length)] = n;
     }
+    if (path === "/usage") return Response.json(await this.usage(games, played, now));
     return Response.json({ games, played });
+  }
+
+  /** The last [USAGE_DAYS] days of games, for the owner only; the /v1 router never exposes it. */
+  private async usage(online: Record<string, number>, played: Record<string, number>, now: number): Promise<GameUsage> {
+    const start = `day:${wibDay(now - (USAGE_DAYS - 1) * 24 * 60 * 60_000)}`;
+    const days = [...await this.ctx.storage.list<Record<string, number>>({ prefix: "day:", start })]
+      .map(([key, games]) => ({ day: key.slice("day:".length), games }));
+    const [first] = (await this.ctx.storage.list({ prefix: "day:", limit: 1 })).keys();
+    return { online, played, days, since: first?.slice("day:".length) ?? null };
   }
 
   /** Adds [n] problems and answers how many there were in the last half hour. */
@@ -102,8 +115,14 @@ export class Stats implements DurableObject {
 
     const keys = entries.map(([game]) => `played:${game}`);
     const current = await this.ctx.storage.get<number>(keys);
-    await this.ctx.storage.put(Object.fromEntries(entries.map(([game, n]) =>
-      [`played:${game}`, (current.get(`played:${game}`) ?? 0) + (n as number)])));
+    const dayKey = `day:${wibDay(now)}`;
+    const day = (await this.ctx.storage.get<Record<string, number>>(dayKey)) ?? {};
+    for (const [game, n] of entries) day[game] = (day[game] ?? 0) + (n as number);
+    await this.ctx.storage.put<unknown>({
+      ...Object.fromEntries(entries.map(([game, n]) =>
+        [`played:${game}`, (current.get(`played:${game}`) ?? 0) + (n as number)])),
+      [dayKey]: day,
+    });
     return Response.json({ ok: true });
   }
 }

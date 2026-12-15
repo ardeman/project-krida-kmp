@@ -1078,6 +1078,32 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
   gap: 12px;
 }
 .uji-reward .install-link { flex: none; }
+/* App usage, for the owner. */
+.uji-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.uji-tiles dt,
+.uji-tiles dd { margin: 0; font-size: 14px; }
+.uji-tiles .uji-tile-num { margin: 4px 0; font-size: 28px; font-weight: 800; line-height: 1.1; }
+.uji-rows:has(> .uji-chart) { gap: 8px 24px; }
+.uji-chart { min-width: 0; margin: 12px 0 0; }
+.uji-chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font-size: 14px; }
+.uji-bars { display: flex; height: 96px; margin-top: 8px; border-bottom: 1px solid var(--line); }
+.uji-bars span { display: flex; flex: 1 1 0; align-items: flex-end; min-width: 0; padding: 0 1px; }
+.uji-bars i { flex: 1; border-radius: 4px 4px 0 0; background: var(--accent); }
+.uji-bars span:hover { background: var(--line); }
+.uji-axis { display: flex; justify-content: space-between; font-size: 12px; }
+.uji-usage-table { width: 100%; margin: 14px 0 0; border-collapse: collapse; font-size: 14px; }
+.uji-usage-table th,
+.uji-usage-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: end; font-variant-numeric: tabular-nums; }
+.uji-usage-table th:first-child { text-align: start; }
+.uji-usage-table tbody th { font-weight: 400; }
+.uji-usage-days { margin-top: 12px; }
+.uji-usage-days summary { cursor: pointer; font-weight: 700; }
+.uji-usage-note { margin: 12px 0 0; font-size: 14px; }
 /* Owner review: the tester's words set apart, actions in one row, bulk reject last. */
 .uji-report .uji-detail {
   margin: 10px 0 0;

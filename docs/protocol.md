@@ -414,7 +414,8 @@ with several phones counts once. Counts wait on the phone until the relay answer
 offline games are sent later. Each count must be a whole number from 1 to 50 and each id a
 known game; anything else gets 400 and the phone drops that batch. One address may add 200
 games an hour (429 after that; the phone keeps the counts). The body carries nothing else:
-no account, device or seat.
+no account, device or seat. The relay also adds each batch to a total per game for the day it
+arrives (Jakarta time); only the owner's usage view reads those.
 
 For the online counts, each room counts its open host and guest sockets (computer seats are
 not counted) and reports to one internal stats Durable Object on every
@@ -661,6 +662,12 @@ For the owner (not admins), `GET /v1/testers/me` adds `merchOrders`: pending mer
 with shipping details, account age in days, prize balance and the weekly cups that paid
 merch points (`{cup, place, points, field, sharedIp}`). `POST /v1/testers/merch` with
 `{id, status: "shipped" | "cancelled"}` (owner, step-up) closes one; a cancel refunds.
+`GET /v1/testers/usage` (owner only; other staff get `owner_required`, 403) returns app usage
+as totals, with no player data: `{today, days, accounts: {total, active7, active30,
+created: [{day, count}]}, plus: {play, apple}, games: {online, played, days: [{day, games}],
+since}}`. Daily lists cover the last `days` (30) days in Jakarta time and leave out empty
+days; `since` is the first day with a daily game count. Active accounts are those whose
+session was used in the last 7 or 30 days. A part that cannot be read is null.
 `POST /v1/merch` answers `contact_taken` (409) when the phone or address already belongs to
 another account.
 `POST /v1/testers/password/forgot` with `{contact}` stores a 30-minute reset and

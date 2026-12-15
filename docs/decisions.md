@@ -653,3 +653,10 @@ The merch page shows its catalogue to everyone; signing in is only needed to red
 signs in with the game account, Apple or Google, through the relay, not with a tester
 account and not with a code from the game. Tester points reach merch through the linked
 game account.
+
+### App usage for the owner (owner, 2026-12-15)
+
+The tester page shows the owner, not other admins, app usage: accounts, active accounts, Plus
+subscribers and games started, with totals per day. It uses only data the relay already has
+plus one daily total per game. Phones still send no identifier with game counts, so players
+without an account are not counted as people.

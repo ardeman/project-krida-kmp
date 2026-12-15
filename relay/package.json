@@ -10,7 +10,7 @@
     "smoke": "node scripts/smoke.mjs",
     "smoke:resume": "node scripts/smoke-resume.mjs",
     "smoke:match": "node scripts/smoke-match.mjs",
-    "test:match": "node --test scripts/test-group-match.mjs scripts/test-public-rooms.mjs scripts/test-season.mjs scripts/test-plus.mjs scripts/test-cups.mjs scripts/test-merch.mjs scripts/test-partner.mjs scripts/test-testers.mjs scripts/test-uji-redeem.mjs scripts/test-cosmetics.mjs scripts/test-stars.mjs scripts/test-log.mjs scripts/test-limits.mjs",
+    "test:match": "node --test scripts/test-group-match.mjs scripts/test-public-rooms.mjs scripts/test-season.mjs scripts/test-plus.mjs scripts/test-cups.mjs scripts/test-merch.mjs scripts/test-partner.mjs scripts/test-testers.mjs scripts/test-usage.mjs scripts/test-uji-redeem.mjs scripts/test-cosmetics.mjs scripts/test-stars.mjs scripts/test-log.mjs scripts/test-limits.mjs",
     "smoke:group": "node scripts/smoke-group.mjs",
     "smoke:public": "node scripts/smoke-public.mjs",
     "smoke:accounts": "node scripts/smoke-accounts.mjs",

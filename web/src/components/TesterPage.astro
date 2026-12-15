@@ -172,6 +172,11 @@ const copy = {
       </section>
       </div>
 
+      <section class="uji-card" id="uji-usage-card" hidden>
+        <h2>{lang === "en" ? "App usage" : "Penggunaan"}</h2>
+        <div id="uji-usage"></div>
+      </section>
+
       <section class="uji-card" id="uji-mine-card" hidden>
         <h2 id="uji-mine-title">{copy.mine}</h2>
         <p class="uji-result" id="uji-review-result" hidden></p>
@@ -463,6 +468,8 @@ const copy = {
     }
     showRewards(me.owner ? null : me.rewards);
     showLinks(me.owner ? me.links : null);
+    // Only the owner's answer has payouts; other admins get no usage numbers.
+    if (me.owner && Array.isArray(me.payouts)) loadUsage();
     const reportCard = form?.closest("section");
     if (reportCard) reportCard.hidden = !!me.owner;
     const intro = document.getElementById("uji-intro");
@@ -476,6 +483,133 @@ const copy = {
       const namesEmpty = document.getElementById("uji-names-empty");
       if (namesEmpty) namesEmpty.textContent = t("Belum ada nama di daftar.", "No names on the list yet.");
     }
+  }
+
+  // App usage (owner only): accounts, Plus and games, as totals without any player.
+  let usageAsked = false;
+  function loadUsage() {
+    if (usageAsked) return;
+    usageAsked = true;
+    fetch(relay + "/v1/testers/usage", { headers: headers() })
+      .then((res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json();
+      })
+      .then(showUsage)
+      .catch(() => {
+        usageAsked = false;
+        usageCard(usageEl("p", "uji-muted", t("Angka penggunaan belum bisa dimuat. Muat ulang halaman untuk mencoba lagi.", "Usage numbers could not be loaded. Reload the page to try again.")));
+      });
+  }
+  function usageEl(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  function usageCard(...parts) {
+    document.getElementById("uji-usage").replaceChildren(...parts);
+    document.getElementById("uji-usage-card").hidden = false;
+  }
+  function usageTable(heads, rows) {
+    const table = usageEl("table", "uji-usage-table");
+    const line = (cells, tag) => {
+      const tr = usageEl("tr");
+      cells.forEach((cell, i) => {
+        const el = usageEl(i ? tag : "th", "", cell);
+        if (tag === "th") el.scope = "col";
+        else if (!i) el.scope = "row";
+        tr.appendChild(el);
+      });
+      return tr;
+    };
+    const head = usageEl("thead");
+    head.appendChild(line(heads, "th"));
+    const body = usageEl("tbody");
+    rows.forEach((row) => body.appendChild(line(row, "td")));
+    table.append(head, body);
+    return table;
+  }
+  function showUsage(data) {
+    const num = (n) => (typeof n === "number" ? n.toLocaleString(en ? "en" : "id") : "-");
+    const sum = (list) => list.reduce((all, n) => all + (n || 0), 0);
+    const dayName = (day) => new Date(day + "T00:00:00Z").toLocaleDateString(en ? "en" : "id", { day: "numeric", month: "short", timeZone: "UTC" });
+    const { accounts, plus, games } = data;
+    // Every day in the window, oldest first; null marks a day from before counting started.
+    const days = Array.from({ length: data.days }, (_, i) =>
+      new Date(Date.parse(data.today + "T00:00:00Z") - (data.days - 1 - i) * 86400000).toISOString().slice(0, 10));
+    const created = days.map((day) => accounts ? ((accounts.created.find((row) => row.day === day) || {}).count || 0) : null);
+    const byDay = new Map(((games && games.days) || []).map((row) => [row.day, row.games]));
+    const played = days.map((day) => games && games.since && day >= games.since ? sum(Object.values(byDay.get(day) || {})) : null);
+
+    const tiles = usageEl("dl", "uji-tiles");
+    const tile = (label, value, note) => {
+      const box = usageEl("div", "uji-report");
+      box.append(usageEl("dt", "uji-muted", label), usageEl("dd", "uji-tile-num", value));
+      if (note) box.append(usageEl("dd", "uji-muted", note));
+      tiles.appendChild(box);
+    };
+    tile(t("Akun", "Accounts"), num(accounts && accounts.total), accounts ? t("+" + num(sum(created)) + " dalam 30 hari", "+" + num(sum(created)) + " in 30 days") : "");
+    tile(t("Akun aktif 7 hari", "Accounts active, 7 days"), num(accounts && accounts.active7), accounts ? t(num(accounts.active30) + " dalam 30 hari", num(accounts.active30) + " in 30 days") : "");
+    tile(t("Pelanggan Plus", "Plus subscribers"), num(plus && plus.play + plus.apple), plus ? "Play " + num(plus.play) + " · App Store " + num(plus.apple) : "");
+    tile(t("Permainan dimulai", "Games started"), num(games && sum(Object.values(games.played))), games ? t(num(sum(Object.values(games.online))) + " pemain online sekarang", num(sum(Object.values(games.online))) + " players online now") : "");
+
+    const chart = (title, values) => {
+      const box = usageEl("figure", "uji-chart");
+      const total = t(num(sum(values)) + " dalam 30 hari", num(sum(values)) + " in 30 days");
+      const readout = usageEl("span", "uji-muted", total);
+      const head = usageEl("figcaption");
+      head.append(usageEl("strong", "", title), readout);
+      const bars = usageEl("div", "uji-bars");
+      bars.setAttribute("aria-hidden", "true");
+      const top = Math.max(1, ...values.map((n) => n || 0));
+      values.forEach((n, i) => {
+        const slot = usageEl("span");
+        const bar = usageEl("i");
+        bar.style.height = n ? Math.max(3, n / top * 100) + "%" : "0";
+        slot.appendChild(bar);
+        slot.addEventListener("pointerenter", () => {
+          readout.textContent = dayName(days[i]) + ": " + (n === null ? t("belum dicatat", "not counted yet") : num(n));
+        });
+        bars.appendChild(slot);
+      });
+      bars.addEventListener("pointerleave", () => { readout.textContent = total; });
+      const axis = usageEl("div", "uji-axis uji-muted");
+      axis.append(usageEl("span", "", dayName(days[0])), usageEl("span", "", t("Hari ini", "Today")));
+      box.append(head, bars, axis);
+      return box;
+    };
+    const charts = usageEl("div", "uji-rows uji-rows--grid");
+    if (games) charts.appendChild(chart(t("Permainan per hari", "Games per day"), played));
+    if (accounts) charts.appendChild(chart(t("Akun baru per hari", "New accounts per day"), created));
+
+    const parts = [tiles, charts];
+    if (games) {
+      const names = {
+        congklak: "Congklak", ular_tangga: t("Ular Tangga", "Snakes and Ladders"), ludo: "Ludo",
+        perang_kapal: t("Perang Kapal", "Battleship"), gaple: "Gaple", werewolf: "Werewolf", balok: "Balok",
+      };
+      const week = days.slice(-7);
+      const ids = Object.keys({ ...games.played, ...games.online }).sort((a, b) => (games.played[b] || 0) - (games.played[a] || 0));
+      parts.push(usageTable(
+        [t("Permainan", "Game"), "Total", t("7 hari", "7 days"), "Online"],
+        ids.map((id) => [names[id] || id, num(games.played[id] || 0),
+          games.since ? num(sum(week.map((day) => (byDay.get(day) || {})[id]))) : "-", num(games.online[id] || 0)]),
+      ));
+    }
+    const more = usageEl("details", "uji-usage-days");
+    more.append(
+      usageEl("summary", "", t("Angka per hari", "Numbers per day")),
+      usageTable([t("Tanggal", "Date"), t("Permainan", "Games"), t("Akun baru", "New accounts")],
+        days.map((day, i) => [dayName(day), num(played[i]), num(created[i])]).reverse()),
+    );
+    const since = !games ? "" : games.since
+      ? t("Permainan per hari dicatat sejak " + dayName(games.since) + ". ", "Games per day are counted since " + dayName(games.since) + ". ")
+      : t("Permainan per hari mulai dicatat dari permainan berikutnya. ", "Games per day are counted from the next game on. ");
+    parts.push(more, usageEl("p", "uji-muted uji-usage-note", since + t(
+      "Hari memakai WIB. Permainan offline masuk pada hari ponsel kembali online. Akun aktif hanya mencakup pemain yang masuk akun.",
+      "Days use Jakarta time. Offline games count on the day the phone is back online. Active accounts cover signed-in players only.")));
+    usageCard(...parts);
   }
 
   // Last /me answer for this token, so a signed-in page renders at once instead of

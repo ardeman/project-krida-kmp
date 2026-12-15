@@ -110,8 +110,8 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         each game has been played. For the online number, the relay counts the people connected to open rooms. For
         the played number, the phone that starts a game (on one phone, nearby, or online) adds one to that game's
         count and sends the counts to the relay, also later if the phone was offline. Only the game name and a number
-        are sent; no account, name, device ID, or location. The relay keeps a single running total per game, not
-        who played or when. While sending, the relay sees your IP address, which it uses only to limit how much one
+        are sent; no account, name, device ID, or location. The relay keeps a running total and a total per
+        day for each game, not who played. While sending, the relay sees your IP address, which it uses only to limit how much one
         address can add and does not store.
       </p>
 

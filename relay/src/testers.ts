@@ -5,6 +5,7 @@ import {
 import { logError } from "./log";
 import { closeOrder, merchQueue } from "./merch";
 import { UJI_REDEEM_SCHEMA, cleanLinkCode, redeem, redeemLinkCode, rewardsView, staffLinks, unlink } from "./uji-redeem";
+import { usageReport, type GameUsage } from "./usage";
 /**
  * Tester ledger for the marketing site (`/uji/`, `/ajak/`, and the EN paths).
  *
@@ -21,6 +22,8 @@ import { UJI_REDEEM_SCHEMA, cleanLinkCode, redeem, redeemLinkCode, rewardsView, 
 
 export interface TesterEnv {
   DB?: D1Database;
+  /** Games played and players online (src/stats.ts), for the owner's usage view. */
+  STATS?: DurableObjectNamespace;
   /** Owner login. Password is a secret (`wrangler secret put OWNER_PASSWORD`). */
   OWNER_EMAIL?: string;
   OWNER_PASSWORD?: string;
@@ -718,6 +721,7 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
   }
   if (path === "/v1/testers" && request.method === "GET") return getCredits(env);
   if (path === "/v1/testers/me" && request.method === "GET") return getMe(request, env);
+  if (path === "/v1/testers/usage" && request.method === "GET") return getUsage(request, env);
   if (path === "/v1/testers/login" && request.method === "POST") return postLogin(request, env);
   if (path === "/v1/testers/logout" && request.method === "POST") return postLogout(request, env);
   if (path === "/v1/testers/reports" && request.method === "POST") return postReport(request, env);
@@ -750,6 +754,17 @@ async function getCredits(env: TesterEnv): Promise<Response> {
     names: credits.map(row => row.name),
     foundingNames: credits.filter(row => row.founding).map(row => row.name),
   }, 200);
+}
+
+async function getUsage(request: Request, env: TesterEnv): Promise<Response> {
+  const actor = await sessionActor(request, env);
+  if (!actor) return json({ error: "login" }, 401);
+  if (!("owner" in actor)) return json({ error: "owner_required" }, 403);
+  return json(await usageReport(env.DB!, async () => {
+    const stats = env.STATS!;
+    const answer = await stats.get(stats.idFromName("global")).fetch(new Request("https://internal/usage"));
+    return answer.json<GameUsage>();
+  }), 200);
 }
 
 async function getMe(request: Request, env: TesterEnv): Promise<Response> {
