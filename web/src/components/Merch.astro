@@ -15,8 +15,8 @@ const alternates = { id: "merch/", en: "en/merch/" };
 // relay/wrangler.toml (docs/merch.md).
 const open = false;
 const description = open
-  ? t("Tukar poin hadiah Piala Mingguan. Pengiriman hanya ke Indonesia.", "Redeem weekly cup prize points. Shipping within Indonesia only.")
-  : t("Segera hadir: tukar poin hadiah Piala Mingguan dengan merch Krida.", "Coming soon: swap your weekly cup prize points for Krida merch.");
+  ? t("Tukar tiket Piala Mingguan. Pengiriman hanya ke Indonesia.", "Redeem weekly cup tickets. Shipping within Indonesia only.")
+  : t("Segera hadir: tukar tiket Piala Mingguan dengan merch Krida.", "Coming soon: swap your weekly cup tickets for Krida merch.");
 // Shown before sign-in. The relay (relay/src/merch.ts) owns the prices; after sign-in the
 // page shows the prices it returns.
 const items = [
@@ -29,7 +29,7 @@ const items = [
 <Base title="Merch — Krida" lang={lang} alternates={alternates} description={description} authHint>
   <main>
     <header class="nav" data-tester>
-      <RoleLogo href={home} />
+      <RoleLogo href={home} badge="tickets" />
       <TesterNav lang={lang} current="merch" />
       <LangSwitch lang={lang} alternates={alternates} />
     </header>
@@ -38,12 +38,12 @@ const items = [
       <p class="doc-date" id="lead">{description}</p>
       <ol class="how" id="how">
         <li>{t("Ikut Piala Mingguan di app Krida.", "Play the weekly cup in the Krida app.")}</li>
-        <li>{t("Kumpulkan poin hadiah dari peringkatmu.", "Earn prize points from your placing.")}</li>
+        <li>{t("Kumpulkan tiket dari peringkatmu.", "Earn tickets from your placing.")}</li>
         <li>{open
           ? t("Masuk di sini dengan akun yang sama, lalu tukar.", "Sign in here with the same account and redeem.")
           : t("Tukar di sini setelah penukaran dibuka.", "Redeem here once redemption opens.")}</li>
       </ol>
-      <p class="rules" id="rules">{t("Cara mendapat poin dan jadwal piala ada di", "How points are won and when cups run:")} <a href={home + t("aturan-piala/", "cup-rules/")}>{t("Aturan piala", "Cup rules")}</a>.</p>
+      <p class="rules" id="rules">{t("Cara mendapat tiket dan jadwal piala ada di", "How tickets are won and when cups run:")} <a href={home + t("aturan-piala/", "cup-rules/")}>{t("Aturan piala", "Cup rules")}</a>. {t("Di app versi lama, tiket disebut poin hadiah.", "Older app versions call tickets prize points.")}</p>
 
       <section class="uji-card" id="queue" hidden>
         <h2>{t("Antrean pesanan", "Order queue")}</h2>
@@ -54,8 +54,8 @@ const items = [
 
       <section class="uji-card account" id="account" aria-live="polite">
         <div id="guest">
-          <h2 id="guest-title">{open ? t("Masuk untuk menukar", "Sign in to redeem") : t("Lihat poinmu", "See your points")}</h2>
-          <p class="uji-muted" id="guest-lead">{t("Pakai akun Apple atau Google yang sama dengan di game, supaya poinmu terbaca.", "Use the same Apple or Google account as in the game so your points show up.")}</p>
+          <h2 id="guest-title">{open ? t("Masuk untuk menukar", "Sign in to redeem") : t("Lihat tiketmu", "See your tickets")}</h2>
+          <p class="uji-muted" id="guest-lead">{t("Pakai akun Apple atau Google yang sama dengan di game, supaya tiketmu terbaca.", "Use the same Apple or Google account as in the game so your tickets show up.")}</p>
           <noscript><p>{t("Aktifkan JavaScript untuk masuk.", "Enable JavaScript to sign in.")}</p></noscript>
           <ProviderButtons lang={lang} />
           <p class="fine">{t("Belum punya akun? Masuk dulu dari menu akun di app Krida, lalu kembali ke sini.", "No account yet? Sign in from the account menu in the Krida app first, then come back.")}</p>
@@ -64,8 +64,8 @@ const items = [
           <p class="who" id="who" hidden>{t("Masuk sebagai", "Signed in as")} <strong id="who-name"></strong> <span class="via" id="who-via"></span></p>
           <div class="member-row">
             <div>
-              <p class="label">{t("Poin hadiah", "Prize points")}</p>
-              <p class="balance"><span id="balance">0</span> <span class="unit">{t("poin", "points")}</span></p>
+              <p class="label">{t("Tiketmu", "Your tickets")}</p>
+              <p class="balance"><span id="balance">0</span> <span class="unit">{t("tiket", "tickets")}</span></p>
             </div>
             <button id="logout" class="install-link" type="button">{t("Keluar", "Sign out")}</button>
           </div>
@@ -77,7 +77,7 @@ const items = [
             <p id="link-text"></p>
             <button id="link-yes" class="install-link" type="button">{t("Tautkan", "Link")}</button>
           </div>
-          <p id="paused" class="paused" hidden>{t("Penukaran belum dibuka. Poinmu tetap aman sampai dibuka.", "Redemption is not open yet. Your points stay safe until it opens.")}</p>
+          <p id="paused" class="paused" hidden>{t("Penukaran belum dibuka. Tiketmu tetap aman sampai dibuka.", "Redemption is not open yet. Your tickets stay safe until it opens.")}</p>
         </div>
       </section>
 
@@ -89,7 +89,7 @@ const items = [
             <Voxel color={item.color} size={56} />
             <span class="item-name">{item.name}</span>
             <span class="item-about">{item.about}</span>
-            <span class="price"><span class="cost">{item.cost}</span> {t("poin", "points")}</span>
+            <span class="price"><span class="cost">{item.cost}</span> {t("tiket", "tickets")}</span>
             <span class="short" hidden></span>
           </button>
         ))}
@@ -222,9 +222,9 @@ const items = [
   const $ = id => document.getElementById(id);
   const form = $("order");
   const relay = "https://krida-relay.ardeman.com/v1/";
-  const points = n => n + t(" poin", " points");
+  const tickets = n => n + t(" tiket", n === 1 ? " ticket" : " tickets");
   const names = { stickers: t("Stiker", "Stickers"), shirt: t("Kaus", "T-shirt") };
-  const statuses = { pending: t("Diproses", "Pending"), shipped: t("Dikirim", "Shipped"), cancelled: t("Poin dikembalikan", "Refunded") };
+  const statuses = { pending: t("Diproses", "Pending"), shipped: t("Dikirim", "Shipped"), cancelled: t("Tiket dikembalikan", "Refunded") };
   const login = window.KridaLogin;
   document.documentElement.dataset.auth = "ready";
   const cards = [...document.querySelectorAll(".item")];
@@ -236,7 +236,7 @@ const items = [
     $("notice").hidden = !text;
   }
   async function api(path, body) {
-    // A tester session opens points and orders to look at; changes need the game session.
+    // A tester session opens tickets and orders to look at; changes need the game session.
     const token = login.game() || login.tester();
     const headers = { "Content-Type": "application/json" };
     if (token) headers.Authorization = "Bearer " + token;
@@ -262,13 +262,13 @@ const items = [
     const cost = state.prices[sku];
     $("order-title").textContent = t("Kirim ", "Ship ") + names[sku].toLowerCase() + t(" ke", " to");
     $("sizes").hidden = sku !== "shirt";
-    $("redeem").textContent = t("Tukar ", "Redeem ") + points(cost);
+    $("redeem").textContent = t("Tukar ", "Redeem ") + tickets(cost);
     form.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   }
   for (const card of cards) {
     card.onclick = () => {
       if (!state) {
-        notice(t("Masuk dulu untuk menukar poin.", "Sign in first to redeem points."));
+        notice(t("Masuk dulu untuk menukar tiket.", "Sign in first to redeem tickets."));
         $("guest").scrollIntoView({ block: "center" });
         return;
       }
@@ -293,6 +293,9 @@ const items = [
       $("who-via").textContent = "· " + (user.provider === "apple" ? "Apple" : "Google");
     }
     $("balance").textContent = balance;
+    const badge = $("role-points");
+    badge.textContent = tickets(balance);
+    badge.hidden = false;
     $("paused").hidden = enabled;
     for (const card of cards) {
       const cost = prices[card.dataset.sku];
@@ -302,7 +305,7 @@ const items = [
       card.disabled = !enabled || !!view || balance < cost;
       const short = card.querySelector(".short");
       short.hidden = !enabled || balance >= cost;
-      short.textContent = t("Kurang ", "Need ") + points(cost - balance) + t(" lagi", " more");
+      short.textContent = t("Kurang ", "Need ") + tickets(cost - balance) + t(" lagi", " more");
     }
     form.reset();
     pick(null);
@@ -319,7 +322,7 @@ const items = [
       const info = document.createElement("div");
       const what = document.createElement("div");
       what.className = "what";
-      what.textContent = names[order.sku] + " · " + points(order.cost);
+      what.textContent = names[order.sku] + " · " + tickets(order.cost);
       const when = document.createElement("div");
       when.className = "when";
       when.textContent = new Date(order.created).toLocaleDateString(lang, { dateStyle: "medium" });
@@ -336,7 +339,7 @@ const items = [
         cancel.style.marginLeft = "8px";
         cancel.textContent = t("Batalkan", "Cancel");
         cancel.onclick = () => {
-          if (confirm(t("Batalkan pesanan ini? Poin dikembalikan.", "Cancel this order? Your points come back."))) update({action:"cancel", id:order.id});
+          if (confirm(t("Batalkan pesanan ini? Tiket dikembalikan.", "Cancel this order? Your tickets come back."))) update({action:"cancel", id:order.id});
         };
         side.append(cancel);
       }
@@ -353,13 +356,13 @@ const items = [
     try {
       await login.finish();
       if (login.game() || login.tester()) render(await api("merch", body));
-      if (body) notice(body.action === "cancel" ? t("Pesanan dibatalkan, poin dikembalikan.", "Order cancelled, points refunded.") : t("Pesanan diterima. Kami kabari lewat status di bawah.", "Order received. Follow its status below."));
+      if (body) notice(body.action === "cancel" ? t("Pesanan dibatalkan, tiket dikembalikan.", "Order cancelled, tickets refunded.") : t("Pesanan diterima. Kami kabari lewat status di bawah.", "Order received. Follow its status below."));
     } catch (e) {
       const message = e.message || "";
       if (message.startsWith("signin:")) {
         notice(login.message(e));
       } else if (message === "not_linked") {
-        // Signed in on the site by email, but no game account yet: points live on that one.
+        // Signed in on the site by email, but no game account yet: tickets live on that one.
         askForGameAccount();
       } else if (message === "invalid") {
         notice(t("Periksa data pengiriman.", "Check shipping details."));
@@ -389,8 +392,8 @@ const items = [
     if (!me || me.canPassword === false) return;
     $("guest-title").textContent = t("Tautkan akun game", "Link your game account");
     $("guest-lead").textContent = t(
-      "Kamu sudah masuk sebagai " + me.contact + ", tapi belum ada akun game yang tertaut. Pilih akun Google atau Apple yang kamu pakai di game untuk melihat poinmu.",
-      "You are signed in as " + me.contact + ", but no game account is linked yet. Choose the Google or Apple account you use in the game to see your points.",
+      "Kamu sudah masuk sebagai " + me.contact + ", tapi belum ada akun game yang tertaut. Pilih akun Google atau Apple yang kamu pakai di game untuk melihat tiketmu.",
+      "You are signed in as " + me.contact + ", but no game account is linked yet. Choose the Google or Apple account you use in the game to see your tickets.",
     );
   }
 
@@ -453,7 +456,7 @@ const items = [
     $("queue-result").textContent = text;
     $("queue-result").hidden = false;
   }
-  // The steps, the points box and the prizes speak to players; the owner comes here for the orders.
+  // The steps, the tickets box and the prizes speak to players; the owner comes here for the orders.
   function ownerView() {
     for (const id of ["lead", "how", "rules", "items-title", "items"]) $(id).hidden = true;
     $("account").hidden = !login.game();
@@ -488,15 +491,15 @@ const items = [
     };
     const ship = o.shipping || {};
     const wins = o.wins || [];
-    line([names[o.sku] + (ship.size ? " " + ship.size : ""), points(o.cost)].join(" · "));
+    line([names[o.sku] + (ship.size ? " " + ship.size : ""), tickets(o.cost)].join(" · "));
     line([ship.recipient, ship.phone, ship.address, ship.postal].filter(Boolean).join(" · "));
     line([
       o.name || o.user,
       o.accountDays >= 0 && t("akun " + o.accountDays + " hari", "account " + o.accountDays + " days"),
-      t("sisa " + o.balance + " poin", o.balance + " points left"),
+      t("sisa " + o.balance + " tiket", tickets(o.balance) + " left"),
     ].filter(Boolean).join(" · "), true);
     for (const w of wins) {
-      line(w.cup + " · " + t("juara ", "place ") + w.place + " · " + points(w.points) + " · " + w.field + t(" pemain", " players") + (w.sharedIp ? " · ⚠ IP" : ""), true);
+      line(w.cup + " · " + t("juara ", "place ") + w.place + " · " + tickets(w.points) + " · " + w.field + t(" pemain", " players") + (w.sharedIp ? " · ⚠ IP" : ""), true);
     }
     const flags = [
       o.accountDays >= 0 && o.accountDays < 30 && t("akun baru", "new account"),
@@ -506,7 +509,7 @@ const items = [
     if (flags.length) line("⚠ " + flags.join(" · "));
     const actions = document.createElement("div");
     actions.className = "uji-actions";
-    for (const [status, label] of [["shipped", t("Tandai terkirim", "Mark shipped")], ["cancelled", t("Batalkan, kembalikan poin", "Cancel and refund")]]) {
+    for (const [status, label] of [["shipped", t("Tandai terkirim", "Mark shipped")], ["cancelled", t("Batalkan, kembalikan tiket", "Cancel and refund")]]) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "install-link";
@@ -518,13 +521,13 @@ const items = [
     return card;
   }
   async function closeOrder(id, status) {
-    if (status === "cancelled" && !confirm(t("Batalkan pesanan ini dan kembalikan poinnya?", "Cancel this order and refund its points?"))) return;
+    if (status === "cancelled" && !confirm(t("Batalkan pesanan ini dan kembalikan tiketnya?", "Cancel this order and refund its tickets?"))) return;
     try {
       const out = await window.UjiStepUp.staffPost(relay + "testers/merch", { id, status });
       if (out.ok) {
         tellQueue(status === "shipped"
           ? t("Pesanan ditandai terkirim. Alamatnya sudah dihapus.", "Order marked shipped. Its address is erased.")
-          : t("Pesanan dibatalkan, poin dikembalikan.", "Order cancelled, points refunded."));
+          : t("Pesanan dibatalkan, tiket dikembalikan.", "Order cancelled, tickets refunded."));
         await loadQueue();
         return;
       }

@@ -21,7 +21,7 @@ subscription"). One phase per session, each with an approved mockup before UI co
   - **Free weekly cup** for every signed-in player. Only weekly winners get merchandise
     points for Krida shirts, stickers and souvenirs.
   - **Plus tournaments** (subscribers only) award digital prizes only.
-  - Prizes are fixed by us and never funded by subscriptions or entries. Prize points are
+  - Prizes are fixed by us and never funded by subscriptions or entries. Tickets are
     not money, can't be transferred or sold, and only buy merch.
   - Official rules (EN/ID, in app and on the web) are shown before entry and say Apple and
     Google are not sponsors (App Store 5.3.1 / 5.3.2).
@@ -142,7 +142,7 @@ and weekly prize-point ledger are in. Merch launch review and IARC remain. Revis
 - [x] Free weekly cup and Plus tournaments per game: Swiss or bracket rounds over online
       rooms, timed check-in, a computer never fills a tournament seat. Weekly entry requires no stars or ads.
 - [x] Both cups give 50/25/10 stars and the first-place title. Only weekly gives
-      100/50/25 prize points for merchandise.
+      100/50/25 tickets for merchandise.
 - [x] Official rules page (in app + web, EN/ID): `/aturan-piala/` and `/en/cup-rules/`;
       Cups Rules opens the locale page (2026-12-13). Store listing and age-rating / IARC
       when contests ship still open.
@@ -150,7 +150,7 @@ and weekly prize-point ledger are in. Merch launch review and IARC remain. Revis
 
 ### 7. Merch redemption on the web
 
-- [x] [Google sign-in](merch.md) page on `krida.ardeman.com`: prize point balance, merch catalogue, redeem
+- [x] [Google sign-in](merch.md) page on `krida.ardeman.com`: ticket balance, merch catalogue, redeem
       with a shipping address (Indonesia first).
 - [x] Orders in D1, fulfilment by hand at first; points refunded if an order is cancelled.
 - [x] Privacy policy update (shipping address), parental declaration for players under 18.

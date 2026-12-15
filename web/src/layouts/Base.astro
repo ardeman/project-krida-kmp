@@ -48,7 +48,6 @@ const warmPaths = [
         <>
           {/* Style first: hide session UI until the boot script sets data-auth (no guest flash). */}
           <style is:inline>
-            html:not([data-auth]) .uji-guest,
             html:not([data-auth]) [data-guest-tab],
             html:not([data-auth]) .nav [data-signed-tab],
             html:not([data-auth]) #uji-pass,
@@ -58,9 +57,7 @@ const warmPaths = [
             html:not([data-auth]) .uji-auth-hint {
               display: none !important;
             }
-            html[data-in] .uji-guest,
             html[data-in] [data-guest-tab],
-            html[data-auth="wait"] .uji-guest,
             html[data-auth="wait"] [data-guest-tab] {
               display: none !important;
             }

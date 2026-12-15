@@ -101,7 +101,7 @@ ${site}?ref=(write your code)`,
 <Base title={copy.title} description={copy.description} lang={lang} alternates={alternates} authHint>
   <main>
     <header class="nav" data-tester>
-      <RoleLogo href={home} />
+      <RoleLogo href={home} badge="payout" />
       <TesterNav lang={lang} current="ajak" />
       <LangSwitch lang={lang} alternates={alternates} />
     </header>
@@ -393,7 +393,7 @@ ${site}?ref=(write your code)`,
           const card = document.createElement("div");
           card.className = "uji-report";
           const line = document.createElement("p");
-          line.textContent = row.code + " — " + (row.name || "") + " · " + (row.points || 0) + " " + t("poin", "points");
+          line.textContent = row.code + " — " + (row.name || "");
           card.appendChild(line);
           const sub = document.createElement("p");
           sub.className = "uji-muted";
@@ -414,13 +414,13 @@ ${site}?ref=(write your code)`,
         mineOut.replaceChildren();
         if (me.partner) {
           const p = me.partner;
-          window.partnerHeadline(mineOut, money(p.approved), t("komisi disetujui", "approved commission"));
+          // Counts only: the money is in the commission card above.
           window.partnerStats(mineOut, [
-            [t("Pemain baru", "New players"), p.joined],
+            [t("Teman bergabung", "Friends joined"), p.joined],
             [t("Pembelian pertama", "First purchases"), p.purchases],
-            [t("Perpanjangan bulanan", "Monthly renewals"), p.renewals ?? 0],
-            [t("Menunggu tinjauan", "Pending review"), p.pending],
-            [t("Dibatalkan", "Reversed"), p.reversed],
+            [t("Perpanjangan Plus", "Plus renewals"), p.renewals ?? 0],
+            [t("Menunggu dicek", "Waiting for a check"), p.pending],
+            ...(p.reversed ? [[t("Dibatalkan", "Reversed"), p.reversed]] : []),
           ]);
         }
         showCode(me.code);
@@ -499,11 +499,7 @@ ${site}?ref=(write your code)`,
         }
         if (out.body.token) sessionStorage.setItem(KEY, out.body.token);
         showCode(out.body.code);
-        if (out.body.points_added) {
-          say("Kode " + out.body.code + " siap. Kamu mendapat 1 poin.", "Code " + out.body.code + " is ready. You get 1 point.");
-        } else {
-          say("Kodemu tetap " + out.body.code + ".", "Your code stays " + out.body.code + ".");
-        }
+        say("Kodemu " + out.body.code + ".", "Your code is " + out.body.code + ".");
         loadMe();
       })
       .catch(() => say("Jaringan gagal.", "The network failed."))

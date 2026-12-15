@@ -4,12 +4,14 @@ import Wordmark from "./Wordmark.astro";
 /**
  * The logo on the account pages. Signed in, the word next to the die is the account's role
  * (Owner, Admin, Partner or Player) in the wordmark's own lettering; signed out, or until the
- * role is known, it is "Krida". A tester's points stand beside it.
+ * role is known, it is "Krida". With `badge`, what the page is about stands beside it.
  */
 interface Props {
   href: string;
+  /** Test: points to redeem. Invite: commission to withdraw. Merch: tickets, filled in by that page. */
+  badge?: "points" | "payout" | "tickets";
 }
-const { href } = Astro.props;
+const { href, badge } = Astro.props;
 // Width of each word in the wordmark's units, so the bar does not move while the font loads.
 const widths = { Owner: 24.6, Admin: 23.6, Player: 23.5, Partner: 28.1 };
 ---
@@ -19,7 +21,7 @@ const widths = { Owner: 24.6, Admin: 23.6, Player: 23.5, Partner: 28.1 };
   <span class="role-mark"><Wordmark height={26} /></span>
   <svg class="role-word" viewBox="0 0 24.6 7.3" aria-hidden="true"><text x="0" y="6.17" font-size="8.1"></text></svg>
 </a>
-<span class="role-points" id="role-points" hidden></span>
+{badge && <span class="role-points for-visitors" id="role-points" data-badge={badge} hidden></span>}
 <style>
   .role-logo { --h: 26px; }
   .role-points { flex: none; padding: 3px 9px; border-radius: 999px; font-size: 13px; font-weight: 700; line-height: 1.3; white-space: nowrap;
@@ -61,11 +63,21 @@ const widths = { Owner: 24.6, Admin: 23.6, Player: 23.5, Partner: 28.1 };
       var token = read("kridaUji");
       var me = lastMe(token);
       var word = role(token, me);
-      // Points that buy rewards, the same number as in "Redeem points" on the Test page.
-      var points = document.getElementById("role-points");
-      var rewards = me && me.rewards;
-      points.hidden = !rewards;
-      if (rewards) points.textContent = rewards.balance + (root.lang === "en" ? (rewards.balance === 1 ? " point" : " points") : " poin");
+      var badge = document.getElementById("role-points");
+      var en = root.lang === "en";
+      var kind = badge && badge.dataset.badge;
+      if (kind === "points") {
+        badge.hidden = !(me && me.rewards);
+        // Plain "points" in English keeps a phone's bar on one line.
+        if (!badge.hidden) badge.textContent = me.rewards.balance + (en ? (me.rewards.balance === 1 ? " point" : " points") : " poin uji");
+      }
+      if (kind === "payout") {
+        badge.hidden = !(me && me.payout);
+        if (!badge.hidden) {
+          badge.textContent = "Rp" + Number(me.payout.balance.available || 0).toLocaleString(en ? "en-US" : "id-ID");
+          badge.title = en ? "Available balance" : "Saldo tersedia";
+        }
+      }
       // On <html> too, so the owner's pages can drop the copy for players and partners.
       if (word) root.dataset.role = word;
       else delete root.dataset.role;

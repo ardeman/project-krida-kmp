@@ -725,9 +725,7 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
 /* Signed-in chrome before /me. Boot script keys off the session token (not only
    the uji_ui cookie). Critical <style> in Base.astro mirrors these rules and also
    hides session UI while html:not([data-auth]) so the guest copy never paints. */
-html[data-in] .uji-guest,
 html[data-in] [data-guest-tab],
-html[data-auth="wait"] .uji-guest,
 html[data-auth="wait"] [data-guest-tab] {
   display: none !important;
 }
@@ -895,9 +893,6 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
     -1px -1px 3px var(--clay-hi),
     inset 1px 1px 1px var(--clay-inset-hi);
 }
-.uji-guest { margin: 0 0 20px; }
-.uji-guest p { margin: 0 0 12px; }
-.uji-guest p:last-child { margin-bottom: 0; }
 .uji-card {
   margin: 0 0 14px;
   padding: 16px 18px 18px;

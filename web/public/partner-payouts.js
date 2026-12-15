@@ -95,13 +95,16 @@ window.renderPartnerPayouts = function (me, { relay, t, money, headers, loadMe, 
     rejected: t("Ditolak", "Rejected"),
     cancelled: t("Dibatalkan", "Cancelled"),
   };
-  add(root, "h2", t("Pencairan komisi", "Commission withdrawals"));
+  add(root, "h2", owner ? t("Pencairan komisi", "Commission withdrawals") : t("Komisimu", "Your commission"));
   if (!owner) {
     const b = data.balance;
-    window.partnerHeadline(root, money(b.available), t("tersedia", "available"));
-    const stats = [[t("Ditahan", "Reserved"), money(b.held)], [t("Dibayar", "Paid"), money(b.paid)]];
+    window.partnerHeadline(root, money(b.available), t("saldo tersedia", "available balance"));
+    // Only what there is, so a new partner sees one amount and not three zeros.
+    const stats = [];
+    if (b.held) stats.push([t("Sedang dicairkan", "Being withdrawn"), money(b.held)]);
+    if (b.paid) stats.push([t("Sudah dibayar", "Paid out"), money(b.paid)]);
     if (b.shortfall) stats.push([t("Koreksi refund", "Refund adjustment"), money(b.shortfall)]);
-    window.partnerStats(root, stats);
+    if (stats.length) window.partnerStats(root, stats);
     if (!data.enabled) add(root, "p", errors.disabled);
     else if (b.held) add(root, "p", t("Tunggu pengajuan ini selesai sebelum mengajukan lagi.", "Wait for this request to finish before requesting another."));
     else if (b.available < data.minimum) add(root, "p", t("Bisa dicairkan setelah saldo mencapai ", "You can withdraw once the balance reaches ") + money(data.minimum) + ".", "uji-muted");

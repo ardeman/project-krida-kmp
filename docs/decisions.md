@@ -589,8 +589,8 @@ in the same commit as the code.
   buy in-game rewards. Starting prices: 50 stars for 2 points, a tester-only dice or frame
   for 5, one month of Plus for 10 (at most once a month per account), 25 merchandise
   points for 15. Prices may be tuned. Redeeming spends a balance; the lifetime total is
-  kept apart so the Founding badge and credits never drop. Points from invite codes
-  cannot be redeemed. Rewards go to a linked game account, never to cash, and nothing is
+  kept apart so the Founding badge and credits never drop. Invite codes
+  add no points (owner, 2026-12-15); the one they gave before cannot be redeemed. Rewards go to a linked game account, never to cash, and nothing is
   tied to store ratings or reviews. Roll out stars and the tester cosmetic first; Plus
   needs a store-free grant, merch waits for merch redemption. Paid testers (per report or
   a monthly panel) are deferred until the legal and tax review.
@@ -687,6 +687,15 @@ account is a Player. So the page at `/ajak/` (`/en/invite/`) is called "Ajak Tem
 Friends"), its tab "Ajak" ("Invite"), and the code "kode ajakan" ("invite code"), no longer
 "Krida Partner" and "Kode Partner". The Test page is titled "Community Tester". Paths, `KR-` codes and the commission rules are unchanged.
 
+### Tickets, tester points and stars (owner, 2026-12-15)
+
+Each balance has its own name. "Tiket" ("tickets") come from weekly cups and buy merch; they
+were called prize points ("poin hadiah"), and app versions before the rename still say so.
+"Poin uji" ("tester points") come from passed reports. Stars buy looks in the app. Not
+"token": that is a Ludo piece in English and sounds like crypto. The relay keeps its field
+and table names (`points`, `prize_points`). On Invite the commission is one amount, ready to
+withdraw, with what is in process and paid beside it; the results card holds counts only.
+
 ### Admins (owner, 2026-12-15)
 
 The owner picks admins from a list of the site's accounts in Settings (search, filter by role); admins cannot (agent, same day). An
@@ -697,7 +706,7 @@ invite code and withdrawals, because they may be a player or partner too; they n
 what is their own (pass or reject a report, undo a game link): the owner or another admin does.
 
 On the account pages the word beside the die in the logo is the signed-in account's role: Owner,
-Admin, Partner or Player. Points that can buy rewards stand beside it, instead of a card with name and points. Signed out, and on every other page, it is Krida.
+Admin, Partner or Player. Beside it stands what the page is about: tester points ("poin uji") on Test, the commission ready to withdraw on Invite, tickets on Merch, nothing in Settings. Signed out, and on every other page, it is Krida.
 
 ### App usage for the owner (owner, 2026-12-15)
 

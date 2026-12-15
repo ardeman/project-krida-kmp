@@ -92,11 +92,11 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
       <h2>Merch redemption</h2>
       <p>
-        Sign in with the Apple or Google account you use in Krida to see prize points. On the web, Apple shares no name or email with us. This tab stores the session token and your display name. If your game account is linked to a site account, its points and orders also show after signing in by email.
+        Sign in with the Apple or Google account you use in Krida to see your weekly cup tickets. On the web, Apple shares no name or email with us. This tab stores the session token and your display name. If your game account is linked to a site account, its tickets and orders also show after signing in by email.
         If you are under 18, a parent or guardian must complete and approve the order.
         We store the recipient name, mobile number, address, postal code and shirt size in Cloudflare D1
         for delivery within Indonesia and share necessary shipping details with the courier.
-        We erase shipping details on dispatch or cancellation. Order history, points and the consent
+        We erase shipping details on dispatch or cancellation. Order history, tickets and the consent
         declaration remain until account deletion. So that one destination cannot serve many accounts,
         we keep a hash of the mobile number and of the address, not the values themselves. These hashes
         stay after the order closes and after account deletion. When you check in to the weekly cup,
@@ -163,10 +163,10 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/invite/`}>Invite Friends</a> pages keep a site
         account separate from a game sign-in: a name that may be listed with the testers, an email, a password
         stored as a hash (not the password itself), a device type, the finding, an optional picture, and one
-        invite code per email, made automatically. That email collects test points. It is not an account inside the app.
+        invite code per email, made automatically. That email collects tester points. It is not an account inside the app.
         If you sign in on the site with Google or Apple, we mail a code to the email you give and store the link between
         your site account and your game account, so either one can sign you in. A passed
-        report adds 1 point and lists the name; the first invite code also adds 1 point. If you submitted a report before
+        report adds 1 tester point and lists the name. If you submitted a report before
         Community Tester launched, your listed name also carries a Founding Tester badge. Report points can be
         redeemed for in-game rewards, not money. The session stays in the browser and is sent to the relay. All of it is stored in the relay
         database (Cloudflare D1). We do not sell this data or use it for ads.

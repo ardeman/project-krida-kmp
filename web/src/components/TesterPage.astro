@@ -26,11 +26,6 @@ const copy = {
     description: "Bantu perbaiki Krida dengan melaporkan bug dan mengirim saran dari versi resmi.",
     h1: "Community Tester",
     lede: "Main seperti biasa. Kalau ada yang mengganggu, ceritakan di sini.",
-    intro: [
-      "Gunakan versi resmi Krida dari Google Play atau App Store. Kamu bisa mengirim laporan kapan saja.",
-      "Setiap laporan yang disetujui menambah 1 poin dan menampilkan namamu di daftar penguji. Poin dari laporan bisa ditukar dengan hadiah di dalam game untuk akun Krida-mu, tidak dengan uang. Poin penguji terpisah dari poin piala.",
-    ],
-    founding: "Pernah mengirim laporan sebelum program ini dimulai? Masuk dengan email lama untuk melihat lencana Founding Tester. Semua poinmu tetap tersimpan.",
     install: "Unduh atau perbarui Krida",
     installLead: "Pilih toko sesuai perangkatmu.",
     ios: "iPhone (App Store)",
@@ -40,6 +35,7 @@ const copy = {
       "Sebutkan versi Krida, permainan, dan mode yang kamu pakai.",
       "Untuk bug, tulis langkahnya, apa yang kamu harapkan, dan apa yang terjadi.",
       "Untuk saran atau koreksi terjemahan, sebutkan layar dan bagian yang perlu diperbaiki.",
+      "Setiap laporan yang disetujui dapat 1 poin uji, bisa ditukar hadiah di dalam game.",
     ],
     mine: "Laporanmu",
     report: "Laporkan temuan",
@@ -69,7 +65,7 @@ const copy = {
     inviteLead: "Akun penguji juga mendapat kode ajakan. Ajak teman main Krida dan dapat komisi:",
     inviteLink: "Ajak Teman",
     redeem: "Tukar poin",
-    redeemLead: "Poin dari laporan yang lolos bisa ditukar dengan hadiah untuk satu akun Krida. Poin dari kode ajakan tidak dihitung, dan hadiah tidak bisa diuangkan.",
+    redeemLead: "Poin dari laporan yang lolos bisa ditukar dengan hadiah untuk satu akun Krida. Hadiah tidak bisa diuangkan.",
     linkGo: "Tautkan akun Google atau Apple",
     linkCode: "Punya kode dari game?",
     linkHint: "Di Krida, buka Akun lalu Tautkan akun penguji.",
@@ -82,11 +78,6 @@ const copy = {
     description: "Help improve Krida by reporting bugs and suggesting changes in the public release.",
     h1: "Community Tester",
     lede: "Play as usual. If something gets in the way, tell us here.",
-    intro: [
-      "Use the public release of Krida from Google Play or the App Store. Send feedback at any time.",
-      "Each approved report adds 1 point and lists your name on this page. Report points buy in-game rewards for your Krida account, never money. Tester points are separate from cup points.",
-    ],
-    founding: "Sent a report before this program started? Sign in with your original email to see your Founding Tester badge. You keep all your points.",
     install: "Get or update Krida",
     installLead: "Choose the store for your device.",
     ios: "iPhone (App Store)",
@@ -96,6 +87,7 @@ const copy = {
       "Include your Krida version, game and play mode.",
       "For bugs, describe the steps, what you expected and what happened.",
       "For suggestions or translation fixes, tell us which screen and what you would change.",
+      "Each approved report earns 1 tester point, which buys in-game rewards.",
     ],
     mine: "Your reports",
     report: "Report a finding",
@@ -125,7 +117,7 @@ const copy = {
     inviteLead: "A tester account also gets an invite code. Invite friends to Krida and earn a commission:",
     inviteLink: "Invite Friends",
     redeem: "Redeem points",
-    redeemLead: "Points from passed reports buy rewards for one Krida account. Invite-code points do not count, and rewards cannot be turned into money.",
+    redeemLead: "Points from passed reports buy rewards for one Krida account. Rewards cannot be turned into money.",
     linkGo: "Link a Google or Apple account",
     linkCode: "Have a code from the game?",
     linkHint: "In Krida, open Account, then Link tester account.",
@@ -139,7 +131,7 @@ const copy = {
 <Base title={copy.title} description={copy.description} lang={lang} alternates={alternates} authHint>
   <main>
     <header class="nav" data-tester>
-      <RoleLogo href={home} />
+      <RoleLogo href={home} badge="points" />
       <TesterNav lang={lang} current="uji" />
       <LangSwitch lang={lang} alternates={alternates} />
     </header>
@@ -148,11 +140,6 @@ const copy = {
       <h1>{copy.h1}</h1>
       <p class="doc-date for-visitors">{copy.lede}</p>
       <SiteAccount lang={lang} />
-
-      <div class="uji-guest">
-        {copy.intro.map((p) => <p>{p}</p>)}
-        <p>{copy.founding}</p>
-      </div>
 
       <template id="founding-badge"><span class="uji-founder"><span aria-hidden="true">★</span> Founding Tester</span></template>
       <div class="uji-pair" id="uji-intro">
@@ -559,7 +546,7 @@ const copy = {
       num.textContent = String(balance);
       const unit = document.createElement("span");
       unit.className = "uji-balance-unit";
-      unit.textContent = t("poin", balance === 1 ? "point" : "points");
+      unit.textContent = t("poin uji", balance === 1 ? "tester point" : "tester points");
       const linked = document.createElement("span");
       linked.className = "uji-chip " + (rewards.linked ? "uji-chip--verified" : "uji-chip--pending");
       linked.textContent = rewards.linked
@@ -888,8 +875,8 @@ const copy = {
         }
         if (out.body.token) sessionStorage.setItem(KEY, out.body.token);
         say(
-          "Laporan " + out.body.id + " masuk. Kalau lolos, namamu tertulis di daftar ini dan kamu mendapat 1 poin.",
-          "Report " + out.body.id + " is in. If it passes, your name is listed here and you get 1 point.",
+          "Laporan " + out.body.id + " masuk. Kalau lolos, namamu tertulis di daftar ini dan kamu mendapat 1 poin uji.",
+          "Report " + out.body.id + " is in. If it passes, your name is listed here and you get 1 tester point.",
         );
         try {
           const saved = {};
