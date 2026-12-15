@@ -42,6 +42,7 @@ const copy = {
     confirm: "Ulangi kata sandi baru",
     savePass: "Simpan kata sandi",
     adminTitle: "User dan admin",
+    adminHelp: "Tentang user dan admin",
     adminLead: "Admin bisa meninjau laporan, menyembunyikan nama, dan melihat email penguji. Statistik, pesanan merch, dan pencairan komisi tetap hanya untuk pemilik.",
     peopleProof: "User yang emailnya belum diverifikasi harus memverifikasi email di Pengaturan (kode ke email situs), atau mengganti kata sandi lewat Lupa kata sandi, sebelum bisa jadi admin. Masuk dengan Google atau Apple saja tidak cukup kalau email gamenya berbeda.",
     peopleSearch: "Nama atau email",
@@ -80,6 +81,7 @@ const copy = {
     confirm: "Repeat the new password",
     savePass: "Save password",
     adminTitle: "Users and admins",
+    adminHelp: "About users and admins",
     adminLead: "Admins can review reports, hide names and see testers' emails. Stats, merch orders and commission withdrawals stay with the owner.",
     peopleProof: "A user whose email is not verified must verify it in Settings (a code to the site email), or set a new password with Forgot the password, before becoming an admin. Signing in with Google or Apple alone is not enough when the game email differs.",
     peopleSearch: "Name or email",
@@ -185,9 +187,19 @@ const copy = {
       </section>
 
       <section class="uji-card" id="set-admin-card" hidden>
-        <h2>{copy.adminTitle}</h2>
-        <p>{copy.adminLead}</p>
-        <p class="uji-muted">{copy.peopleProof}</p>
+        <div class="uji-card-title">
+          <h2>{copy.adminTitle}</h2>
+          <button
+            type="button"
+            class="uji-help-icon"
+            popovertarget="set-admin-help"
+            aria-label={copy.adminHelp}
+          >i</button>
+        </div>
+        <div id="set-admin-help" popover class="uji-help-pop">
+          <p>{copy.adminLead}</p>
+          <p class="uji-muted">{copy.peopleProof}</p>
+        </div>
         <div class="set-people-tools">
           <input class="uji-field" id="set-people-search" type="search" placeholder={copy.peopleSearch} aria-label={copy.peopleSearch} maxlength="80" autocomplete="off" />
           <select class="uji-field" id="set-people-kind" aria-label={copy.peopleKind}>

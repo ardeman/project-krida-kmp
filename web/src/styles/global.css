@@ -912,6 +912,53 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
   font-size: 22px;
   line-height: 1.25;
 }
+.uji-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+.uji-card-title h2 { margin: 0; }
+.uji-help-icon {
+  flex: none;
+  box-sizing: border-box;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+  cursor: pointer;
+}
+.uji-help-icon:hover,
+.uji-help-icon:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  outline: none;
+}
+.uji-help-pop {
+  box-sizing: border-box;
+  max-width: min(28rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--clay-shadow);
+}
+.uji-help-pop::backdrop {
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.uji-help-pop p { margin: 0 0 10px; }
+.uji-help-pop p:last-child { margin-bottom: 0; }
 .uji-card > p { margin: 0 0 10px; }
 .uji-card > ul,
 .uji-card > ol { margin: 0; }
