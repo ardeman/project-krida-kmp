@@ -1,0 +1,30 @@
+---
+import type { Lang } from "../layouts/Base.astro";
+
+/** Google and Apple buttons; `KridaLogin.buttons` in public/krida-login.js wires them. */
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = (id: string, en: string) => (lang === "en" ? en : id);
+---
+
+<div class="providers">
+  <button class="provider google" data-provider="google" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9c-.3 1.4-1 2.5-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8C3.9 20.6 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.8 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V7H2.1C1.4 8.5 1 10.2 1 12s.4 3.5 1.1 5l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2C17.5 2.1 15 1 12 1 7.7 1 3.9 3.4 2.1 7l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>
+    {t("Lanjutkan dengan Google", "Continue with Google")}
+  </button>
+  <button class="provider apple" data-provider="apple" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z"/></svg>
+    {t("Lanjutkan dengan Apple", "Continue with Apple")}
+  </button>
+</div>
+<style>
+  .providers { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 10px; }
+  .provider { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 15rem; flex: 1 1 15rem; max-width: 20rem; padding: 12px 18px; border-radius: 12px; font: 600 16px/1.2 system-ui, -apple-system, sans-serif; cursor: pointer; border: 1px solid transparent; }
+  .provider svg { width: 20px; height: 20px; flex: none; }
+  .provider.apple { background: #000; color: #fff; }
+  .provider.google { background: #fff; color: #1f1f1f; border-color: #747775; }
+  .provider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .provider:disabled { opacity: .6; cursor: default; }
+</style>

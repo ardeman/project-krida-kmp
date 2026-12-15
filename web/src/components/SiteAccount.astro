@@ -1,0 +1,42 @@
+---
+import type { Lang } from "../layouts/Base.astro";
+
+/**
+ * For the Test and Partner pages: a visitor who signed in with Google or Apple on merch is
+ * known here too. Linked accounts go straight in; others are asked for an email once.
+ * Place it before the page's own script.
+ */
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const root = import.meta.env.BASE_URL.replace(/\/$/, "");
+const login = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
+const t = (id: string, en: string) => (lang === "en" ? en : id);
+---
+
+<section class="uji-card" id="site-account" hidden>
+  <h2>{t("Satu langkah lagi", "One more step")}</h2>
+  <p>{t("Kamu masuk sebagai", "You are signed in as")} <strong id="site-account-name"></strong>. {t("Isi email sekali untuk memakai halaman Uji dan Partner.", "Add an email once to use the Test and Partner pages.")}</p>
+  <div class="uji-actions">
+    <a class="install-link install-link--solid" id="site-account-go" href={login}>{t("Isi email", "Add an email")}</a>
+  </div>
+</section>
+<script is:inline src={`${root}/krida-login.js`}></script>
+<script is:inline>
+  (() => {
+    const login = window.KridaLogin;
+    if (login.tester() || !login.game()) return;
+    login.status().then((status) => {
+      if (!status || login.tester()) return;
+      if (status.linked) {
+        login.saveTester(status);
+        location.reload();
+        return;
+      }
+      document.getElementById("site-account-name").textContent = login.label(status);
+      document.getElementById("site-account-go").addEventListener("click", () => login.from(location.pathname));
+      document.getElementById("site-account").hidden = false;
+    }).catch(() => {});
+  })();
+</script>

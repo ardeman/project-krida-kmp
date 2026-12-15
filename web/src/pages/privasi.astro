@@ -91,7 +91,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
       <h2>Penukaran merch</h2>
       <p>
-        Masuk dengan akun Apple atau Google yang kamu pakai di Krida untuk melihat poin hadiah. Di web, Apple tidak membagikan nama atau email kepada kami. Token sesi dan nama tampilanmu disimpan di tab ini.
+        Masuk dengan akun Apple atau Google yang kamu pakai di Krida untuk melihat poin hadiah. Di web, Apple tidak membagikan nama atau email kepada kami. Token sesi dan nama tampilanmu disimpan di tab ini. Kalau akun permainanmu tertaut ke akun situs, poin dan pesanan juga bisa dilihat setelah masuk dengan email.
         Jika kamu belum berusia 18 tahun, orang tua atau wali harus mengisi dan menyetujui pesanan.
         Kami menyimpan nama penerima, nomor HP, alamat, kode pos dan ukuran kaus di Cloudflare D1
         untuk pengiriman di Indonesia dan memberikan data pengiriman yang diperlukan kepada kurir.
@@ -164,9 +164,11 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         Halaman <a href={`${home}uji/`}>Krida Community Tester</a> dan <a href={`${home}ajak/`}>Krida Partner</a> menyimpan
         akun situs yang terpisah dari akun permainan: nama yang boleh tertulis di daftar penguji, email, kata sandi
         sebagai hash (bukan kata sandinya sendiri), jenis perangkat, teks temuan, gambar opsional, dan satu kode
-        ajakan per email. Email itu mengumpulkan poin uji, bukan akun di dalam aplikasi. Laporan yang lolos menambah
+        ajakan per email. Email itu mengumpulkan poin uji, bukan akun di dalam aplikasi.
+        Kalau kamu masuk di situs dengan Google atau Apple, kami mengirim kode ke email yang kamu isi dan menyimpan
+        tautan antara akun situs dan akun permainanmu, sehingga keduanya bisa dipakai untuk masuk. Laporan yang lolos menambah
         1 poin dan menuliskan nama; kode ajakan pertama juga menambah 1 poin. Jika kamu pernah mengirim laporan
-        sebelum Krida Community Tester dimulai, nama yang tampil di daftar juga mendapat lencana Founding Tester. Poin belum bisa ditukar. Sesi disimpan
+        sebelum Krida Community Tester dimulai, nama yang tampil di daftar juga mendapat lencana Founding Tester. Poin laporan bisa ditukar dengan hadiah di dalam game, bukan uang. Sesi disimpan
         di peramban dan dikirim ke relay. Semuanya ada di database relay (Cloudflare D1). Kami tidak menjual data
         ini dan tidak memakainya untuk iklan.
       </p>

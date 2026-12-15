@@ -2,6 +2,7 @@
 import Base, { type Lang } from "../layouts/Base.astro";
 import DocFooter from "./DocFooter.astro";
 import LangSwitch from "./LangSwitch.astro";
+import SiteAccount from "./SiteAccount.astro";
 import TesterNav from "./TesterNav.astro";
 import Wordmark from "./Wordmark.astro";
 
@@ -12,6 +13,7 @@ const { lang } = Astro.props;
 const root = import.meta.env.BASE_URL.replace(/\/$/, "");
 const home = lang === "en" ? `${root}/en/` : `${root}/`;
 const ajak = lang === "en" ? `${root}/en/invite/` : `${root}/ajak/`;
+const settings = lang === "en" ? `${root}/en/settings/` : `${root}/pengaturan/`;
 const loginPath = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
 const alternates = { id: "uji/", en: "en/test/" };
 const appStoreUrl = "https://apps.apple.com/app/id6832093929";
@@ -68,7 +70,8 @@ const copy = {
     inviteLink: "Krida Partner",
     redeem: "Tukar poin",
     redeemLead: "Poin dari laporan yang lolos bisa ditukar dengan hadiah untuk satu akun Krida. Poin dari kode ajakan tidak dihitung, dan hadiah tidak bisa diuangkan.",
-    linkCode: "Kode dari Krida",
+    linkGo: "Tautkan akun Google atau Apple",
+    linkCode: "Punya kode dari game?",
     linkHint: "Di Krida, buka Akun lalu Tautkan akun penguji.",
     linkSend: "Tautkan",
     links: "Tautan akun game",
@@ -123,7 +126,8 @@ const copy = {
     inviteLink: "Krida Partner",
     redeem: "Redeem points",
     redeemLead: "Points from passed reports buy rewards for one Krida account. Invite-code points do not count, and rewards cannot be turned into money.",
-    linkCode: "Code from Krida",
+    linkGo: "Link a Google or Apple account",
+    linkCode: "Have a code from the game?",
     linkHint: "In Krida, open Account, then Link tester account.",
     linkSend: "Link",
     links: "Game account links",
@@ -143,6 +147,7 @@ const copy = {
     <article class="doc doc-wide">
       <h1>{copy.h1}</h1>
       <p class="doc-date">{copy.lede}</p>
+      <SiteAccount lang={lang} />
 
       <div class="uji-guest">
         {copy.intro.map((p) => <p>{p}</p>)}
@@ -183,12 +188,16 @@ const copy = {
         <p>{copy.redeemLead}</p>
         <div class="uji-balance" id="uji-balance"></div>
         <form class="uji-form uji-link" id="uji-link" novalidate hidden>
-          <label for="uji-link-code">{copy.linkCode}</label>
+          <p><a class="install-link install-link--solid" href={settings}>{copy.linkGo}</a></p>
+          {/* Codes come from game versions up to 1.0.14; drop this once those are gone. */}
+          <details>
+          <summary>{copy.linkCode}</summary>
           <div class="uji-inline">
-            <input class="uji-field uji-code-field" id="uji-link-code" name="code" required maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD2345" />
+            <input class="uji-field uji-code-field" id="uji-link-code" name="code" aria-label={copy.linkCode} required maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD2345" />
             <button class="install-link install-link--solid" type="submit">{copy.linkSend}</button>
           </div>
           <p class="uji-muted uji-hint">{copy.linkHint}</p>
+          </details>
         </form>
         <div class="uji-rows uji-rows--grid" id="uji-rewards"></div>
         <p class="uji-result" id="uji-redeem-result" hidden></p>
@@ -320,7 +329,7 @@ const copy = {
       shot_type: ["Gambar harus PNG, JPEG, atau WebP.", "The picture must be PNG, JPEG or WebP."],
       account: ["Email ini bukan akun yang sedang masuk.", "That email is not the signed-in account."],
       step_up: ["Konfirmasi admin belum selesai.", "Admin confirmation was not finished."],
-      reset_needed: ["Akun ini belum punya kata sandi. Buat dulu lewat Lupa kata sandi di halaman Masuk.", "This account has no password yet. Set one with Forgot the password on the Sign in page."],
+      reset_needed: ["Akun ini belum punya kata sandi. Masuk dengan Google atau Apple di halaman Masuk, atau buat kata sandi lewat Lupa kata sandi.", "This account has no password yet. Use Google or Apple on the Sign in page, or set a password with Forgot the password."],
       too_many_pending: ["Sudah ada 10 laporanmu yang menunggu ditinjau. Tunggu sebagian selesai dulu.", "You already have 10 reports waiting for review. Wait until some are done."],
       shot_busy: ["Gambar sedang tidak bisa diterima hari ini. Kirim tanpa gambar dulu.", "Pictures cannot be taken today. Send the report without one for now."],
     };

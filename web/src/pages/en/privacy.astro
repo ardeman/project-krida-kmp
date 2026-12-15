@@ -92,7 +92,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
       <h2>Merch redemption</h2>
       <p>
-        Sign in with the Apple or Google account you use in Krida to see prize points. On the web, Apple shares no name or email with us. This tab stores the session token and your display name.
+        Sign in with the Apple or Google account you use in Krida to see prize points. On the web, Apple shares no name or email with us. This tab stores the session token and your display name. If your game account is linked to a site account, its points and orders also show after signing in by email.
         If you are under 18, a parent or guardian must complete and approve the order.
         We store the recipient name, mobile number, address, postal code and shirt size in Cloudflare D1
         for delivery within Indonesia and share necessary shipping details with the courier.
@@ -163,10 +163,12 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/invite/`}>Krida Partner</a> pages keep a site
         account separate from a game sign-in: a name that may be listed with the testers, an email, a password
         stored as a hash (not the password itself), a device type, the finding, an optional picture, and one
-        invite code per email. That email collects test points. It is not an account inside the app. A passed
+        invite code per email. That email collects test points. It is not an account inside the app.
+        If you sign in on the site with Google or Apple, we mail a code to the email you give and store the link between
+        your site account and your game account, so either one can sign you in. A passed
         report adds 1 point and lists the name; the first invite code also adds 1 point. If you submitted a report before
-        Krida Community Tester launched, your listed name also carries a Founding Tester badge. Points cannot be
-        redeemed. The session stays in the browser and is sent to the relay. All of it is stored in the relay
+        Krida Community Tester launched, your listed name also carries a Founding Tester badge. Report points can be
+        redeemed for in-game rewards, not money. The session stays in the browser and is sent to the relay. All of it is stored in the relay
         database (Cloudflare D1). We do not sell this data or use it for ads.
       </p>
       <p>

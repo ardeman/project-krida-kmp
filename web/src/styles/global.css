@@ -839,6 +839,8 @@ button.install-link:disabled:hover { background: transparent; }
   border-color: var(--accent);
   color: var(--surface);
 }
+/* Links too: .doc a would paint the text in the button colour. */
+a.install-link--solid { color: var(--accent); }
 .install-link--solid:hover,
 .install-link--solid:focus-visible {
   background: color-mix(in srgb, var(--accent) 85%, var(--ink)) !important;

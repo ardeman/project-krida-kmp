@@ -2,6 +2,7 @@
 import Base, { type Lang } from "../layouts/Base.astro";
 import DocFooter from "./DocFooter.astro";
 import LangSwitch from "./LangSwitch.astro";
+import ProviderButtons from "./ProviderButtons.astro";
 import TesterNav from "./TesterNav.astro";
 import Wordmark from "./Wordmark.astro";
 
@@ -18,7 +19,12 @@ const copy = {
   id: {
     title: "Pengaturan — Krida",
     h1: "Pengaturan",
-    lede: "Nama, kata sandi, dan keluar dari akun penguji.",
+    lede: "Nama, akun game, kata sandi, dan keluar.",
+    linkTitle: "Akun game",
+    linkLead: "Tautkan akun Google atau Apple yang kamu pakai di Krida. Setelah itu kamu bisa masuk dengannya, menukar poin uji, dan melihat poin merch.",
+    linkYes: "Tautkan",
+    linkNo: "Batal",
+    passNew: "Buat kata sandi",
     nameTitle: "Nama untuk daftar",
     nameLead: "Nama ini tampil di daftar penguji setelah laporanmu lolos.",
     name: "Nama",
@@ -37,7 +43,12 @@ const copy = {
   en: {
     title: "Settings — Krida",
     h1: "Settings",
-    lede: "Name, password, and signing out of the tester account.",
+    lede: "Name, game account, password, and signing out.",
+    linkTitle: "Game account",
+    linkLead: "Link the Google or Apple account you use in Krida. After that you can sign in with it, redeem tester points and see merch points.",
+    linkYes: "Link",
+    linkNo: "Cancel",
+    passNew: "Set a password",
     nameTitle: "Name for the list",
     nameLead: "This name shows on the tester list once a report of yours passes.",
     name: "Name",
@@ -84,11 +95,28 @@ const copy = {
         </form>
       </section>
 
+      <section class="uji-card" id="set-link-card" hidden>
+        <h2>{copy.linkTitle}</h2>
+        <p id="set-linked" hidden></p>
+        <div id="set-link-choose" hidden>
+          <p>{copy.linkLead}</p>
+          <ProviderButtons lang={lang} />
+        </div>
+        <div id="set-link-ask" hidden>
+          <p id="set-link-text"></p>
+          <div class="uji-actions">
+            <button class="install-link install-link--solid" type="button" id="set-link-yes">{copy.linkYes}</button>
+            <button class="install-link" type="button" id="set-link-no">{copy.linkNo}</button>
+          </div>
+        </div>
+        <p class="uji-result" id="set-link-result" role="status" hidden></p>
+      </section>
+
       <section class="uji-card" id="set-pass-card" hidden>
-        <h2>{copy.passTitle}</h2>
+        <h2 id="set-pass-title" data-new={copy.passNew} data-change={copy.passTitle}>{copy.passTitle}</h2>
         <form class="uji-form" id="set-pass" novalidate>
           <div class="uji-grid">
-            <div class="uji-span">
+            <div class="uji-span" id="set-current-row">
               <label for="set-current">{copy.current}</label>
               <input class="uji-field" id="set-current" name="current" type="password" required minlength="8" maxlength="72" autocomplete="current-password" />
             </div>
@@ -120,6 +148,7 @@ const copy = {
     <DocFooter lang={lang} />
   </main>
 <script is:inline src={`${root}/uji-stepup.js`} is:inline></script>
+<script is:inline src={`${root}/krida-login.js`}></script>
 <script is:inline>
   const rootEl = document.getElementById("set-root");
   const lang = rootEl.dataset.lang || "id";
@@ -145,15 +174,18 @@ const copy = {
     }
     document.documentElement.dataset.auth = "ready";
   };
-  const signOut = () => {
+  const login = window.KridaLogin;
+  // This session is over; a linked Google or Apple session may still sign back in.
+  const ended = () => {
     sessionStorage.removeItem(KEY);
     sessionStorage.removeItem(ME_KEY);
     sessionStorage.removeItem("kridaUjiStep");
     if (window.UjiStepUp) window.UjiStepUp.clear();
     uiCookie("");
+    login.from(location.pathname);
     location.replace(loginPath);
   };
-  if (!token()) signOut();
+  if (!token()) ended();
 
   const note = (id, idText, enText) => {
     const box = document.getElementById(id);
@@ -243,8 +275,77 @@ const copy = {
         : "";
     }
     passCard.hidden = !me.canPassword;
+    const first = me.hasPassword === false;
+    document.getElementById("set-current-row").hidden = first;
+    const passTitle = document.getElementById("set-pass-title");
+    passTitle.textContent = first ? passTitle.dataset.new : passTitle.dataset.change;
+    showLink(me);
     showLogs(me);
   }
+
+  // Game account: name the linked one, or choose one with Google or Apple and confirm it.
+  const linkPart = (id) => document.getElementById(id);
+  let asking = false;
+  function showLink(me) {
+    // The owner signs in by the relay's own key and cannot hold a link.
+    linkPart("set-link-card").hidden = !me.canPassword || me.linked === undefined;
+    linkPart("set-linked").hidden = !me.linked;
+    linkPart("set-link-choose").hidden = !!me.linked || asking;
+    linkPart("set-link-ask").hidden = !!me.linked || !asking;
+    if (me.linked) {
+      linkPart("set-linked").textContent = t(
+        "Tertaut ke " + login.label(me.linked) + (me.hasPassword ? ". Kamu bisa masuk dengan akun itu atau dengan email." : ". Kamu masuk dengan akun itu. Buat kata sandi di bawah kalau ingin bisa masuk dengan email juga.") + " Salah akun? Tulis ke mail@ardeman.com.",
+        "Linked to " + login.label(me.linked) + (me.hasPassword ? ". You can sign in with that account or with your email." : ". You sign in with that account. Set a password below to sign in with your email too.") + " Wrong account? Write to mail@ardeman.com.",
+      );
+    }
+  }
+  login.buttons(linkPart("set-link-choose"), "settings", (text) => note("set-link-result", text, text));
+  async function offerLink(me) {
+    try {
+      await login.finish();
+      if (me.linked || !me.canPassword) return;
+      const status = await login.status();
+      if (!status) return;
+      if (status.linked) {
+        // Belongs to another email; leave this tab on the account it is signed in to.
+        login.dropGame();
+        throw new Error("account_taken");
+      }
+      asking = true;
+      linkPart("set-link-text").textContent = t(
+        "Tautkan " + login.label(status) + " ke " + me.contact + "? Tautan hanya bisa dilepas oleh tim Krida.",
+        "Link " + login.label(status) + " to " + me.contact + "? Only the Krida team can undo a link.",
+      ) + (status.played ? "" : t(" Akun game ini masih kosong; pastikan ini yang kamu pakai di game.", " This game account is still empty; make sure it is the one you use in the game."));
+      showLink(me);
+    } catch (e) {
+      const text = login.message(e);
+      note("set-link-result", text, text);
+    }
+  }
+  let current = null;
+  linkPart("set-link-no").addEventListener("click", () => {
+    asking = false;
+    login.dropGame();
+    showLink(current);
+  });
+  linkPart("set-link-yes").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await login.post("testers/link", token(), { game: login.game() });
+      const user = JSON.parse(sessionStorage.getItem("kridaMerchUser") || "{}");
+      current.linked = { name: user.name || "", provider: user.provider || "google" };
+      remember(current);
+      showLink(current);
+      note("set-link-result", "Akun game tertaut.", "Game account linked.");
+    } catch (e) {
+      const text = login.message(e);
+      note("set-link-result", text, text);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   const remember = (me) => sessionStorage.setItem(ME_KEY, JSON.stringify({ token: token(), me }));
 
   try {
@@ -255,15 +356,17 @@ const copy = {
     fetch(relay + "/v1/testers/me", { headers: headers() })
       .then((res) => {
         if (res.status === 401) {
-          signOut();
+          ended();
           return null;
         }
         return res.ok ? res.json() : null;
       })
       .then((me) => {
         if (!me) return;
+        current = me;
         remember(me);
         show(me);
+        offerLink(me);
       })
       .catch(() => {});
   }
@@ -286,7 +389,7 @@ const copy = {
       .then((out) => {
         if (!out.ok) {
           const code = out.body && out.body.error;
-          if (code === "login") signOut();
+          if (code === "login") ended();
           else if (code === "slow_down") note("set-name-result", "Terlalu sering. Tunggu sebentar.", "Too many tries. Wait a moment.");
           else if (code === "rename_limit") note("set-name-result", "Nama sudah diganti 3 kali hari ini. Coba lagi besok.", "The name was changed 3 times today. Try again tomorrow.");
           else note("set-name-result", "Belum tersimpan.", "Not saved.");
@@ -330,6 +433,10 @@ const copy = {
           return;
         }
         // The relay closes every other session and hands back a fresh token.
+        if (current) {
+          current.hasPassword = true;
+          show(current);
+        }
         if (out.body.token) {
           sessionStorage.setItem(KEY, out.body.token);
           sessionStorage.removeItem(ME_KEY);
@@ -344,11 +451,9 @@ const copy = {
   });
 
   document.getElementById("set-out").addEventListener("click", () => {
-    fetch(relay + "/v1/testers/logout", {
-      method: "POST",
-      headers: headers({ "x-uji-stepup": sessionStorage.getItem("kridaUjiStep") || "" }),
-    }).catch(() => {});
-    signOut();
+    if (window.UjiStepUp) window.UjiStepUp.clear();
+    login.signOut();
+    location.replace(loginPath);
   });
 </script>
 </Base>

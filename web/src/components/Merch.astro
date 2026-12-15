@@ -2,6 +2,7 @@
 import Base, { type Lang } from "../layouts/Base.astro";
 import DocFooter from "./DocFooter.astro";
 import LangSwitch from "./LangSwitch.astro";
+import ProviderButtons from "./ProviderButtons.astro";
 import TesterNav from "./TesterNav.astro";
 import Voxel from "./Voxel.astro";
 import Wordmark from "./Wordmark.astro";
@@ -46,21 +47,11 @@ const items = [
 
       <section class="uji-card account" aria-live="polite">
         <div id="guest">
-          <h2>{open ? t("Masuk untuk menukar", "Sign in to redeem") : t("Lihat poinmu", "See your points")}</h2>
-          <p class="uji-muted">{t("Pakai akun Apple atau Google yang sama dengan di game, supaya poinmu terbaca.", "Use the same Apple or Google account as in the game so your points show up.")}</p>
+          <h2 id="guest-title">{open ? t("Masuk untuk menukar", "Sign in to redeem") : t("Lihat poinmu", "See your points")}</h2>
+          <p class="uji-muted" id="guest-lead">{t("Pakai akun Apple atau Google yang sama dengan di game, supaya poinmu terbaca.", "Use the same Apple or Google account as in the game so your points show up.")}</p>
           <noscript><p>{t("Aktifkan JavaScript untuk masuk.", "Enable JavaScript to sign in.")}</p></noscript>
-          <div class="providers">
-            <button class="provider apple" data-provider="apple" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z"/></svg>
-              {t("Lanjutkan dengan Apple", "Continue with Apple")}
-            </button>
-            <button class="provider google" data-provider="google" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9c-.3 1.4-1 2.5-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8C3.9 20.6 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.8 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V7H2.1C1.4 8.5 1 10.2 1 12s.4 3.5 1.1 5l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2C17.5 2.1 15 1 12 1 7.7 1 3.9 3.4 2.1 7l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>
-              {t("Lanjutkan dengan Google", "Continue with Google")}
-            </button>
-          </div>
+          <ProviderButtons lang={lang} />
           <p class="fine">{t("Belum punya akun? Masuk dulu dari menu akun di app Krida, lalu kembali ke sini.", "No account yet? Sign in from the account menu in the Krida app first, then come back.")}</p>
-          <p class="linked-hint" id="tester-link" hidden></p>
         </div>
         <div id="member" hidden>
           <p class="who" id="who" hidden>{t("Masuk sebagai", "Signed in as")} <strong id="who-name"></strong> <span class="via" id="who-via"></span></p>
@@ -70,6 +61,14 @@ const items = [
               <p class="balance"><span id="balance">0</span> <span class="unit">{t("poin", "points")}</span></p>
             </div>
             <button id="logout" class="install-link" type="button">{t("Keluar", "Sign out")}</button>
+          </div>
+          <div id="confirm-provider" class="linked-hint" hidden>
+            <p>{t("Untuk menukar atau membatalkan pesanan, konfirmasi dulu dengan akun Google atau Apple yang tertaut.", "To redeem or cancel an order, confirm with the linked Google or Apple account first.")}</p>
+            <button id="confirm-button" class="install-link" type="button"></button>
+          </div>
+          <div id="link-offer" class="linked-hint" hidden>
+            <p id="link-text"></p>
+            <button id="link-yes" class="install-link" type="button">{t("Tautkan", "Link")}</button>
           </div>
           <p id="paused" class="paused" hidden>{t("Penukaran belum dibuka. Poinmu tetap aman sampai dibuka.", "Redemption is not open yet. Your points stay safe until it opens.")}</p>
         </div>
@@ -152,16 +151,10 @@ const items = [
     background: var(--accent); color: var(--surface); font-weight: 800; font-size: 13px; }
   .rules { margin: -10px 0 22px; font-size: 15px; color: var(--muted); }
   .account h2 { margin-bottom: 4px; }
-  .providers { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 10px; }
-  .provider { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 15rem; flex: 1 1 15rem; max-width: 20rem; padding: 12px 18px; border-radius: 12px; font: 600 16px/1.2 system-ui, -apple-system, sans-serif; cursor: pointer; border: 1px solid transparent; }
-  .provider svg { width: 20px; height: 20px; flex: none; }
-  .provider.apple { background: #000; color: #fff; }
-  .provider.google { background: #fff; color: #1f1f1f; border-color: #747775; }
-  .provider:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .provider:disabled { opacity: .6; cursor: default; }
   .fine { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
   .linked-hint { font-size: 14px; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 14%, var(--surface)); }
   .linked-hint[hidden] { display: none; }
+  .linked-hint p { margin: 0 0 8px; }
   .who { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--muted); }
   .who strong { color: var(--ink); }
   .via { white-space: nowrap; }
@@ -216,21 +209,16 @@ const items = [
   }
   @media (prefers-reduced-motion: reduce) { .item { transition: none; } .item:hover:not(:disabled) { transform: none; } }
 </style>
+<script is:inline src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/krida-login.js`}></script>
 <script define:vars={{lang, open}}>
   const t = (id, en) => lang === "id" ? id : en;
   const $ = id => document.getElementById(id);
   const form = $("order");
   const relay = "https://krida-relay.ardeman.com/v1/";
-  const key = "kridaMerch";
-  const encode = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/, "");
   const points = n => n + t(" poin", " points");
   const names = { stickers: t("Stiker", "Stickers"), shirt: t("Kaus", "T-shirt") };
   const statuses = { pending: t("Diproses", "Pending"), shipped: t("Dikirim", "Shipped"), cancelled: t("Poin dikembalikan", "Refunded") };
-  const errors = {
-    apple_unavailable: t("Masuk dengan Apple belum tersedia. Coba Google, atau kembali nanti.", "Sign in with Apple is not available yet. Try Google, or come back later."),
-    cancelled: t("Masuk dibatalkan.", "Sign-in was cancelled."),
-    expired: t("Waktu masuk habis. Coba lagi.", "Sign-in timed out. Try again."),
-  };
+  const login = window.KridaLogin;
   const cards = [...document.querySelectorAll(".item")];
   let state = null;
   let picked = null;
@@ -240,27 +228,21 @@ const items = [
     $("notice").hidden = !text;
   }
   async function api(path, body) {
-    const token = sessionStorage.getItem(key);
+    // A tester session opens points and orders to look at; changes need the game session.
+    const token = login.game() || login.tester();
     const headers = { "Content-Type": "application/json" };
     if (token) headers.Authorization = "Bearer " + token;
     const res = await fetch(relay + path, { method: body ? "POST" : "GET", headers, body: JSON.stringify(body) });
-    if (res.status === 401) { sessionStorage.removeItem(key); sessionStorage.removeItem(key+"User"); }
+    if (res.status === 401) {
+      if (login.game()) login.dropGame();
+      else sessionStorage.removeItem("kridaUji");
+    }
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error);
     return res.status === 204 ? null : res.json();
   }
-  for (const button of document.querySelectorAll(".provider")) {
-    button.onclick = async () => {
-      button.disabled = true;
-      const verifier = encode(crypto.getRandomValues(new Uint8Array(32)));
-      sessionStorage.setItem(key+"Verifier", verifier);
-      const challenge = encode(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
-      location.assign(relay+"auth/"+button.dataset.provider+"/start?merch="+lang+"&challenge="+challenge);
-    };
-  }
-  $("logout").onclick = async () => {
-    try { await api("auth/signout", {}); }
-    finally { sessionStorage.removeItem(key); sessionStorage.removeItem(key+"User"); location.reload(); }
-  };
+  login.buttons($("guest"), "merch", notice);
+  $("confirm-button").onclick = () => $("guest").querySelector(`[data-provider="${state.view.provider}"]`).click();
+  $("logout").onclick = () => login.signOut().finally(() => location.reload());
   function pick(sku) {
     picked = sku;
     for (const card of cards) card.setAttribute("aria-pressed", String(card.dataset.sku === sku));
@@ -287,10 +269,13 @@ const items = [
     state = data;
     const { prices, balance, orders } = data;
     const enabled = open && data.enabled;
+    const view = data.view;
     $("guest").hidden = true;
     $("member").hidden = false;
     let user = null;
-    try { user = JSON.parse(sessionStorage.getItem(key+"User")); } catch {}
+    try { user = view || JSON.parse(sessionStorage.getItem("kridaMerchUser")); } catch {}
+    $("confirm-provider").hidden = !view || !(enabled || orders.some((order) => order.status === "pending"));
+    if (view) $("confirm-button").textContent = view.provider === "apple" ? t("Lanjutkan dengan Apple", "Continue with Apple") : t("Lanjutkan dengan Google", "Continue with Google");
     $("who").hidden = !user;
     if (user) {
       $("who-name").textContent = user.name || t("Pemain Krida", "Krida player");
@@ -303,7 +288,7 @@ const items = [
       card.hidden = cost === undefined;
       if (cost === undefined) continue;
       card.querySelector(".cost").textContent = cost;
-      card.disabled = !enabled || balance < cost;
+      card.disabled = !enabled || !!view || balance < cost;
       const short = card.querySelector(".short");
       short.hidden = !enabled || balance >= cost;
       short.textContent = t("Kurang ", "Need ") + points(cost - balance) + t(" lagi", " more");
@@ -333,7 +318,7 @@ const items = [
       status.className = "status " + order.status;
       status.textContent = statuses[order.status];
       side.append(status);
-      if (order.status === "pending") {
+      if (order.status === "pending" && !view) {
         const cancel = document.createElement("button");
         cancel.type = "button";
         cancel.className = "install-link";
@@ -355,28 +340,21 @@ const items = [
     form.querySelector("fieldset").disabled = true;
     notice("");
     try {
-      const params = new URLSearchParams(location.hash.slice(1));
-      if (params.has("code") || params.has("error")) {
-        history.replaceState(null, "", location.pathname);
-        const verifier = sessionStorage.getItem(key+"Verifier");
-        sessionStorage.removeItem(key+"Verifier");
-        if (params.has("error")) throw new Error("signin:" + params.get("error"));
-        if (!verifier) throw new Error("signin:expired");
-        const session = await api("auth/exchange", {code:params.get("code"), verifier});
-        sessionStorage.setItem(key, session.token);
-        sessionStorage.setItem(key+"User", JSON.stringify(session.user));
-      }
-      if (sessionStorage.getItem(key)) render(await api("merch", body));
+      await login.finish();
+      if (login.game() || login.tester()) render(await api("merch", body));
       if (body) notice(body.action === "cancel" ? t("Pesanan dibatalkan, poin dikembalikan.", "Order cancelled, points refunded.") : t("Pesanan diterima. Kami kabari lewat status di bawah.", "Order received. Follow its status below."));
     } catch (e) {
       const message = e.message || "";
       if (message.startsWith("signin:")) {
-        notice(errors[message.slice(7)] || t("Gagal masuk. Coba lagi.", "Sign-in failed. Try again."));
+        notice(login.message(e));
+      } else if (message === "not_linked") {
+        // Signed in on the site by email, but no game account yet: points live on that one.
+        askForGameAccount();
       } else if (message === "invalid") {
         notice(t("Periksa data pengiriman.", "Check shipping details."));
       } else if (message === "contact_taken") {
         notice(t("Nomor HP atau alamat ini sudah dipakai akun lain. Satu tujuan hanya untuk satu akun.", "This mobile number or address is already used by another account. One destination serves one account."));
-      } else if (!sessionStorage.getItem(key)) {
+      } else if (!login.game() && !login.tester()) {
         state = null;
         $("guest").hidden = false;
         $("member").hidden = $("history").hidden = form.hidden = true;
@@ -394,28 +372,61 @@ const items = [
     if (!form.reportValidity()) return;
     update({ ...Object.fromEntries(new FormData(form)), sku:picked, action:"redeem", country:"ID", id:crypto.randomUUID() });
   };
-  update();
+  async function askForGameAccount() {
+    const me = await api("testers/me").catch(() => null);
+    // The owner signs in by the relay's own key and cannot hold a link.
+    if (!me || me.canPassword === false) return;
+    $("guest-title").textContent = t("Tautkan akun game", "Link your game account");
+    $("guest-lead").textContent = t(
+      "Kamu sudah masuk sebagai " + me.contact + ", tapi belum ada akun game yang tertaut. Pilih akun Google atau Apple yang kamu pakai di game untuk melihat poinmu.",
+      "You are signed in as " + me.contact + ", but no game account is linked yet. Choose the Google or Apple account you use in the game to see your points.",
+    );
+  }
 
-  // A tester signed in on /uji/ in this browser whose tester account is linked to a game
-  // account: name that account, so they sign in here with the same Apple or Google login.
-  // Merch itself still signs in only with the game account.
-  (async () => {
-    const tester = sessionStorage.getItem("kridaUji");
-    if (!tester || sessionStorage.getItem(key)) return;
-    try {
-      const res = await fetch(relay + "testers/me", { headers: { authorization: "Bearer " + tester } });
-      if (!res.ok) return;
-      const linked = (await res.json())?.rewards?.linked;
-      if (!linked || !$("guest") || $("guest").hidden) return;
-      const hint = $("tester-link");
-      const strong = document.createElement("strong");
-      strong.textContent = linked.name || t("akun Krida", "a Krida account");
-      hint.replaceChildren(
-        t("Akun penguji kamu tertaut ke ", "Your tester account is linked to "),
-        strong,
-        t(". Masuk dengan Apple atau Google yang sama dengan akun itu, supaya poinnya terbaca.", ". Sign in with the same Apple or Google login as that account, so its points show up."),
-      );
-      hint.hidden = false;
-    } catch {}
-  })();
+  const testerMe = () => fetch(relay + "testers/me", { headers: { authorization: "Bearer " + login.tester() } })
+    .then((res) => (res.ok ? res.json() : null)).catch(() => null);
+
+  // Game session in hand: open the tester pages when linked, or offer to link the two.
+  async function joinAccounts() {
+    const status = await login.status().catch(() => null);
+    if (!status) return;
+    if (status.linked) {
+      const before = login.tester() ? await testerMe() : null;
+      // The newest sign-in wins, so merch, Test and Partner never show two different people.
+      if (before?.canPassword === false) return; // the owner stays the owner
+      if (before?.contact !== status.contact) {
+        login.saveTester(status);
+        if (before) {
+          notice(t(
+            "Akun game ini sudah tertaut ke " + status.contact + ", jadi kamu sekarang masuk dengan akun itu.",
+            "This game account is already linked to " + status.contact + ", so you are now signed in with that account.",
+          ));
+        }
+      }
+      return;
+    }
+    if (!login.tester()) return;
+    const me = await testerMe();
+    if (!me || me.linked || me.canPassword === false) return;
+    $("link-text").textContent = t(
+      "Tautkan " + login.label(status) + " ke " + me.contact + "? Setelah itu kamu bisa masuk dengan salah satunya. Tautan hanya bisa dilepas oleh tim Krida.",
+      "Link " + login.label(status) + " to " + me.contact + "? After that you can sign in with either one. Only the Krida team can undo a link.",
+    ) + (status.played ? "" : t(" Akun game ini masih kosong; pastikan ini yang kamu pakai di game.", " This game account is still empty; make sure it is the one you use in the game."));
+    $("link-offer").hidden = false;
+    $("link-yes").onclick = async () => {
+      $("link-yes").disabled = true;
+      try {
+        await login.post("testers/link", login.tester(), { game: login.game() });
+        sessionStorage.removeItem("kridaUjiMe");
+        $("link-offer").hidden = true;
+        notice(t("Akun tertaut.", "Accounts linked."));
+      } catch (e) {
+        notice(login.message(e));
+      } finally {
+        $("link-yes").disabled = false;
+      }
+    };
+  }
+
+  update().then(() => { if (login.game()) return joinAccounts(); });
 </script>

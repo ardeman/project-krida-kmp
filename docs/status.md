@@ -24,10 +24,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
   public name, Settings page) and weekly merch guards built (8-player field, 14-day
   accounts, one phone/address per account, shared-IP flags and ship/cancel on `/uji/`).
   Merch orders closed again 2026-12-15, page says coming soon ([merch.md](merch.md)); legal review and IARC still open.
-- **Tester point redemption (2026-12-14):** relay and site deployed 2026-12-14; the
-  game's link row ships with the next app release
-  ([decisions.md](decisions.md)). Account → Link tester account shows an 8-character code
-  (10 minutes, single use); the tester enters it in the Tukar poin card on `/uji/`
+- **Tester point redemption (2026-12-14):** relay and site deployed 2026-12-14
+  ([decisions.md](decisions.md)). Linking is by Google or Apple on the site (next item); codes
+  from 1.0.14 still work in the Tukar poin card on `/uji/`
   (`relay/src/uji-redeem.ts`, `uji_links`, `uji_link_codes`, `uji_redemptions`). Balance
   is verified reports minus the ledger; 50 ★ for 2 points through `progress`, and
   `frame_tester` for 5 points through `cosmetics`. Link, redeem, stars and frame checked with the 1.0.14 code on the
@@ -43,6 +42,13 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Still trusted from
   the phone: XP, counters, and the looks sent to other players in a room. Later: a store-free Plus grant, and merch
   through `prize_points` once merch redemption is open.
+
+- **One sign-in for the site (2026-12-15):** built in the relay, site and both apps
+  ([decisions.md](decisions.md)); checked against a local relay; relay and site
+  deployed 2026-12-15. Open: real Google and Apple sign-in from `/masuk/` and `/pengaturan/` in
+  production, and the code mail arriving. The apps lose the "Link tester account" button in the
+  next release; when 1.0.14 is no longer used, remove `POST /v1/uji-link/code`, the `code` form of
+  `POST /v1/testers/link`, `uji_link_codes` and the code field on `/uji/`.
 
 - **Google Play (2026-12-14):** production access granted and the app is public; Plus
   monetization setup and RTDN are done. Weekly entry is free and merchandise points are
@@ -263,8 +269,10 @@ Real users will try online play first; don't push for these, ask whether feedbac
 - **Current release: 1.0.14** (2026-12-15). Play: versionCode 15, production at 100%. App
   Store: build 16 rejected 2026-12-15 (3.1.2, no EULA link in the description); link added in
   both languages ([store.md](store.md)), resubmitted the same day
-  with the Plus group and both subscriptions and waiting for review, released
-  automatically after approval; the public version is 1.0.11 (checked 2026-12-15). Notes for
+  with the Plus group and both subscriptions, then rejected again (2.3.10, What's New mentions
+  Android). The store text is fixed; the in-app What's New card in build 16 still has the Android
+  lines, so a build 17 without them is proposed. Not resubmitted yet. Released automatically
+  after approval; the public version is 1.0.11 (checked 2026-12-15). Notes for
   every version are in [changelog.md](changelog.md).
 - **Path (owner, 2026-11-13):** both stores go straight to production (no TestFlight goal;
   Play closed testing ended with production access, 2026-12-14). Public pages:
