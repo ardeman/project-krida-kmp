@@ -490,10 +490,6 @@
     <string name="account_delete_detail">Akun dan namamu dihapus dari Krida. Ini tidak bisa dibatalkan.</string>
     <string name="account_failed">Belum berhasil. Cek koneksimu lalu coba lagi.</string>
     <string name="account_friends">Teman</string>
-    <string name="account_tester_link">Tautkan akun penguji</string>
-    <string name="account_tester_code">Kode tautan penguji</string>
-    <string name="account_tester_code_hint">Masukkan di krida.ardeman.com/uji dalam 10 menit.</string>
-    <string name="account_tester_linked">Tertaut ke akun Community Tester.</string>
     <string name="account_friend_code">Kode temanmu</string>
     <string name="account_friend_share_text">Tambahkan aku jadi teman di Krida: %1$s</string>
     <string name="account_friend_hint">Kode teman</string>

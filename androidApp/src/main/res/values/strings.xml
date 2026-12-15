@@ -505,10 +505,6 @@
     <string name="account_delete_detail">Your account and name are removed from Krida. This can\'t be undone.</string>
     <string name="account_failed">That didn\'t work. Check your connection and try again.</string>
     <string name="account_friends">Friends</string>
-    <string name="account_tester_link">Link tester account</string>
-    <string name="account_tester_code">Tester link code</string>
-    <string name="account_tester_code_hint">Enter it at krida.ardeman.com/uji within 10 minutes.</string>
-    <string name="account_tester_linked">Linked to a Community Tester account.</string>
     <string name="account_friend_code">Your friend code</string>
     <string name="account_friend_share_text">Add me as a friend on Krida: %1$s</string>
     <string name="account_friend_hint">Friend\'s code</string>

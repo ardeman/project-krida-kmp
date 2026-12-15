@@ -133,7 +133,6 @@ struct AccountScreen: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if withFriends { OwnCode(code: account.friendCode) }
-                if withFriends { TesterLink() }
                 if account.user == nil {
                     TextField("Partner code (optional)", text: Binding(
                         get: { account.partnerCode },
@@ -235,43 +234,6 @@ private struct OwnCode: View {
                 ShareLink(item: url, message: Text("Add me as a friend on Krida!")) { Text("Share") }
                     .buttonStyle(SecondaryButtonStyle())
             }
-        }
-    }
-}
-
-/// Links this game account to a Community Tester account: the code is typed on the
-/// site's `/uji/` page, where tester points buy rewards for this account.
-private struct TesterLink: View {
-    @ObservedObject private var account = Account.shared
-    @Environment(\.uiScale) private var s
-
-    var body: some View {
-        if account.testerLinked {
-            Text("Linked to a Community Tester account.")
-                .font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted)
-                .multilineTextAlignment(.center)
-        } else if let code = account.testerCode {
-            Text("Tester link code").font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted)
-            Text(verbatim: "\(code.prefix(4)) \(code.dropFirst(4))")
-                .font(.system(size: 18 * s, weight: .black, design: .monospaced))
-                .lineLimit(1)
-                .padding(.horizontal, 14 * s)
-                .frame(minWidth: 170 * s)
-                .friendChip(s)
-                .textSelection(.enabled)
-            Text("Enter it at krida.ardeman.com/uji within 10 minutes.")
-                .font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        } else {
-            Button { account.requestTesterCode() } label: { Text("Link tester account") }
-                .buttonStyle(SecondaryButtonStyle())
-                .disabled(account.testerBusy)
-        }
-        if account.testerFailed {
-            Text("That didn't work. Check your connection and try again.")
-                .font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.error)
-                .multilineTextAlignment(.center)
         }
     }
 }

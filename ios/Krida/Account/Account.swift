@@ -99,12 +99,6 @@ final class Account: NSObject, ObservableObject {
     @Published var profileError: ProfileError?
     /// A profile save is running.
     @Published private(set) var savingProfile = false
-    /// One-time code to link a tester account on the site (`/uji/`); nil until asked for.
-    @Published private(set) var testerCode: String?
-    /// This game account is already linked to a tester account.
-    @Published private(set) var testerLinked = false
-    @Published private(set) var testerBusy = false
-    @Published private(set) var testerFailed = false
 
     private var token: String?
     /// The session token, for `Invites`; nil when signed out.
@@ -259,30 +253,6 @@ final class Account: NSObject, ObservableObject {
     }
 
     /// Fetches the friend code and the list; the screen calls it when it opens.
-    /// Asks the relay for a fresh link code (`POST /v1/uji-link/code`), valid 10 minutes.
-    func requestTesterCode() {
-        guard let saved = token, !testerBusy else { return }
-        testerBusy = true
-        testerFailed = false
-        Task {
-            let reply = await send("POST", "/v1/uji-link/code", token: saved)
-            guard token == saved else { return }
-            testerBusy = false
-            guard let (status, data) = reply, status == 200,
-                  let answer = try? JSONDecoder().decode(TesterCode.self, from: data) else {
-                testerFailed = true
-                return
-            }
-            testerLinked = answer.linked
-            testerCode = answer.code.isEmpty ? nil : answer.code
-        }
-    }
-
-    private struct TesterCode: Decodable {
-        let code: String
-        let linked: Bool
-    }
-
     func loadFriends() {
         guard let saved = token else { return }
         Task {
@@ -440,10 +410,6 @@ final class Account: NSObject, ObservableObject {
         friendError = nil
         profileError = nil
         savingProfile = false
-        testerCode = nil
-        testerLinked = false
-        testerBusy = false
-        testerFailed = false
         Self.saveToken(nil)
         UserDefaults.standard.removeObject(forKey: Self.userKey)
         StarSync.shared.signedOut()

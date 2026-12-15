@@ -173,7 +173,6 @@ fun AccountScreen(onBack: () -> Unit) {
                     Text(stringResource(R.string.account_failed), style = Theme.font(14, FontWeight.Bold, Theme.error), textAlign = TextAlign.Center)
                 }
                 if (withFriends) OwnCode(Account.friendCode)
-                if (withFriends) TesterLink()
                 val wide = Modifier.widthIn(min = 130.dp)
                 val signedOut = !confirming && user == null
                 if (signedOut) {
@@ -239,38 +238,6 @@ private fun OwnCode(code: String?) {
                 context.startActivity(Intent.createChooser(send, title))
             })
         }
-    }
-}
-
-/**
- * Links this game account to a Community Tester account: the code is typed on the
- * site's `/uji/` page, where tester points buy rewards for this account.
- */
-@Composable
-private fun TesterLink() {
-    val code = Account.testerCode
-    when {
-        Account.testerLinked ->
-            Text(stringResource(R.string.account_tester_linked), style = Theme.font(13, FontWeight.Bold, Theme.muted), textAlign = TextAlign.Center)
-        code != null -> {
-            Text(stringResource(R.string.account_tester_code), style = Theme.font(13, FontWeight.Bold, Theme.muted))
-            val shape = RoundedCornerShape(12.dp)
-            Box(
-                Modifier.height(44.dp).widthIn(min = 170.dp).clip(shape).background(Theme.chip).border(1.5.dp, Theme.line, shape).padding(horizontal = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    code.chunked(4).joinToString(" "),
-                    style = Theme.font(18, FontWeight.Black, Theme.ink).copy(fontFamily = FontFamily.Monospace),
-                    maxLines = 1,
-                )
-            }
-            Text(stringResource(R.string.account_tester_code_hint), style = Theme.font(13, FontWeight.Bold, Theme.muted), textAlign = TextAlign.Center)
-        }
-        else -> SecondaryButton(stringResource(R.string.account_tester_link), onClick = Account::requestTesterCode, tint = Theme.muted)
-    }
-    if (Account.testerFailed) {
-        Text(stringResource(R.string.account_failed), style = Theme.font(13, FontWeight.Bold, Theme.error), textAlign = TextAlign.Center)
     }
 }
 
