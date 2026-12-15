@@ -24,17 +24,24 @@ const copy = {
     invites: "Semua ajakan",
     lede: "Dapatkan 20% dari pendapatan bersih Krida atas pembelian pertama pemain yang kamu ajak.",
     stepsTitle: "Cara mengajak teman",
-    steps: [
+    guestSteps: [
       "Daftar di sini atau di halaman Uji. Kode ajakanmu langsung jadi.",
       "Bagikan tautan dan kodemu ke teman.",
+    ],
+    memberSteps: [
+      "Salin teks ajakan di bawah, lalu kirim ke teman.",
+      "Temanmu memasukkan kodemu di layar Akun sebelum pertama kali masuk, atau sebelum pembelian pertama.",
+    ],
+    steps: [
       "Dapat 20% saat pemain yang kamu ajak membeli pertama kali, plus 5% dari tiga perpanjangan pertama Plus bulanan.",
     ],
     detailsTitle: "Syarat lengkap",
     adult: "Pencairan hanya untuk Partner berusia 18 tahun ke atas. Lihat",
     termsLabel: "Ketentuan",
     termsPath: "ketentuan/",
+    enter: "Pemain memasukkan kode di layar Akun sebelum pertama kali masuk, atau sebelum pembelian pertama.",
     intro: [
-      "Bagikan tautan dan kodemu. Pemain memasukkan kode di layar Akun sebelum pertama kali masuk, atau sebelum pembelian pertama. Satu akun hanya bisa memakai satu kode dan tidak bisa menggantinya.",
+      "Satu akun hanya bisa memakai satu kode dan tidak bisa menggantinya.",
       "Jika pembelian pertama adalah Krida Plus bulanan, kamu juga mendapat 5% dari penerimaan bersih setiap kali paket itu diperpanjang, hingga tiga kali. Plus tahunan dan Hapus Iklan hanya memberi komisi awal 20%.",
       "Transaksi uji, pembelian gratis dan ajakan ke akun sendiri tidak dihitung. Pengembalian dana tidak menambah jatah perpanjangan.",
       "Setelah 30 hari sejak tiap pembayaran, kami mencocokkan transaksi dengan laporan toko. Komisi dihitung dari penerimaan bersih dalam rupiah dan dibulatkan ke bawah. Pengembalian dana membatalkan komisi. Pencairan mulai Rp50.000 ke rekening bank atau e-wallet atas namamu sendiri.",
@@ -63,17 +70,24 @@ ${site}?ref=(tulis kodemu)`,
     invites: "All invites",
     lede: "Earn 20% of Krida’s net proceeds from each invited player’s first purchase.",
     stepsTitle: "How to invite friends",
-    steps: [
+    guestSteps: [
       "Sign up here or on the Test page. Your invite code is ready at once.",
       "Share your link and code with friends.",
+    ],
+    memberSteps: [
+      "Copy the invite text below and send it to friends.",
+      "Your friend enters your code on the Account screen before their first sign-in, or before their first purchase.",
+    ],
+    steps: [
       "Earn 20% when an invited player first buys, plus 5% on the first three renewals of monthly Plus.",
     ],
     detailsTitle: "Full terms",
     adult: "Withdrawals are for Partners aged 18 or over. See the",
     termsLabel: "Terms",
     termsPath: "en/terms/",
+    enter: "Players enter the code on the Account screen before their first sign-in, or before their first purchase.",
     intro: [
-      "Share your link and code. Players enter it on the Account screen before their first sign-in, or before their first purchase. Each account can use one code and cannot change it later.",
+      "Each account can use one code and cannot change it later.",
       "If the first purchase is monthly Krida Plus, you also earn 5% of net proceeds on each of its first three renewals. Yearly Plus and Remove Ads earn only the initial 20%.",
       "Test orders, free purchases and self-referrals are excluded. A refund does not add another eligible renewal.",
       "After 30 days from each payment, we check the purchase against the store report. We calculate your share from net proceeds in rupiah and round down. Refunds cancel commissions. Withdraw at least Rp50,000 to your own bank account or e-wallet.",
@@ -120,10 +134,13 @@ ${site}?ref=(write your code)`,
       <section class="uji-card for-visitors">
         <h2>{copy.stepsTitle}</h2>
         <ol class="partner-steps">
+          {copy.guestSteps.map((p) => <li class="guest-copy">{p}</li>)}
+          {copy.memberSteps.map((p) => <li class="member-copy">{p}</li>)}
           {copy.steps.map((p) => <li>{p}</li>)}
         </ol>
         <details class="partner-details">
           <summary>{copy.detailsTitle}</summary>
+          <p class="guest-copy">{copy.enter}</p>
           {copy.intro.map((p) => <p>{p}</p>)}
           <p>{copy.adult} <a href={`${root}/${copy.termsPath}`}>{copy.termsLabel}</a>.</p>
         </details>

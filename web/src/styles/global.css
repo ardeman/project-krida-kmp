@@ -681,6 +681,9 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
 .doc p, .doc ul { margin: 0 0 14px; }
 .doc ul { padding-left: 20px; }
 .doc a, .footer a { color: var(--accent); }
+/* Invite steps: how to sign up for guests, how to share for those who have a code. */
+html:is([data-in], [data-auth="wait"]) .guest-copy,
+html:not([data-in], [data-auth="wait"]) .member-copy { display: none; }
 .partner-steps { margin: 0; padding-left: 1.4em; }
 .partner-details { margin: 12px 0 0; color: var(--muted); }
 .partner-details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
