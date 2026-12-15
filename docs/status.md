@@ -15,6 +15,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
   purchase. The owner enters net IDR in the Partner order queue after 30 days. Legal
   and tax review waits until Krida starts earning ([decisions.md](decisions.md)).
 
+- **Partner campaign (owner, 2026-12-15):** images, video and captions are ready in
+  [brand/social/partner.md](brand/social/partner.md), not posted. Publish on the owner's word once
+  Apple approves 1.0.14; the checks to do first are in that file.
+
 - **Public launch of /uji/, /ajak/ and /merch/ (2026-12-14):** tester guards built
   (legacy password takeover closed, flood limits, rename log and cap, reject-all, hide a
   public name, Settings page) and weekly merch guards built (8-player field, 14-day
