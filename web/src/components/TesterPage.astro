@@ -160,18 +160,6 @@ const copy = {
       </section>
       </div>
 
-      <section class="uji-card" id="uji-mine-card" hidden>
-        <h2 id="uji-mine-title">{copy.mine}</h2>
-        <p class="uji-muted" id="uji-waiting" hidden></p>
-        <p class="uji-result" id="uji-review-result" hidden></p>
-        <div class="uji-rows" id="uji-mine"></div>
-      </section>
-
-      <section class="uji-card" id="uji-own-card" hidden>
-        <h2>{copy.mine}</h2>
-        <div class="uji-rows" id="uji-own"></div>
-      </section>
-
       <section class="uji-card" id="uji-redeem-card" hidden>
         <h2>{copy.redeem}</h2>
         <p>{copy.redeemLead}</p>
@@ -190,6 +178,18 @@ const copy = {
         </form>
         <div class="uji-rows uji-rows--grid" id="uji-rewards"></div>
         <p class="uji-result" id="uji-redeem-result" hidden></p>
+      </section>
+
+      <section class="uji-card" id="uji-mine-card" hidden>
+        <h2 id="uji-mine-title">{copy.mine}</h2>
+        <p class="uji-muted" id="uji-waiting" hidden></p>
+        <p class="uji-result" id="uji-review-result" hidden></p>
+        <div class="uji-rows" id="uji-mine"></div>
+      </section>
+
+      <section class="uji-card" id="uji-own-card" hidden>
+        <h2>{copy.mine}</h2>
+        <div class="uji-rows" id="uji-own"></div>
       </section>
 
       <section class="uji-card" id="uji-links-card" hidden>
@@ -477,7 +477,11 @@ const copy = {
     const reportCard = form?.closest("section");
     if (reportCard) reportCard.hidden = boss;
     const intro = document.getElementById("uji-intro");
-    if (intro) intro.hidden = boss;
+    // For admins the first list is the review queue, so it stays above their own rewards.
+    if (me.owner) document.getElementById("uji-mine-card").after(document.getElementById("uji-redeem-card"));
+    // Once someone has sent a report they have the app and know how it goes.
+    const sent = ((me.owner ? me.ownReports : me.reports) || []).length > 0;
+    if (intro) intro.hidden = boss || sent;
     // The tester list and the Partner note speak to testers; the owner sees what the list is.
     const aside = document.getElementById("uji-aside");
     if (aside) aside.hidden = boss;
