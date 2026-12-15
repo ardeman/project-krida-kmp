@@ -447,7 +447,7 @@ creation time. For Partner codes we compare the provider email if supplied but d
 | `POST /v1/progress/sync` | Bearer, Progress snapshot JSON | Max-merged snapshot (first sign-in / reinstall) |
 | `POST /v1/progress/grant` | Bearer, `{key, xp?, stars?}` | Snapshot after applying the grant; duplicate `key` is a no-op |
 | `GET /v1/cosmetics` | Bearer | Cosmetics snapshot (`owned[]`, `equipped`) |
-| `POST /v1/cosmetics/sync` | Bearer, Cosmetics snapshot JSON | Union-merge of owned + equipped |
+| `POST /v1/cosmetics/sync` | Bearer, Cosmetics snapshot JSON | Star items union-merged, granted items from the relay's records (below), equipped kept when owned |
 | `POST /v1/cosmetics/buy` | Bearer, `{itemId}` | `{cosmetics, stars}` after a star spend; `insufficient_stars` (400) |
 
 `user` is `{id, name, provider, avatar?, picture?}` with `provider` `"apple"` or `"google"`;
@@ -473,7 +473,13 @@ players.
 
 Cosmetics (phase 3, [mockups/cosmetics.md](mockups/cosmetics.md)): owned item ids and the
 equipped loadout live in a separate D1 row. `buy` deducts stars from the progress ledger
-server-side so a max-merge cannot restore them. Guests keep cosmetics on the device only.
+server-side so a max-merge cannot restore them. The relay accepts only star-priced items
+from the phone's `owned`. Granted items come from its own records on every read and sync:
+Plus items from an `active` / `grace` subscription, the season frame and title from season
+rewards, `frame_tester` from tester redemptions and `title_cup` from cup prizes. Any other
+id is dropped, and an equipped item that is not owned returns to its default.
+`progress/grant` refuses the relay's own keys (`plus_stars:`, `cup_prize:`, `uji_redeem:`)
+with `bad_request`. Guests keep cosmetics on the device only.
 Deleting the account deletes cosmetics with it.
 
 Krida Plus (phase 5, [mockups/plus.md](mockups/plus.md)): the relay stores verified

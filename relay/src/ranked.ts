@@ -164,7 +164,9 @@ async function board(db: D1Database, user: User, url: URL): Promise<Response> {
   if (scope === "friends") binds.push(user.id, user.id, user.id);
   const listed = await db.prepare(
     `SELECT r.user_id AS id, u.name AS name, u.avatar AS avatar, u.picture AS picture, r.rating AS rating,
-            ${score} AS score, c.snapshot AS cosmetics
+            ${score} AS score,
+            CASE WHEN EXISTS (SELECT 1 FROM ranked_reward w WHERE w.user_id = r.user_id)
+              THEN c.snapshot END AS cosmetics
      FROM ranked_rating r JOIN users u ON u.id = r.user_id
      LEFT JOIN cosmetics c ON c.user_id = r.user_id
      WHERE r.game = ? ${friend}
@@ -185,8 +187,9 @@ async function board(db: D1Database, user: User, url: URL): Promise<Response> {
   let you = mine;
   if (!you) {
     const rating = await ratingOf(db, user.id, game);
-    const cos = await db.prepare("SELECT snapshot FROM cosmetics WHERE user_id = ?")
-      .bind(user.id).first<{ snapshot: string }>();
+    const cos = await db.prepare(
+      "SELECT snapshot FROM cosmetics WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM ranked_reward WHERE user_id = ?1)",
+    ).bind(user.id).first<{ snapshot: string }>();
     you = {
       place: 0, name: user.name, avatar: user.avatar || user.picture || "", rating,
       score: period === "week" ? 0 : rating, tier: tier(rating),

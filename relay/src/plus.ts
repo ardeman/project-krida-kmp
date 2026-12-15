@@ -11,7 +11,7 @@ import { verifyAppleJws, verifyGooglePush } from "./webhook-auth";
 export const PLUS_PRODUCT_ID = "krida_plus_monthly";
 export const YEARLY_PRODUCT_ID = "krida_plus_yearly";
 export const PLUS_MONTHLY_STARS = 100;
-const PLUS_ITEMS = ["frame_plus", "emotes_plus", "dice_ocean", "dice_orchid"];
+export const PLUS_ITEMS = ["frame_plus", "emotes_plus", "dice_ocean", "dice_orchid"];
 const isPlus = (id?: string) => id === PLUS_PRODUCT_ID || id === YEARLY_PRODUCT_ID;
 
 export const PLUS_SCHEMA = [

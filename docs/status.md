@@ -27,9 +27,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
   (`relay/src/uji-redeem.ts`, `uji_links`, `uji_link_codes`, `uji_redemptions`). Balance
   is verified reports minus the ledger; 50 ★ for 2 points through `progress`, and
   `frame_tester` for 5 points through `cosmetics`. Open: on both phones, link, redeem and check that stars and the frame arrive after a sync;
-  a staff unlink (none yet: ask the owner to fix links in D1); the client cosmetics
-  sync trusts local `owned`, so Plus, season and tester items can be claimed by a
-  modified client (also true before this). Later: a store-free Plus grant, and merch
+  a staff unlink (none yet: ask the owner to fix links in D1). Cosmetics sync takes Plus,
+  season, cup and tester items from the relay's records since 2026-12-15 (relay
+  deployed on push). Still trusted from the phone: star totals and star items, and the looks sent
+  to other players in a room. Later: a store-free Plus grant, and merch
   through `prize_points` once merch redemption is open.
 
 - **Google Play (2026-12-14):** production access granted. Recheck monetization setup

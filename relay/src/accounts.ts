@@ -16,10 +16,11 @@ import type { Env } from "./index";
 import { INVITE_MS, type Invite } from "./inbox";
 import { PUSH_SCHEMA, pushInvite, savePushToken } from "./push";
 import { merch, MERCH_SCHEMA } from "./merch";
-import { CUPS_SCHEMA, prizePointsBalance, routeCups, weeklyCup } from "./cups";
-import { verifyRemoveAds, PLUS_SCHEMA, routePlus, syncAnnualBonus } from "./plus";
+import { CUPS_SCHEMA, TITLE_CUP, prizePointsBalance, routeCups, weeklyCup } from "./cups";
+import { verifyRemoveAds, PLUS_ITEMS, PLUS_SCHEMA, routePlus, syncAnnualBonus } from "./plus";
 import { RANKED_SCHEMA, routeRanked } from "./ranked";
-import { UJI_REDEEM_SCHEMA, issueLinkCode } from "./uji-redeem";
+import { SEASON_FRAME, SEASON_TITLE } from "./season";
+import { TESTER_FRAME, UJI_REDEEM_SCHEMA, issueLinkCode } from "./uji-redeem";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const STATE_MS = 10 * 60_000;
@@ -789,9 +790,12 @@ async function syncProgress(db: D1Database, user: User, input: Record<string, un
   return json(merged);
 }
 
+/** Grant keys only the relay writes. They prove a reward, so a client may not claim one. */
+const RELAY_GRANT_KEY = /^(plus_stars|cup_prize|uji_redeem):/;
+
 async function grantProgress(db: D1Database, user: User, input: Record<string, unknown>): Promise<Response> {
   const key = typeof input.key === "string" ? input.key.slice(0, 120) : "";
-  if (!key) return fail(400, "bad_request");
+  if (!key || RELAY_GRANT_KEY.test(key)) return fail(400, "bad_request");
   const xp = Math.max(0, Math.min(10_000, Number(input.xp) || 0));
   const stars = Math.max(0, Math.min(10_000, Number(input.stars) || 0));
   const existing = await db.prepare(
@@ -950,7 +954,9 @@ async function getCosmetics(db: D1Database, user: User): Promise<Response> {
 }
 
 async function syncCosmetics(db: D1Database, user: User, input: Record<string, unknown>): Promise<Response> {
-  const local = asCosmetics(input) ?? EMPTY_COSMETICS;
+  const sent = asCosmetics(input) ?? EMPTY_COSMETICS;
+  // The phone's word counts only for star items; the relay's records decide the rest.
+  const local = { ...sent, owned: sent.owned.filter(isStarItem) };
   const remote = await loadCosmetics(db, user.id);
   const merged = mergeCosmetics(local, remote);
   await saveCosmetics(db, user.id, merged);
@@ -985,9 +991,50 @@ async function buyCosmetic(db: D1Database, user: User, input: Record<string, unk
   return json({ cosmetics: nextCos, stars: nextStars });
 }
 
+/** Stored snapshot with granted items taken from the relay's records, not from `owned`. */
 async function loadCosmetics(db: D1Database, userId: string): Promise<CosmeticsSnap> {
   const row = await db.prepare("SELECT snapshot FROM cosmetics WHERE user_id = ?").bind(userId).first<{ snapshot: string }>();
-  return asCosmetics(row?.snapshot ? JSON.parse(row.snapshot) : null) ?? EMPTY_COSMETICS;
+  const snap = asCosmetics(row?.snapshot ? JSON.parse(row.snapshot) : null) ?? EMPTY_COSMETICS;
+  const owned = [...new Set([
+    ...DEFAULT_OWNED, ...snap.owned.filter(isStarItem), ...await grantedCosmetics(db, userId),
+  ])];
+  return { owned, equipped: ownedLoadout(snap.equipped, owned) };
+}
+
+function isStarItem(id: string): boolean {
+  return Object.hasOwn(COSMETIC_PRICES, id);
+}
+
+/**
+ * Items that are granted, never bought with stars. A new one needs its record read here,
+ * or sync drops it.
+ */
+async function grantedCosmetics(db: D1Database, userId: string): Promise<string[]> {
+  const row = await db.prepare(
+    `SELECT
+       EXISTS (SELECT 1 FROM plus WHERE user_id = ?1 AND status IN ('active', 'grace')) AS plus,
+       EXISTS (SELECT 1 FROM ranked_reward WHERE user_id = ?1) AS season,
+       EXISTS (SELECT 1 FROM uji_redemptions WHERE user_id = ?1 AND reward = 'frame_tester') AS tester,
+       EXISTS (SELECT 1 FROM progress_grants g
+               JOIN cup_prizes p ON g.grant_key = 'cup_prize:' || p.cup_id || ':1'
+               WHERE g.user_id = ?1) AS cup`,
+  ).bind(userId).first<{ plus: number; season: number; tester: number; cup: number }>();
+  return [
+    ...(row?.plus ? PLUS_ITEMS : []),
+    ...(row?.season ? [SEASON_FRAME, SEASON_TITLE] : []),
+    ...(row?.tester ? [TESTER_FRAME] : []),
+    ...(row?.cup ? [TITLE_CUP] : []),
+  ];
+}
+
+/** Puts a slot back to its default when the equipped item is not owned. */
+function ownedLoadout(equipped: Record<string, string>, owned: string[]): Record<string, string> {
+  const out: Record<string, string> = { ...EMPTY_COSMETICS.equipped };
+  for (const k of Object.keys(out)) {
+    const id = equipped[k];
+    if (id && owned.includes(id)) out[k] = id;
+  }
+  return out;
 }
 
 async function loadProgressSnap(db: D1Database, userId: string): Promise<ProgressSnap> {
@@ -1018,12 +1065,7 @@ function mergeCosmetics(local: CosmeticsSnap, remote: CosmeticsSnap): CosmeticsS
   const localPaid = local.owned.filter((id) => COSMETIC_PRICES[id]).length;
   const remotePaid = remote.owned.filter((id) => COSMETIC_PRICES[id]).length;
   const base = remotePaid > localPaid ? remote : local;
-  const equipped: Record<string, string> = { ...EMPTY_COSMETICS.equipped };
-  for (const k of Object.keys(equipped)) {
-    const id = base.equipped[k] ?? EMPTY_COSMETICS.equipped[k];
-    equipped[k] = owned.includes(id) ? id : EMPTY_COSMETICS.equipped[k];
-  }
-  return { owned, equipped };
+  return { owned, equipped: ownedLoadout(base.equipped, owned) };
 }
 
 // Helpers
