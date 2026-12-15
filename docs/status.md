@@ -26,7 +26,8 @@ file in the same commit when an item is done or a new one comes up. Last updated
   (10 minutes, single use); the tester enters it in the Tukar poin card on `/uji/`
   (`relay/src/uji-redeem.ts`, `uji_links`, `uji_link_codes`, `uji_redemptions`). Balance
   is verified reports minus the ledger; 50 ★ for 2 points through `progress`, and
-  `frame_tester` for 5 points through `cosmetics`. Open: on both phones, link, redeem and check that stars and the frame arrive after a sync;
+  `frame_tester` for 5 points through `cosmetics`. Link, redeem, stars and frame checked with the 1.0.14 code on the
+  Android emulator against a local relay (2026-12-15). Open: the same on a real iPhone and in production;
   then try the staff unlink once on `/uji/` (built 2026-12-15: staff remove a wrong link in
   the game account links card). Cosmetics sync takes Plus,
   season, cup and tester items from the relay's records since 2026-12-15 (relay
