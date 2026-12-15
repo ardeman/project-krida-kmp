@@ -659,4 +659,5 @@ game account.
 A page of its own (`/statistik/`, `/en/stats/`) shows the owner, not other admins, app usage: accounts, active accounts, Plus
 subscribers and games started, with totals per day. It uses only data the relay already has
 plus one daily total per game. Phones still send no identifier with game counts, so players
-without an account are not counted as people.
+without an account are not counted as people. Admin sign-in lands on Stats and its tab comes
+first; admins who are not the owner go on to the tester page.

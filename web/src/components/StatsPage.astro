@@ -12,6 +12,7 @@ interface Props {
 const { lang } = Astro.props;
 const root = import.meta.env.BASE_URL.replace(/\/$/, "");
 const home = lang === "en" ? `${root}/en/` : `${root}/`;
+const uji = lang === "en" ? `${root}/en/test/` : `${root}/uji/`;
 const login = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
 const alternates = { id: "statistik/", en: "en/stats/" };
 const relay = "https://krida-relay.ardeman.com";
@@ -28,7 +29,7 @@ const copy = {
       <TesterNav lang={lang} current="stats" />
       <LangSwitch lang={lang} alternates={alternates} />
     </header>
-    <article class="doc doc-wide" id="stats-root" data-lang={lang} data-relay={relay} data-login={login}>
+    <article class="doc doc-wide" id="stats-root" data-lang={lang} data-relay={relay} data-login={login} data-uji={uji}>
       <h1>{copy.h1}</h1>
       <p class="doc-date">{copy.lede}</p>
       <section class="uji-card" id="uji-usage" aria-live="polite">
@@ -54,10 +55,9 @@ const copy = {
     fetch(rootEl.dataset.relay + "/v1/testers/usage", { headers: { authorization: "Bearer " + token } })
       .then((res) => {
         if (res.status === 401) return toLogin();
+        // Signed in, but not the owner.
+        if (res.status === 403) return location.replace(rootEl.dataset.uji);
         document.documentElement.dataset.auth = "ready";
-        if (res.status === 403) {
-          return usageCard(usageEl("p", "uji-muted", t("Halaman ini hanya untuk pemilik.", "This page is for the owner only.")));
-        }
         if (!res.ok) throw new Error(String(res.status));
         return res.json().then(showUsage);
       })

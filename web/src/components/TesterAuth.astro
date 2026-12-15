@@ -13,6 +13,7 @@ const { lang, mode } = Astro.props;
 const root = import.meta.env.BASE_URL.replace(/\/$/, "");
 const home = lang === "en" ? `${root}/en/` : `${root}/`;
 const uji = lang === "en" ? `${root}/en/test/` : `${root}/uji/`;
+const stats = lang === "en" ? `${root}/en/stats/` : `${root}/statistik/`;
 const ajak = lang === "en" ? `${root}/en/invite/` : `${root}/ajak/`;
 const login = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
 const reset = lang === "en" ? `${root}/en/login/password/` : `${root}/masuk/sandi/`;
@@ -88,6 +89,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
             data-lang={lang}
             data-relay={relay}
             data-next={uji}
+            data-admin-next={stats}
           >
             <label for="auth-mail">{copy.email}</label>
             <input
@@ -127,7 +129,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
           </p>
         </div>
       ) : (
-        <div id="uji-auth" data-mode="reset" data-lang={lang} data-relay={relay} data-next={uji}>
+        <div id="uji-auth" data-mode="reset" data-lang={lang} data-relay={relay} data-next={uji} data-admin-next={stats}>
           <form class="uji-form uji-card uji-card--narrow" id="uji-forgot" novalidate>
             <label for="auth-mail">{copy.email}</label>
             <input
@@ -188,6 +190,8 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
   const lang = (rootEl && rootEl.dataset.lang) || "id";
   const relay = (rootEl && rootEl.dataset.relay) || "";
   const next = (rootEl && rootEl.dataset.next) || "/";
+  // Admins start on Stats; that page sends admins who are not the owner on to the tester page.
+  const adminNext = (rootEl && rootEl.dataset.adminNext) || next;
   const mode = (rootEl && rootEl.dataset.mode) || "login";
   const en = lang === "en";
   const t = (id, enText) => (en ? enText : id);
@@ -208,7 +212,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
   };
 
   if (mode === "login" && sessionStorage.getItem(KEY)) {
-    location.replace(next);
+    location.replace(document.documentElement.dataset.in === "admin" ? adminNext : next);
   }
 
   const resultBox = () => {
@@ -287,7 +291,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
           if (out.body && out.body.token) {
             sessionStorage.setItem(KEY, out.body.token);
             uiCookie(out.body.owner ? "admin" : "1");
-            location.assign(next);
+            location.assign(out.body.owner ? adminNext : next);
           }
         })
         .catch(() => say("Jaringan gagal. Coba lagi.", "The network failed. Try again."))

@@ -20,10 +20,10 @@ const copy =
 ---
 
 <nav class="nav-links" aria-label={copy.label} data-tester-nav>
+  <a class="pill" href={stats} aria-current={current === "stats" ? "page" : undefined} data-admin-tab>{copy.stats}</a>
   <a class="pill" href={uji} aria-current={current === "uji" ? "page" : undefined}>{copy.uji}</a>
   <a class="pill" href={ajak} aria-current={current === "ajak" ? "page" : undefined}>{copy.ajak}</a>
   <a class="pill" href={merch} aria-current={current === "merch" ? "page" : undefined}>{copy.merch}</a>
   <a class="pill" href={login} aria-current={current === "login" ? "page" : undefined} data-guest-tab>{copy.login}</a>
-  <a class="pill" href={stats} aria-current={current === "stats" ? "page" : undefined} data-admin-tab>{copy.stats}</a>
   <a class="pill" href={settings} aria-current={current === "settings" ? "page" : undefined} hidden data-signed-tab>{copy.settings}</a>
 </nav>
