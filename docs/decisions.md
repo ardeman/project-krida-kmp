@@ -577,7 +577,8 @@ in the same commit as the code.
   via manual bank or e-wallet transfer. Record a unique reference and optional masked
   receipt. Tester points and game currency stay separate and cannot be withdrawn.
 - **Partner stays live before legal/tax review (owner, 2026-12-14):** `/ajak/` keeps
-  offering commission now; the legal and tax check follows later. The page leads with
+  offering commission now; the legal and tax check waits until Krida starts earning
+  (owner, 2026-12-15) and does not block promoting Partner. The page leads with
   three steps, keeps the full terms in a collapsible section and states the 18+ rule for
   withdrawals. The site nav calls the page "Partner".
 - **One sign-up for tester and partner (owner, 2026-12-14):** the Uji and Partner pages

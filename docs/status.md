@@ -13,7 +13,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
   email step-up in production, production order reconciliation and refund
   notifications; verify the renewal sequence against store records after a real
   purchase. The owner enters net IDR in the Partner order queue after 30 days. Legal
-  and tax review follows later ([decisions.md](decisions.md)).
+  and tax review waits until Krida starts earning ([decisions.md](decisions.md)).
 
 - **Public launch of /uji/, /ajak/ and /merch/ (2026-12-14):** tester guards built
   (legacy password takeover closed, flood limits, rename log and cap, reject-all, hide a
