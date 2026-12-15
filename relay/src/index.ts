@@ -1,7 +1,7 @@
 import { GroupMatchmaker } from "./group-matchmaker";
 import { Inbox } from "./inbox";
 import { cleanUpAccounts, handleAccounts } from "./accounts";
-import { handleTesters } from "./testers";
+import { cleanUpTesters, handleTesters } from "./testers";
 import { STATS_REFRESH_MS, Stats } from "./stats";
 import { checkLimits, type LimitsEnv } from "./limits";
 import { logError, logFailure, logThrows, route } from "./log";
@@ -103,6 +103,7 @@ export default {
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
     try {
       await cleanUpAccounts(env);
+      await cleanUpTesters(env);
     } catch (e) {
       logError("cron", e);
       throw e;

@@ -12,7 +12,7 @@ async function load(file) {
     .replace('import { STATS_REFRESH_MS, Stats } from "./stats";', 'class Stats {} const STATS_REFRESH_MS = 120_000;')
     // A data: module cannot resolve relative imports; these tests don't touch the account routes.
     .replace('import { cleanUpAccounts, handleAccounts } from "./accounts";', 'const handleAccounts = async () => null; const cleanUpAccounts = async () => {};')
-    .replace('import { handleTesters } from "./testers";', 'const handleTesters = async () => null;');
+    .replace('import { cleanUpTesters, handleTesters } from "./testers";', 'const cleanUpTesters = async () => {}; const handleTesters = async () => null;');
   const code = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
   return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 }

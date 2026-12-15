@@ -229,3 +229,7 @@ tighter limits on top (logins, friend codes, invites, games played).
   If `limited` shows up in the log on an ordinary day, raise them.
 - A route that needs a bigger body must be added to `BODY`, or it answers `413`.
 - If a counter fails, requests go through.
+- The tester and Partner pages count in D1 (`uji_rate_limits`, `limited()` in
+  `relay/src/testers.ts`), under a fingerprint keyed with `PARTNER_PAYOUT_KEY` instead of the
+  address or email. The daily cron drops counters older than a day, so a new limit there must
+  not use a longer window.

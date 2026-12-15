@@ -348,3 +348,47 @@ test("staff can undo a wrong tester link, and only the link they saw", async () 
   assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM uji_redemptions").get().n, 1);
   assert.equal(raw.prepare("SELECT points FROM uji_people WHERE id = 'p'").get().points, 3);
 });
+
+test("limits count by fingerprint only, and old counters are dropped", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const raw = new DatabaseSync(":memory:");
+  const worker = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}#limits`);
+  const DB = {
+    prepare(sql) {
+      const bind = (...args) => ({
+        first: () => Promise.resolve(raw.prepare(sql).get(...args)),
+        all: () => Promise.resolve({ results: raw.prepare(sql).all(...args) }),
+        run: () => Promise.resolve({ meta: raw.prepare(sql).run(...args) }),
+      });
+      return { ...bind(), bind };
+    },
+    batch: (statements) => Promise.all(statements.map((stmt) => stmt.run())),
+  };
+  const url = new URL("https://example.org/v1/testers/login");
+  const login = async (env, contact, ip = "203.0.113.7") => (await worker.handleTesters(new Request(url, {
+    method: "POST", headers: { "cf-connecting-ip": ip }, body: JSON.stringify({ contact, password: "wrong-pass" }),
+  }), env, url)).status;
+  const keys = () => raw.prepare("SELECT key FROM uji_rate_limits ORDER BY key").all().map((row) => row.key);
+
+  const env = { DB, PARTNER_PAYOUT_KEY: "1a".repeat(32) };
+  for (let i = 0; i < 10; i++) assert.notEqual(await login(env, "sari@example.com"), 429);
+  assert.equal(await login(env, "sari@example.com"), 429);
+  assert.notEqual(await login(env, "budi@example.com", "203.0.113.8"), 429);
+  assert.equal(keys().length, 4);
+  for (const key of keys()) assert.match(key, /^login(-mail)?:[0-9a-f]{32}$/);
+
+  // Another secret gives other fingerprints, so the table alone does not reveal an address.
+  const before = keys();
+  raw.exec("DELETE FROM uji_rate_limits");
+  await login({ DB, PARTNER_PAYOUT_KEY: "2b".repeat(32) }, "sari@example.com");
+  assert.ok(keys().every((key) => !before.includes(key)));
+
+  // Counters written before fingerprints go the same way once their day is over.
+  const day = 24 * 60 * 60 * 1000;
+  raw.exec("DELETE FROM uji_rate_limits");
+  raw.prepare("INSERT INTO uji_rate_limits VALUES ('login:203.0.113.7', ?, 3), ('rename:now', ?, 1)")
+    .run(Date.now() - day - 1000, Date.now() - day + 60_000);
+  await worker.cleanUpTesters(env);
+  assert.deepEqual(keys(), ["rename:now"]);
+  raw.close();
+});

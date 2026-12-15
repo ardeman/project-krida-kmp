@@ -128,6 +128,27 @@ async function personId(contact: string): Promise<string> {
   return (await sha256hex(contact)).slice(0, 16);
 }
 
+/**
+ * Who a limit counts, as a fingerprint: the table never holds an address or an email. It is
+ * keyed with the payout secret, because the few possible IPv4 addresses of a plain hash can
+ * simply be tried one by one.
+ */
+async function limitKey(env: TesterEnv, bucket: string, id: string): Promise<string> {
+  const text = "rate|" + bucket + "|" + id;
+  if (!env.PARTNER_PAYOUT_KEY) return bucket + ":" + (await sha256hex(text)).slice(0, 32);
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.PARTNER_PAYOUT_KEY),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
+  return bucket + ":" + hex(new Uint8Array(mac)).slice(0, 32);
+}
+
+/** Daily cron: drops counters whose window is over; no window is longer than a day. */
+export async function cleanUpTesters(env: TesterEnv): Promise<void> {
+  if (!env.DB) return;
+  await ensureSchema(env);
+  await env.DB.prepare(`DELETE FROM uji_rate_limits WHERE window_start < ?1`).bind(Date.now() - DAY).run();
+}
+
 /** Fixed-window rate limit in D1 (survives isolate restarts; shared across edges). */
 async function limited(
   env: TesterEnv,
@@ -137,7 +158,7 @@ async function limited(
   windowMs: number,
 ): Promise<boolean> {
   if (!env.DB) return false;
-  const key = bucket + ":" + String(id || "unknown").slice(0, 80);
+  const key = await limitKey(env, bucket, String(id || "unknown"));
   const now = Date.now();
   const row = await env.DB.prepare(`SELECT window_start, count FROM uji_rate_limits WHERE key = ?1`)
     .bind(key)
