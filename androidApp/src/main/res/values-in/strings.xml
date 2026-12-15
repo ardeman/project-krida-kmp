@@ -96,11 +96,11 @@
     <string name="whats_new_title">Yang Baru</string>
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">
-        <item>Toko lebih rapi: jenis item tampil di atas namanya, dan bilah Toko / Koleksi tetap di atas.</item>
-        <item>Kartu Krida Plus baru dengan ikon untuk tiap manfaat.</item>
-        <item>Kode partner kini bisa dipakai sebelum pembelian pertama.</item>
-        <item>Papan 3D tidak lagi bergeser saat teks status berganti.</item>
-        <item>Perbaikan menu lanskap, dan toko kini sepenuhnya berbahasa Indonesia di iPhone.</item>
+        <item>Di Android, ruang dan profil kini bisa dibuka dalam mode potret tanpa aplikasi tertutup.</item>
+        <item>Pilihan avatar kini muncul di layar Android yang sempit.</item>
+        <item>Di iPhone dan iPad, reaksi tetap terlihat dalam mode potret.</item>
+        <item>Papan dan label pemain lebih pas di layar lipat.</item>
+        <item>Aplikasi Android tidak lagi tertutup saat keluar dari permainan.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
     <string name="hint">Petunjuk (tonton iklan)</string>

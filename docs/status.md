@@ -305,6 +305,11 @@ Real users will try online play first; don't push for these, ask whether feedbac
   subscriptions and the group in one draft (2026-12-15), Waiting for Review. Play: listing images
   replaced (phone, 7", 10", feature graphic, id + en-US) and versionCode 14 rolled out to
   production at 100% (2026-12-15, through the API).
+  **1.0.14** (2026-12-15): Play production rollout completed at 100% for versionCode 15.
+  Apple build 16 validated and uploaded. Replaced the pending 1.0.13 submission with
+  1.0.14, retaining the screenshots and updating both locales. App Store Connect
+  confirmed all four items waiting for review (app, Plus group, monthly and yearly
+  subscriptions), with automatic release after approval.
 - Check the card counters on a phone: "2–4 players · N online" on one line and "N played"
   beside the tagline, in both languages and on the narrowest card.
 - Play app signing SHA-256 added to `web/public/.well-known/assetlinks.json` (2026-11-14;

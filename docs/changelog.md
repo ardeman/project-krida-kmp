@@ -11,6 +11,24 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.14 (Android build 15 / iOS build 16) — 2026-12-15
+
+### id
+
+- Di Android, ruang dan profil kini bisa dibuka dalam mode potret tanpa aplikasi tertutup.
+- Pilihan avatar kini muncul di layar Android yang sempit.
+- Di iPhone dan iPad, reaksi tetap terlihat dalam mode potret.
+- Papan dan label pemain lebih pas di layar lipat.
+- Aplikasi Android tidak lagi tertutup saat keluar dari permainan.
+
+### en-US
+
+- On Android, you can open rooms and profiles in portrait without crashes.
+- Avatar choices now appear on narrow Android screens.
+- On iPhone and iPad, reactions stay on screen in portrait.
+- Boards and player labels fit better on foldable screens.
+- Fixed an Android crash when leaving a game.
+
 ## 1.0.13 (Android build 14 / iOS build 15) — 2026-12-15
 
 ### id
