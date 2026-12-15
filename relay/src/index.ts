@@ -3,6 +3,7 @@ import { Inbox } from "./inbox";
 import { cleanUpAccounts, handleAccounts } from "./accounts";
 import { handleTesters } from "./testers";
 import { STATS_REFRESH_MS, Stats } from "./stats";
+import { checkLimits, type LimitsEnv } from "./limits";
 import { logError, logFailure, logThrows, route } from "./log";
 /**
  * Krida online relay: one Durable Object per room forwards bytes between the host phone
@@ -14,7 +15,7 @@ import { logError, logFailure, logThrows, route } from "./log";
  * for quick match and assigns a room code to the first player (host).
  */
 
-export interface Env {
+export interface Env extends LimitsEnv {
   ROOMS: DurableObjectNamespace;
   MATCHMAKERS: DurableObjectNamespace;
   GROUP_MATCHMAKERS: DurableObjectNamespace;
@@ -112,7 +113,9 @@ export default {
     const url = new URL(request.url);
     const where = `${request.method} ${route(url.pathname)}`;
     try {
-      const response = await serve(request, env, url);
+      const allowed = await checkLimits(request, env, url.pathname);
+      if (allowed instanceof Response) return allowed;
+      const response = await serve(allowed, env, url);
       if (response.status >= 500) logFailure(where, response.status);
       return response;
     } catch (e) {

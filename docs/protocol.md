@@ -250,6 +250,11 @@ on purpose) ends the room at once the same way; a dropped connection gets the gr
 | `4013` | Message over 64 KB |
 | `4029` | Rate limited (bursts of 50, 20 messages/s sustained) |
 
+Every request to the relay, WebSocket upgrades included, can also be refused over HTTP:
+`429` `{"error":"slow_down"}` when one address sends too many (try again after `Retry-After`
+seconds; the operation itself was fine), and `413` `{"error":"too_large"}` when the body is
+over the route's size. The numbers are in [online.md](online.md), "Relay limits".
+
 ## Quick match (matchmaker)
 
 Quick match pairs two or more players online without exchanging codes. The relay includes

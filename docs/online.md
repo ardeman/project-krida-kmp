@@ -195,8 +195,9 @@ checks remain open. The approved design and handoff are in
 ## Relay errors
 
 The relay logs its errors (`relay/src/log.ts`), one JSON line each, to Cloudflare Workers Logs.
-`event` is `error` (something was thrown) or `failure` (a 5xx answer from a route, or a bad
-answer from Apple, Google or APNs); `where` is the route or handler, such as
+`event` is `error` (something was thrown), `failure` (a 5xx answer from a route, or a bad
+answer from Apple, Google or APNs) or `limited` (a limit below refused someone; at most one
+line a minute); `where` is the route or handler, such as
 `POST /v1/progress/sync` or `Room.alarm`.
 
 - Read them in the Cloudflare dashboard: Workers, `krida-relay`, Observability, filter
@@ -208,3 +209,23 @@ answer from Apple, Google or APNs); `where` is the route or handler, such as
   request body, a name or an account.
 - New code: let unexpected errors throw, they are logged at the edge. Call `logError` only in a
   `catch` that carries on, and `logFailure` when another service answers badly.
+
+## Relay limits
+
+`relay/src/limits.ts` checks every request before its route runs. Routes keep their own
+tighter limits on top (logins, friend codes, invites, games played).
+
+| What | Limit |
+|---|---|
+| Requests per address | 600 a minute |
+| Sign-in (`/v1/auth/*`), purchase checks (`/v1/plus/verify`, `/v1/partner/remove-ads`) per address | 60 a minute |
+| Body | 64 KB; store notices 256 KB, tester report with picture 1.7 MB, payout proof 1.1 MB |
+| Messages in a quick match search, per socket | 30 in ten seconds, then close code `4029` |
+| Messages in a room, per socket | 64 KB each, bursts of 50, 20 a second |
+
+- The counters are Cloudflare's rate limit bindings (`[[ratelimits]]` in `wrangler.toml`). They
+  count per Cloudflare location and are approximate; Krida stores no address for them.
+- Mobile carriers put many phones behind one address, so the numbers are meant to stop floods.
+  If `limited` shows up in the log on an ordinary day, raise them.
+- A route that needs a bigger body must be added to `BODY`, or it answers `413`.
+- If a counter fails, requests go through.

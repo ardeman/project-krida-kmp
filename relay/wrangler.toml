@@ -6,6 +6,18 @@ workers_dev = true
 upload_source_maps = true
 routes = [{ pattern = "krida-relay.ardeman.com", custom_domain = true }]
 
+# Limits per address and minute, in each Cloudflare location (src/limits.ts). Carriers put many
+# phones behind one address, so they stop floods, not busy players.
+[[ratelimits]]
+name = "REQUEST_LIMIT"
+namespace_id = "4201"
+simple = { limit = 600, period = 60 }
+
+[[ratelimits]]
+name = "COSTLY_LIMIT"
+namespace_id = "4202"
+simple = { limit = 60, period = 60 }
+
 # Error log (src/log.ts). Invocation logs stay off: they keep each request's URL and IP
 # address, and the privacy page says that traffic is not logged.
 [observability]

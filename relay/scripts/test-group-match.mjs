@@ -335,3 +335,11 @@ test('werewolf humans-only works at five', async t => {
   assert.equal(players[0].last.bots, 0);
   assert.equal(players[0].last.seats, 5);
 });
+
+test('a socket that floods the matchmaker is closed', async t => {
+  const f = setup(t); const a = await f.add();
+  for (let i = 0; i < 30; i++) await f.worker.webSocketMessage(a, JSON.stringify({ type: 'nothing' }));
+  assert.equal(a.closeCode, undefined);
+  await f.worker.webSocketMessage(a, JSON.stringify({ type: 'nothing' }));
+  assert.equal(a.closeCode, 4029);
+});

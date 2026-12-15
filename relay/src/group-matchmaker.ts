@@ -32,8 +32,12 @@ function maxPlayers(game?: string): number {
   if (game === "werewolf") return 8;
   return 4;
 }
+/** A player taps a few times per search; more than this in ten seconds is not a person. */
+const MAX_ACTIONS = 30;
 
 export class GroupMatchmaker implements DurableObject {
+  /** Messages per socket; in memory only, which is enough for a rough limit. */
+  private actions = new WeakMap<WebSocket, { since: number; count: number }>();
   constructor(private ctx: DurableObjectState, private env?: Env) {}
 
   private matching = new Set<string>();
@@ -83,6 +87,7 @@ export class GroupMatchmaker implements DurableObject {
   async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer): Promise<void> {
     const t = this.ticket(ws);
     if (t.phase === "done") return;
+    if (!this.allow(ws)) { ws.close(4029, "rate limited"); return; }
     let action: string;
     let revision: number;
     let seats: number;
@@ -274,6 +279,16 @@ export class GroupMatchmaker implements DurableObject {
     if (deadlines.length) await this.ctx.storage.setAlarm(Math.min(...deadlines));
     else await this.ctx.storage.deleteAlarm();
   }
+  /** False once a socket sends more than [MAX_ACTIONS] messages in ten seconds. */
+  private allow(ws: WebSocket): boolean {
+    const now = Date.now();
+    const last = this.actions.get(ws);
+    const window = last && now - last.since < 10_000 ? last : { since: now, count: 0 };
+    window.count++;
+    this.actions.set(ws, window);
+    return window.count <= MAX_ACTIONS;
+  }
+
   private send(ws: WebSocket, message: object): void { try { ws.send(JSON.stringify(message)); } catch { /* Close handler removes the ticket. */ } }
   private code(): string {
     const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";

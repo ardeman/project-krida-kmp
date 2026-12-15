@@ -35,6 +35,17 @@ export function logFailure(where: string, status: number, detail = ""): void {
   console.error(JSON.stringify({ event: "failure", where, status, detail: scrub(detail) }));
 }
 
+/** When each limit was last logged; in memory, so a flood fills no log. */
+const limitedAt = new Map<string, number>();
+
+/** Notes that a limit (src/limits.ts) refused someone, at most once a minute per limit. */
+export function logLimited(limit: string, path: string): void {
+  const now = Date.now();
+  if (now - (limitedAt.get(limit) ?? 0) < 60_000) return;
+  limitedAt.set(limit, now);
+  console.warn(JSON.stringify({ event: "limited", limit, where: route(path) }));
+}
+
 /** Makes a Durable Object log what its handlers throw. The error still reaches the runtime. */
 export function logThrows(type: { prototype: object; name: string }, name: string): void {
   const proto = type.prototype as Record<string, unknown>;
