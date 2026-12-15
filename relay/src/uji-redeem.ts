@@ -2,7 +2,8 @@
  * Tester point redemption (docs/decisions.md, "Tester point redemption").
  *
  * A tester account (`uji_people`, site login) links to one game account (`users`)
- * with a one-time code the game shows. Points from verified reports buy in-game
+ * by signing in with Google or Apple on the site, or with a one-time code that game
+ * versions up to 1.0.14 show. Points from verified reports buy in-game
  * rewards for that game account; invite-code points never count. The lifetime
  * `uji_people.points` is left alone, so the Founding badge and credits never drop:
  * the spendable balance is earned report points minus the `uji_redemptions` ledger.
@@ -23,6 +24,12 @@ export const UJI_REDEEM_SCHEMA = [
      reward TEXT NOT NULL, cost INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS uji_redemptions_person ON uji_redemptions (person_id)`,
   `CREATE INDEX IF NOT EXISTS uji_links_newest ON uji_links (linked_at)`,
+  // The newest email code per game account, for its first visit to the tester pages.
+  `CREATE TABLE IF NOT EXISTS uji_email_codes (
+     user_id TEXT PRIMARY KEY, contact TEXT NOT NULL, code_hash TEXT NOT NULL,
+     tries INTEGER NOT NULL DEFAULT 0, expires INTEGER NOT NULL)`,
+  // Tester accounts whose email was proven by a letter (a code or a password reset).
+  `CREATE TABLE IF NOT EXISTS uji_verified (person_id TEXT PRIMARY KEY, verified_at INTEGER NOT NULL)`,
 ];
 
 /** Points per verified report; must match REPORT_POINTS in testers.ts. */
@@ -97,21 +104,60 @@ export async function redeemLinkCode(
     .bind(await hashCode(code), now)
     .first<{ user_id: string }>();
   if (!row) return { ok: false, error: "bad_code" };
-  const taken = await db.prepare("SELECT 1 AS ok FROM uji_links WHERE user_id = ?").bind(row.user_id).first();
-  if (taken) return { ok: false, error: "account_taken" };
+  return linkAccounts(db, personId, row.user_id, now);
+}
+
+/** Links a tester to a game account, when neither has a link yet. */
+export async function linkAccounts(
+  db: D1Database,
+  personId: string,
+  userId: string,
+  now = Date.now(),
+): Promise<LinkResult> {
   await db.batch([
-    // OR IGNORE: a concurrent link for either side loses quietly; the check below decides.
+    // OR IGNORE: a link either side already has stays; the check below decides.
     db.prepare("INSERT OR IGNORE INTO uji_links (person_id, user_id, linked_at) VALUES (?, ?, ?)")
-      .bind(personId, row.user_id, now),
-    db.prepare("DELETE FROM uji_link_codes WHERE user_id = ?").bind(row.user_id),
+      .bind(personId, userId, now),
+    db.prepare("DELETE FROM uji_link_codes WHERE user_id = ?").bind(userId),
   ]);
-  const linked = await db
-    .prepare("SELECT 1 AS ok FROM uji_links WHERE person_id = ? AND user_id = ?")
-    .bind(personId, row.user_id)
-    .first();
-  if (!linked) return { ok: false, error: "account_taken" };
-  const user = await db.prepare("SELECT name FROM users WHERE id = ?").bind(row.user_id).first<{ name: string }>();
+  const own = await db.prepare("SELECT user_id FROM uji_links WHERE person_id = ?").bind(personId)
+    .first<{ user_id: string }>();
+  if (!own) return { ok: false, error: "account_taken" };
+  if (own.user_id !== userId) return { ok: false, error: "already_linked" };
+  const user = await db.prepare("SELECT name FROM users WHERE id = ?").bind(userId).first<{ name: string }>();
   return { ok: true, name: user?.name ?? "" };
+}
+
+export interface GameUser {
+  id: string;
+  name: string;
+  provider: string;
+}
+
+/** The game account behind a game session token (accounts.ts, `sessions`), or null. */
+export async function gameUser(db: D1Database, token: unknown): Promise<GameUser | null> {
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
+  const hash = btoa(String.fromCharCode(...digest)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return db.prepare(
+    `SELECT u.id, u.name, u.provider FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,
+  ).bind(hash).first<GameUser>();
+}
+
+/**
+ * The game account linked to a tester session. `null`: no such session; `unlinked`: signed
+ * in on the site, but without a game account. Read access only: a tester signs in with a
+ * password, so it must never become a game session.
+ */
+export async function testerGameUser(db: D1Database, token: string): Promise<GameUser | "unlinked" | null> {
+  if (!/^[A-Z2-9]{32}$/.test(token)) return null;
+  const row = await db.prepare(
+    `SELECT u.id, u.name, u.provider FROM uji_sessions s
+     LEFT JOIN uji_links l ON l.person_id = s.person_id LEFT JOIN users u ON u.id = l.user_id
+     WHERE s.token = ? AND s.created_at >= datetime('now', '-30 days')`,
+  ).bind(token).first<{ id: string | null; name: string; provider: string }>();
+  if (!row) return null;
+  return row.id ? { id: row.id, name: row.name, provider: row.provider } : "unlinked";
 }
 
 export interface StaffLink {

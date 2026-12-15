@@ -9,7 +9,7 @@ import { PARTNER_SCHEMA, attachPartner, attribution, canClaimPartner, claimPartn
  * Google runs as a browser flow through the relay (the client secret stays here), bound to
  * the app with a PKCE-style challenge so another app catching the krida:// redirect cannot
  * use the code. Apple sends the identity token from the native sheet, verified against
- * Apple's keys. The merch website signs in with Apple through the same relay (a Services ID
+ * Apple's keys. The website signs in with Apple through the same relay (a Services ID
  * grouped under the app's App ID, so Apple gives the same user id as in the app).
  */
 import type { Env } from "./index";
@@ -24,7 +24,7 @@ import { SEASON_FRAME, SEASON_TITLE } from "./season";
 import {
   ACHIEVEMENT_STARS, OPENED_ITEMS, OPENED_STARS, STARS_SCHEMA, type Credit, grantFor, readBook, settle, writeBook,
 } from "./stars";
-import { TESTER_FRAME, UJI_REDEEM_SCHEMA, issueLinkCode } from "./uji-redeem";
+import { TESTER_FRAME, UJI_REDEEM_SCHEMA, issueLinkCode, testerGameUser } from "./uji-redeem";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const STATE_MS = 10 * 60_000;
@@ -162,13 +162,23 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     return result === "ok" ? json({ ok: true }) : fail(result === "invalid_partner" ? 400 : 409, result);
   }
   if (path === "/v1/uji-link/code" && method === "POST") {
-    // The game shows this code; the tester types it on /uji/ (src/uji-redeem.ts).
+    // Game versions up to 1.0.14 show this code; the tester types it on /uji/ (src/uji-redeem.ts).
     const user = await authed(db, request);
     if (!user) return fail(401, "unauthorized");
     return json(await issueLinkCode(db, user.id));
   }
   if (path === "/v1/merch") {
     const user = await authed(db, request);
+    if (!user && method === "GET") {
+      // Signed in on the site by email: the linked account's points and orders, to look at only.
+      const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer /, "");
+      const linked = await testerGameUser(db, token).catch(() => null); // no tester tables yet
+      if (linked === "unlinked") return fail(409, "not_linked");
+      if (linked) {
+        const view = await merch(db, linked.id, env.MERCH_ENABLED === "true", "GET", {});
+        return json({ ...(await view.json<Record<string, unknown>>()), view: { name: linked.name, provider: linked.provider } });
+      }
+    }
     if (!user) return fail(401, "unauthorized");
     return merch(db, user.id, env.MERCH_ENABLED === "true", method, method === "POST" ? await body(request) : {});
   }
@@ -237,13 +247,13 @@ async function googleStart(env: Env, db: D1Database, url: URL): Promise<Response
   if (!TOKEN_RE.test(challenge)) return fail(400, "bad_challenge");
   const now = Date.now();
   const state = randomToken();
-  const target = url.searchParams.get("merch");
+  const target = siteTarget(url);
   const referral = target ? "" : partnerCode(url.searchParams.get("partner"));
   if (!target && url.searchParams.get("partner") && (!referral ||
       !await db.prepare("SELECT 1 FROM uji_promos WHERE code=?").bind(referral).first())) {
     return backToApp({error: "invalid_partner"});
   }
-  const prefix = target === "en" || target === "id" ? target + ":" : referral ? referral + ":" : "";
+  const prefix = target ? target + ":" : referral ? referral + ":" : "";
   await db.batch([
     db.prepare("DELETE FROM auth_pending WHERE expires < ?").bind(now),
     db.prepare("INSERT INTO auth_pending (id, kind, challenge, expires) VALUES (?, 'state', ?, ?)")
@@ -266,8 +276,8 @@ async function googleCallback(env: Env, db: D1Database, url: URL): Promise<Respo
   const pending = await takePending(db, state, "state");
   if (!pending) return backToApp({ error: "expired" });
 
-  const lang = /^(en|id):/.exec(pending.challenge)?.[1];
-  const finish = (params: Record<string, string>) => lang ? backToMerch(lang, params) : backToApp(params);
+  const target = /^((?:en|id)-[a-z]+):/.exec(pending.challenge)?.[1];
+  const finish = (params: Record<string, string>) => target ? backToSite(target, params) : backToApp(params);
   if (!code) return finish({ error: "cancelled" });
   const reply = await fetch(env.GOOGLE_TOKEN_URL ?? GOOGLE_TOKEN_URL, {
     method: "POST",
@@ -311,10 +321,26 @@ async function exchange(db: D1Database, input: Record<string, unknown>): Promise
   return user ? json({ token: await newSession(db, user.id), user: publicUser(user) }) : fail(401, "bad_code");
 }
 
-/** Back to the merch page in the chosen language, with the result in the fragment. */
-function backToMerch(lang: string, params: Record<string, string>): Response {
-  return Response.redirect("https://krida.ardeman.com/" + (lang === "en" ? "en/" : "") +
-    "merch/#" + new URLSearchParams(params), 302);
+/** Site pages that sign in with Google or Apple, by language. */
+const SITE_PAGES: Record<string, string> = {
+  "id-merch": "merch/", "en-merch": "en/merch/",
+  "id-login": "masuk/", "en-login": "en/login/",
+  "id-settings": "pengaturan/", "en-settings": "en/settings/",
+};
+
+/** The site page a sign-in starts from (`?merch=id`, `?login=en`, …), or "" for the app. */
+function siteTarget(url: URL): string {
+  for (const page of ["merch", "login", "settings"]) {
+    const target = `${url.searchParams.get(page)}-${page}`;
+    if (Object.hasOwn(SITE_PAGES, target)) return target;
+  }
+  return "";
+}
+
+/** Back to the site page the sign-in started from, with the result in the fragment. */
+function backToSite(target: string, params: Record<string, string>): Response {
+  return Response.redirect("https://krida.ardeman.com/" + (SITE_PAGES[target] ?? "merch/") +
+    "#" + new URLSearchParams(params), 302);
 }
 
 /** Gives the page a one-time code bound to its challenge, as the Google flow does. */
@@ -376,13 +402,13 @@ async function appleSignIn(env: Env, db: D1Database, input: Record<string, unkno
 }
 
 /**
- * Sign in with Apple on the merch website. No scope is asked, so Apple sends no name or
+ * Sign in with Apple on the website. No scope is asked, so Apple sends no name or
  * email; the id token comes back in a form POST. Its nonce must equal the state, which
  * ties the token to this one start, and the state is spent on first use.
  */
 async function appleWebStart(env: Env, db: D1Database, url: URL): Promise<Response> {
-  const lang = url.searchParams.get("merch") === "en" ? "en" : "id";
-  if (!env.APPLE_SERVICES_ID) return backToMerch(lang, { error: "apple_unavailable" });
+  const target = siteTarget(url) || "id-merch";
+  if (!env.APPLE_SERVICES_ID) return backToSite(target, { error: "apple_unavailable" });
   const challenge = url.searchParams.get("challenge") ?? "";
   if (!TOKEN_RE.test(challenge)) return fail(400, "bad_challenge");
   const now = Date.now();
@@ -390,7 +416,7 @@ async function appleWebStart(env: Env, db: D1Database, url: URL): Promise<Respon
   await db.batch([
     db.prepare("DELETE FROM auth_pending WHERE expires < ?").bind(now),
     db.prepare("INSERT INTO auth_pending (id, kind, challenge, expires) VALUES (?, 'apple_state', ?, ?)")
-      .bind(state, lang + ":" + challenge, now + STATE_MS),
+      .bind(state, target + ":" + challenge, now + STATE_MS),
   ]);
   const to = new URL(APPLE_AUTH_URL);
   to.searchParams.set("client_id", env.APPLE_SERVICES_ID);
@@ -410,15 +436,15 @@ async function appleWebCallback(env: Env, db: D1Database, request: Request): Pro
     return fail(400, "bad_request");
   }
   const state = String(form.get("state") ?? "");
-  if (!TOKEN_RE.test(state)) return backToMerch("id", { error: "cancelled" });
+  if (!TOKEN_RE.test(state)) return backToSite("id-merch", { error: "cancelled" });
   const pending = await takePending(db, state, "apple_state");
-  if (!pending) return backToMerch("id", { error: "expired" });
-  const [lang, challenge] = pending.challenge.split(":");
-  if (form.get("error") || !env.APPLE_SERVICES_ID) return backToMerch(lang, { error: "cancelled" });
+  if (!pending) return backToSite("id-merch", { error: "expired" });
+  const [target, challenge] = pending.challenge.split(":");
+  if (form.get("error") || !env.APPLE_SERVICES_ID) return backToSite(target, { error: "cancelled" });
   const claims = await verifyAppleToken(env, String(form.get("id_token") ?? ""), env.APPLE_SERVICES_ID);
-  if (!claims || claims.nonce !== state) return backToMerch(lang, { error: "failed" });
+  if (!claims || claims.nonce !== state) return backToSite(target, { error: "failed" });
   const user = await upsertUser(db, "apple", claims.sub, "");
-  return backToMerch(lang, { code: await issueAppCode(db, challenge, user.id) });
+  return backToSite(target, { code: await issueAppCode(db, challenge, user.id) });
 }
 
 async function verifyAppleToken(
@@ -535,6 +561,7 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
     db.prepare("DELETE FROM prize_points WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM uji_links WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM uji_link_codes WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM uji_email_codes WHERE user_id = ?").bind(user.id),
     ...detachBuyer(db, user.id),
     db.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
   ]);
@@ -573,6 +600,7 @@ export async function cleanUpAccounts(env: Env): Promise<void> {
     db.prepare("DELETE FROM sessions WHERE COALESCE(last_used, created_at) < ?").bind(now - ttl),
     db.prepare("DELETE FROM push_tokens WHERE session NOT IN (SELECT token_hash FROM sessions)"),
     db.prepare("DELETE FROM auth_pending WHERE expires < ?").bind(now),
+    db.prepare("DELETE FROM uji_email_codes WHERE expires < ?").bind(now),
     // Check-in IPs matter only until a weekly cup's prizes are out; awards and call-offs
     // clear their own, and this drops any older than last week's cup.
     db.prepare("DELETE FROM cup_checkin_ips WHERE cup_id NOT IN (?, ?)")

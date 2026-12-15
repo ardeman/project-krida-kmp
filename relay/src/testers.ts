@@ -4,12 +4,15 @@ import {
 } from "./partner";
 import { logError } from "./log";
 import { closeOrder, merchQueue } from "./merch";
-import { UJI_REDEEM_SCHEMA, cleanLinkCode, redeem, redeemLinkCode, rewardsView, staffLinks, unlink } from "./uji-redeem";
+import {
+  UJI_REDEEM_SCHEMA, cleanLinkCode, gameUser, linkAccounts, redeem, redeemLinkCode, type GameUser, rewardsView, staffLinks, unlink,
+} from "./uji-redeem";
 import { usageReport, type GameUsage } from "./usage";
 /**
  * Tester ledger for the marketing site (`/uji/`, `/ajak/`, and the EN paths).
  *
- * An account is an email plus a password. Sending a report creates the account
+ * An account is an email plus a password, or an email plus a linked game account: the
+ * site then signs in with Google or Apple and swaps that game session for a tester one. Sending a report creates the account
  * when it is new, and a passed report adds one point and the public name.
  * One invite code per email (`KR-…`) also adds one point the first time it is
  * made. Report points buy in-game rewards for a linked game account
@@ -51,6 +54,7 @@ const RENAMES_PER_DAY = 3;
 const SITE = "https://krida.ardeman.com";
 const OTP_MINUTES = 10;
 const STEP_UP_MINUTES = 15;
+const EMAIL_CODE_TRIES = 5;
 
 let schemaReady: Promise<void> | undefined;
 
@@ -289,6 +293,22 @@ function stepUpLetter(code: string): string {
     "",
     code,
     "",
+    "Kalau bukan kamu, abaikan surat ini. Jangan bagikan kodenya.",
+    "If this was not you, ignore this letter. Do not share the code.",
+  ].join("\n");
+}
+
+function emailCodeLetter(code: string): string {
+  return [
+    "Krida",
+    "",
+    "Kode masuk ke situs Krida (berlaku " + OTP_MINUTES + " menit):",
+    "Your code to sign in to the Krida site (valid " + OTP_MINUTES + " minutes):",
+    "",
+    code,
+    "",
+    "Kode ini menautkan akun Google atau Apple ke email ini.",
+    "This code links a Google or Apple account to this email.",
     "Kalau bukan kamu, abaikan surat ini. Jangan bagikan kodenya.",
     "If this was not you, ignore this letter. Do not share the code.",
   ].join("\n");
@@ -743,6 +763,9 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
   if (path === "/v1/testers/password/reset" && request.method === "POST") return postReset(request, env);
   if (path === "/v1/testers/promo" && request.method === "POST") return postPromo(request, env);
   if (path === "/v1/testers/link" && request.method === "POST") return postLink(request, env);
+  if (path === "/v1/testers/social" && request.method === "POST") return postSocial(request, env);
+  if (path === "/v1/testers/social/email" && request.method === "POST") return postSocialEmail(request, env);
+  if (path === "/v1/testers/social/verify" && request.method === "POST") return postSocialVerify(request, env);
   if (path === "/v1/testers/unlink" && request.method === "POST") return postUnlink(request, env);
   if (path === "/v1/testers/redeem" && request.method === "POST") return postRedeem(request, env);
   if (path === "/v1/testers/review" && request.method === "POST") return postReview(request, env);
@@ -830,6 +853,9 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
       owner: true,
       founding,
       canPassword: !owner,
+      hasPassword: owner || !!(actor as Person).pass_hash,
+      // An admin's own game account, so it can be linked in Settings too.
+      linked: owner ? null : await linkedGame(db, (actor as Person).id),
       name: owner ? "Pemilik" : (actor as Person).name,
       contact: owner ? ownerEmail(env) : (actor as Person).contact,
       people: counts?.people ?? 0,
@@ -849,12 +875,13 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
     }, 200);
   }
   const person = actor as Person;
-  const [reports, promo, rewards] = await Promise.all([
+  const [reports, promo, rewards, linked] = await Promise.all([
     db.prepare(
       `SELECT id, summary, status, created_at FROM uji_reports WHERE person_id = ?1 ORDER BY created_at DESC LIMIT 50`,
     ).bind(person.id).all(),
     db.prepare(`SELECT code FROM uji_promos WHERE person_id = ?1`).bind(person.id).first<{ code: string }>(),
     rewardsView(db, person.id),
+    linkedGame(db, person.id),
   ]);
   const [balance, history, partner] = promo
     ? await Promise.all([payoutBalance(db, person.id), payoutHistory(db, person.id), partnerSummary(db, person.id)])
@@ -862,6 +889,7 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
   return json({
     owner: false,
     canPassword: true,
+    hasPassword: !!person.pass_hash,
     name: person.name,
     contact: person.contact,
     points: person.points,
@@ -870,6 +898,7 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
     payout: promo ? { enabled: payoutEnabled(env), minimum: MIN_PAYOUT, balance, history } : undefined,
     partner,
     redeemable: true,
+    linked,
     rewards,
     payable: false,
     reports: reports.results || [],
@@ -1056,7 +1085,146 @@ async function postPromo(request: Request, env: TesterEnv): Promise<Response> {
   return json({ code, points_added: PROMO_POINTS, token: token || undefined }, 200);
 }
 
-/** Links the signed-in tester to the game account that shows the code. */
+async function linkedGame(db: D1Database, person: string): Promise<{ name: string; provider: string } | null> {
+  try {
+    return await db.prepare(
+      `SELECT u.name, u.provider FROM uji_links l JOIN users u ON u.id = l.user_id WHERE l.person_id = ?1`,
+    ).bind(person).first<{ name: string; provider: string }>() ?? null;
+  } catch {
+    return null; // `users` belongs to accounts.ts and may not exist yet on a fresh database
+  }
+}
+
+async function readGameUser(env: TesterEnv, token: unknown): Promise<GameUser | null> {
+  // `sessions` and `users` belong to accounts.ts and may not exist yet on a fresh database.
+  return gameUser(env.DB!, token).catch(() => null);
+}
+
+/** Opens a tester session when this game account is linked to a tester. */
+async function linkedSession(env: TesterEnv, userId: string): Promise<Response | null> {
+  const person = await env.DB!.prepare(
+    `SELECT p.id, p.role, p.contact FROM uji_links l JOIN uji_people p ON p.id = l.person_id WHERE l.user_id = ?1`,
+  ).bind(userId).first<{ id: string; role: string; contact: string }>();
+  if (!person) return null;
+  return json({ ok: true, linked: true, contact: person.contact, owner: person.role === "admin", token: await openSession(env, person.id) }, 200);
+}
+
+function gameBearer(request: Request): string {
+  return (request.headers.get("authorization") || "").replace(/^Bearer /, "");
+}
+
+/** A game session (Google or Apple on the site) for a tester session, when the two are linked. */
+async function postSocial(request: Request, env: TesterEnv): Promise<Response> {
+  if (await limited(env, clientIp(request), "social", 120, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  const game = await readGameUser(env, gameBearer(request));
+  if (!game) return json({ error: "login" }, 401);
+  const session = await linkedSession(env, game.id);
+  if (session) return session;
+  // `played`: false warns that this is a new, empty game account, likely the wrong choice.
+  const played = !!await env.DB!.prepare(`SELECT 1 FROM progress WHERE user_id = ?1`).bind(game.id).first();
+  return json({ ok: true, linked: false, name: game.name, provider: game.provider, played }, 200);
+}
+
+/** First time on the tester pages with a game account: mails a code to the email given. */
+async function postSocialEmail(request: Request, env: TesterEnv): Promise<Response> {
+  const game = await readGameUser(env, gameBearer(request));
+  if (!game) return json({ error: "login" }, 401);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const contact = cleanContact(body?.contact);
+  if (!contact) return json({ error: "incomplete" }, 400);
+  if (contact === ownerEmail(env)) return json({ error: "account" }, 403);
+  if (
+    await limited(env, clientIp(request), "social-ip", 12, 15 * 60 * 1000) ||
+    await limited(env, game.id, "social-send", 4, 15 * 60 * 1000) ||
+    // A code allows EMAIL_CODE_TRIES guesses, so this also caps guesses at one address.
+    await limited(env, contact, "social-mail", 8, DAY)
+  ) return json({ error: "slow_down" }, 429);
+  const code = otpDigits();
+  await env.DB!.prepare(
+    `INSERT INTO uji_email_codes (user_id, contact, code_hash, tries, expires) VALUES (?1, ?2, ?3, 0, ?4)
+     ON CONFLICT(user_id) DO UPDATE SET contact = ?2, code_hash = ?3, tries = 0, expires = ?4`,
+  ).bind(game.id, contact, await sha256hex(game.id + ":" + code), Date.now() + OTP_MINUTES * 60_000).run();
+  const ok = await deliverMail(env, contact, "Krida: kode masuk", emailCodeLetter(code));
+  await logMail(env, "Kode masuk", ok);
+  // The same answer whether or not the email has an account.
+  return ok ? json({ ok: true, sent: true }, 200) : json({ error: "mail" }, 503);
+}
+
+/** The mailed code proves the email: makes or finds its account, links it and signs in. */
+async function postSocialVerify(request: Request, env: TesterEnv): Promise<Response> {
+  if (await limited(env, clientIp(request), "social-check", 40, 15 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  const game = await readGameUser(env, gameBearer(request));
+  if (!game) return json({ error: "login" }, 401);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const name = cleanName(body?.name);
+  const code = String(body?.code ?? "").replace(/\s+/g, "");
+  if (!name) return json({ error: "incomplete" }, 400);
+  if (!/^\d{6}$/.test(code)) return json({ error: "code" }, 400);
+  const db = env.DB!;
+  // Counting the guess and reading the code are one statement, so parallel guesses all count.
+  const row = await db.prepare(
+    `UPDATE uji_email_codes SET tries = tries + 1
+     WHERE user_id = ?1 AND tries < ${EMAIL_CODE_TRIES} AND expires >= ?2 RETURNING contact, code_hash`,
+  ).bind(game.id, Date.now()).first<{ contact: string; code_hash: string }>();
+  if (!row || !sameHex(await sha256hex(game.id + ":" + code), row.code_hash)) return json({ error: "code" }, 401);
+  const spent = await db.prepare(`DELETE FROM uji_email_codes WHERE user_id = ?1 AND code_hash = ?2 RETURNING user_id`)
+    .bind(game.id, row.code_hash).first();
+  if (!spent) return json({ error: "code" }, 401);
+
+  // Linked in another tab meanwhile.
+  const before = await linkedSession(env, game.id);
+  if (before) return before;
+
+  const find = () => db.prepare(`SELECT id, pass_hash FROM uji_people WHERE contact = ?1`)
+    .bind(row.contact).first<{ id: string; pass_hash: string | null }>();
+  let person = await find();
+  let passwordCleared = false;
+  if (person) {
+    // Never moves an existing link: it may be the player's own other account (Apple on the
+    // iPhone, Google on Android). If a stranger made it, a password reset removes it.
+    const other = await db.prepare(`SELECT 1 AS ok FROM uji_links WHERE person_id = ?1`).bind(person.id).first();
+    if (other) return json({ error: "already_linked" }, 409);
+    passwordCleared = (await claimEmail(env, person.id, row.contact)).first && !!person.pass_hash;
+  } else {
+    if (await limited(env, clientIp(request), "signup", SIGNUPS_PER_IP, HOUR)) return json({ error: "slow_down" }, 429);
+    await db.prepare(
+      `INSERT OR IGNORE INTO uji_people (id, name, contact, points, role, created_at)
+       VALUES (?1, ?2, ?3, 0, 'user', datetime('now'))`,
+    ).bind(await personId(row.contact), name, row.contact).run();
+    person = (await find())!;
+    await claimEmail(env, person.id, row.contact);
+  }
+  const result = await linkAccounts(db, person.id, game.id);
+  if (!result.ok) return json({ error: result.error }, 409);
+  const session = await linkedSession(env, game.id);
+  return json({ ...(await session!.json<Record<string, unknown>>()), passwordCleared }, 200);
+}
+
+/**
+ * Called once a letter proved who owns the email. Sign-up never checks the address, so the
+ * first proof ends whatever someone else may have set up on it: password, sessions and
+ * linked game account. Later proofs change nothing.
+ */
+async function claimEmail(
+  env: TesterEnv, person: string, contact: string,
+): Promise<{ first: boolean; unlinked: boolean }> {
+  const db = env.DB!;
+  if (await db.prepare(`SELECT 1 AS ok FROM uji_verified WHERE person_id = ?1`).bind(person).first()) {
+    return { first: false, unlinked: false };
+  }
+  const link = await db.prepare(`SELECT user_id FROM uji_links WHERE person_id = ?1`)
+    .bind(person).first<{ user_id: string }>();
+  await db.batch([
+    db.prepare(`DELETE FROM uji_links WHERE person_id = ?1`).bind(person),
+    db.prepare(`UPDATE uji_people SET pass_hash = NULL, pass_salt = NULL WHERE id = ?1`).bind(person),
+    db.prepare(`DELETE FROM uji_sessions WHERE person_id = ?1`).bind(person),
+    db.prepare(`INSERT OR IGNORE INTO uji_verified (person_id, verified_at) VALUES (?1, ?2)`).bind(person, Date.now()),
+  ]);
+  if (link) await writeAudit(env, { key: person, label: contact, owner: false }, "email_claim", contact, link.user_id);
+  return { first: true, unlinked: !!link };
+}
+
+/** Links the signed-in tester to a game account. */
 async function postLink(request: Request, env: TesterEnv): Promise<Response> {
   const actor = await sessionActor(request, env);
   if (!actor || "owner" in actor) return json({ error: "login" }, 401);
@@ -1064,7 +1232,13 @@ async function postLink(request: Request, env: TesterEnv): Promise<Response> {
   if (await limited(env, actor.id, "link", 10, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   if (await limited(env, clientIp(request), "link_ip", 30, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  const result = await redeemLinkCode(env.DB!, actor.id, cleanLinkCode(body?.code));
+  // `game`: a game session from Google or Apple sign-in on the site. `code`: shown by the
+  // game up to version 1.0.14.
+  const game = body?.game === undefined ? null : await readGameUser(env, body.game);
+  if (body?.game !== undefined && !game) return json({ error: "game_session" }, 401);
+  const result = game
+    ? await linkAccounts(env.DB!, actor.id, game.id)
+    : await redeemLinkCode(env.DB!, actor.id, cleanLinkCode(body?.code));
   if (!result.ok) return json({ error: result.error }, result.error === "bad_code" ? 400 : 409);
   return json({ ok: true, rewards: await rewardsView(env.DB!, actor.id) }, 200);
 }
@@ -1102,7 +1276,8 @@ async function postPassword(request: Request, env: TesterEnv): Promise<Response>
   if (!body) return json({ error: "incomplete" }, 400);
   const next = cleanPassword(body.next);
   if (!passwordsMatch(next, body.confirm)) return json({ error: "password_match" }, 400);
-  if (await checkPassword(env, actor, String(body.current ?? ""))) return json({ error: "password" }, 401);
+  // An account made with Google or Apple has no password yet, so there is none to check.
+  if (actor.pass_hash && await checkPassword(env, actor, String(body.current ?? ""))) return json({ error: "password" }, 401);
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const hash = await hashPassword(next, salt);
   await env.DB!.prepare(`UPDATE uji_people SET pass_hash = ?2, pass_salt = ?3 WHERE id = ?1`)
@@ -1188,6 +1363,9 @@ async function postReset(request: Request, env: TesterEnv): Promise<Response> {
     .bind(await sha256hex(token))
     .first<{ person_id: string }>();
   if (!row) return json({ error: "reset" }, 400);
+  const mail = await env.DB!.prepare(`SELECT contact FROM uji_people WHERE id = ?1`)
+    .bind(row.person_id).first<{ contact: string }>();
+  const claim = mail ? await claimEmail(env, row.person_id, mail.contact) : null;
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const hash = await hashPassword(next, salt);
   await env.DB!.batch([
@@ -1200,7 +1378,7 @@ async function postReset(request: Request, env: TesterEnv): Promise<Response> {
     env.DB!.prepare(`DELETE FROM uji_sessions WHERE person_id = ?1`).bind(row.person_id),
   ]);
   const session = await openSession(env, row.person_id);
-  return json({ ok: true, token: session }, 200);
+  return json({ ok: true, token: session, unlinked: !!claim?.unlinked }, 200);
 }
 
 async function staff(request: Request, env: TesterEnv): Promise<boolean> {

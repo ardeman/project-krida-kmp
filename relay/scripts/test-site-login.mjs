@@ -1,0 +1,229 @@
+/** One sign-in for the site: Google or Apple opens the tester pages, email opens merch to look. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
+import { build } from "esbuild";
+
+const bundle = (await build({
+  stdin: {
+    contents: `export { handleAccounts } from "./accounts"; export { handleTesters } from "./testers";`,
+    resolveDir: fileURLToPath(new URL("../src", import.meta.url)), loader: "ts",
+  },
+  bundle: true, write: false, format: "esm", platform: "neutral", external: ["node:*", "cloudflare:*"],
+})).outputFiles[0].text;
+let copies = 0;
+
+async function site() {
+  const raw = new DatabaseSync(":memory:");
+  const DB = {
+    prepare(sql) {
+      const bind = (...args) => ({
+        first: async () => raw.prepare(sql).get(...args) ?? null,
+        all: async () => ({ results: raw.prepare(sql).all(...args) }),
+        run: async () => ({ meta: { changes: Number(raw.prepare(sql).run(...args).changes) } }),
+        now: () => /^\s*SELECT/i.test(sql) ? { results: raw.prepare(sql).all(...args) } : raw.prepare(sql).run(...args),
+      });
+      return { ...bind(), bind };
+    },
+    batch: async (list) => list.map((s) => s.now()),
+  };
+  const worker = await import(`data:text/javascript;base64,${Buffer.from(`${bundle}\n// ${copies++}`).toString("base64")}`);
+  const env = { DB, OWNER_EMAIL: "owner@example.org", APPLE_SERVICES_ID: "web", GOOGLE_CLIENT_ID: "g", GOOGLE_CLIENT_SECRET: "s" };
+  const call = async (method, path, token, body) => {
+    const url = new URL("https://relay.test/v1/" + path);
+    const request = new Request(url, {
+      method, headers: token ? { authorization: "Bearer " + token } : {}, body: body && JSON.stringify(body),
+    });
+    const res = await worker.handleTesters(request, env, url) ?? await worker.handleAccounts(request, env, url);
+    const text = await res.text();
+    return { status: res.status, location: res.headers.get("location"), ...(text ? JSON.parse(text) : {}) };
+  };
+  await call("GET", "cosmetics");
+  await call("GET", "testers");
+  /** A game account with a session, as after Google sign-in. */
+  const game = (id) => {
+    const token = id.repeat(43).slice(0, 43);
+    raw.prepare("INSERT INTO users (id, provider, sub, name, created_at) VALUES (?, 'google', ?, ?, 1)").run(id, id, "Game " + id);
+    raw.prepare("INSERT INTO sessions (token_hash, user_id, created_at, last_used) VALUES (?, ?, ?, ?)")
+      .run(createHash("sha256").update(token).digest("base64url"), id, Date.now(), Date.now());
+    return token;
+  };
+  /** Mail is off here, so put a known code where the mailed one is. */
+  const mailed = async (token, id, contact) => {
+    assert.equal((await call("POST", "testers/social/email", token, { contact })).status, 503);
+    raw.prepare("UPDATE uji_email_codes SET code_hash = ? WHERE user_id = ?")
+      .run(createHash("sha256").update(id + ":123456").digest("hex"), id);
+  };
+  const signUp = async (contact) => (await call("POST", "testers/promo", "", {
+    name: "Sari", contact, password: "long-enough", password_confirm: "long-enough" })).token;
+  return { raw, call, game, mailed, signUp };
+}
+
+test("a Google account without a link proves an email once, then signs straight in", async () => {
+  const { raw, call, game, mailed } = await site();
+  const g = game("a");
+  assert.equal((await call("POST", "testers/social", "x".repeat(43))).status, 401);
+  const first = await call("POST", "testers/social", g);
+  assert.deepEqual([first.linked, first.name, first.played, first.token], [false, "Game a", false, undefined]);
+
+  assert.equal((await call("POST", "testers/social/email", g, { contact: "owner@example.org" })).status, 403);
+  await mailed(g, "a", "new@example.org");
+  assert.equal(raw.prepare("SELECT COUNT(*) n FROM uji_people").get().n, 0, "nothing is made before the code");
+  assert.equal((await call("POST", "testers/social/verify", g, { name: "Sari", code: "000000" })).status, 401);
+  const done = await call("POST", "testers/social/verify", g, { name: "Sari", code: "123456" });
+  assert.equal(done.status, 200);
+  assert.equal(done.passwordCleared, false);
+  const me = await call("GET", "testers/me", done.token);
+  assert.deepEqual([me.name, me.contact, me.hasPassword, me.linked.name], ["Sari", "new@example.org", false, "Game a"]);
+  assert.equal((await call("POST", "testers/social/verify", g, { name: "Sari", code: "123456" })).status, 401, "single use");
+
+  const again = await call("POST", "testers/social", g);
+  assert.equal(again.linked, true);
+  assert.equal((await call("GET", "testers/me", again.token)).contact, "new@example.org");
+
+  // No password yet: the first one needs no current one, the next does.
+  const set = await call("POST", "testers/password", again.token, { next: "first-pass", confirm: "first-pass" });
+  assert.equal(set.status, 200);
+  assert.equal((await call("POST", "testers/password", set.token, { next: "other-pass", confirm: "other-pass" })).status, 401);
+  assert.equal((await call("POST", "testers/login", "", { contact: "new@example.org", password: "first-pass" })).status, 200);
+});
+
+test("five wrong guesses end a code", async () => {
+  const { call, game, mailed } = await site();
+  const g = game("a");
+  await mailed(g, "a", "new@example.org");
+  for (let i = 0; i < 5; i++) await call("POST", "testers/social/verify", g, { name: "S", code: "00000" + i });
+  assert.equal((await call("POST", "testers/social/verify", g, { name: "S", code: "123456" })).status, 401);
+});
+
+test("the first proof of an email removes what a squatter set up on it", async () => {
+  const { raw, call, game, mailed, signUp } = await site();
+  const squatter = await signUp("real@example.org");
+  const g = game("a");
+  await mailed(g, "a", "real@example.org");
+  const done = await call("POST", "testers/social/verify", g, { name: "Real", code: "123456" });
+  assert.equal(done.status, 200);
+  assert.equal(done.passwordCleared, true);
+  const me = await call("GET", "testers/me", done.token);
+  assert.equal(me.linked.name, "Game a");
+  assert.match(me.code, /^KR-/, "points and codes stay with the email");
+  assert.equal((await call("GET", "testers/me", squatter)).status, 401);
+  assert.equal((await call("POST", "testers/login", "", { contact: "real@example.org", password: "long-enough" })).status, 401);
+
+  // Once proven, another game account cannot take the email over, and nothing is cleared.
+  const c = game("c");
+  await mailed(c, "c", "real@example.org");
+  assert.equal((await call("POST", "testers/social/verify", c, { name: "C", code: "123456" })).error, "already_linked");
+  assert.equal((await call("GET", "testers/me", done.token)).linked.name, "Game a");
+  assert.equal(raw.prepare("SELECT COUNT(*) n FROM uji_links").get().n, 1);
+});
+
+const reset = async (raw, call, contact) => {
+  const token = "R".repeat(32);
+  raw.prepare("INSERT INTO uji_resets SELECT ?, id, datetime('now') FROM uji_people WHERE contact = ?")
+    .run(createHash("sha256").update(token).digest("hex"), contact);
+  return call("POST", "testers/password/reset", "", { token, next: "brand-new-pass", confirm: "brand-new-pass" });
+};
+
+test("an email linked to another game account is refused, and only a reset frees it", async () => {
+  const { raw, call, game, mailed, signUp } = await site();
+  const first = await signUp("one@example.org");
+  const apple = game("b");
+  await call("POST", "testers/link", first, { game: apple });
+  const g = game("a");
+  await mailed(g, "a", "one@example.org");
+  assert.equal((await call("POST", "testers/social/verify", g, { name: "S", code: "123456" })).error, "already_linked");
+  // Nothing was touched: same session, password and link.
+  assert.equal((await call("GET", "testers/me", first)).linked.name, "Game b");
+  assert.equal((await call("POST", "testers/login", "", { contact: "one@example.org", password: "long-enough" })).status, 200);
+  assert.equal((await call("POST", "testers/social", apple)).contact, "one@example.org");
+
+  const done = await reset(raw, call, "one@example.org");
+  assert.equal(done.unlinked, true);
+  assert.equal((await call("POST", "testers/social", apple)).linked, false, "the unproven link no longer signs in");
+  assert.equal((await call("GET", "testers/me", first)).status, 401);
+  assert.equal((await call("POST", "testers/link", done.token, { game: g })).status, 200);
+  raw.exec("DELETE FROM uji_resets");
+  assert.equal((await reset(raw, call, "one@example.org")).unlinked, false, "later resets keep the link");
+  assert.equal((await call("POST", "testers/social", g)).linked, true);
+});
+
+test("an old email account joins by its password, or by code when proven, keeping the password", async () => {
+  const { raw, call, game, mailed, signUp } = await site();
+  await signUp("old@example.org");
+  const g = game("a");
+  const login = await call("POST", "testers/login", "", { contact: "old@example.org", password: "long-enough" });
+  assert.equal((await call("POST", "testers/link", login.token, { game: g })).status, 200);
+  assert.equal((await call("POST", "testers/social", g)).contact, "old@example.org");
+
+  await signUp("proven@example.org");
+  await reset(raw, call, "proven@example.org");
+  const h = game("h");
+  await mailed(h, "h", "proven@example.org");
+  const done = await call("POST", "testers/social/verify", h, { name: "P", code: "123456" });
+  assert.equal(done.passwordCleared, false);
+  assert.equal((await call("POST", "testers/login", "", { contact: "proven@example.org", password: "brand-new-pass" })).status, 200);
+  assert.equal(raw.prepare("SELECT COUNT(*) n FROM uji_people").get().n, 2, "no second account");
+});
+
+test("a staff unlink keeps the email account and lets it link again", async () => {
+  const { raw, call, game, mailed, signUp } = await site();
+  const tester = await signUp("one@example.org");
+  const g = game("a");
+  await call("POST", "testers/link", tester, { game: g });
+  raw.exec("DELETE FROM uji_links");
+  assert.equal((await call("GET", "testers/me", tester)).linked, null);
+  assert.equal((await call("POST", "testers/social", g)).linked, false);
+  await mailed(g, "a", "one@example.org");
+  assert.equal((await call("POST", "testers/social/verify", g, { name: "S", code: "123456" })).contact, "one@example.org");
+});
+
+test("guest forms tell an account without a password how to get in", async () => {
+  const { call, game, mailed } = await site();
+  const g = game("a");
+  await mailed(g, "a", "new@example.org");
+  await call("POST", "testers/social/verify", g, { name: "S", code: "123456" });
+  const body = { name: "X", contact: "new@example.org", password: "long-enough", password_confirm: "long-enough" };
+  assert.equal((await call("POST", "testers/promo", "", body)).error, "reset_needed");
+  assert.equal((await call("POST", "testers/login", "", body)).status, 401);
+});
+
+test("settings links a signed-in tester, one account each way", async () => {
+  const { call, game, signUp } = await site();
+  const one = await signUp("one@example.org");
+  const two = await signUp("two@example.org");
+  const g = game("a");
+  assert.equal((await call("POST", "testers/link", one, { game: "bad" })).error, "game_session");
+  assert.equal((await call("POST", "testers/link", one, { game: g })).status, 200);
+  assert.equal((await call("POST", "testers/link", one, { game: g })).status, 200, "a repeat is harmless");
+  assert.equal((await call("POST", "testers/link", two, { game: g })).error, "account_taken");
+  assert.equal((await call("POST", "testers/link", one, { game: game("b") })).error, "already_linked");
+});
+
+test("a tester session sees merch but cannot order or act as the game account", async () => {
+  const { raw, call, game, signUp } = await site();
+  const tester = await signUp("one@example.org");
+  assert.equal((await call("GET", "merch", tester)).error, "not_linked");
+  await call("POST", "testers/link", tester, { game: game("a") });
+  raw.prepare("INSERT INTO prize_points (user_id, balance, updated_at) VALUES ('a', 70, 1)").run();
+  const shop = await call("GET", "merch", tester);
+  assert.deepEqual([shop.status, shop.balance, shop.view.name], [200, 70, "Game a"]);
+  assert.equal((await call("POST", "merch", tester, { action: "cancel" })).status, 401);
+  assert.equal((await call("GET", "me", tester)).status, 401);
+  assert.equal((await call("DELETE", "me", tester)).status, 401);
+  assert.equal((await call("GET", "merch", "Z".repeat(32))).status, 401);
+});
+
+test("sign-in returns only to known site pages", async () => {
+  const { call } = await site();
+  const back = async (query) => {
+    const start = await call("GET", "auth/google/start?challenge=" + "c".repeat(43) + query);
+    const state = new URL(start.location).searchParams.get("state");
+    return (await call("GET", "auth/google/callback?state=" + state)).location;
+  };
+  assert.equal(await back("&login=id"), "https://krida.ardeman.com/masuk/#error=cancelled");
+  assert.equal(await back("&settings=en"), "https://krida.ardeman.com/en/settings/#error=cancelled");
+  assert.equal(await back("&merch=id"), "https://krida.ardeman.com/merch/#error=cancelled");
+});

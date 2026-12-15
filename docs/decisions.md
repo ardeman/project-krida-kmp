@@ -594,8 +594,8 @@ in the same commit as the code.
   tied to store ratings or reviews. Roll out stars and the tester cosmetic first; Plus
   needs a store-free grant, merch waits for merch redemption. Paid testers (per report or
   a monthly panel) are deferred until the legal and tax review.
-  Built 2026-12-14: one tester account links to one game account (a code from the
-  game, typed on `/uji/`), only staff may change a link, and the tester-only reward is
+  Built 2026-12-14: one tester account links to one game account (since 2026-12-15 by Google
+  or Apple sign-in on the site, see "One sign-in for the site"), only staff may change a link, and the tester-only reward is
   a profile frame, `frame_tester` (owner chose the frame over a dice skin).
 - **Ranked (owner, 2026-12-12):** phase 4 mockup approved
   ([mockups/ranked.md](mockups/ranked.md)). Online, all-human rooms only, off by default.
@@ -650,9 +650,34 @@ catalogue stays on the site as "coming soon", and weekly cups keep paying prize 
 ### Merch sign-in (owner, 2026-12-14)
 
 The merch page shows its catalogue to everyone; signing in is only needed to redeem. It
-signs in with the game account, Apple or Google, through the relay, not with a tester
-account and not with a code from the game. Tester points reach merch through the linked
-game account.
+signs in with the game account, Apple or Google, through the relay. Since 2026-12-15 a tester
+session opens it too, to look at only (next section). Tester points reach merch through the
+linked game account.
+
+### One sign-in for the site (owner, 2026-12-15)
+
+Merch, Test and Partner share one sign-in: Google, Apple, or email and password. The game's
+8-character link code is gone from the apps; the relay and the Test page still take codes
+while version 1.0.14 is in use.
+
+- **Linking** happens in Settings (or on merch) by signing in with Google or Apple and
+  confirming the account's name. One tester account, one game account. Only staff move a link.
+- **Google or Apple, not linked yet:** merch opens at once. Test and Partner ask for an email
+  once and mail it a 6-digit code. A new email gets an account without a password; an email
+  that already has an account is linked to it, so points, reports and the `KR-` code stay and
+  no second account is made. Signing in with the old password links it too.
+- **Emails are never matched by themselves.** Sign-up does not check the address, so anyone
+  could have registered someone else's email first. The first time an email is proven (a code
+  or a password reset), an unproven password, its sessions and its game link are removed. A code
+  never replaces an existing link: it answers `already_linked`, and only a reset or staff
+  frees it.
+- **Signed in by email, not linked:** merch shows the catalogue and asks for the game account.
+  Once linked, email sign-in shows merch points and orders, but redeeming or cancelling needs
+  Google or Apple, because a site password must not act as the game account.
+- **Two game accounts** (Apple on the iPhone, Google on Android) stay separate; the second one
+  cannot take the same email. On merch the newest sign-in wins, so the pages never show two people.
+- **Deleted or unlinked game account:** the email account stays and can link again; without a
+  password, the reset mail sets one. The owner signs in by email only.
 
 ### App usage for the owner (owner, 2026-12-15)
 

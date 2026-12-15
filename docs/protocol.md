@@ -434,10 +434,10 @@ creation time. For Partner codes we compare the provider email if supplied but d
 | Request | Body / query | Reply |
 |---|---|---|
 | `POST /v1/auth/apple` | `{identityToken, authorizationCode?, name?}` from the native sheet | `{token, user}` |
-| `GET /v1/auth/google/start` | `?challenge=` base64url SHA-256 of a 32-byte random verifier | 302 to Google |
+| `GET /v1/auth/google/start` | `?challenge=` base64url SHA-256 of a 32-byte random verifier; on the site also `merch`, `login` or `settings` = `id\|en`, the page to come back to | 302 to Google |
 | `GET /v1/auth/google/callback` | Google's `code` and `state` | a page that opens `krida://auth?code=…` (or `?error=cancelled\|expired\|failed`) |
-| `GET /v1/auth/apple/start` | `?challenge=` as for Google, `merch=id\|en` (website only) | 302 to Apple (`form_post`, no scope, `nonce` = `state`) |
-| `POST /v1/auth/apple/callback` | Apple's form post: `state`, `id_token` (audience: the Services ID) | 302 to the merch page with `#code=…` (or `#error=apple_unavailable\|cancelled\|expired\|failed`) |
+| `GET /v1/auth/apple/start` | `?challenge=` as for Google, a site target as below | 302 to Apple (`form_post`, no scope, `nonce` = `state`) |
+| `POST /v1/auth/apple/callback` | Apple's form post: `state`, `id_token` (audience: the Services ID) | 302 to the site page it started from with `#code=…` (or `#error=apple_unavailable\|cancelled\|expired\|failed`) |
 | `POST /v1/auth/exchange` | `{code, verifier}` | `{token, user}` |
 | `GET /v1/me` | `Authorization: Bearer <token>` | `{user}`, or 401 |
 | `PATCH /v1/me` | Bearer, `{name?, avatar?}` | `{user}`; or `bad_name` / `bad_avatar` (400) |
@@ -567,6 +567,8 @@ merch redirect with a single-use code in the URL fragment. PKCE exchange is unch
 The Apple start route does the same for the website; Apple's user id is the app's when the
 Services ID is grouped under the app's App ID, so it is the same account.
 Bearer `GET /v1/merch` returns `{enabled,prices,balance,orders}` without shipping details.
+With a tester session it shows the linked game account, adds `view: {name, provider}`, and
+answers `not_linked` (409) when there is none; `POST` always needs the game session.
 POST to the same route with `{action:"redeem",id,sku,size?,country:"ID",recipient,phone,address,postal,consent}`
 or `{action:"cancel",id}` returns the same shape. IDs are client UUIDs. Duplicate IDs,
 insufficient points or closed orders return 409. See [operations](merch.md).
@@ -635,7 +637,7 @@ inserts the display name into the public list. `GET /v1/testers` returns `{names
 The latter is a subset of approved public names. `GET /v1/testers/me` includes the
 boolean `founding`. On the first tester request after rollout, the relay creates
 `uji_founding` once from distinct existing reporter IDs without touching points.
-A pending report qualifies privately. Only approval publishes a name. Points are not redeemable.
+A pending report qualifies privately. Only approval publishes a name.
 
 `POST /v1/testers/password` changes the password of the signed-in account.
 `POST /v1/testers/name` with `{name}` renames the signed-in account (40 characters at most)
@@ -644,7 +646,7 @@ here or through a report or invite form, lands in the owner's audit list with th
 The public list keeps the name approved with each report, so renaming never edits it.
 
 Public launch guards: a legacy account with no password answers `reset_needed` on the
-report and invite forms (only the reset mail can set its first password). New accounts are
+report and invite forms (the reset mail, or a session from Google or Apple, sets its first password). New accounts are
 capped per IP per hour, logins per IP and per email, reports per IP and per person, and one
 person may have 10 reports waiting (`too_many_pending`). Pictures share a daily budget
 (`shot_busy`) and owner mail stops after 10 reports an hour.
@@ -653,6 +655,24 @@ person may have 10 reports waiting (`too_many_pending`). Pictures share a daily 
 it rejects every waiting report from that report's sender and answers `{count}`.
 `POST /v1/testers/credit/hide` with `{name}` (staff, step-up) takes one name off the
 public list without touching points.
+One sign-in for the site (`docs/decisions.md`). These three take the game session (from
+`POST /v1/auth/exchange`) as Bearer:
+
+- `POST /v1/testers/social` swaps it for a tester session: `{linked: true, token, owner, contact}`,
+  or `{linked: false, name, provider, played}` (`played: false` for an empty game account).
+- `POST /v1/testers/social/email` with `{contact}` mails a 6-digit code (10 minutes, 5 tries)
+  and answers the same whether or not the email has an account; `mail` (503) when not sent.
+- `POST /v1/testers/social/verify` with `{name, code}` makes or finds the email's account,
+  links it and answers as `social` plus `passwordCleared`; `code` (401) when wrong or expired,
+  `already_linked` (409) when the email has another game account.
+
+`POST /v1/testers/link` with `{game: <game session>}`, as the signed-in tester, links the two;
+`already_linked` or `account_taken` (409), `game_session` (401). `{code}` with a code from
+`POST /v1/uji-link/code` still works for app versions up to 1.0.14.
+`GET /v1/testers/me` adds `linked` (`{name, provider}` or null) and `hasPassword`; without a
+password, `POST /v1/testers/password` needs no `current`. A password reset answers
+`unlinked: true` when it removed a link made before the email was proven.
+
 For staff, `GET /v1/testers/me` adds `links`: the newest 100 tester links
 (`{contact, name, game, linkedAt, redeemed}`). `POST /v1/testers/unlink` with
 `{contact, linkedAt}` (staff, step-up) removes that link so both accounts can link again;
