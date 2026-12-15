@@ -122,6 +122,30 @@ https://krida.ardeman.com/en/privacy/.
 **In-app purchase** `hapus_iklan`, English (U.S.) localization on both stores: display name
 "Remove ads", description "Removes all ads and unlocks hints without ads."
 
+### App Store description ending
+
+Goes after the last line of the description above, on the App Store only, in every
+language. Apple rejects a version with subscriptions when the description has no Terms of
+Use (EULA) link (guideline 3.1.2; 1.0.14 was rejected for this on 2026-12-15).
+
+**id**
+
+> KRIDA PLUS
+> Langganan opsional, bulanan atau tahunan: tanpa iklan, petunjuk gratis, statistik lengkap, dan tampilan eksklusif. Langganan diperpanjang otomatis sampai kamu membatalkannya di pengaturan akun App Store.
+>
+> Ketentuan Penggunaan (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+> Ketentuan Krida: https://krida.ardeman.com/ketentuan/
+> Kebijakan Privasi: https://krida.ardeman.com/privasi/
+
+**en-US**
+
+> KRIDA PLUS
+> An optional monthly or yearly subscription: no ads, free hints, detailed stats and exclusive looks. It renews automatically until you cancel it in your App Store account settings.
+>
+> Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+> Krida terms: https://krida.ardeman.com/en/terms/
+> Privacy Policy: https://krida.ardeman.com/en/privacy/
+
 ### Krida Plus launch checklist
 
 Verified 2026-12-14 for Indonesia; on sale in every country since 2026-12-14 (store-equalized prices). Play subscription `krida_plus_monthly` has active

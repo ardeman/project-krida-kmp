@@ -256,7 +256,9 @@ Real users will try online play first; don't push for these, ask whether feedbac
 ## Release setup
 
 - **Current release: 1.0.14** (2026-12-15). Play: versionCode 15, production at 100%. App
-  Store: build 16 waiting for review with the Plus group and both subscriptions, released
+  Store: build 16 rejected 2026-12-15 (3.1.2, no EULA link in the description); link added in
+  both languages ([store.md](store.md)), resubmitted the same day
+  with the Plus group and both subscriptions and waiting for review, released
   automatically after approval; the public version is 1.0.11 (checked 2026-12-15). Notes for
   every version are in [changelog.md](changelog.md).
 - **Path (owner, 2026-11-13):** both stores go straight to production (no TestFlight goal;
