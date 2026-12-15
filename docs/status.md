@@ -266,6 +266,12 @@ Real users will try online play first; don't push for these, ask whether feedbac
 
 ## Release setup
 
+- **Next release: 1.0.15** (owner, 2026-12-15: goes out on its own, without a new feature).
+  Android versionCode 16 / iOS build 18: relay star balance, smaller download, "tickets" and
+  "invite code", no tester link button. iOS can only be submitted once 1.0.14 leaves review.
+  Android sent to Play production at 100% on 2026-12-15, before Google's own review finished. Not
+  checked on a real phone (owner's call): stars earned offline are added once after going online,
+  and the menu music loop restart.
 - **Current release: 1.0.14** (2026-12-15). Play: versionCode 15, production at 100%. App
   Store: build 16 rejected 2026-12-15 (3.1.2, no EULA link in the description); link added in
   both languages ([store.md](store.md)), resubmitted the same day

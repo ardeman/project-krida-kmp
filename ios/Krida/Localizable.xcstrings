@@ -1,6 +1,74 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Stars you earn offline are now kept and added to your account once you are back online.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stars you earn offline are now kept and added to your account once you are back online."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bintang yang kamu dapat saat offline kini tersimpan dan masuk ke akunmu begitu online lagi."
+          }
+        }
+      }
+    },
+    "Prize points from the weekly cup are now called tickets.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prize points from the weekly cup are now called tickets."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poin hadiah dari Piala Mingguan kini bernama tiket."
+          }
+        }
+      }
+    },
+    "Partner codes are now called invite codes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partner codes are now called invite codes."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kode partner kini bernama kode ajakan."
+          }
+        }
+      }
+    },
+    "Krida is now a smaller download.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krida is now a smaller download."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukuran unduhan Krida kini lebih kecil."
+          }
+        }
+      }
+    },
     "On iPhone and iPad, reactions stay on screen in portrait.": {
       "extractionState": "manual",
       "localizations": {

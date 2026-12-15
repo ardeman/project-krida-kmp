@@ -101,11 +101,10 @@
     <string name="whats_new_title">What\'s New</string>
     <string name="whats_new_got_it">Got it</string>
     <string-array name="whats_new_bullets">
-        <item>On Android, you can open rooms and profiles in portrait without crashes.</item>
-        <item>Avatar choices now appear on narrow Android screens.</item>
-        <item>On iPhone and iPad, reactions stay on screen in portrait.</item>
-        <item>Boards and player labels fit better on foldable screens.</item>
-        <item>Fixed an Android crash when leaving a game.</item>
+        <item>Stars you earn offline are now kept and added to your account once you are back online.</item>
+        <item>Prize points from the weekly cup are now called tickets.</item>
+        <item>Partner codes are now called invite codes.</item>
+        <item>Krida is now a smaller download.</item>
     </string-array>
     <string name="menu_more">More options below</string>
     <string name="hint">Hint (watch an ad)</string>

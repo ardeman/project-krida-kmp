@@ -181,42 +181,30 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.14`, Android `versionCode` `15` / iOS build `17` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.15`, Android `versionCode` `16` / iOS build `18` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
 
-### What’s New — 1.0.14 (id)
+### What’s New — 1.0.15 (id)
 
-> Di Android, ruang dan profil kini bisa dibuka dalam mode potret tanpa aplikasi tertutup.
-> Pilihan avatar kini muncul di layar Android yang sempit.
-> Di iPhone dan iPad, reaksi tetap terlihat dalam mode potret.
-> Papan dan label pemain lebih pas di layar lipat.
-> Aplikasi Android tidak lagi tertutup saat keluar dari permainan.
+> Bintang yang kamu dapat saat offline kini tersimpan dan masuk ke akunmu begitu online lagi.
+> Poin hadiah dari Piala Mingguan kini bernama tiket.
+> Kode partner kini bernama kode ajakan.
+> Ukuran unduhan Krida kini lebih kecil.
 
-### What’s New — 1.0.14 (en-US)
+### What’s New — 1.0.15 (en-US)
 
-> On Android, you can open rooms and profiles in portrait without crashes.
-> Avatar choices now appear on narrow Android screens.
-> On iPhone and iPad, reactions stay on screen in portrait.
-> Boards and player labels fit better on foldable screens.
-> Fixed an Android crash when leaving a game.
+> Stars you earn offline are now kept and added to your account once you are back online.
+> Prize points from the weekly cup are now called tickets.
+> Partner codes are now called invite codes.
+> Krida is now a smaller download.
 
-### App Store “What’s New” — 1.0.14
+### App Store “What’s New”
 
 The App Store text and the in-app What's New card on iOS (`WhatsNew.swift`) must not mention
-Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). Leave out the
-Android-only lines above and use only these.
-
-**id**
-
-> Di iPhone dan iPad, reaksi tetap terlihat dalam mode potret.
-> Papan dan label pemain lebih pas di layar lipat.
-
-**en-US**
-
-> On iPhone and iPad, reactions stay on screen in portrait.
-> Boards and player labels fit better on foldable screens.
+Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). The 1.0.15 lines
+above name no platform, so both stores use them as they are.
 
 **Graphics:** shipping files in `docs/brand/store/` (Play icon 512×512, feature graphic
 1024×500, phone screenshots). The screenshot editor lives in Pamer Studio at

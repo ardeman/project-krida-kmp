@@ -35,8 +35,10 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "On iPhone and iPad, reactions stay on screen in portrait.",
-        "Boards and player labels fit better on foldable screens.",
+        "Stars you earn offline are now kept and added to your account once you are back online.",
+        "Prize points from the weekly cup are now called tickets.",
+        "Partner codes are now called invite codes.",
+        "Krida is now a smaller download.",
     ]
 }
 

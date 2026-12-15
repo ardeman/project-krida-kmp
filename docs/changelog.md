@@ -11,6 +11,22 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.15 (Android build 16 / iOS build 18) — 2026-12-15
+
+### id
+
+- Bintang yang kamu dapat saat offline kini tersimpan dan masuk ke akunmu begitu online lagi.
+- Poin hadiah dari Piala Mingguan kini bernama tiket.
+- Kode partner kini bernama kode ajakan.
+- Ukuran unduhan Krida kini lebih kecil.
+
+### en-US
+
+- Stars you earn offline are now kept and added to your account once you are back online.
+- Prize points from the weekly cup are now called tickets.
+- Partner codes are now called invite codes.
+- Krida is now a smaller download.
+
 ## 1.0.14 (Android build 15 / iOS build 17) — 2026-12-15
 
 ### id

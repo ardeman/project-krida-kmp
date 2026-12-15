@@ -96,11 +96,10 @@
     <string name="whats_new_title">Yang Baru</string>
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">
-        <item>Di Android, ruang dan profil kini bisa dibuka dalam mode potret tanpa aplikasi tertutup.</item>
-        <item>Pilihan avatar kini muncul di layar Android yang sempit.</item>
-        <item>Di iPhone dan iPad, reaksi tetap terlihat dalam mode potret.</item>
-        <item>Papan dan label pemain lebih pas di layar lipat.</item>
-        <item>Aplikasi Android tidak lagi tertutup saat keluar dari permainan.</item>
+        <item>Bintang yang kamu dapat saat offline kini tersimpan dan masuk ke akunmu begitu online lagi.</item>
+        <item>Poin hadiah dari Piala Mingguan kini bernama tiket.</item>
+        <item>Kode partner kini bernama kode ajakan.</item>
+        <item>Ukuran unduhan Krida kini lebih kecil.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
     <string name="hint">Petunjuk (tonton iklan)</string>
