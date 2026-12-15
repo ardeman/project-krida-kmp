@@ -188,7 +188,7 @@ struct ProgressScreen: View {
                     .font(Theme.font(12 * s, .bold))
                     .foregroundStyle(Theme.muted)
             } else if account.prizePoints > 0 {
-                Text(String(format: String(localized: "%d prize points", bundle: .app), account.prizePoints))
+                Text(String(format: String(localized: "%d tickets", bundle: .app), account.prizePoints))
                     .font(Theme.font(12 * s, .bold))
                     .foregroundStyle(Theme.muted)
             }

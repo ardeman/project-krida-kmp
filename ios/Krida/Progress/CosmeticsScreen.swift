@@ -34,7 +34,7 @@ struct CosmeticsScreen: View {
         let stars = Int(progress.state.stars)
         let prizePoints = Account.shared.prizePoints
         let subtitle = prizePoints > 0
-            ? String(format: String(localized: "★ %d · %d prize points", bundle: .app), stars, prizePoints)
+            ? String(format: String(localized: "★ %d · %d tickets", bundle: .app), stars, prizePoints)
             : "★ \(stars)"
         NearbyFrame(
             title: Text("Shop", bundle: .app),

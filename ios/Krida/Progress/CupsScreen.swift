@@ -674,7 +674,7 @@ fileprivate func prizeText(_ p: [String: Any]) -> String {
     if let stars = (p["stars"] as? NSNumber)?.intValue, stars > 0 { parts.append("\(stars) ★") }
     if p["item"] as? String == "title_cup" { parts.append(String(localized: "Cup champion", bundle: .app)) }
     if let points = (p["points"] as? NSNumber)?.intValue, points > 0 {
-        parts.append(String(format: String(localized: "%d prize points", bundle: .app), points))
+        parts.append(String(format: String(localized: "%d tickets", bundle: .app), points))
     }
     return parts.isEmpty ? (p["label"] as? String ?? "") : parts.joined(separator: " + ")
 }

@@ -399,7 +399,7 @@
     <string name="cups_match_loss">Kalah · klasemen diperbarui</string>
     <string name="cups_match_pending">Hasil piala menunggu…</string>
     <string name="cups_match_void">Pertandingan batal · lihat Aturan</string>
-    <string name="cups_prize_points">%1$d poin hadiah</string>
+    <string name="cups_prize_points">%1$d tiket</string>
     <string name="cups_prizes_awarded">Hadiah sudah dikreditkan</string>
     <string name="shop_item_title_cup">Juara piala</string>
     <string name="cups_schedule">Jadwal</string>
@@ -780,7 +780,7 @@
     <!-- Cosmetics shop (phase 3) -->
     <string name="shop_title">Toko</string>
     <string name="shop_subtitle">★ %1$d</string>
-    <string name="shop_subtitle_with_prizes">★ %1$d · %2$d poin hadiah</string>
+    <string name="shop_subtitle_with_prizes">★ %1$d · %2$d tiket</string>
     <string name="shop_tab_shop">Toko</string>
     <string name="shop_tab_locker">Koleksi</string>
     <string name="shop_buy">Beli</string>

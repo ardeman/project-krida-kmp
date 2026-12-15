@@ -12383,34 +12383,34 @@
         }
       }
     },
-    "%d prize points": {
+    "%d tickets": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d prize points"
+            "value": "%d tickets"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d poin hadiah"
+            "value": "%d tiket"
           }
         }
       }
     },
-    "★ %d · %d prize points": {
+    "★ %d · %d tickets": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "★ %d · %d prize points"
+            "value": "★ %d · %d tickets"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "★ %d · %d poin hadiah"
+            "value": "★ %d · %d tiket"
           }
         }
       }
