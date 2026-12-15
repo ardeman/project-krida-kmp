@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- Instagram carousel, 3 slides of 1080x1350. Render one with ?s=1..3 (headless Chrome screenshot). -->
+<html lang="id"><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Fraunces:opsz,wght,SOFT@9..144,600,100&display=block">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1350px;overflow:hidden;color:#2B211A;font:600 38px/1.3 "Baloo 2"}
+section{display:none;position:relative;width:1080px;height:1350px;overflow:hidden;background:radial-gradient(circle at 35% 25%,#F7D7B5,#E39A5C 90%)}
+section.on{display:block}
+h1{font:600 124px/1.0 Fraunces;font-variation-settings:"SOFT" 100;letter-spacing:-.025em}
+h1.m{font-size:100px}
+.logo{position:absolute;left:84px;top:80px;height:78px}
+.abs{position:absolute;left:84px;right:84px}
+.url{font-weight:800;font-size:46px;color:#FFF7EC;background:#7A3D14;border-radius:99px;padding:16px 40px 12px;display:inline-block}
+.clay{background:#FFF7EC;border-radius:44px;box-shadow:10px 16px 30px #5a301240,-6px -6px 18px #fff7ecb0,inset 2px 2px 3px #fff,inset -4px -5px 10px #8f552a2e}
+.phone{position:absolute;width:1240px;height:583px;border-radius:92px;border:14px solid #17120f;overflow:hidden;background:#17120f;box-shadow:24px 44px 70px #5a301270;transform:rotate(-5deg)}
+.phone div{width:1212px;height:555px;border-radius:78px;background:url(../store/screenshots/iphone-6.9-1320x2868/id/03-congklak.png) -72px -1491px/1348px auto}
+.lens{position:absolute;width:330px;height:330px;border-radius:50%;border:20px solid #2E998F;overflow:hidden;box-shadow:12px 20px 40px #2b211a80;background:#8F552A}
+.lens i{position:absolute;inset:0;background:url(../store/screenshots/iphone-6.9-1320x2868/id/03-congklak.png) -1251px -3005px/2400px auto}
+.handle{position:absolute;width:44px;height:210px;border-radius:24px;background:#2E998F;transform:rotate(-42deg);box-shadow:12px 14px 24px #2b211a50}
+.row{display:flex;align-items:center;gap:40px;padding:38px 44px;margin-bottom:32px}
+.n{flex:none;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:60px;line-height:1;padding-top:8px}
+b{display:block;font-weight:800;font-size:50px;line-height:1.1}
+.row span{color:#5A4537;display:block;margin-top:8px}
+.card{position:absolute;width:440px;height:540px;top:470px;text-align:center;padding-top:40px}
+.art{height:250px;display:grid;place-items:center}
+.pts{font-weight:800;font-size:76px;line-height:1;margin:34px 0 10px}
+.ring{width:236px;height:236px;border-radius:50%;border:20px solid #2E998F;background:#C9783A;display:grid;place-items:center}
+</style>
+<section id="s1">
+ <img class="logo" src="../wordmark.svg">
+ <h1 class="abs" style="top:196px;font-size:114px">Main game,<br>temukan<br>yang aneh.</h1>
+ <div class="phone" style="left:-40px;top:582px"><div></div></div>
+ <div class="handle" style="left:835px;top:1000px"></div>
+ <div class="lens" style="left:560px;top:750px"><i></i></div>
+ <div class="abs" style="bottom:56px;right:auto"><p style="font-weight:800;font-size:50px;line-height:1.1">Jadi Krida Community Tester</p></div>
+</section>
+<section id="s2">
+ <img class="logo" src="../wordmark.svg">
+ <h1 class="abs m" style="top:212px">Caranya<br>gampang.</h1>
+ <div class="abs" style="top:474px">
+  <div class="clay row"><div class="n" style="background:#D6453D">1</div><div><b>Unduh Krida</b><span>Gratis di Google Play dan App Store.</span></div></div>
+  <div class="clay row"><div class="n" style="background:#2F6FD1">2</div><div><b>Main seperti biasa</b><span>Congklak, ludo, gaple, dan lainnya.</span></div></div>
+  <div class="clay row"><div class="n" style="background:#3E9A4F">3</div><div><b>Laporkan temuanmu</b><span>Ada bug atau saran? Kirim ke kami.</span></div></div>
+ </div>
+ <div class="abs" style="bottom:84px"><span class="url">krida.ardeman.com/uji</span></div>
+</section>
+<section id="s3">
+ <img class="logo" src="../wordmark.svg">
+ <h1 class="abs m" style="top:212px">Laporan lolos,<br>dapat poin.</h1>
+ <div class="clay card" style="left:84px"><div class="art"><svg width="250" height="250" viewBox="0 0 24 24"><path d="M12 2.2l3 6.2 6.8.9-5 4.7 1.3 6.8L12 17.5l-6.1 3.3 1.3-6.8-5-4.7 6.8-.9z" fill="#F0B429" stroke="#F0B429" stroke-width="1.6" stroke-linejoin="round"/></svg></div><p class="pts">2 poin</p><p>50 bintang<br>di dalam game</p></div>
+ <div class="clay card" style="right:84px"><div class="art"><div class="ring"><img src="../die.svg" height="130"></div></div><p class="pts">5 poin</p><p>Bingkai profil<br>khusus tester</p></div>
+ <p class="abs" style="top:1046px;font-size:34px">1 laporan lolos = 1 poin. Hadiah tidak bisa diuangkan.<br>Penukaran di iPhone menyusul.</p>
+ <div class="abs" style="bottom:72px"><span class="url">krida.ardeman.com/uji</span></div>
+</section>
+<script>document.getElementById("s"+(new URLSearchParams(location.search).get("s")||1)).className="on"</script>
