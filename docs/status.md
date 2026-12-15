@@ -19,7 +19,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
   (legacy password takeover closed, flood limits, rename log and cap, reject-all, hide a
   public name, Settings page) and weekly merch guards built (8-player field, 14-day
   accounts, one phone/address per account, shared-IP flags and ship/cancel on `/uji/`).
-  Merch orders opened 2026-12-14 (`MERCH_ENABLED`); legal review and IARC still open.
+  Merch orders closed again 2026-12-15, page says coming soon ([merch.md](merch.md)); legal review and IARC still open.
 - **Tester point redemption (2026-12-14):** relay and site deployed 2026-12-14; the
   game's link row ships with the next app release
   ([decisions.md](decisions.md)). Account → Link tester account shows an 8-character code
@@ -72,7 +72,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Restore on each phone (Apple sandbox tester on the iPhone, Play license tester on the
   Pixel). The Play purchase also proves the access of
   `krida-play-billing@pamer-studio.iam.gserviceaccount.com`, last seen as `INVITED`.
-  Merch orders opened 2026-12-14 with the legal check still open; finish it before weekly
+  Merch orders are closed (2026-12-15) with the legal check still open; finish it before weekly
   tournament merch prizes ship. **Cups** mockup approved 2026-12-13
   ([mockups/tournaments.md](mockups/tournaments.md)); hub through results,
   Swiss/bracket advance, weekly prizes and weekly prize-point ledger are in.

@@ -58,7 +58,7 @@ const server = createServer((req, res) => {
 }).listen(MOCK_PORT);
 
 const dev = spawn("npx", [
-  "wrangler", "dev", "--test-scheduled", "--var", `SESSION_TTL_MS:${SESSION_TTL_MS}`, "--port", String(RELAY_PORT), "--persist-to", `.wrangler/smoke-accounts-${Date.now()}`,
+  "wrangler", "dev", "--test-scheduled", "--var", "MERCH_ENABLED:true", "--var", `SESSION_TTL_MS:${SESSION_TTL_MS}`, "--port", String(RELAY_PORT), "--persist-to", `.wrangler/smoke-accounts-${Date.now()}`,
   "--var", `APPLE_JWKS_URL:${mock}/keys`, "--var", `GOOGLE_TOKEN_URL:${mock}/token`,
   "--var", `GOOGLE_CLIENT_ID:${GOOGLE_CLIENT}`, "--var", "GOOGLE_CLIENT_SECRET:test-secret",
   "--var", `APPLE_SERVICES_ID:${SERVICES}`, "--var", `APNS_URL:${mock}`, "--var", "APPLE_TEAM_ID:TEAM123456", "--var", "APNS_KEY_ID:KEY1234567",

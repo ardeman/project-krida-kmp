@@ -1,5 +1,11 @@
 # Merch fulfilment
 
+**Redemption is closed since 2026-12-15** and the page shows the catalogue as coming soon
+([decisions.md](decisions.md)). To open it, set `MERCH_ENABLED = "true"` in
+`relay/wrangler.toml` and `open = true` in `web/src/components/Merch.astro`, and restore the
+weekly cup line in `web/src/components/Home.astro` and the "not open yet" line on the two cup
+rules pages.
+
 The web pages at `/merch/` and `/en/merch/` show the catalogue to everyone and sign in with
 the player's game account, Apple or Google, to redeem.
 
@@ -16,7 +22,7 @@ only says it is not available yet:
 The web flow asks Apple for no name or email and needs no key. An account first made on
 the web has no Apple refresh token, so deleting it cannot revoke at Apple. The owner turned
 `MERCH_ENABLED` on under `[vars]` in `relay/wrangler.toml` on 2026-12-14 (a dashboard value
-would be lost on the next deploy). Only the literal string `true` opens new orders. Turning it off leaves cancellations open.
+would be lost on the next deploy) and off on 2026-12-15. Only the literal string `true` opens new orders. Turning it off leaves cancellations open.
 A guardian self-declares consent for a minor. There is no independent age or identity check.
 
 In the private D1 console, list pending orders. Shipping JSON includes the shirt size

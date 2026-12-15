@@ -641,6 +641,11 @@ in the same commit as the code.
 
 Stickers cost 100 weekly cup prize points and a T-shirt costs 500. See [merch](merch.md).
 
+### Merch redemption closed (owner, 2026-12-15)
+
+Merch earns nothing by itself, so redemption is closed again; no order had been placed. The
+catalogue stays on the site as "coming soon", and weekly cups keep paying prize points.
+
 ### Merch sign-in (owner, 2026-12-14)
 
 The merch page shows its catalogue to everyone; signing in is only needed to redeem. It

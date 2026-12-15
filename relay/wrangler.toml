@@ -103,5 +103,6 @@ PLAY_PACKAGE_NAME = "com.ardeman.krida"
 OWNER_EMAIL = "mail@ardeman.com"
 EMAIL_FROM = "uji@krida.ardeman.com"
 SITE_ORIGIN = "https://krida.ardeman.com"
-# New merch orders (owner, 2026-12-14). Only "true" opens them; cancellations stay open either way.
-MERCH_ENABLED = "true"
+# New merch orders: closed by the owner on 2026-12-15, see docs/decisions.md. Only "true" opens
+# them (with `open` in web/src/components/Merch.astro); cancellations stay open either way.
+MERCH_ENABLED = "false"
