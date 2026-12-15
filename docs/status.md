@@ -30,8 +30,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   then try the staff unlink once on `/uji/` (built 2026-12-15: staff remove a wrong link in
   the game account links card). Cosmetics sync takes Plus,
   season, cup and tester items from the relay's records since 2026-12-15 (relay
-  deployed). Still trusted from the phone: star totals, star items, and the looks sent to
-  other players in a room. Later: a store-free Plus grant, and merch
+  deployed). Star amounts and star items are counted and capped by the relay
+  ([protocol.md](protocol.md); relay deployed 2026-12-15). Next for stars:
+  with the coming app release, a retry queue for offline grants and the relay balance as the
+  final number on signed-in phones (today both apps show the higher one). Still trusted from
+  the phone: XP, counters, and the looks sent to other players in a room. Later: a store-free Plus grant, and merch
   through `prize_points` once merch redemption is open.
 
 - **Google Play (2026-12-14):** production access granted and the app is public; Plus

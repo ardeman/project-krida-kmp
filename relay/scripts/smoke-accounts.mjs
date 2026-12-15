@@ -156,23 +156,26 @@ async function run() {
   const emptyProgress = await call("GET", "/v1/progress", { token: appleAgain.data.token });
   assert.equal(emptyProgress.status, 200);
   assert.equal(emptyProgress.data.stars, 0);
-  const grant1 = await call("POST", "/v1/progress/grant", {
-    token: appleAgain.data.token,
-    json: { key: "smoke:finish:1", xp: 25, stars: 120 },
-  });
+  const win = { token: appleAgain.data.token, json: { key: "finish:ludo:smoke-0001", xp: 25, stars: 9999 } };
+  const grant1 = await call("POST", "/v1/progress/grant", win);
   assert.equal(grant1.status, 200);
-  assert.equal(grant1.data.stars, 120);
   assert.equal(grant1.data.totalXp, 25);
-  const grant2 = await call("POST", "/v1/progress/grant", {
-    token: appleAgain.data.token,
-    json: { key: "smoke:finish:1", xp: 25, stars: 120 },
-  });
-  assert.equal(grant2.data.stars, 120, "same grant key is idempotent");
+  assert.ok(grant1.data.stars <= 5 + 100, "the relay sets the stars of a win");
+  const grant2 = await call("POST", "/v1/progress/grant", win);
+  assert.equal(grant2.data.stars, grant1.data.stars, "same grant key is idempotent");
+  assert.equal((await call("POST", "/v1/progress/grant", {
+    token: appleAgain.data.token, json: { key: "smoke:finish:1", stars: 120 },
+  })).data.error, "bad_request");
   const synced = await call("POST", "/v1/progress/sync", {
     token: appleAgain.data.token,
-    json: { ...grant2.data, stars: 50 },
+    json: { ...grant2.data, stars: 120 },
   });
-  assert.equal(synced.data.stars, 120, "sync keeps the higher stars");
+  assert.equal(synced.data.stars, 120, "stars earned as a guest come along");
+  const lower = await call("POST", "/v1/progress/sync", {
+    token: appleAgain.data.token,
+    json: { ...synced.data, stars: 50 },
+  });
+  assert.equal(lower.data.stars, 120, "sync never lowers the stars");
   const cos0 = await call("GET", "/v1/cosmetics", { token: appleAgain.data.token });
   assert.equal(cos0.status, 200);
   assert.ok(cos0.data.owned.includes("dice_classic"));

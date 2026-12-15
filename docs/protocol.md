@@ -444,10 +444,10 @@ creation time. For Partner codes we compare the provider email if supplied but d
 | `GET /v1/inbox` | Bearer, WebSocket upgrade | the account's invites inbox (below) |
 | `POST /v1/push-token` | Bearer, `{token, env?, lang?}` | 204; stores an iPhone's APNs device token with that session (below) |
 | `GET /v1/progress` | Bearer | Progress snapshot (XP, stars, missions, achievements) |
-| `POST /v1/progress/sync` | Bearer, Progress snapshot JSON | Max-merged snapshot (first sign-in / reinstall) |
-| `POST /v1/progress/grant` | Bearer, `{key, xp?, stars?}` | Snapshot after applying the grant; duplicate `key` is a no-op |
+| `POST /v1/progress/sync` | Bearer, Progress snapshot JSON | Merged snapshot: counters by max, stars within the relay's limits (below) |
+| `POST /v1/progress/grant` | Bearer, `{key, xp?, stars?}` | Snapshot after applying the grant; the relay sets the amounts (below), a duplicate `key` is a no-op, an unknown one is `bad_request` |
 | `GET /v1/cosmetics` | Bearer | Cosmetics snapshot (`owned[]`, `equipped`) |
-| `POST /v1/cosmetics/sync` | Bearer, Cosmetics snapshot JSON | Star items union-merged, granted items from the relay's records (below), equipped kept when owned |
+| `POST /v1/cosmetics/sync` | Bearer, Cosmetics snapshot JSON | Star items paid for or dropped, granted items from the relay's records (below), equipped kept when owned |
 | `POST /v1/cosmetics/buy` | Bearer, `{itemId}` | `{cosmetics, stars}` after a star spend; `insufficient_stars` (400) |
 
 `user` is `{id, name, provider, avatar?, picture?}` with `provider` `"apple"` or `"google"`;
@@ -468,18 +468,36 @@ Apple.
 Progress (phase 2, [mockups/stars.md](mockups/stars.md)): the relay keeps one JSON snapshot
 per account (`totalXp`, `stars`, streak, daily missions, achievements, lifetime counters)
 and a set of grant keys for idempotency. Guests keep progress on the device only. Deleting
-the account deletes the ledger. Privacy: XP, stars and achievement ids for signed-in
+the account deletes the ledger.
+
+The relay counts the stars (`relay/src/stars.ts`); every credit and spend is a `star_log`
+row. Per account and UTC day, grants and sync together add at most 275 stars. Achievements
+come on top: 20 each, at most 100 a day and 320 in all. Plus, cup and tester stars are
+written by the relay and do not count.
+
+- **grant** takes only these keys, and the sent amounts just tell a win from a loss and
+  whether achievements landed with it: `finish:{game}:{uuid}` (25 XP and 5 stars for a win,
+  else 10 XP), `double:{uuid}` (the card's stars, at most 65), `claim:{mission}:{day}` (10,
+  three per day), `ad:{day}:{1-3}` (10). `{day}` is the player's own date, at most one day
+  from the UTC day.
+- **sync** never lowers the balance. A higher `stars` raises it only by what is left of the
+  day, plus 20 per achievement the relay did not know.
+- **First sign-in** may also bring 500 stars earned as a guest, once. The price of items
+  bought as a guest comes out of the same 500.
+
+Local wins cannot be proven, so this bounds cheating and does not prevent it. `totalXp` and
+the counters are still the phone's word. Privacy: XP, stars and achievement ids for signed-in
 players.
 
 Cosmetics (phase 3, [mockups/cosmetics.md](mockups/cosmetics.md)): owned item ids and the
 equipped loadout live in a separate D1 row. `buy` deducts stars from the progress ledger
-server-side so a max-merge cannot restore them. The relay accepts only star-priced items
-from the phone's `owned`. Granted items come from its own records on every read and sync:
+server-side. A star item in the phone's `owned` that the relay has not sold (a purchase made
+offline, or as a guest) is paid from the balance, then from the day's remaining stars, and
+dropped when both fall short. Granted items come from its own records on every read and sync:
 Plus items from an `active` / `grace` subscription, the season frame and title from season
 rewards, `frame_tester` from tester redemptions and `title_cup` from cup prizes. Any other
 id is dropped, and an equipped item that is not owned returns to its default.
-`progress/grant` refuses the relay's own keys (`plus_stars:`, `cup_prize:`, `uji_redeem:`)
-with `bad_request`. Guests keep cosmetics on the device only.
+Guests keep cosmetics on the device only.
 Deleting the account deletes cosmetics with it.
 
 Krida Plus (phase 5, [mockups/plus.md](mockups/plus.md)): the relay stores verified

@@ -109,7 +109,8 @@ agree.
   mission pick and achievement checks.
 - **Signed in:** relay D1 ledger. On sign-in the phone **uploads device progress once** and
   the relay **keeps the max** of each counter (stars, XP, streak, achievement flags,
-  today's mission progress) so a second phone never loses the higher side. After that,
+  today's mission progress) so a second phone never loses the higher side. Since 2026-12-15
+  stars rise only within the relay's limits ([protocol.md](../protocol.md)). After that,
   grants go through `POST /v1/progress/grant` with an idempotency key per grant.
 - Deleting the account deletes the ledger. Sign-out keeps the last synced snapshot on the
   device (playable offline); next sign-in re-merges with max.

@@ -20,6 +20,9 @@ import { CUPS_SCHEMA, TITLE_CUP, prizePointsBalance, routeCups, weeklyCup } from
 import { verifyRemoveAds, PLUS_ITEMS, PLUS_SCHEMA, routePlus, syncAnnualBonus } from "./plus";
 import { RANKED_SCHEMA, routeRanked } from "./ranked";
 import { SEASON_FRAME, SEASON_TITLE } from "./season";
+import {
+  ACHIEVEMENT_STARS, OPENED_ITEMS, OPENED_STARS, STARS_SCHEMA, type Credit, grantFor, readBook, settle, writeBook,
+} from "./stars";
 import { TESTER_FRAME, UJI_REDEEM_SCHEMA, issueLinkCode } from "./uji-redeem";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
@@ -90,6 +93,7 @@ const SCHEMA = [
   ...CUPS_SCHEMA,
   ...MERCH_SCHEMA,
   ...UJI_REDEEM_SCHEMA,
+  ...STARS_SCHEMA,
 ];
 
 interface User {
@@ -513,6 +517,7 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
     db.prepare("DELETE FROM push_tokens WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM progress_grants WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM progress WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM star_log WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM cosmetics WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM ranked_rating WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM ranked_report WHERE user_id = ?").bind(user.id),
@@ -783,48 +788,67 @@ async function getProgress(db: D1Database, user: User): Promise<Response> {
 async function syncProgress(db: D1Database, user: User, input: Record<string, unknown>): Promise<Response> {
   await syncAnnualBonus(db, user.id);
   const local = asSnap(input) ?? EMPTY_PROGRESS;
-  const row = await db.prepare("SELECT snapshot FROM progress WHERE user_id = ?").bind(user.id).first<{ snapshot: string }>();
-  const remote = parseSnap(row?.snapshot) ?? EMPTY_PROGRESS;
-  const merged = mergeProgress(local, remote);
-  await saveProgress(db, user.id, merged);
-  return json(merged);
+  return json(await settle(async () => {
+    const now = Date.now();
+    const book = await readBook(db, user.id, now);
+    const remote = parseSnap(book.progress ?? undefined) ?? EMPTY_PROGRESS;
+    const balance = num(remote.stars);
+    // The phone's total is only a claim: it can raise the balance by what is still allowed.
+    let claim = Math.max(0, Math.floor(num(local.stars)) - balance);
+    const credits: Credit[] = [];
+    const take = (kind: Credit["kind"], most: number) => {
+      const amount = Math.min(claim, most);
+      if (amount <= 0) return;
+      credits.push({ kind, amount });
+      claim -= amount;
+    };
+    // A snapshot with a day came from a phone, so accounts older than the ledger are open.
+    const opened = book.starsOpened || str(remote.dayKey) !== "";
+    if (!opened) take("opening", book.openingLeft);
+    take("daily", book.dailyLeft);
+    const known = new Set(strList(remote.achievements));
+    const fresh = new Set(strList(local.achievements).filter((id) => !known.has(id))).size;
+    take("achievement", Math.min(book.achievementsLeft, fresh * ACHIEVEMENT_STARS));
+    const merged = {
+      ...mergeProgress(local, remote),
+      stars: balance + credits.reduce((sum, c) => sum + c.amount, 0),
+    };
+    const done = await writeBook(db, user.id, book, {
+      progress: JSON.stringify(merged), credits, keys: book.starsOpened ? [] : [OPENED_STARS],
+    }, now);
+    return { done, value: merged };
+  }));
 }
-
-/** Grant keys only the relay writes. They prove a reward, so a client may not claim one. */
-const RELAY_GRANT_KEY = /^(plus_stars|cup_prize|uji_redeem):/;
 
 async function grantProgress(db: D1Database, user: User, input: Record<string, unknown>): Promise<Response> {
   const key = typeof input.key === "string" ? input.key.slice(0, 120) : "";
-  if (!key || RELAY_GRANT_KEY.test(key)) return fail(400, "bad_request");
-  const xp = Math.max(0, Math.min(10_000, Number(input.xp) || 0));
-  const stars = Math.max(0, Math.min(10_000, Number(input.stars) || 0));
-  const existing = await db.prepare(
-    "SELECT 1 AS ok FROM progress_grants WHERE user_id = ? AND grant_key = ?",
-  ).bind(user.id, key).first();
-  const row = await db.prepare("SELECT snapshot FROM progress WHERE user_id = ?").bind(user.id).first<{ snapshot: string }>();
-  let snap = parseSnap(row?.snapshot) ?? { ...EMPTY_PROGRESS };
-  if (!existing && (xp > 0 || stars > 0)) {
-    snap = {
-      ...snap,
-      totalXp: num(snap.totalXp) + xp,
-      stars: num(snap.stars) + stars,
-    };
-    await db.batch([
-      db.prepare(
-        "INSERT OR IGNORE INTO progress_grants (user_id, grant_key, created_at) VALUES (?, ?, ?)",
-      ).bind(user.id, key, Date.now()),
-      db.prepare(
-        "INSERT INTO progress (user_id, snapshot, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at",
-      ).bind(user.id, JSON.stringify(snap), Date.now()),
-    ]);
-  }
-  return json(snap);
-}
-
-async function saveProgress(db: D1Database, userId: string, snap: ProgressSnap): Promise<void> {
-  await db.prepare(
-    "INSERT INTO progress (user_id, snapshot, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at",
-  ).bind(userId, JSON.stringify(snap), Date.now()).run();
+  const now = Date.now();
+  const grant = grantFor(key, num(input.xp), Math.max(0, num(input.stars)), now);
+  if (!grant) return fail(400, "bad_request");
+  return json(await settle(async () => {
+    const book = await readBook(db, user.id, now);
+    const snap = parseSnap(book.progress ?? undefined) ?? { ...EMPTY_PROGRESS };
+    const seen = await db.prepare(
+      "SELECT 1 AS ok FROM progress_grants WHERE user_id = ? AND grant_key = ?",
+    ).bind(user.id, key).first();
+    if (seen) return { done: true, value: snap };
+    if (grant.limit) {
+      const used = await db.prepare(
+        "SELECT COUNT(*) AS n FROM progress_grants WHERE user_id = ? AND grant_key LIKE ?",
+      ).bind(user.id, grant.limit.like).first<{ n: number }>();
+      if (Number(used?.n ?? 0) >= grant.limit.max) return { done: true, value: snap };
+    }
+    const daily = Math.min(grant.daily, book.dailyLeft);
+    const achievement = Math.min(grant.achievements, book.achievementsLeft);
+    if (grant.xp + daily + achievement <= 0) return { done: true, value: snap };
+    const next = { ...snap, totalXp: num(snap.totalXp) + grant.xp, stars: num(snap.stars) + daily + achievement };
+    const done = await writeBook(db, user.id, book, {
+      progress: JSON.stringify(next),
+      credits: [{ kind: "daily", amount: daily }, { kind: "achievement", amount: achievement }],
+      keys: [key],
+    }, now);
+    return { done, value: next };
+  }));
 }
 
 function parseSnap(raw: string | undefined): ProgressSnap | null {
@@ -955,46 +979,88 @@ async function getCosmetics(db: D1Database, user: User): Promise<Response> {
 
 async function syncCosmetics(db: D1Database, user: User, input: Record<string, unknown>): Promise<Response> {
   const sent = asCosmetics(input) ?? EMPTY_COSMETICS;
-  // The phone's word counts only for star items; the relay's records decide the rest.
-  const local = { ...sent, owned: sent.owned.filter(isStarItem) };
-  const remote = await loadCosmetics(db, user.id);
-  const merged = mergeCosmetics(local, remote);
-  await saveCosmetics(db, user.id, merged);
-  return json(merged);
+  return json(await settle(async () => {
+    const now = Date.now();
+    const book = await readBook(db, user.id, now);
+    const remote = await cosmeticsFrom(db, user.id, book.cosmetics);
+    const progress = parseSnap(book.progress ?? undefined) ?? { ...EMPTY_PROGRESS };
+    // Star items the relay has not sold yet: guest purchases on the first sync, after that
+    // purchases whose request got lost. They are paid for here, or not kept.
+    const opened = book.itemsOpened || hasLoadout(book.cosmetics);
+    const credits: Credit[] = [];
+    const paid: string[] = [];
+    let { openingLeft, dailyLeft } = book;
+    let stars = num(progress.stars);
+    const claims = [...new Set(sent.owned)]
+      .filter((id) => isStarItem(id) && !remote.owned.includes(id))
+      .sort((a, b) => COSMETIC_PRICES[a]!.stars - COSMETIC_PRICES[b]!.stars);
+    for (const id of claims) {
+      const price = COSMETIC_PRICES[id]!.stars;
+      if (!opened && price <= openingLeft) {
+        openingLeft -= price;
+        credits.push({ kind: "opening", amount: price });
+      } else {
+        // Stars earned and spent offline never reached the balance: today's allowance covers them.
+        const short = Math.max(0, price - stars);
+        if (short > dailyLeft) continue;
+        dailyLeft -= short;
+        stars += short - price;
+        credits.push({ kind: "daily", amount: short });
+      }
+      credits.push({ kind: "spend", amount: -price });
+      paid.push(id);
+    }
+    const merged = mergeCosmetics({ ...sent, owned: paid }, remote);
+    const done = await writeBook(db, user.id, book, {
+      cosmetics: JSON.stringify(merged),
+      progress: stars === num(progress.stars) ? undefined : JSON.stringify({ ...progress, stars }),
+      credits,
+      keys: book.itemsOpened ? [] : [OPENED_ITEMS],
+    }, now);
+    return { done, value: merged };
+  }));
+}
+
+/** A loadout is only stored by a phone's sync; relay grants leave it empty. */
+function hasLoadout(raw: string | null): boolean {
+  const snap = raw ? JSON.parse(raw) as { equipped?: Record<string, unknown> } : null;
+  return !!snap?.equipped && Object.keys(snap.equipped).length > 0;
 }
 
 async function buyCosmetic(db: D1Database, user: User, input: Record<string, unknown>): Promise<Response> {
   const itemId = typeof input.itemId === "string" ? input.itemId.slice(0, 64) : "";
-  const price = COSMETIC_PRICES[itemId];
-  if (!price) return fail(400, "bad_request");
-  const cos = await loadCosmetics(db, user.id);
-  const owned = new Set([...DEFAULT_OWNED, ...cos.owned]);
-  if (owned.has(itemId)) {
-    return json({ cosmetics: cos, stars: num((await loadProgressSnap(db, user.id)).stars) });
-  }
-  const progress = await loadProgressSnap(db, user.id);
-  const stars = num(progress.stars);
-  if (stars < price.stars) return fail(400, "insufficient_stars");
-  owned.add(itemId);
-  const equipped = { ...cos.equipped, [price.slot]: itemId };
-  const nextCos: CosmeticsSnap = { owned: [...owned], equipped };
-  const nextStars = stars - price.stars;
-  const nextProgress = { ...progress, stars: nextStars };
-  await db.batch([
-    db.prepare(
-      "INSERT INTO cosmetics (user_id, snapshot, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at",
-    ).bind(user.id, JSON.stringify(nextCos), Date.now()),
-    db.prepare(
-      "INSERT INTO progress (user_id, snapshot, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at",
-    ).bind(user.id, JSON.stringify(nextProgress), Date.now()),
-  ]);
-  return json({ cosmetics: nextCos, stars: nextStars });
+  if (!isStarItem(itemId)) return fail(400, "bad_request");
+  const price = COSMETIC_PRICES[itemId]!;
+  const bought = await settle(async () => {
+    const now = Date.now();
+    const book = await readBook(db, user.id, now);
+    const cos = await cosmeticsFrom(db, user.id, book.cosmetics);
+    const progress = parseSnap(book.progress ?? undefined) ?? { ...EMPTY_PROGRESS };
+    const stars = num(progress.stars);
+    if (cos.owned.includes(itemId)) return { done: true, value: { cosmetics: cos, stars } };
+    if (stars < price.stars) return { done: true, value: null };
+    const cosmetics: CosmeticsSnap = {
+      owned: [...cos.owned, itemId], equipped: { ...cos.equipped, [price.slot]: itemId },
+    };
+    const left = stars - price.stars;
+    const done = await writeBook(db, user.id, book, {
+      cosmetics: JSON.stringify(cosmetics),
+      progress: JSON.stringify({ ...progress, stars: left }),
+      credits: [{ kind: "spend", amount: -price.stars }],
+    }, now);
+    return { done, value: { cosmetics, stars: left } };
+  });
+  return bought ? json(bought) : fail(400, "insufficient_stars");
 }
 
 /** Stored snapshot with granted items taken from the relay's records, not from `owned`. */
 async function loadCosmetics(db: D1Database, userId: string): Promise<CosmeticsSnap> {
   const row = await db.prepare("SELECT snapshot FROM cosmetics WHERE user_id = ?").bind(userId).first<{ snapshot: string }>();
-  const snap = asCosmetics(row?.snapshot ? JSON.parse(row.snapshot) : null) ?? EMPTY_COSMETICS;
+  return cosmeticsFrom(db, userId, row?.snapshot ?? null);
+}
+
+async function cosmeticsFrom(db: D1Database, userId: string, raw: string | null): Promise<CosmeticsSnap> {
+  const snap = asCosmetics(raw ? JSON.parse(raw) : null) ?? EMPTY_COSMETICS;
   const owned = [...new Set([
     ...DEFAULT_OWNED, ...snap.owned.filter(isStarItem), ...await grantedCosmetics(db, userId),
   ])];
@@ -1035,17 +1101,6 @@ function ownedLoadout(equipped: Record<string, string>, owned: string[]): Record
     if (id && owned.includes(id)) out[k] = id;
   }
   return out;
-}
-
-async function loadProgressSnap(db: D1Database, userId: string): Promise<ProgressSnap> {
-  const row = await db.prepare("SELECT snapshot FROM progress WHERE user_id = ?").bind(userId).first<{ snapshot: string }>();
-  return parseSnap(row?.snapshot) ?? { ...EMPTY_PROGRESS };
-}
-
-async function saveCosmetics(db: D1Database, userId: string, snap: CosmeticsSnap): Promise<void> {
-  await db.prepare(
-    "INSERT INTO cosmetics (user_id, snapshot, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET snapshot = excluded.snapshot, updated_at = excluded.updated_at",
-  ).bind(userId, JSON.stringify(snap), Date.now()).run();
 }
 
 function asCosmetics(v: unknown): CosmeticsSnap | null {

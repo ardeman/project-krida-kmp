@@ -1,54 +1,7 @@
 /** Cosmetics ownership through the real account routes, on in-memory SQLite. */
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { DatabaseSync } from "node:sqlite";
-import { build } from "esbuild";
-
-// A fresh module per test: accounts.ts creates its schema once per module.
-const bundle = (await build({
-  entryPoints: [fileURLToPath(new URL("../src/accounts.ts", import.meta.url))],
-  bundle: true, write: false, format: "esm", platform: "neutral", external: ["node:*"],
-})).outputFiles[0].text;
-let copies = 0;
-
-async function relay() {
-  const raw = new DatabaseSync(":memory:");
-  const stmt = (sql, args = []) => ({
-    bind: (...a) => stmt(sql, a),
-    first: async () => raw.prepare(sql).get(...args) ?? null,
-    all: async () => ({ results: raw.prepare(sql).all(...args) }),
-    run: async () => ({ meta: { changes: Number(raw.prepare(sql).run(...args).changes) } }),
-  });
-  const DB = {
-    prepare: (sql) => stmt(sql),
-    batch: async (list) => {
-      const out = [];
-      for (const s of list) out.push(await s.run());
-      return out;
-    },
-  };
-  const source = `${bundle}\n// ${copies++}`;
-  const { handleAccounts } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
-  const token = "t".repeat(43);
-  const call = async (method, path, json) => {
-    const url = new URL(`https://relay.test${path}`);
-    const request = new Request(url, {
-      method,
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: json && JSON.stringify(json),
-    });
-    const response = await handleAccounts(request, { DB }, url);
-    return { status: response.status, data: await response.json() };
-  };
-  await call("GET", "/v1/cosmetics"); // creates the schema
-  const now = Date.now();
-  raw.prepare("INSERT INTO users (id, provider, sub, name, created_at) VALUES ('u', 'apple', 's', 'U', ?)").run(now);
-  raw.prepare("INSERT INTO sessions (token_hash, user_id, created_at, last_used) VALUES (?, 'u', ?, ?)")
-    .run(createHash("sha256").update(token).digest("base64url"), now, now);
-  return { raw, call };
-}
+import { relay } from "./account-relay.mjs";
 
 const GRANTED = [
   "frame_plus", "emotes_plus", "dice_ocean", "dice_orchid",
@@ -121,7 +74,7 @@ test("a client cannot write the relay's grant keys", async () => {
     assert.equal((await call("POST", "/v1/progress/grant", { key, stars: 1 })).status, 400);
   }
   assert.deepEqual(granted((await call("GET", "/v1/cosmetics")).data), []);
-  assert.equal((await call("POST", "/v1/progress/grant", { key: "finish:1", stars: 100 })).data.stars, 100);
+  assert.equal((await call("POST", "/v1/progress/sync", { stars: 100 })).data.stars, 100);
   const buy = await call("POST", "/v1/cosmetics/buy", { itemId: "dice_gold" });
   assert.equal(buy.data.stars, 40);
   assert.equal(buy.data.cosmetics.equipped.dice, "dice_gold");
