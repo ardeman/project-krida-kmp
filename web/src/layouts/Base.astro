@@ -51,7 +51,6 @@ const warmPaths = [
             html:not([data-auth]) .uji-guest,
             html:not([data-auth]) [data-guest-tab],
             html:not([data-auth]) .nav [data-signed-tab],
-            html:not([data-auth]) .uji-who,
             html:not([data-auth]) #uji-pass,
             html:not([data-auth]) #ajak-pass-fields,
             html:not([data-auth]) #ajak-pass2-field,
@@ -82,12 +81,6 @@ const warmPaths = [
             html[data-auth="wait"] .uji-auth-wrap,
             html[data-auth="wait"] .uji-auth-hint {
               display: none !important;
-            }
-            html[data-in] .uji-who,
-            html[data-in] .uji-who[hidden],
-            html[data-auth="wait"] .uji-who,
-            html[data-auth="wait"] .uji-who[hidden] {
-              display: flex !important;
             }
           </style>
           <script is:inline>

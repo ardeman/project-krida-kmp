@@ -697,7 +697,7 @@ invite code and withdrawals, because they may be a player or partner too; they n
 what is their own (pass or reject a report, undo a game link): the owner or another admin does.
 
 On the account pages the word beside the die in the logo is the signed-in account's role: Owner,
-Admin, Partner or Player. Signed out, and on every other page, it is Krida.
+Admin, Partner or Player. Points that can buy rewards stand beside it, instead of a card with name and points. Signed out, and on every other page, it is Krida.
 
 ### App usage for the owner (owner, 2026-12-15)
 

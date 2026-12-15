@@ -743,9 +743,7 @@ html:not([data-in="admin"]) [data-admin-tab] { display: none !important; }
 /* Stats is the owner's alone; an admin keeps the copy below, as they may be a partner too. */
 html[data-role="Admin"] [data-admin-tab] { display: none !important; }
 /* Copy that speaks to testers and partners, not to the owner. */
-html[data-role="Owner"] .for-visitors,
-html[data-role="Owner"] .uji-who.for-visitors[hidden],
-html[data-role="Owner"] .uji-who.for-visitors { display: none !important; }
+html[data-role="Owner"] .for-visitors { display: none !important; }
 html[data-in] #uji-pass,
 html[data-in] #ajak-pass-fields,
 html[data-in] #ajak-pass2-field,
@@ -757,12 +755,6 @@ html[data-auth="wait"] #ajak-pass2-field,
 html[data-auth="wait"] .uji-auth-wrap,
 html[data-auth="wait"] .uji-auth-hint {
   display: none !important;
-}
-html[data-in] .uji-who,
-html[data-in] .uji-who[hidden],
-html[data-auth="wait"] .uji-who,
-html[data-auth="wait"] .uji-who[hidden] {
-  display: flex !important;
 }
 
 .uji-stepup {
@@ -846,7 +838,7 @@ button.install-link:disabled:hover { background: transparent; }
   color: var(--surface);
 }
 /* Links too: .doc a would paint the text in the button colour. */
-a.install-link--solid { color: var(--accent); }
+.doc a.install-link--solid { color: var(--surface); }
 .install-link--solid:hover,
 .install-link--solid:focus-visible {
   background: color-mix(in srgb, var(--accent) 85%, var(--ink)) !important;
@@ -854,7 +846,6 @@ a.install-link--solid { color: var(--accent); }
 form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 /* display:* on these nodes must not defeat [hidden]. */
 .uji-tabs [hidden],
-.uji-who[hidden],
 .uji-card[hidden],
 .uji-code[hidden],
 .uji-result[hidden],
@@ -1274,21 +1265,6 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
   font-weight: 700;
   letter-spacing: 0.04em;
 }
-.uji-who {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-  margin: 0 0 14px;
-  padding: 12px 16px;
-  border: 2px solid transparent;
-  border-radius: var(--radius);
-  background:
-    linear-gradient(var(--surface), var(--surface)) padding-box,
-    var(--clay-rim) border-box;
-  box-shadow: var(--clay-shadow);
-}
-.uji-who p { margin: 0; flex: 1 1 auto; }
 @media (max-width: 560px) {
   .uji-grid { grid-template-columns: 1fr; }
 }

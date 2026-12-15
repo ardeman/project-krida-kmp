@@ -4,7 +4,7 @@ import Wordmark from "./Wordmark.astro";
 /**
  * The logo on the account pages. Signed in, the word next to the die is the account's role
  * (Owner, Admin, Partner or Player) in the wordmark's own lettering; signed out, or until the
- * role is known, it is "Krida".
+ * role is known, it is "Krida". A tester's points stand beside it.
  */
 interface Props {
   href: string;
@@ -19,8 +19,12 @@ const widths = { Owner: 24.6, Admin: 23.6, Player: 23.5, Partner: 28.1 };
   <span class="role-mark"><Wordmark height={26} /></span>
   <svg class="role-word" viewBox="0 0 24.6 7.3" aria-hidden="true"><text x="0" y="6.17" font-size="8.1"></text></svg>
 </a>
+<span class="role-points" id="role-points" hidden></span>
 <style>
   .role-logo { --h: 26px; }
+  .role-points { flex: none; padding: 3px 9px; border-radius: 999px; font-size: 13px; font-weight: 700; line-height: 1.3; white-space: nowrap;
+    color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .role-points[hidden] { display: none; }
   .role-mark { display: inline-flex; overflow: hidden; }
   .role-mark :global(.wordmark) { flex: none; max-width: none; }
   .role-word { display: none; height: var(--h); overflow: visible; }
@@ -38,14 +42,14 @@ const widths = { Owner: 24.6, Admin: 23.6, Player: 23.5, Partner: 28.1 };
     var root = document.documentElement;
     // From the last /me answer for this session. Every site account is a
     // partner; a Google or Apple session alone is a player.
-    function role() {
-      var token = read("kridaUji");
-      if (!token) return read("kridaMerch") ? "Player" : "";
-      var me = null;
+    function lastMe(token) {
       try {
         var saved = JSON.parse(read("kridaUjiMe") || "null");
-        if (saved && saved.token === token) me = saved.me;
-      } catch (e) {}
+        return token && saved && saved.token === token ? saved.me : null;
+      } catch (e) { return null; }
+    }
+    function role(token, me) {
+      if (!token) return read("kridaMerch") ? "Player" : "";
       // The Stats page proves the owner without /me; remember it for the next page.
       var mark = "owner:" + token.slice(0, 8);
       if (root.dataset.staff === "owner") try { sessionStorage.setItem("kridaStaff", mark); } catch (e) {}
@@ -54,7 +58,14 @@ const widths = { Owner: 24.6, Admin: 23.6, Player: 23.5, Partner: 28.1 };
       return "Partner";
     }
     function show() {
-      var word = role();
+      var token = read("kridaUji");
+      var me = lastMe(token);
+      var word = role(token, me);
+      // Points that buy rewards, the same number as in "Redeem points" on the Test page.
+      var points = document.getElementById("role-points");
+      var rewards = me && me.rewards;
+      points.hidden = !rewards;
+      if (rewards) points.textContent = rewards.balance + (root.lang === "en" ? (rewards.balance === 1 ? " point" : " points") : " poin");
       // On <html> too, so the owner's pages can drop the copy for players and partners.
       if (word) root.dataset.role = word;
       else delete root.dataset.role;

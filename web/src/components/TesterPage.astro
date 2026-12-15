@@ -155,10 +155,6 @@ const copy = {
       </div>
 
       <template id="founding-badge"><span class="uji-founder"><span aria-hidden="true">★</span> Founding Tester</span></template>
-      <div class="uji-who for-visitors" id="uji-who" hidden>
-        <p id="uji-who-text"></p>
-      </div>
-
       <div class="uji-pair" id="uji-intro">
       <section class="uji-card">
         <h2>{copy.install}</h2>
@@ -348,8 +344,6 @@ const copy = {
     return t("Menunggu", "Waiting");
   };
 
-  const who = document.getElementById("uji-who");
-  const whoText = document.getElementById("uji-who-text");
   const mineCard = document.getElementById("uji-mine-card");
   const mineTitle = document.getElementById("uji-mine-title");
   const mine = document.getElementById("uji-mine");
@@ -368,12 +362,6 @@ const copy = {
     setSignedInChrome(true);
     uiCookie(me.owner ? "admin" : "1");
     if (me.owner && !document.querySelector(".uji-hide")) loadNames();
-    if (who && whoText) {
-      who.hidden = false;
-      const points = typeof me.points === "number" ? me.points : 0;
-      whoText.textContent = t(me.name + " · " + points + " poin", me.name + " · " + points + " points");
-      if (me.founding) whoText.append(document.getElementById("founding-badge").content.cloneNode(true));
-    }
     if (passBox) {
       passBox.querySelectorAll("input").forEach((input) => {
         input.required = false;
@@ -492,6 +480,9 @@ const copy = {
       reportCards(mine, me.reports, !!me.owner);
       const own = document.getElementById("uji-own-card");
       own.hidden = !me.owner || boss;
+      own.querySelector(".uji-founder")?.remove();
+      // Their own badge stays with their own reports, whether or not a name is listed yet.
+      if (me.founding) (own.hidden ? mineTitle : own.querySelector("h2")).append(" ", document.getElementById("founding-badge").content.cloneNode(true));
       if (!own.hidden) reportCards(document.getElementById("uji-own"), me.ownReports, false);
     }
     showRewards(boss ? null : me.rewards);
@@ -614,6 +605,7 @@ const copy = {
     if (me && body.rewards) {
       me.rewards = body.rewards;
       cacheMe(me);
+      document.documentElement.dataset.auth = "ready"; // the points beside the logo are read again
     }
     showRewards(body.rewards);
   }

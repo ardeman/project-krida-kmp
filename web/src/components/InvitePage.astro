@@ -124,11 +124,6 @@ ${site}?ref=(write your code)`,
         <p>{copy.adult} <a href={`${root}/${copy.termsPath}`}>{copy.termsLabel}</a>.</p>
       </details>
 
-      <template id="founding-badge"><span class="uji-founder"><span aria-hidden="true">★</span> Founding Tester</span></template>
-      <div class="uji-who for-visitors" id="ajak-who" hidden>
-        <p id="ajak-who-text"></p>
-      </div>
-
       <section class="uji-card" id="partner-payouts" hidden aria-live="polite"></section>
 
       <section class="uji-card" id="ajak-staff" hidden>
@@ -254,8 +249,6 @@ ${site}?ref=(write your code)`,
     say(pair[0], pair[1]);
   };
 
-  const who = document.getElementById("ajak-who");
-  const whoText = document.getElementById("ajak-who-text");
   const mine = document.getElementById("ajak-mine");
   const mineTitle = document.getElementById("ajak-mine-title");
   const mineOut = document.getElementById("ajak-mine-out");
@@ -359,12 +352,6 @@ ${site}?ref=(write your code)`,
     window.renderPartnerPayouts(me, { relay, t, money, headers, loadMe, en });
     setSignedInChrome(true);
     uiCookie(me.owner ? "admin" : "1");
-    if (who && whoText) {
-      who.hidden = false;
-      const points = typeof me.points === "number" ? me.points : 0;
-      whoText.textContent = t(me.name + " · " + points + " poin komunitas.", me.name + " · " + points + " community points.");
-      if (me.founding) whoText.append(document.getElementById("founding-badge").content.cloneNode(true));
-    }
     if (passFields) passFields.hidden = true;
     if (pass2Field) pass2Field.hidden = true;
     passFields?.querySelectorAll("input").forEach((input) => { input.required = false; });
