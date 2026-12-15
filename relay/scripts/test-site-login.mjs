@@ -31,10 +31,10 @@ async function site() {
   };
   const worker = await import(`data:text/javascript;base64,${Buffer.from(`${bundle}\n// ${copies++}`).toString("base64")}`);
   const env = { DB, OWNER_EMAIL: "owner@example.org", APPLE_SERVICES_ID: "web", GOOGLE_CLIENT_ID: "g", GOOGLE_CLIENT_SECRET: "s" };
-  const call = async (method, path, token, body) => {
+  const call = async (method, path, token, body, extra) => {
     const url = new URL("https://relay.test/v1/" + path);
     const request = new Request(url, {
-      method, headers: token ? { authorization: "Bearer " + token } : {}, body: body && JSON.stringify(body),
+      method, headers: { ...(token ? { authorization: "Bearer " + token } : {}), ...extra }, body: body && JSON.stringify(body),
     });
     const res = await worker.handleTesters(request, env, url) ?? await worker.handleAccounts(request, env, url);
     const text = await res.text();
@@ -226,4 +226,51 @@ test("sign-in returns only to known site pages", async () => {
   assert.equal(await back("&login=id"), "https://krida.ardeman.com/masuk/#error=cancelled");
   assert.equal(await back("&settings=en"), "https://krida.ardeman.com/en/settings/#error=cancelled");
   assert.equal(await back("&merch=id"), "https://krida.ardeman.com/merch/#error=cancelled");
+});
+
+test("only the owner makes admins, and only from a proven email", async () => {
+  const { raw, call, game, mailed, signUp } = await site();
+  const staff = (token, person) => {
+    raw.prepare("INSERT INTO uji_sessions VALUES (?, ?, datetime('now'))").run(token, person);
+    raw.prepare("INSERT INTO uji_admin_stepups VALUES (?, ?, datetime('now'))").run(token.slice(0, 24), person);
+  };
+  staff("W".repeat(32), "owner");
+  // The step-up token goes in its own header.
+  const role = (token, contact, value) => call("POST", "testers/role", token, { contact, role: value }, { "x-uji-stepup": token.slice(0, 24) });
+  const owner = "W".repeat(32);
+  await signUp("plain@example.org");
+  assert.equal((await role(owner, "nobody@example.org", "admin")).error, "missing");
+  assert.equal((await role(owner, "plain@example.org", "admin")).error, "unproven");
+  const g = game("a");
+  await mailed(g, "a", "new@example.org");
+  await call("POST", "testers/social/verify", g, { name: "S", code: "123456" });
+  assert.equal((await role(owner, "new@example.org", "admin")).status, 200, "no password needed");
+  assert.equal((await call("POST", "testers/social", g)).owner, true);
+  staff("V".repeat(32), raw.prepare("SELECT id FROM uji_people WHERE contact = 'new@example.org'").get().id);
+  assert.equal((await role("V".repeat(32), "plain@example.org", "user")).error, "owner_required");
+  // An admin keeps what they have as a player and partner, but cannot pass their own report.
+  const admin = "V".repeat(32);
+  const id = raw.prepare("SELECT id FROM uji_people WHERE contact = 'new@example.org'").get().id;
+  raw.prepare("UPDATE uji_people SET points = 7 WHERE id = ?").run(id);
+  raw.prepare("INSERT INTO uji_promos (code, person_id, created_at) VALUES ('ABCDEF', ?, datetime('now'))").run(id);
+  raw.prepare(`INSERT INTO uji_reports (id, person_id, device, summary, detail, status, created_at)
+    VALUES ('ABCDEFGH', ?, 'iphone', 'Mine', 'x', 'pending', datetime('now'))`).run(id);
+  const me = await call("GET", "testers/me", admin);
+  assert.deepEqual([me.owner, me.canPassword, me.code, me.points, me.ownReports.length, me.reports[0].contact, !!me.payout, me.merchOrders],
+    [true, true, "ABCDEF", 7, 1, "new@example.org", true, undefined]);
+  const act = (token, path, body) => call("POST", "testers/" + path, token, body, { "x-uji-stepup": token.slice(0, 24) });
+  const pass = (token) => act(token, "review", { id: "ABCDEFGH", status: "verified" });
+  assert.equal((await pass(admin)).error, "own");
+  assert.equal((await act(admin, "review", { id: "ABCDEFGH", status: "rejected" })).error, "own");
+  assert.equal((await act(admin, "review", { id: "ABCDEFGH", status: "rejected", all: true })).error, "own");
+  assert.equal((await act(admin, "unlink", { contact: "new@example.org", linkedAt: me.links[0].linkedAt })).error, "own");
+  const peer = raw.prepare("SELECT id FROM uji_people WHERE contact = 'plain@example.org'").get().id;
+  raw.prepare("UPDATE uji_people SET role = 'admin' WHERE id = ?").run(peer);
+  staff("U".repeat(32), peer);
+  raw.prepare(`INSERT INTO uji_reports (id, person_id, device, summary, detail, status, created_at)
+    VALUES ('BBCDEFGH', ?, 'iphone', 'Two', 'x', 'pending', datetime('now'))`).run(id);
+  assert.equal((await act("U".repeat(32), "review", { id: "BBCDEFGH", status: "verified" })).status, "verified", "another admin may");
+  assert.equal((await pass(owner)).status, "verified");
+  assert.equal((await role(owner, "new@example.org", "user")).status, 200);
+  assert.equal((await call("POST", "testers/social", g)).owner, false);
 });

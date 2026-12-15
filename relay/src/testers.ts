@@ -802,6 +802,32 @@ async function getUsage(request: Request, env: TesterEnv): Promise<Response> {
   }), 200);
 }
 
+/** What an account has of its own: reports, rewards, invite code. Admins are testers and partners too. */
+async function ownView(env: TesterEnv, person: Person) {
+  const db = env.DB!;
+  const [reports, promo, rewards, linked] = await Promise.all([
+    db.prepare(
+      `SELECT id, summary, status, created_at FROM uji_reports WHERE person_id = ?1 ORDER BY created_at DESC LIMIT 50`,
+    ).bind(person.id).all(),
+    db.prepare(`SELECT code FROM uji_promos WHERE person_id = ?1`).bind(person.id).first<{ code: string }>(),
+    rewardsView(db, person.id),
+    linkedGame(db, person.id),
+  ]);
+  const [balance, history, partner] = promo
+    ? await Promise.all([payoutBalance(db, person.id), payoutHistory(db, person.id), partnerSummary(db, person.id)])
+    : [];
+  return {
+    ownReports: reports.results || [],
+    points: person.points,
+    code: promo?.code || "",
+    payout: promo ? { enabled: payoutEnabled(env), minimum: MIN_PAYOUT, balance, history } : undefined,
+    partner,
+    redeemable: true,
+    linked,
+    rewards,
+  };
+}
+
 async function getMe(request: Request, env: TesterEnv): Promise<Response> {
   const actor = await sessionActor(request, env);
   if (!actor) return json({ error: "login" }, 401);
@@ -854,14 +880,14 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
       founding,
       canPassword: !owner,
       hasPassword: owner || !!(actor as Person).pass_hash,
-      // An admin's own game account, so it can be linked in Settings too.
-      linked: owner ? null : await linkedGame(db, (actor as Person).id),
       name: owner ? "Pemilik" : (actor as Person).name,
       contact: owner ? ownerEmail(env) : (actor as Person).contact,
       people: counts?.people ?? 0,
       pending: counts?.pending ?? 0,
       points: counts?.points ?? 0,
       redeemable: false,
+      linked: null,
+      ...(owner ? {} : await ownView(env, actor as Person)),
       payable: false,
       reports: reports.results || [],
       promos: promos.results || [],
@@ -875,33 +901,17 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
     }, 200);
   }
   const person = actor as Person;
-  const [reports, promo, rewards, linked] = await Promise.all([
-    db.prepare(
-      `SELECT id, summary, status, created_at FROM uji_reports WHERE person_id = ?1 ORDER BY created_at DESC LIMIT 50`,
-    ).bind(person.id).all(),
-    db.prepare(`SELECT code FROM uji_promos WHERE person_id = ?1`).bind(person.id).first<{ code: string }>(),
-    rewardsView(db, person.id),
-    linkedGame(db, person.id),
-  ]);
-  const [balance, history, partner] = promo
-    ? await Promise.all([payoutBalance(db, person.id), payoutHistory(db, person.id), partnerSummary(db, person.id)])
-    : [];
+  const { ownReports, ...own } = await ownView(env, person);
   return json({
     owner: false,
     canPassword: true,
     hasPassword: !!person.pass_hash,
     name: person.name,
     contact: person.contact,
-    points: person.points,
     founding,
-    code: promo?.code || "",
-    payout: promo ? { enabled: payoutEnabled(env), minimum: MIN_PAYOUT, balance, history } : undefined,
-    partner,
-    redeemable: true,
-    linked,
-    rewards,
+    ...own,
     payable: false,
-    reports: reports.results || [],
+    reports: ownReports,
   }, 200);
 }
 
@@ -1251,6 +1261,8 @@ async function postUnlink(request: Request, env: TesterEnv): Promise<Response> {
   const contact = cleanContact(body?.contact);
   const linkedAt = Number(body?.linkedAt);
   if (!contact || !Number.isSafeInteger(linkedAt) || linkedAt <= 0) return json({ error: "incomplete" }, 400);
+  // Admins never handle what is their own: the owner or another admin does.
+  if (contact === gate.actor.label) return json({ error: "own" }, 403);
   const gone = await unlink(env.DB!, contact, linkedAt);
   if (!gone) return json({ error: "missing" }, 404);
   await writeAudit(env, gate.actor, "tester_unlink", contact, gone.userId + " · " + gone.game);
@@ -1405,6 +1417,7 @@ async function postReview(request: Request, env: TesterEnv): Promise<Response> {
     .first<{ id: string; person_id: string; status: string; name: string }>();
   if (!report) return json({ error: "missing" }, 404);
   if (report.status !== "pending") return json({ error: "already" }, 409);
+  if (report.person_id === gate.actor.id) return json({ error: "own" }, 403);
   // The name goes on the public list, so it must be the one the reviewer saw.
   if (status === "verified" && typeof body.name === "string" && body.name !== report.name) {
     return json({ error: "renamed", name: report.name }, 409);
@@ -1436,6 +1449,7 @@ async function rejectAllFrom(env: TesterEnv, actor: StepActor, id: string): Prom
     .bind(id)
     .first<{ person_id: string; name: string; contact: string }>();
   if (!owner) return json({ error: "missing" }, 404);
+  if (owner.person_id === actor.id) return json({ error: "own" }, 403);
   const done = await env.DB!.prepare(
     `UPDATE uji_reports SET status = 'rejected' WHERE person_id = ?1 AND status = 'pending'`,
   )
@@ -1476,6 +1490,8 @@ async function postCreditHide(request: Request, env: TesterEnv): Promise<Respons
 async function postRole(request: Request, env: TesterEnv): Promise<Response> {
   const gate = await requireStepUp(request, env);
   if ("error" in gate) return gate.error;
+  // Admins review; only the owner (or ADMIN_TOKEN) chooses who is one.
+  if (!gate.actor.owner && gate.actor.key !== "token") return json({ error: "owner_required" }, 403);
   if (await limited(env, clientIp(request), "role", 12, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return json({ error: "incomplete" }, 400);
@@ -1483,11 +1499,14 @@ async function postRole(request: Request, env: TesterEnv): Promise<Response> {
   const role = body.role === "admin" || body.role === "user" ? body.role : "";
   if (!contact || !role) return json({ error: "incomplete" }, 400);
   if (contact === ownerEmail(env)) return json({ error: "account" }, 403);
-  const person = await env.DB!.prepare(`SELECT id, pass_hash FROM uji_people WHERE contact = ?1`)
-    .bind(contact)
-    .first<{ id: string; pass_hash: string | null }>();
+  const person = await env.DB!.prepare(
+    `SELECT p.id, v.person_id IS NOT NULL AS proven
+     FROM uji_people p LEFT JOIN uji_verified v ON v.person_id = p.id WHERE p.contact = ?1`,
+  ).bind(contact).first<{ id: string; proven: number }>();
   if (!person) return json({ error: "missing" }, 404);
-  if (role === "admin" && !person.pass_hash) return json({ error: "password" }, 400);
+  // Admins see other people's emails, so whoever holds this account must have shown they own
+  // the address: sign-up alone does not check it.
+  if (role === "admin" && !person.proven) return json({ error: "unproven" }, 409);
   await env.DB!.prepare(`UPDATE uji_people SET role = ?2 WHERE id = ?1`).bind(person.id, role).run();
   await writeAudit(env, gate.actor, role === "admin" ? "role_grant" : "role_revoke", contact, role);
   return json({ ok: true, contact, role }, 200);
@@ -1547,7 +1566,7 @@ async function payout(request: Request, env: TesterEnv): Promise<Response> {
   if (action === "cancel" && !owner) return await cancelPayout(db, actor.id, id) ? ok() : conflict();
   if (!payoutEnabled(env)) return json({ error: "disabled" }, 503);
   const secret = env.PARTNER_PAYOUT_KEY!;
-  if (action === "request" && !isStaff(actor) && !("owner" in actor)) {
+  if (action === "request" && !("owner" in actor)) {
     if (await limited(env, actor.id, "payout", 8, 600000)) return json({ error: "slow_down" }, 429);
     const v = {
       id, amount: input.amount as number, method: input.method as string, provider: input.provider as string,

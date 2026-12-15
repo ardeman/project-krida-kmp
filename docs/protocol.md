@@ -626,7 +626,10 @@ Later calls send `Authorization: Bearer <token>`.
 `POST /v1/testers/promo` with `{name, contact, password?, password_confirm?}` makes
 one invite code per email (`KR-` plus six unambiguous characters). The first code
 adds 1 point; repeating the call returns the same code with `points_added: 0`.
-`GET /v1/testers/me` includes `code` for a user, or a `promos` list for staff. There
+`GET /v1/testers/me` includes `code` for a user, or a `promos` list for staff. An admin's answer
+also has what a user's has (`code`, `points`, `partner`, `payout`, `rewards`), with their own
+reports in `ownReports`; reviewing their own report or unlinking their own game account
+answers `own` (403). There
 is no store-unlock token and no cash payout on this ledger.
 
 `POST /v1/testers/login` with `{contact, password}` returns `{ok, token}`. The owner
@@ -705,7 +708,10 @@ Staff mutations (`POST /v1/testers/review`, `POST /v1/testers/role`,
 `POST /v1/testers/unlink`) require an email
 step-up: `POST /v1/testers/admin/stepup` with `{}` sends a 6-digit code (10 min), then
 `{code}` returns `{ok, token}` (15 min). Clients send `x-uji-stepup: <token>` (CORS
-allows that header). Missing step-up answers `{error:"step_up"}` with 403. Bearer
+allows that header). Missing step-up answers `{error:"step_up"}` with 403.
+`POST /v1/testers/role` with `{contact, role: "admin"|"user"}` is for the owner only
+(`owner_required`, 403); `missing` (404) without an account, `unproven` (409) when the email
+was never proven by a mailed code or a password reset. Bearer
 `ADMIN_TOKEN` skips the OTP. Actions are written to `uji_admin_audit`; staff
 `GET /v1/testers/me` includes a short `audit` list.
 

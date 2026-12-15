@@ -679,6 +679,18 @@ while version 1.0.14 is in use.
 - **Deleted or unlinked game account:** the email account stays and can link again; without a
   password, the reset mail sets one. The owner signs in by email only.
 
+### Admins (owner, 2026-12-15)
+
+The owner adds and removes admins by email in Settings; admins cannot (agent, same day). An
+account can become admin once its email is proven (a sign-in code or a password reset),
+because admins see testers' emails. The owner's pages drop everything written for
+testers, partners and players. An admin keeps it, with their own reports, points, rewards,
+invite code and withdrawals, because they may be a player or partner too; they never handle
+what is their own (pass or reject a report, undo a game link): the owner or another admin does.
+
+On the account pages the word beside the die in the logo is the signed-in account's role: Owner,
+Admin, Partner (has an invite code) or Player. Signed out, and on every other page, it is Krida.
+
 ### App usage for the owner (owner, 2026-12-15)
 
 A page of its own (`/statistik/`, `/en/stats/`) shows the owner, not other admins, app usage: accounts, active accounts, Plus
