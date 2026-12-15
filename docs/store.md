@@ -181,7 +181,7 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.14`, Android `versionCode` `15` / iOS build `16` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.14`, Android `versionCode` `15` / iOS build `17` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
@@ -201,6 +201,22 @@ notes go on the store form.
 > On iPhone and iPad, reactions stay on screen in portrait.
 > Boards and player labels fit better on foldable screens.
 > Fixed an Android crash when leaving a game.
+
+### App Store “What’s New” — 1.0.14
+
+The App Store text and the in-app What's New card on iOS (`WhatsNew.swift`) must not mention
+Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). Leave out the
+Android-only lines above and use only these.
+
+**id**
+
+> Di iPhone dan iPad, reaksi tetap terlihat dalam mode potret.
+> Papan dan label pemain lebih pas di layar lipat.
+
+**en-US**
+
+> On iPhone and iPad, reactions stay on screen in portrait.
+> Boards and player labels fit better on foldable screens.
 
 **Graphics:** shipping files in `docs/brand/store/` (Play icon 512×512, feature graphic
 1024×500, phone screenshots). The screenshot editor lives in Pamer Studio at

@@ -1,40 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "On Android, you can open rooms and profiles in portrait without crashes.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On Android, you can open rooms and profiles in portrait without crashes."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Di Android, ruang dan profil kini bisa dibuka dalam mode potret tanpa aplikasi tertutup."
-          }
-        }
-      }
-    },
-    "Avatar choices now appear on narrow Android screens.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avatar choices now appear on narrow Android screens."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pilihan avatar kini muncul di layar Android yang sempit."
-          }
-        }
-      }
-    },
     "On iPhone and iPad, reactions stay on screen in portrait.": {
       "extractionState": "manual",
       "localizations": {
@@ -65,23 +31,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Papan dan label pemain lebih pas di layar lipat."
-          }
-        }
-      }
-    },
-    "Fixed an Android crash when leaving a game.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fixed an Android crash when leaving a game."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aplikasi Android tidak lagi tertutup saat keluar dari permainan."
           }
         }
       }

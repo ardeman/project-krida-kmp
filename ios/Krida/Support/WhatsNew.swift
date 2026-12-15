@@ -35,11 +35,8 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "On Android, you can open rooms and profiles in portrait without crashes.",
-        "Avatar choices now appear on narrow Android screens.",
         "On iPhone and iPad, reactions stay on screen in portrait.",
         "Boards and player labels fit better on foldable screens.",
-        "Fixed an Android crash when leaving a game.",
     ]
 }
 

@@ -270,9 +270,9 @@ Real users will try online play first; don't push for these, ask whether feedbac
   Store: build 16 rejected 2026-12-15 (3.1.2, no EULA link in the description); link added in
   both languages ([store.md](store.md)), resubmitted the same day
   with the Plus group and both subscriptions, then rejected again (2.3.10, What's New mentions
-  Android). The store text is fixed; the in-app What's New card in build 16 still has the Android
-  lines, so a build 17 without them is proposed. Not resubmitted yet. Released automatically
-  after approval; the public version is 1.0.11 (checked 2026-12-15). Notes for
+  Android). Build 17 is the same release code without the Android lines in the in-app What's New
+  card; with the store text also fixed it was resubmitted on 2026-12-15 and is waiting for
+  review. Released automatically after approval; the public version is 1.0.11 (checked 2026-12-15). Notes for
   every version are in [changelog.md](changelog.md).
 - **Path (owner, 2026-11-13):** both stores go straight to production (no TestFlight goal;
   Play closed testing ended with production access, 2026-12-14). Public pages:
