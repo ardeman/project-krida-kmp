@@ -292,6 +292,8 @@ const items = [
       $("who-name").textContent = user.name || t("Pemain Krida", "Krida player");
       $("who-via").textContent = "· " + (user.provider === "apple" ? "Apple" : "Google");
     }
+    // A site account signs out in Settings; a player has no other way out than here.
+    $("logout").hidden = !!login.tester();
     $("balance").textContent = balance;
     const badge = $("role-points");
     badge.textContent = tickets(balance);

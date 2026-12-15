@@ -843,6 +843,7 @@ button.install-link:disabled:hover { background: transparent; }
 form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 /* display:* on these nodes must not defeat [hidden]. */
 .uji-tabs [hidden],
+.install-link[hidden],
 .uji-card[hidden],
 .uji-code[hidden],
 .uji-result[hidden],
