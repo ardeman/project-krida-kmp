@@ -4,7 +4,7 @@
  * A tester account (`uji_people`, site login) links to one game account (`users`)
  * by signing in with Google or Apple on the site, or with a one-time code that game
  * versions up to 1.0.14 show. Points from verified reports buy in-game
- * rewards for that game account; invite-code points never count. The lifetime
+ * rewards for that game account; points once given for invite codes never count. The lifetime
  * `uji_people.points` is left alone, so the Founding badge and credits never drop:
  * the spendable balance is earned report points minus the `uji_redemptions` ledger.
  *

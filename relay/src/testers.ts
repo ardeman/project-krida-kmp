@@ -14,9 +14,8 @@ import { usageReport, type GameUsage } from "./usage";
  * An account is an email plus a password, or an email plus a linked game account: the
  * site then signs in with Google or Apple and swaps that game session for a tester one. Sending a report creates the account
  * when it is new, and a passed report adds one point and the public name.
- * One invite code per email (`KR-…`) also adds one point the first time it is
- * made. Report points buy in-game rewards for a linked game account
- * (src/uji-redeem.ts); invite points do not. Cash referral stays later
+ * Every account gets one invite code (`KR-…`); it adds no points. Report points buy
+ * in-game rewards for a linked game account (src/uji-redeem.ts). Cash referral stays later
  * (see docs/decisions.md).
  *
  * The site and the relay are different hosts, so a new session returns its
@@ -42,7 +41,6 @@ export interface TesterEnv {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const REPORT_POINTS = 1;
-const PROMO_POINTS = 1;
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 /** Abuse limits sized for a public launch; carrier NAT shares one IP among many people. */
@@ -813,14 +811,9 @@ async function inviteCode(env: TesterEnv, person: string): Promise<{ code: strin
   const existing = await find();
   if (existing) return { code: existing.code, created: false };
   const code = "KR-" + noteId(6);
-  // Two pages can ask at once: person_id is unique, and only the code that got in adds the point.
-  await db.batch([
-    db.prepare(`INSERT OR IGNORE INTO uji_promos (code, person_id, created_at) VALUES (?1, ?2, datetime('now'))`).bind(code, person),
-    db.prepare(
-      `UPDATE uji_people SET points = points + ?2
-       WHERE id = ?1 AND EXISTS (SELECT 1 FROM uji_promos WHERE person_id = ?1 AND code = ?3)`,
-    ).bind(person, PROMO_POINTS, code),
-  ]);
+  // Two pages can ask at once: person_id is unique, so one code gets in.
+  await db.prepare(`INSERT OR IGNORE INTO uji_promos (code, person_id, created_at) VALUES (?1, ?2, datetime('now'))`)
+    .bind(code, person).run();
   const saved = (await find())!.code;
   return { code: saved, created: saved === code };
 }
@@ -841,7 +834,7 @@ async function ownView(env: TesterEnv, person: Person) {
   ]);
   return {
     ownReports: reports.results || [],
-    points: person.points + (promo.created ? PROMO_POINTS : 0),
+    points: person.points,
     code: promo.code,
     payout: { enabled: payoutEnabled(env), minimum: MIN_PAYOUT, balance, history },
     partner,
@@ -1105,7 +1098,7 @@ async function postPromo(request: Request, env: TesterEnv): Promise<Response> {
   const { code, created } = await inviteCode(env, person);
   if (!created) return json({ code, points_added: 0, token: token || undefined }, 200);
   await notifyOwner(env, "Kode ajakan baru: " + code, name + " (" + contact + ")\n" + code + "\n\n" + SITE + "/ajak/");
-  return json({ code, points_added: PROMO_POINTS, token: token || undefined }, 200);
+  return json({ code, points_added: 0, token: token || undefined }, 200);
 }
 
 async function linkedGame(db: D1Database, person: string): Promise<{ name: string; provider: string } | null> {

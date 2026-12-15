@@ -264,12 +264,12 @@ test("only the owner makes admins, and only from a proven email", async () => {
   raw.prepare("UPDATE uji_people SET points = 7 WHERE id = ?").run(id);
   raw.prepare(`INSERT INTO uji_reports (id, person_id, device, summary, detail, status, created_at)
     VALUES ('ABCDEFGH', ?, 'iphone', 'Mine', 'x', 'pending', datetime('now'))`).run(id);
-  // Two pages at once: one invite code, made without asking, and one point for it.
+  // Two pages at once: one invite code, made without asking, and no point for it.
   const [me, twin] = await Promise.all([call("GET", "testers/me", admin), call("GET", "testers/me", admin)]);
   assert.match(me.code, /^KR-[A-Z2-9]{6}$/);
   assert.equal(twin.code, me.code);
   const again = await call("GET", "testers/me", admin);
-  assert.deepEqual([again.code, again.points], [me.code, 8]);
+  assert.deepEqual([again.code, again.points], [me.code, 7]);
   assert.deepEqual([me.owner, me.canPassword, me.ownReports.length, me.reports[0].contact, !!me.payout, me.merchOrders],
     [true, true, 1, "new@example.org", true, undefined]);
   const act = (token, path, body) => call("POST", "testers/" + path, token, body, { "x-uji-stepup": token.slice(0, 24) });

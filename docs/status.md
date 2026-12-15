@@ -283,7 +283,7 @@ Real users will try online play first; don't push for these, ask whether feedbac
   the tester page (`/uji/`, `/en/test/`), invite page (`/ajak/`, `/en/invite/`), and
   sign-in (`/masuk/`, `/en/login/`), adapted from Bilah Aksara's tester ledger in Krida
   clay cards: an email and password, your own reports, 1 point and a listed name only
-  after a report passes, and one invite code (`KR-…`) that adds 1 point once. Masuk/sandi
+  after a report passes, and one invite code (`KR-…`) that adds no points. Masuk/sandi
   follow Bilah's forgot-in-card + account helper; tester rate limits sit in D1
   (`uji_rate_limits`); staff review/role need email step-up + `uji_admin_audit`;
   `uji_ui` hint cookie avoids guest flash. iPhone stays the public App Store. Points

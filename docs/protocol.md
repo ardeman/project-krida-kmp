@@ -624,9 +624,9 @@ optional. The first report creates the account and the response includes `token`
 Later calls send `Authorization: Bearer <token>`.
 
 `POST /v1/testers/promo` with `{name, contact, password?, password_confirm?}` makes
-one invite code per email (`KR-` plus six unambiguous characters). The first code
-adds 1 point; repeating the call returns the same code with `points_added: 0`. Any other
-account gets its code, and the point, on its first `GET /v1/testers/me`.
+one invite code per email (`KR-` plus six unambiguous characters). It adds no
+points: `points_added` is always 0, and repeating the call returns the same code. Any other
+account gets its code on its first `GET /v1/testers/me`.
 `GET /v1/testers/me` includes `code` for a user, or a `promos` list for staff. An admin's answer
 also has what a user's has (`code`, `points`, `partner`, `payout`, `rewards`), with their own
 reports in `ownReports`; reviewing their own report or unlinking their own game account
