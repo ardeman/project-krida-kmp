@@ -36,7 +36,7 @@ const copy = {
     savePass: "Simpan kata sandi",
     adminTitle: "User dan admin",
     adminLead: "Admin bisa meninjau laporan, menyembunyikan nama, dan melihat email penguji. Statistik, pesanan merch, dan pencairan komisi tetap hanya untuk pemilik.",
-    peopleProof: "User dengan email yang belum terbukti harus masuk dengan Google atau Apple dulu, atau mengganti kata sandi lewat Lupa kata sandi, sebelum bisa jadi admin.",
+    peopleProof: "User yang emailnya belum diverifikasi harus masuk dengan Google atau Apple dulu, atau mengganti kata sandi lewat Lupa kata sandi, sebelum bisa jadi admin.",
     peopleSearch: "Nama atau email",
     peopleKind: "Filter peran",
     peopleAll: "Semua",
@@ -67,7 +67,7 @@ const copy = {
     savePass: "Save password",
     adminTitle: "Users and admins",
     adminLead: "Admins can review reports, hide names and see testers' emails. Stats, merch orders and commission withdrawals stay with the owner.",
-    peopleProof: "A user whose email is not proven yet must first sign in with Google or Apple, or set a new password with Forgot the password, before becoming an admin.",
+    peopleProof: "A user whose email is not verified must first sign in with Google or Apple, or set a new password with Forgot the password, before becoming an admin.",
     peopleSearch: "Name or email",
     peopleKind: "Filter by role",
     peopleAll: "All",
@@ -404,7 +404,7 @@ const copy = {
       if (!row.admin && !row.proven) {
         const why = document.createElement("p");
         why.className = "uji-muted uji-row-sub";
-        why.textContent = t("Email belum terbukti", "Email not proven yet");
+        why.textContent = t("Email belum diverifikasi", "Email not verified");
         about.append(why);
         return card;
       }
@@ -445,7 +445,7 @@ const copy = {
       if (!out.ok) {
         const line = {
           missing: ["Email itu belum punya akun. Minta dia masuk di situs dulu.", "That email has no account yet. Ask them to sign in on the site first."],
-          unproven: ["Email itu belum terbukti miliknya. Minta dia masuk dengan Google atau Apple, atau mengganti kata sandi lewat Lupa kata sandi, lalu coba lagi.", "That email has not been proven yet. Ask them to sign in with Google or Apple, or to set a new password with Forgot the password, then try again."],
+          unproven: ["Email itu belum diverifikasi. Minta dia masuk dengan Google atau Apple, atau mengganti kata sandi lewat Lupa kata sandi, lalu coba lagi.", "That email is not verified yet. Ask them to sign in with Google or Apple, or to set a new password with Forgot the password, then try again."],
           account: ["Itu email pemilik.", "That is the owner's email."],
           incomplete: ["Periksa emailnya.", "Check the email."],
           step_up: ["Konfirmasi admin belum selesai.", "Admin confirmation was not finished."],

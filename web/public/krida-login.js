@@ -114,7 +114,7 @@
     login: ["Sesi berakhir. Masuk lagi.", "Your session ended. Sign in again."],
     game_session: ["Sesi Google atau Apple berakhir. Pilih lagi.", "The Google or Apple session ended. Choose it again."],
     account_taken: ["Akun Krida itu sudah tertaut ke email lain.", "That Krida account is already linked to another email."],
-    already_linked: ["Email ini sudah tertaut ke akun Krida lain. Masuk dengan akun Google atau Apple yang itu. Bukan kamu yang menautkan? Ganti kata sandi lewat Lupa kata sandi; tautan yang belum terbukti milikmu ikut dilepas.", "This email is already linked to another Krida account. Sign in with that Google or Apple account. Was it not you? Use Forgot the password; a link made before the email was proven is removed too."],
+    already_linked: ["Email ini sudah tertaut ke akun Krida lain. Masuk dengan akun Google atau Apple yang itu. Bukan kamu yang menautkan? Ganti kata sandi lewat Lupa kata sandi; tautan yang belum diverifikasi ikut dilepas.", "This email is already linked to another Krida account. Sign in with that Google or Apple account. Was it not you? Use Forgot the password; a link made before the email was verified is removed too."],
     account: ["Email ini tidak bisa dipakai di sini.", "That email cannot be used here."],
     incomplete: ["Isi nama dan email dulu.", "Fill in the name and email first."],
     code: ["Kode salah atau sudah habis waktunya. Periksa lagi atau kirim kode baru.", "The code is wrong or has expired. Check it or send a new one."],
