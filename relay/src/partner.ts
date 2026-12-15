@@ -126,20 +126,27 @@ export async function reverseSale(db: D1Database, store: string, order: string) 
 // Rank by purchase time, not webhook arrival. Keep reversals in the ranking so
 // refunding one month never makes a fourth renewal eligible. Play supplies an
 // exact sequence; Apple identifies the original transaction and the purchase date.
-const ELIGIBLE = `WITH initial AS (
+// `buyers` narrows the orders, so one partner's page doesn't read everyone's.
+const eligible = (buyers = "1") => `WITH initial AS (
     SELECT o.*, ROW_NUMBER() OVER (PARTITION BY buyer ORDER BY purchased, store, order_id) AS purchase_no
     FROM partner_orders o LEFT JOIN partner_renewals m USING(store,order_id)
-    WHERE m.order_id IS NULL
+    WHERE m.order_id IS NULL AND ${buyers}
   ), renewals AS (
     SELECT o.*, COALESCE(m.sequence, ROW_NUMBER() OVER (
       PARTITION BY o.buyer ORDER BY o.purchased, o.order_id)) AS renewal
     FROM partner_orders o JOIN partner_renewals m USING(store,order_id)
     JOIN initial i ON i.purchase_no=1 AND i.buyer=o.buyer AND i.store=o.store
       AND i.order_id=m.original AND i.product='krida_plus_monthly' AND o.purchased>i.purchased
+    WHERE ${buyers}
   ), eligible AS (
     SELECT store,order_id,buyer,0 AS renewal FROM initial WHERE purchase_no=1
     UNION ALL SELECT store,order_id,buyer,renewal FROM renewals WHERE renewal BETWEEN 1 AND 3
   )`;
+const ELIGIBLE = eligible();
+/** Only the buyers of the partner bound as ?1. */
+const ELIGIBLE_OWN = eligible("o.buyer IN (SELECT buyer FROM partner_refs WHERE partner=?1)");
+/** Most rows in the owner's review and payout lists; what still waits comes first. */
+export const PARTNER_ROWS = 100;
 
 export function commission(net: number, renewal = false): number {
   if (!Number.isSafeInteger(net) || net <= 0) throw new RangeError("invalid_net");
@@ -165,14 +172,14 @@ export async function reviewPartner(db: D1Database, input: Record<string, unknow
 }
 
 export async function partnerSummary(db: D1Database, partner: string) {
-  return db.prepare(`${ELIGIBLE}
+  return db.prepare(`${ELIGIBLE_OWN}
     SELECT COUNT(DISTINCT r.buyer) AS joined, COUNT(CASE WHEN e.renewal=0 THEN 1 END) AS purchases,
     COUNT(CASE WHEN e.renewal>0 THEN 1 END) AS renewals,
     COUNT(CASE WHEN o.state='pending' THEN 1 END) AS pending,
     COUNT(CASE WHEN o.state='reversed' THEN 1 END) AS reversed,
     COALESCE(SUM(CASE WHEN o.state='approved' THEN o.commission ELSE 0 END),0) AS approved
     FROM partner_refs r LEFT JOIN eligible e ON e.buyer=r.buyer
-    LEFT JOIN partner_orders o ON o.store=e.store AND o.order_id=e.order_id WHERE r.partner=?`)
+    LEFT JOIN partner_orders o ON o.store=e.store AND o.order_id=e.order_id WHERE r.partner=?1`)
     .bind(partner).first();
 }
 
@@ -180,14 +187,15 @@ export async function reviewQueue(db: D1Database) {
   return (await db.prepare(`${ELIGIBLE} SELECT c.code,e.renewal,o.store,o.order_id,o.product,o.purchased,o.state,o.net,o.commission
     FROM partner_refs r JOIN uji_promos c ON c.person_id=r.partner
     JOIN eligible e ON e.buyer=r.buyer JOIN partner_orders o ON o.store=e.store AND o.order_id=e.order_id
-    ORDER BY o.state='pending' DESC, o.purchased`).all()).results.map(row => ({
+    ORDER BY o.state='pending' DESC, CASE WHEN o.state='pending' THEN o.purchased ELSE -o.purchased END
+    LIMIT ${PARTNER_ROWS}`).all()).results.map(row => ({
       ...row, rate: row.renewal ? 5 : 20, readyAt: Number(row.purchased) + HOLD_MS,
     }));
 }
 
 // Recompute from the same eligible commissions as the dashboard. A refund after
 // payment reduces future availability rather than editing the transfer history.
-const BALANCE = `${ELIGIBLE}, balance AS (
+const BALANCE = `${ELIGIBLE_OWN}, balance AS (
   SELECT
     COALESCE((SELECT SUM(o.commission) FROM partner_refs r JOIN eligible e ON e.buyer=r.buyer
       JOIN partner_orders o ON o.store=e.store AND o.order_id=e.order_id
@@ -207,7 +215,7 @@ export async function payoutHistory(db: D1Database, partner?: string) {
       p.status,p.reference,p.reason,p.proof IS NOT NULL AS hasProof,c.code
     FROM partner_payouts p JOIN uji_promos c ON c.person_id=p.partner
     WHERE (?1 IS NULL OR p.partner=?1)
-    ORDER BY p.status IN ('pending','processing') DESC,p.created DESC`).bind(partner ?? null).all()).results;
+    ORDER BY p.status IN ('pending','processing') DESC,p.created DESC LIMIT ${PARTNER_ROWS}`).bind(partner ?? null).all()).results;
 }
 
 type Withdrawal = {

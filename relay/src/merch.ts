@@ -5,6 +5,7 @@ export const MERCH_SCHEMA = [
     shipping TEXT, consent TEXT NOT NULL, created INTEGER NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','cancelled','shipped')))`,
   "CREATE INDEX IF NOT EXISTS merch_owner ON merch_orders(user_id,created)",
+  "CREATE INDEX IF NOT EXISTS merch_waiting ON merch_orders(status,created)",
   `CREATE TRIGGER IF NOT EXISTS merch_debit AFTER INSERT ON merch_orders BEGIN
     UPDATE prize_points SET balance=balance-NEW.cost, updated_at=NEW.created WHERE user_id=NEW.user_id;
   END`,
@@ -100,14 +101,13 @@ export async function merchQueue(db: D1Database, now = Date.now()): Promise<Merc
      FROM merch_orders o LEFT JOIN users u ON u.id = o.user_id LEFT JOIN prize_points p ON p.user_id = o.user_id
      WHERE o.status = 'pending' ORDER BY o.created ASC LIMIT 50`
   ).bind().all<Record<string, unknown>>()).results ?? [];
-  const rows: MerchQueueRow[] = [];
-  for (const o of orders) {
+  return Promise.all(orders.map(async (o): Promise<MerchQueueRow> => {
     const wins = (await db.prepare(
       `SELECT cup_id, place, points, field, shared_ip FROM prize_point_log WHERE user_id = ? ORDER BY created_at DESC LIMIT 20`
     ).bind(o.user_id).all<Record<string, unknown>>()).results ?? [];
     let shipping: unknown = null;
     try { shipping = JSON.parse(String(o.shipping ?? "null")); } catch { shipping = null; }
-    rows.push({
+    return {
       id: String(o.id), sku: String(o.sku), cost: Number(o.cost), created: Number(o.created), shipping,
       user: String(o.user_id), name: String(o.name ?? ""), balance: Number(o.balance ?? 0),
       accountDays: o.created_at == null ? -1 : Math.floor((now - Number(o.created_at)) / 86_400_000),
@@ -115,9 +115,8 @@ export async function merchQueue(db: D1Database, now = Date.now()): Promise<Merc
         cup: String(w.cup_id), place: Number(w.place), points: Number(w.points),
         field: Number(w.field), sharedIp: Number(w.shared_ip) === 1,
       })),
-    });
-  }
-  return rows;
+    };
+  }));
 }
 
 /** Owner closes a pending order; the triggers refund a cancel and drop the address either way. */

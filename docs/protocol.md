@@ -668,6 +668,8 @@ created: [{day, count}]}, plus: {play, apple}, games: {online, played, days: [{d
 since}}`. Daily lists cover the last `days` (30) days in Jakarta time and leave out empty
 days; `since` is the first day with a daily game count. Active accounts are those whose
 session was used in the last 7 or 30 days. A part that cannot be read is null.
+Lists in `GET /v1/testers/me` are capped, with what still waits first: 80 reports for staff
+(`pending` is the full count), 50 of a tester's own, and 100 `partnerOrders` and payouts.
 `POST /v1/merch` answers `contact_taken` (409) when the phone or address already belongs to
 another account.
 `POST /v1/testers/password/forgot` with `{contact}` stores a 30-minute reset and

@@ -387,6 +387,8 @@ ${site}?ref=(write your code)`,
         if (me.partnerOrders?.length) {
           lineIn(mineOut, t("Tinjauan komisi", "Commission review"));
           me.partnerOrders.forEach(reviewOrder);
+          // The relay sends at most 100, orders still waiting first (PARTNER_ROWS).
+          if (me.partnerOrders.length >= 100) lineIn(mineOut, t("Hanya 100 pesanan yang tampil. Yang menunggu didahulukan.", "Only 100 orders are shown, waiting ones first."));
         }
         (me.promos || []).forEach((row) => {
           const card = document.createElement("div");

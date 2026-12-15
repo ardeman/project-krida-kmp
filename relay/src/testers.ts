@@ -145,11 +145,13 @@ async function limitKey(env: TesterEnv, bucket: string, id: string): Promise<str
   return bucket + ":" + hex(new Uint8Array(mac)).slice(0, 32);
 }
 
-/** Daily cron: drops counters whose window is over; no window is longer than a day. */
+/** Daily cron: drops ended sessions, and counters whose window is over (a day at most). */
 export async function cleanUpTesters(env: TesterEnv): Promise<void> {
   if (!env.DB) return;
   await ensureSchema(env);
   await env.DB.prepare(`DELETE FROM uji_rate_limits WHERE window_start < ?1`).bind(Date.now() - DAY).run();
+  // sessionActor already refuses these.
+  await env.DB.prepare(`DELETE FROM uji_sessions WHERE created_at < datetime('now', '-30 days')`).run();
 }
 
 /** Fixed-window rate limit in D1 (survives isolate restarts; shared across edges). */
@@ -479,6 +481,16 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
              action TEXT NOT NULL, target TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '',
              created_at TEXT NOT NULL)`,
         ),
+        // The lists on the site read a page of rows, however long these tables get.
+        ...[
+          `CREATE INDEX IF NOT EXISTS uji_reports_person ON uji_reports (person_id, created_at)`,
+          `CREATE INDEX IF NOT EXISTS uji_reports_status ON uji_reports (status, created_at)`,
+          `CREATE INDEX IF NOT EXISTS uji_reports_newest ON uji_reports (created_at)`,
+          `CREATE INDEX IF NOT EXISTS uji_mail_newest ON uji_mail (created_at)`,
+          `CREATE INDEX IF NOT EXISTS uji_audit_newest ON uji_admin_audit (created_at)`,
+          `CREATE INDEX IF NOT EXISTS uji_promos_newest ON uji_promos (created_at)`,
+          `CREATE INDEX IF NOT EXISTS uji_admins ON uji_people (name) WHERE role = 'admin'`,
+        ].map(sql => env.DB!.prepare(sql)),
       ]);
       // Phone brand and model came later; older databases predate the columns.
       const info = await env.DB!.prepare("PRAGMA table_info(uji_reports)").all<{ name: string }>();
@@ -773,41 +785,53 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
   const founding = !("owner" in actor) && !!await env.DB!.prepare(
     `SELECT 1 FROM uji_founding WHERE person_id = ?1`,
   ).bind(actor.id).first();
+  const db = env.DB!;
+  // Reads run together: one after another, each would wait for the database in turn.
   if (isStaff(actor)) {
-    const reports = await env.DB!.prepare(
-      `SELECT r.id, r.device, r.phone_brand, r.phone_model, r.summary, r.detail, r.status, r.created_at, r.image_type,
-              p.name, p.contact
-       FROM uji_reports r JOIN uji_people p ON p.id = r.person_id
-       ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END, r.created_at DESC
-       LIMIT 80`,
-    ).all();
-    const mail = await env.DB!.prepare(
-      `SELECT subject, ok, created_at FROM uji_mail ORDER BY created_at DESC LIMIT 8`,
-    ).all();
-    const admins = await env.DB!.prepare(
-      `SELECT name, contact FROM uji_people WHERE role = 'admin' ORDER BY name`,
-    ).all();
-    const promos = await env.DB!.prepare(
-      `SELECT pr.code, p.name, p.contact, p.points
-       FROM uji_promos pr JOIN uji_people p ON p.id = pr.person_id
-       ORDER BY pr.created_at DESC LIMIT 40`,
-    ).all();
-    const audit = await env.DB!.prepare(
-      `SELECT actor_label, action, target, detail, created_at
-       FROM uji_admin_audit ORDER BY created_at DESC LIMIT 20`,
-    ).all();
-    const counts = await env.DB!.prepare(
-      `SELECT
-         (SELECT COUNT(*) FROM uji_people) AS people,
-         (SELECT COUNT(*) FROM uji_reports WHERE status = 'pending') AS pending,
-         (SELECT COALESCE(SUM(points), 0) FROM uji_people) AS points`,
-    ).first<{ people: number; pending: number; points: number }>();
+    const owner = "owner" in actor && actor.owner;
+    const fields = `id, person_id, device, phone_brand, phone_model, summary, detail, status, created_at, image_type`;
+    const [reports, mail, admins, promos, audit, counts, payouts, partnerOrders, merchOrders, links] = await Promise.all([
+      // Two pages, waiting reports first, so each can stop early on its index.
+      db.prepare(
+        `SELECT r.id, r.device, r.phone_brand, r.phone_model, r.summary, r.detail, r.status, r.created_at, r.image_type,
+                p.name, p.contact
+         FROM (
+           SELECT * FROM (SELECT ${fields} FROM uji_reports WHERE status = 'pending' ORDER BY created_at DESC LIMIT 80)
+           UNION ALL
+           SELECT * FROM (SELECT ${fields} FROM uji_reports WHERE +status != 'pending' ORDER BY created_at DESC LIMIT 80)
+         ) r JOIN uji_people p ON p.id = r.person_id
+         ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END, r.created_at DESC
+         LIMIT 80`,
+      ).all(),
+      db.prepare(`SELECT subject, ok, created_at FROM uji_mail ORDER BY created_at DESC LIMIT 8`).all(),
+      db.prepare(`SELECT name, contact FROM uji_people WHERE role = 'admin' ORDER BY name`).all(),
+      db.prepare(
+        `SELECT pr.code, p.name, p.contact, p.points
+         FROM uji_promos pr JOIN uji_people p ON p.id = pr.person_id
+         ORDER BY pr.created_at DESC LIMIT 40`,
+      ).all(),
+      db.prepare(
+        `SELECT actor_label, action, target, detail, created_at
+         FROM uji_admin_audit ORDER BY created_at DESC LIMIT 20`,
+      ).all(),
+      db.prepare(
+        `SELECT COUNT(*) AS people, COALESCE(SUM(points), 0) AS points,
+           (SELECT COUNT(*) FROM uji_reports WHERE status = 'pending') AS pending
+         FROM uji_people`,
+      ).first<{ people: number; pending: number; points: number }>(),
+      owner ? payoutHistory(db) : undefined,
+      owner ? reviewQueue(db) : undefined,
+      // Shipping addresses: the owner only, never other admins.
+      owner ? merchQueue(db).catch((e) => { logError("testers.merchQueue", e); return []; }) : undefined,
+      // `users` belongs to accounts.ts and may not exist yet on a fresh database.
+      staffLinks(db).catch(() => []),
+    ]);
     return json({
       owner: true,
       founding,
-      canPassword: !("owner" in actor && actor.owner),
-      name: "owner" in actor && actor.owner ? "Pemilik" : (actor as Person).name,
-      contact: "owner" in actor && actor.owner ? ownerEmail(env) : (actor as Person).contact,
+      canPassword: !owner,
+      name: owner ? "Pemilik" : (actor as Person).name,
+      contact: owner ? ownerEmail(env) : (actor as Person).contact,
       people: counts?.people ?? 0,
       pending: counts?.pending ?? 0,
       points: counts?.points ?? 0,
@@ -815,26 +839,26 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
       payable: false,
       reports: reports.results || [],
       promos: promos.results || [],
-      payouts: "owner" in actor && actor.owner ? await payoutHistory(env.DB!) : undefined,
-      partnerOrders: "owner" in actor && actor.owner ? await reviewQueue(env.DB!) : undefined,
-      // Shipping addresses: the owner only, never other admins.
-      merchOrders: "owner" in actor && actor.owner ? await merchQueue(env.DB!).catch((e) => { logError("testers.merchQueue", e); return []; }) : undefined,
+      payouts,
+      partnerOrders,
+      merchOrders,
       mail: mail.results || [],
       admins: admins.results || [],
-      // `users` belongs to accounts.ts and may not exist yet on a fresh database.
-      links: await staffLinks(env.DB!).catch(() => []),
+      links,
       audit: audit.results || [],
     }, 200);
   }
   const person = actor as Person;
-  const reports = await env.DB!.prepare(
-    `SELECT id, summary, status, created_at FROM uji_reports WHERE person_id = ?1 ORDER BY created_at DESC`,
-  )
-    .bind(person.id)
-    .all();
-  const promo = await env.DB!.prepare(`SELECT code FROM uji_promos WHERE person_id = ?1`)
-    .bind(person.id)
-    .first<{ code: string }>();
+  const [reports, promo, rewards] = await Promise.all([
+    db.prepare(
+      `SELECT id, summary, status, created_at FROM uji_reports WHERE person_id = ?1 ORDER BY created_at DESC LIMIT 50`,
+    ).bind(person.id).all(),
+    db.prepare(`SELECT code FROM uji_promos WHERE person_id = ?1`).bind(person.id).first<{ code: string }>(),
+    rewardsView(db, person.id),
+  ]);
+  const [balance, history, partner] = promo
+    ? await Promise.all([payoutBalance(db, person.id), payoutHistory(db, person.id), partnerSummary(db, person.id)])
+    : [];
   return json({
     owner: false,
     canPassword: true,
@@ -843,13 +867,10 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
     points: person.points,
     founding,
     code: promo?.code || "",
-    payout: promo ? {
-      enabled: payoutEnabled(env), minimum: MIN_PAYOUT, balance: await payoutBalance(env.DB!, person.id),
-      history: await payoutHistory(env.DB!, person.id),
-    } : undefined,
-    partner: promo ? await partnerSummary(env.DB!, person.id) : undefined,
+    payout: promo ? { enabled: payoutEnabled(env), minimum: MIN_PAYOUT, balance, history } : undefined,
+    partner,
     redeemable: true,
-    rewards: await rewardsView(env.DB!, person.id),
+    rewards,
     payable: false,
     reports: reports.results || [],
   }, 200);

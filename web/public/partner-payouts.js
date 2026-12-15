@@ -148,6 +148,8 @@ window.renderPartnerPayouts = function (me, { relay, t, money, headers, loadMe, 
     });
   }
   const rows = owner ? me.payouts : data.history;
+  // The relay sends at most 100, open requests first (PARTNER_ROWS).
+  if (rows?.length >= 100) add(root, "p", t("Hanya 100 pencairan terbaru yang tampil. Yang belum selesai didahulukan.", "Only the 100 latest withdrawals are shown, open ones first."), "uji-muted");
   if (!rows.length && owner) add(root, "p", t("Belum ada pengajuan.", "No requests yet."));
   for (const row of rows) {
     const card = add(root, "div", "", "uji-report uji-form");

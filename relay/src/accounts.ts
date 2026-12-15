@@ -1139,6 +1139,11 @@ async function ensureSchema(db: D1Database): Promise<void> {
   if (!(sessionInfo.results ?? []).some((r) => r.name === "last_used")) {
     await db.prepare("ALTER TABLE sessions ADD COLUMN last_used INTEGER").run();
   }
+  // For the daily clean-up and the owner's usage page (usage.ts); after the column exists.
+  await db.batch([
+    db.prepare("CREATE INDEX IF NOT EXISTS sessions_active ON sessions (COALESCE(last_used, created_at), user_id)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS users_created ON users (created_at)"),
+  ]);
 }
 
 /** API shape for the signed-in user: resolved avatar, plus picture for the Google picker. */

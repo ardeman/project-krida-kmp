@@ -22,6 +22,7 @@ export const UJI_REDEEM_SCHEMA = [
      id TEXT PRIMARY KEY, person_id TEXT NOT NULL, user_id TEXT NOT NULL,
      reward TEXT NOT NULL, cost INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS uji_redemptions_person ON uji_redemptions (person_id)`,
+  `CREATE INDEX IF NOT EXISTS uji_links_newest ON uji_links (linked_at)`,
 ];
 
 /** Points per verified report; must match REPORT_POINTS in testers.ts. */

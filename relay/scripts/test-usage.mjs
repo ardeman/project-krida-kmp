@@ -108,3 +108,30 @@ test("only the owner may read usage", async () => {
   assert.equal(owner.status, 200);
   assert.deepEqual((await owner.json()).games, { online: {}, played: {}, days: [], since: null });
 });
+
+test("partner lists are capped with waiting rows first, and totals stay per partner", async () => {
+  const { PARTNER_SCHEMA, PARTNER_ROWS, partnerSummary, payoutBalance, payoutHistory, reviewQueue } = await load("partner");
+  const raw = new DatabaseSync(":memory:");
+  for (const sql of PARTNER_SCHEMA) raw.exec(sql);
+  raw.exec("INSERT INTO uji_promos VALUES ('KR-A','a','x'),('KR-B','b','x')");
+  const ref = raw.prepare("INSERT INTO partner_refs VALUES (?,?,0)");
+  const order = raw.prepare("INSERT INTO partner_orders VALUES ('play',?,?,'krida_plus_monthly',?,?,10000,2000,NULL)");
+  const total = PARTNER_ROWS + 50;
+  for (let i = 0; i < total; i++) {
+    ref.run(`u${i}`, i < 10 ? "a" : "b");
+    order.run(`o${i}`, `u${i}`, i + 1, i >= total - 3 ? "pending" : "approved");
+  }
+  const payout = raw.prepare("INSERT INTO partner_payouts VALUES (?,'b',50000,'bank','BCA','1234',NULL,?,0,?,NULL,NULL,NULL,NULL)");
+  for (let i = 0; i < total; i++) payout.run(`w${i}`, i, i ? "rejected" : "pending");
+  const db = d1(raw);
+  const queue = await reviewQueue(db);
+  assert.equal(queue.length, PARTNER_ROWS);
+  assert.deepEqual(queue.slice(0, 4).map((r) => r.order_id), [`o${total - 3}`, `o${total - 2}`, `o${total - 1}`, `o${total - 4}`]);
+  assert.equal((await payoutHistory(db)).length, PARTNER_ROWS);
+  assert.equal((await payoutHistory(db))[0].id, "w0");
+  const a = await partnerSummary(db, "a");
+  assert.deepEqual([a.joined, a.purchases, a.pending, a.approved], [10, 10, 0, 20000]);
+  const b = await partnerSummary(db, "b");
+  assert.deepEqual([b.joined, b.pending, b.approved], [total - 10, 3, (total - 13) * 2000]);
+  assert.equal((await payoutBalance(db, "a")).available, 20000);
+});
