@@ -287,6 +287,20 @@ Real users will try online play first; don't push for these, ask whether feedbac
   to a music loop restart on both phones before release, then measure the next build. More
   to save: the iOS app icon renditions (about 2.7 MB per device in 1.0.11) and voice lines at
   40 kbps (about 0.4 MB).
+- **Google Play rules for 2027** (checked against Google's help pages 2026-12-15):
+  - **Open, by 2027-01-27:** fill in the precise-location declaration (owner, Play Console;
+    text in [store.md](store.md)). The location button rule only covers target API 37+.
+  - [Memory and code optimization](https://support.google.com/googleplay/android-developer/answer/18852573),
+    from 2027-02-15: the 25% code rule covers games over 50 MB of DEX; Krida has about 8 MB
+    and R8 covers about 95%. Memory was 157 MB in congklak and 149 MB in the background
+    (debug build, Android 10 emulator) against the tightest game limits of 2.25 GB and 2 GB.
+    Bitmap memory (200 MB in the background) is not measured. Google judges player data:
+    look at Memory in Android vitals.
+  - [Zero-tap sign-in](https://support.google.com/googleplay/android-developer/answer/17492799)
+    (Restore Credentials), from April 2027: games are out of scope for now; Google plans
+    guidance for games in 2027, so check again.
+  - Before moving to target API 37: check the Local Network permission (Wi‑Fi rooms) and the
+    date Google requires API 37. Neither is confirmed from an official page yet.
 - Check the card counters on a phone: "2–4 players · N online" on one line and "N played"
   beside the tagline, in both languages and on the narrowest card.
 - Play app signing SHA-256 added to `web/public/.well-known/assetlinks.json` (2026-11-14;

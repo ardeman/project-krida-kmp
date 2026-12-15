@@ -229,8 +229,14 @@ for sign-in, ATT, or IAP):
 | Advertising ID | Yes, used for Advertising or marketing (the AdMob SDK adds the `AD_ID` permission) |
 
 `ACCESS_FINE_LOCATION` is declared only up to API 30, where Android needs it for BLE scanning.
-Play's precise-location declaration is required from 2027-01-27; if the Console asks, the use is
-"finding nearby devices for local multiplayer", and the app never reads location.
+Play's [precise-location declaration](https://support.google.com/googleplay/android-developer/answer/17033915)
+is required from 2027-01-27 for every app that requests it, with no stated exception for
+`maxSdkVersion` (the form is due in the Console in December 2026; a 60-day self extension
+exists). Pick the **Nearby devices** use case and paste:
+
+> Krida uses Bluetooth to find nearby phones for local multiplayer. Android 11 and lower
+> require the location permission for Bluetooth scanning. The permission is limited to those
+> versions (maxSdkVersion 30). Krida never reads the device's location.
 
 ### Data safety
 
