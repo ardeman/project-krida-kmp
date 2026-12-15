@@ -183,6 +183,44 @@ export async function partnerSummary(db: D1Database, partner: string) {
     .bind(partner).first();
 }
 
+export type StaffPromo = {
+  code: string;
+  name: string;
+  contact: string;
+  points: number;
+  joined: number;
+  purchases: number;
+  renewals: number;
+  pending: number;
+  reversed: number;
+  approved: number;
+};
+
+/** Staff Invite list: newest codes with the same counts as each partner's results card. */
+export async function staffPromos(db: D1Database, limit = 40): Promise<StaffPromo[]> {
+  const rows = await db.prepare(`${ELIGIBLE}
+    SELECT pr.code, p.name, p.contact, p.points,
+      COALESCE(s.joined, 0) AS joined, COALESCE(s.purchases, 0) AS purchases,
+      COALESCE(s.renewals, 0) AS renewals, COALESCE(s.pending, 0) AS pending,
+      COALESCE(s.reversed, 0) AS reversed, COALESCE(s.approved, 0) AS approved
+    FROM uji_promos pr JOIN uji_people p ON p.id = pr.person_id
+    LEFT JOIN (
+      SELECT r.partner AS person_id,
+        COUNT(DISTINCT r.buyer) AS joined,
+        COUNT(CASE WHEN e.renewal = 0 THEN 1 END) AS purchases,
+        COUNT(CASE WHEN e.renewal > 0 THEN 1 END) AS renewals,
+        COUNT(CASE WHEN o.state = 'pending' THEN 1 END) AS pending,
+        COUNT(CASE WHEN o.state = 'reversed' THEN 1 END) AS reversed,
+        COALESCE(SUM(CASE WHEN o.state = 'approved' THEN o.commission ELSE 0 END), 0) AS approved
+      FROM partner_refs r
+      LEFT JOIN eligible e ON e.buyer = r.buyer
+      LEFT JOIN partner_orders o ON o.store = e.store AND o.order_id = e.order_id
+      GROUP BY r.partner
+    ) s ON s.person_id = pr.person_id
+    ORDER BY pr.created_at DESC LIMIT ?1`).bind(limit).all<StaffPromo>();
+  return rows.results ?? [];
+}
+
 export async function reviewQueue(db: D1Database) {
   return (await db.prepare(`${ELIGIBLE} SELECT c.code,e.renewal,o.store,o.order_id,o.product,o.purchased,o.state,o.net,o.commission
     FROM partner_refs r JOIN uji_promos c ON c.person_id=r.partner

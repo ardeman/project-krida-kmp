@@ -1,5 +1,5 @@
 import {
-  PARTNER_SCHEMA, partnerSummary, reviewPartner, reviewQueue, MIN_PAYOUT,
+  PARTNER_SCHEMA, partnerSummary, reviewPartner, reviewQueue, staffPromos, MIN_PAYOUT,
   payoutBalance, payoutHistory, validWithdrawal, requestPayout, cancelPayout, startPayout, closePayout,
 } from "./partner";
 import { logError } from "./log";
@@ -890,11 +890,7 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
       ).all(),
       db.prepare(`SELECT subject, ok, created_at FROM uji_mail ORDER BY created_at DESC LIMIT 8`).all(),
       db.prepare(`SELECT name, contact FROM uji_people WHERE role = 'admin' ORDER BY name`).all(),
-      db.prepare(
-        `SELECT pr.code, p.name, p.contact, p.points
-         FROM uji_promos pr JOIN uji_people p ON p.id = pr.person_id
-         ORDER BY pr.created_at DESC LIMIT 40`,
-      ).all(),
+      staffPromos(db).catch((e) => { logError("testers.staffPromos", e); return []; }),
       db.prepare(
         `SELECT actor_label, action, target, detail, created_at
          FROM uji_admin_audit ORDER BY created_at DESC LIMIT 20`,

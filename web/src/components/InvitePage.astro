@@ -410,7 +410,9 @@ ${site}?ref=(write your code)`,
         rows.className = "uji-rows uji-rows--people";
         (me.promos || []).forEach((row) => {
           const card = document.createElement("div");
-          card.className = "uji-report uji-row-head";
+          card.className = "uji-report";
+          const head = document.createElement("div");
+          head.className = "uji-row-head";
           const person = document.createElement("div");
           person.className = "uji-person";
           lineIn(person, row.name || row.contact || "").className = "uji-row-title";
@@ -418,7 +420,19 @@ ${site}?ref=(write your code)`,
           const code = document.createElement("span");
           code.className = "uji-code ajak-row-code";
           code.textContent = row.code;
-          card.append(person, code);
+          head.append(person, code);
+          card.appendChild(head);
+          // Same counts as each partner's "Hasil ajakan" card.
+          window.partnerStats(card, [
+            [t("Teman bergabung", "Friends joined"), row.joined ?? 0],
+            [t("Pembelian pertama", "First purchases"), row.purchases ?? 0],
+            [t("Perpanjangan Plus", "Plus renewals"), row.renewals ?? 0],
+            [t("Menunggu dicek", "Waiting for a check"), row.pending ?? 0],
+            ...(row.reversed ? [[t("Dibatalkan", "Reversed"), row.reversed]] : []),
+          ]);
+          if (row.approved > 0) {
+            lineIn(card, t("Disetujui · ", "Approved · ") + money(row.approved)).className = "uji-muted uji-row-sub";
+          }
           rows.appendChild(card);
         });
         mineOut.appendChild(rows);

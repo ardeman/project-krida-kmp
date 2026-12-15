@@ -698,6 +698,8 @@ were called prize points ("poin hadiah"), and app versions before the rename sti
 "token": that is a Ludo piece in English and sounds like crypto. The relay keeps its field
 and table names (`points`, `prize_points`). On Invite the commission is one amount, ready to
 withdraw, with what is in process and paid beside it; the results card holds counts only.
+On the owner (and admin) Invite list, each person's code also shows those counts so the
+owner can compare partners without signing in as them (owner, 2026-12-15).
 
 ### Admins (owner, 2026-12-15)
 

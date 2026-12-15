@@ -627,10 +627,12 @@ Later calls send `Authorization: Bearer <token>`.
 one invite code per email (`KR-` plus six unambiguous characters). It adds no
 points: `points_added` is always 0, and repeating the call returns the same code. Any other
 account gets its code on its first `GET /v1/testers/me`.
-`GET /v1/testers/me` includes `code` for a user, or a `promos` list for staff. An admin's answer
-also has what a user's has (`code`, `points`, `partner`, `payout`, `rewards`), with their own
-reports in `ownReports`; reviewing their own report or unlinking their own game account
-answers `own` (403). There
+`GET /v1/testers/me` includes `code` for a user, or a `promos` list for staff (newest 40:
+`{code, name, contact, points, joined, purchases, renewals, pending, reversed, approved}` —
+the same invite counts as each partner's results card, plus approved commission IDR). An
+admin's answer also has what a user's has (`code`, `points`, `partner`, `payout`, `rewards`),
+with their own reports in `ownReports`; reviewing their own report or unlinking their own
+game account answers `own` (403). There
 is no store-unlock token and no cash payout on this ledger.
 
 `POST /v1/testers/login` with `{contact, password}` returns `{ok, token}`. The owner
