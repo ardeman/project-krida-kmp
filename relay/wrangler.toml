@@ -3,7 +3,18 @@ main = "src/index.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
+upload_source_maps = true
 routes = [{ pattern = "krida-relay.ardeman.com", custom_domain = true }]
+
+# Error log (src/log.ts). Invocation logs stay off: they keep each request's URL and IP
+# address, and the privacy page says that traffic is not logged.
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+head_sampling_rate = 1
 
 [[durable_objects.bindings]]
 name = "ROOMS"

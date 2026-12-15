@@ -5,10 +5,10 @@ import ts from 'typescript';
 
 async function load(file) {
   const source = (await readFile(new URL(`../src/${file}.ts`, import.meta.url), 'utf8'))
-    .replace('export { GroupMatchmaker } from "./group-matchmaker";', '')
-    .replace('export { Inbox } from "./inbox";', '')
-    .replace('export { Stats } from "./stats";', '')
-    .replace('import { STATS_REFRESH_MS } from "./stats";', 'const STATS_REFRESH_MS = 120_000;')
+    .replace('import { GroupMatchmaker } from "./group-matchmaker";', 'class GroupMatchmaker {}')
+    .replace('import { Inbox } from "./inbox";', 'class Inbox {}')
+    .replace('import { logError, logFailure, logThrows, route } from "./log";', 'const logError = () => {}, logFailure = logError, logThrows = logError, route = (path) => path;')
+    .replace('import { STATS_REFRESH_MS, Stats } from "./stats";', 'class Stats {} const STATS_REFRESH_MS = 120_000;')
     // A data: module cannot resolve relative imports; these tests don't touch the account routes.
     .replace('import { cleanUpAccounts, handleAccounts } from "./accounts";', 'const handleAccounts = async () => null; const cleanUpAccounts = async () => {};')
     .replace('import { handleTesters } from "./testers";', 'const handleTesters = async () => null;');

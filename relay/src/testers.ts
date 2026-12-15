@@ -2,6 +2,7 @@ import {
   PARTNER_SCHEMA, partnerSummary, reviewPartner, reviewQueue, MIN_PAYOUT,
   payoutBalance, payoutHistory, validWithdrawal, requestPayout, cancelPayout, startPayout, closePayout,
 } from "./partner";
+import { logError } from "./log";
 import { closeOrder, merchQueue } from "./merch";
 import { UJI_REDEEM_SCHEMA, cleanLinkCode, redeem, redeemLinkCode, rewardsView, staffLinks, unlink } from "./uji-redeem";
 /**
@@ -543,7 +544,7 @@ async function deliverMail(env: TesterEnv, to: string, subject: string, text: st
     await env.EMAIL.send(new EmailMessage(from, to, raw));
     return true;
   } catch (err) {
-    console.error(err);
+    logError("mail", err);
     return false;
   }
 }
@@ -781,7 +782,7 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
       payouts: "owner" in actor && actor.owner ? await payoutHistory(env.DB!) : undefined,
       partnerOrders: "owner" in actor && actor.owner ? await reviewQueue(env.DB!) : undefined,
       // Shipping addresses: the owner only, never other admins.
-      merchOrders: "owner" in actor && actor.owner ? await merchQueue(env.DB!).catch(() => []) : undefined,
+      merchOrders: "owner" in actor && actor.owner ? await merchQueue(env.DB!).catch((e) => { logError("testers.merchQueue", e); return []; }) : undefined,
       mail: mail.results || [],
       admins: admins.results || [],
       // `users` belongs to accounts.ts and may not exist yet on a fresh database.

@@ -7,6 +7,7 @@
  */
 import type { Env } from "./index";
 import type { Invite } from "./inbox";
+import { logError, logFailure } from "./log";
 
 const APNS_URL = "https://api.push.apple.com";
 const APNS_SANDBOX_URL = "https://api.sandbox.push.apple.com";
@@ -80,11 +81,11 @@ export async function pushInvite(env: Env, db: D1Database, friendId: string, inv
       if (reply.status === 410 || reason === "BadDeviceToken" || reason === "DeviceTokenNotForTopic") {
         await db.prepare("DELETE FROM push_tokens WHERE token = ?").bind(device.token).run();
       } else {
-        console.warn("apns", reply.status, reason);
+        logFailure("apns", reply.status, reason);
       }
     }));
   } catch (e) {
-    console.warn("apns", e);
+    logError("apns", e);
   }
 }
 

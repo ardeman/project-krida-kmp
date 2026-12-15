@@ -5,12 +5,14 @@ import ts from "typescript";
 const partnerUrl = new URL("../src/partner.ts", import.meta.url).href;
 const redeemUrl = new URL("../src/uji-redeem.ts", import.meta.url).href;
 const merchUrl = new URL("../src/merch.ts", import.meta.url).href;
+const logUrl = new URL("../src/log.ts", import.meta.url).href;
 
 const source = await readFile(new URL("../src/testers.ts", import.meta.url), "utf8");
 const compiled = ts.transpileModule(source
   .replace('"./partner"', JSON.stringify(partnerUrl))
   .replace('"./uji-redeem"', JSON.stringify(redeemUrl))
-  .replace('"./merch"', JSON.stringify(merchUrl)), {
+  .replace('"./merch"', JSON.stringify(merchUrl))
+  .replace('"./log"', JSON.stringify(logUrl)), {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
 }).outputText;
 const testers = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);

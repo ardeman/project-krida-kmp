@@ -191,3 +191,20 @@ same relay query, lobby status frames and reservations. Live relay smoke (room, 
 public) against `wss://krida-relay.ardeman.com` passed 2026-11-11; Android/iOS multi-phone
 checks remain open. The approved design and handoff are in
 [mockups/public-rooms.md](mockups/public-rooms.md).
+
+## Relay errors
+
+The relay logs its errors (`relay/src/log.ts`), one JSON line each, to Cloudflare Workers Logs.
+`event` is `error` (something was thrown) or `failure` (a 5xx answer from a route, or a bad
+answer from Apple, Google or APNs); `where` is the route or handler, such as
+`POST /v1/progress/sync` or `Room.alarm`.
+
+- Read them in the Cloudflare dashboard: Workers, `krida-relay`, Observability, filter
+  `event = error`. Live, from `relay/`: `npx wrangler tail --format pretty`.
+- Logs are deleted by Cloudflare after a few days (the plan sets how many).
+- No player data: the privacy page says traffic is not kept as a log. `scrub` and `route` take
+  out emails, IP addresses, ids, tokens and room codes, and `invocation_logs` stays `false` in
+  `wrangler.toml` because those logs hold each request's URL and IP address. Never log a
+  request body, a name or an account.
+- New code: let unexpected errors throw, they are logged at the edge. Call `logError` only in a
+  `catch` that carries on, and `logFailure` when another service answers badly.

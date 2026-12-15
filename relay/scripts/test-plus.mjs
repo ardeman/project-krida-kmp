@@ -8,10 +8,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ts from "typescript";
 const partnerUrl = new URL("../src/partner.ts", import.meta.url).href;
+const logUrl = new URL("../src/log.ts", import.meta.url).href;
 
 async function moduleUrl(name, transform = (source) => source) {
   const source = await readFile(new URL(`../src/${name}.ts`, import.meta.url), "utf8");
-  const compiled = ts.transpileModule(transform(source), {
+  const compiled = ts.transpileModule(transform(source).replace('"./log"', JSON.stringify(logUrl)), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
   }).outputText;
   return `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`;

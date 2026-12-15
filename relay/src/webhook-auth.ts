@@ -1,4 +1,5 @@
 import { X509Certificate } from "node:crypto";
+import { logFailure } from "./log";
 
 const GOOGLE_KEYS = "https://www.googleapis.com/oauth2/v3/certs";
 const APPLE_ROOT_G3 = "63:34:3A:BF:B8:9A:6A:03:EB:B5:7E:9B:3F:5F:A7:BE:7C:4F:5C:75:6F:30:17:B3:A8:C4:88:C3:65:3E:91:79";
@@ -40,7 +41,10 @@ export async function verifyGooglePush(token: string, audience: string, email: s
     ) return false;
     if (!googleKeys || googleKeys.expires <= now) {
       const response = await fetch(GOOGLE_KEYS);
-      if (!response.ok) return false;
+      if (!response.ok) {
+        logFailure("google keys", response.status);
+        return false;
+      }
       const { keys } = await response.json<{ keys: JsonWebKeyWithId[] }>();
       const maxAge = Number(response.headers.get("Cache-Control")?.match(/\bmax-age=(\d+)/i)?.[1] ?? 0);
       const age = Number(response.headers.get("Age") ?? 0);

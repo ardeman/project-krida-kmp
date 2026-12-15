@@ -14,6 +14,7 @@ import { PARTNER_SCHEMA, attachPartner, attribution, canClaimPartner, claimPartn
  */
 import type { Env } from "./index";
 import { INVITE_MS, type Invite } from "./inbox";
+import { logError } from "./log";
 import { PUSH_SCHEMA, pushInvite, savePushToken } from "./push";
 import { merch, MERCH_SCHEMA } from "./merch";
 import { CUPS_SCHEMA, TITLE_CUP, prizePointsBalance, routeCups, weeklyCup } from "./cups";
@@ -366,8 +367,9 @@ async function appleSignIn(env: Env, db: D1Database, input: Record<string, unkno
       });
       const refresh = reply.ok ? ((await reply.json()) as { refresh_token?: string }).refresh_token : undefined;
       if (refresh) await db.prepare("UPDATE users SET apple_refresh = ? WHERE id = ?").bind(refresh, user.id).run();
-    } catch {
+    } catch (e) {
       // Sign-in still succeeds; only the revoke on deletion is skipped.
+      logError("apple token", e);
     }
   }
   return json({ token: await newSession(db, user.id), user: publicUser(user) });
@@ -502,8 +504,9 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
             token_type_hint: "refresh_token",
           }),
         });
-      } catch {
+      } catch (e) {
         // The account is still deleted here; the player can also revoke in iOS Settings.
+        logError("apple revoke", e);
       }
     }
   }
@@ -535,7 +538,7 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
     ...detachBuyer(db, user.id),
     db.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
   ]);
-  await inbox(env, user.id).fetch(new Request("https://internal/clear", { method: "POST" })).catch(() => undefined);
+  await inbox(env, user.id).fetch(new Request("https://internal/clear", { method: "POST" })).catch((e) => logError("inbox clear", e));
   return new Response(null, { status: 204 });
 }
 

@@ -1,9 +1,9 @@
-export { GroupMatchmaker } from "./group-matchmaker";
-export { Inbox } from "./inbox";
-export { Stats } from "./stats";
+import { GroupMatchmaker } from "./group-matchmaker";
+import { Inbox } from "./inbox";
 import { cleanUpAccounts, handleAccounts } from "./accounts";
 import { handleTesters } from "./testers";
-import { STATS_REFRESH_MS } from "./stats";
+import { STATS_REFRESH_MS, Stats } from "./stats";
+import { logError, logFailure, logThrows, route } from "./log";
 /**
  * Krida online relay: one Durable Object per room forwards bytes between the host phone
  * and up to seven guest sockets (eight players for Werewolf). It knows no game rules; the
@@ -100,76 +100,93 @@ const CLOSE = {
 
 export default {
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
-    await cleanUpAccounts(env);
+    try {
+      await cleanUpAccounts(env);
+    } catch (e) {
+      logError("cron", e);
+      throw e;
+    }
   },
 
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/") return new Response("krida relay\n");
-
-    const web = request.headers.get("Origin") === "https://krida.ardeman.com" &&
-      ["/v1/merch", "/v1/auth/exchange", "/v1/auth/signout"].includes(url.pathname);
-    const account = web && request.method === "OPTIONS" ? new Response(null, { status: 204 })
-      : await handleAccounts(request, env, url);
-    if (account && web) {
-      account.headers.set("Access-Control-Allow-Origin", "https://krida.ardeman.com");
-      account.headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
-      account.headers.set("Access-Control-Allow-Methods", "GET, POST");
-      account.headers.set("Vary", "Origin");
+    const where = `${request.method} ${route(url.pathname)}`;
+    try {
+      const response = await serve(request, env, url);
+      if (response.status >= 500) logFailure(where, response.status);
+      return response;
+    } catch (e) {
+      logError(where, e);
+      return Response.json({ error: "failed" }, { status: 500 });
     }
-    if (account) return account;
-    const tester = await handleTesters(request, env, url);
-    if (tester) return tester;
-
-    if (url.pathname === "/v1/stats" && request.method === "GET") {
-      const stats = await env.STATS.get(env.STATS.idFromName("global")).fetch(new Request("https://internal/"));
-      return new Response(stats.body, {
-        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=30" },
-      });
-    }
-    if (url.pathname === "/v1/played" && request.method === "POST") {
-      const body = await request.text();
-      if (body.length > 1024) return new Response("too large\n", { status: 413 });
-      return env.STATS.get(env.STATS.idFromName("global")).fetch(new Request("https://internal/played", {
-        method: "POST", body, headers: { "CF-Connecting-IP": request.headers.get("CF-Connecting-IP") ?? "" },
-      }));
-    }
-
-    const matchRoomsMatch = url.pathname.match(/^\/v1\/match\/([^/]+)\/(\d+)$/);
-    if (matchRoomsMatch) {
-      const game = matchRoomsMatch[1];
-      const playerCount = parseInt(matchRoomsMatch[2], 10);
-      if (url.searchParams.get("flow") === "group") {
-        if (!(
-          (game === "congklak" || game === "perang_kapal") && playerCount === 2 ||
-          (game === "ular_tangga" || game === "ludo" || game === "gaple" || game === "balok") && playerCount >= 2 && playerCount <= 4 ||
-          game === "werewolf" && playerCount >= 5 && playerCount <= 8
-        )) {
-          return new Response("invalid game or player count\n", { status: 400 });
-        }
-        return env.GROUP_MATCHMAKERS.get(env.GROUP_MATCHMAKERS.idFromName(`${game}/${playerCount}`)).fetch(request);
-      }
-      if (!/^[a-z][a-z0-9_]*$/.test(game) || playerCount < 1 || playerCount > 8) {
-        return new Response("invalid game or player count\n", { status: 400 });
-      }
-      return env.MATCHMAKERS.get(env.MATCHMAKERS.idFromName(`${game}/${playerCount}`)).fetch(request);
-    }
-
-    const match = url.pathname.match(/^\/v1\/rooms\/([^/]+)$/);
-    if (!match) return new Response("not found\n", { status: 404 });
-    if (request.headers.get("Upgrade") !== "websocket") {
-      return new Response("expected websocket\n", { status: 426 });
-    }
-    const code = match[1];
-    const role = url.searchParams.get("role");
-    if (!CODE_RE.test(code)) return rejectSocket(CLOSE.badRequest, "bad code");
-    if (role !== "host" && role !== "guest") return rejectSocket(CLOSE.badRequest, "bad role");
-    if (role === "host" && !KEY_RE.test(url.searchParams.get("key") ?? "")) {
-      return rejectSocket(CLOSE.badRequest, "bad key");
-    }
-    return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
   },
 } satisfies ExportedHandler<Env>;
+
+async function serve(request: Request, env: Env, url: URL): Promise<Response> {
+  if (url.pathname === "/") return new Response("krida relay\n");
+
+  const web = request.headers.get("Origin") === "https://krida.ardeman.com" &&
+    ["/v1/merch", "/v1/auth/exchange", "/v1/auth/signout"].includes(url.pathname);
+  const account = web && request.method === "OPTIONS" ? new Response(null, { status: 204 })
+    : await handleAccounts(request, env, url);
+  if (account && web) {
+    account.headers.set("Access-Control-Allow-Origin", "https://krida.ardeman.com");
+    account.headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+    account.headers.set("Access-Control-Allow-Methods", "GET, POST");
+    account.headers.set("Vary", "Origin");
+  }
+  if (account) return account;
+  const tester = await handleTesters(request, env, url);
+  if (tester) return tester;
+
+  if (url.pathname === "/v1/stats" && request.method === "GET") {
+    const stats = await env.STATS.get(env.STATS.idFromName("global")).fetch(new Request("https://internal/"));
+    return new Response(stats.body, {
+      headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=30" },
+    });
+  }
+  if (url.pathname === "/v1/played" && request.method === "POST") {
+    const body = await request.text();
+    if (body.length > 1024) return new Response("too large\n", { status: 413 });
+    return env.STATS.get(env.STATS.idFromName("global")).fetch(new Request("https://internal/played", {
+      method: "POST", body, headers: { "CF-Connecting-IP": request.headers.get("CF-Connecting-IP") ?? "" },
+    }));
+  }
+
+  const matchRoomsMatch = url.pathname.match(/^\/v1\/match\/([^/]+)\/(\d+)$/);
+  if (matchRoomsMatch) {
+    const game = matchRoomsMatch[1];
+    const playerCount = parseInt(matchRoomsMatch[2], 10);
+    if (url.searchParams.get("flow") === "group") {
+      if (!(
+        (game === "congklak" || game === "perang_kapal") && playerCount === 2 ||
+        (game === "ular_tangga" || game === "ludo" || game === "gaple" || game === "balok") && playerCount >= 2 && playerCount <= 4 ||
+        game === "werewolf" && playerCount >= 5 && playerCount <= 8
+      )) {
+        return new Response("invalid game or player count\n", { status: 400 });
+      }
+      return env.GROUP_MATCHMAKERS.get(env.GROUP_MATCHMAKERS.idFromName(`${game}/${playerCount}`)).fetch(request);
+    }
+    if (!/^[a-z][a-z0-9_]*$/.test(game) || playerCount < 1 || playerCount > 8) {
+      return new Response("invalid game or player count\n", { status: 400 });
+    }
+    return env.MATCHMAKERS.get(env.MATCHMAKERS.idFromName(`${game}/${playerCount}`)).fetch(request);
+  }
+
+  const match = url.pathname.match(/^\/v1\/rooms\/([^/]+)$/);
+  if (!match) return new Response("not found\n", { status: 404 });
+  if (request.headers.get("Upgrade") !== "websocket") {
+    return new Response("expected websocket\n", { status: 426 });
+  }
+  const code = match[1];
+  const role = url.searchParams.get("role");
+  if (!CODE_RE.test(code)) return rejectSocket(CLOSE.badRequest, "bad code");
+  if (role !== "host" && role !== "guest") return rejectSocket(CLOSE.badRequest, "bad role");
+  if (role === "host" && !KEY_RE.test(url.searchParams.get("key") ?? "")) {
+    return rejectSocket(CLOSE.badRequest, "bad key");
+  }
+  return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
+}
 
 type Attachment = { role: "host" } | { role: "guest"; id: number };
 type RoomListing = { code: string; game: string; seats: number; public: boolean; ranked?: boolean; started: boolean; bots: number };
@@ -266,7 +283,7 @@ export class Room implements DurableObject {
     await Promise.all(invites.filter(i => i.expires > now).map(i =>
       this.env.INBOXES.get(this.env.INBOXES.idFromName(i.to)).fetch(new Request("https://internal/end", {
         method: "POST", body: JSON.stringify({ id: i.id }),
-      })).catch(() => undefined),
+      })).catch((e) => logError("Room.endInvites", e)),
     ));
   }
 
@@ -288,7 +305,7 @@ export class Room implements DurableObject {
     const players = gone ? 0 : this.hosts(except).length + this.guests(except).length;
     await this.env.STATS.get(this.env.STATS.idFromName("global")).fetch(new Request("https://internal/room", {
       method: "POST", body: JSON.stringify({ code: room.code, game: room.game, players }),
-    })).catch(() => undefined);
+    })).catch((e) => logError("Room.report", e));
   }
 
   private async acceptHost(key: string, url: URL): Promise<Response> {
@@ -564,6 +581,13 @@ export class Matchmaker implements DurableObject {
     await this.webSocketClose(ws);
   }
 }
+
+logThrows(Room, "Room");
+logThrows(Matchmaker, "Matchmaker");
+logThrows(GroupMatchmaker, "GroupMatchmaker");
+logThrows(Inbox, "Inbox");
+logThrows(Stats, "Stats");
+export { GroupMatchmaker, Inbox, Stats };
 
 /** Generate a 6-char online room code. */
 function generateOnlineCode(): string {

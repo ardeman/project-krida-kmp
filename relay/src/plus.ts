@@ -6,6 +6,7 @@
  */
 import { recordSale, reverseSale, type Sale } from "./partner";
 import type { Env } from "./index";
+import { logError, logFailure } from "./log";
 import { verifyAppleJws, verifyGooglePush } from "./webhook-auth";
 
 export const PLUS_PRODUCT_ID = "krida_plus_monthly";
@@ -115,6 +116,7 @@ async function verifyPlus(
       verified = await verifyApple(env, original);
     }
   } catch (e) {
+    if (!(e instanceof PlusError)) logError("plus.verify", e);
     const code = e instanceof PlusError ? e.code : "verify_failed";
     const status = e instanceof PlusError ? e.status : 502;
     return fail(status, code);
@@ -165,6 +167,7 @@ async function playRtdn(
     verified = await verifyPlay(env, token);
   } catch (error) {
     if (error instanceof PlusError && error.code === "invalid_purchase") return new Response(null, { status: 204 });
+    if (!(error instanceof PlusError)) logError("plus.playRtdn", error);
     return fail(503, "play_unavailable");
   }
   const row = await db
@@ -216,6 +219,7 @@ async function appleNotify(
     verified = await verifyApple(env, original, environment);
   } catch (error) {
     if (error instanceof PlusError && error.code === "invalid_purchase") return new Response(null, { status: 204 });
+    if (!(error instanceof PlusError)) logError("plus.appleNotify", error);
     return fail(503, "apple_iap_unavailable");
   }
   const row = await db
@@ -466,8 +470,9 @@ async function playRenewal(pkg: string, access: string, order: string): Promise<
       const created = Date.parse(details.createTime ?? "");
       if (details.orderId === order && Number.isFinite(created)) purchased = created;
     }
-  } catch {
+  } catch (e) {
     // An order lookup must not block subscription access.
+    logError("play order", e);
   }
   return { store: "play", order, product: PLUS_PRODUCT_ID, purchased,
     renewal: { original: match[1], sequence: Number(match[2]) + 1 } };
@@ -499,7 +504,7 @@ async function verifyPlay(env: Env, purchaseToken: string): Promise<Verified> {
   if (!res.ok) {
     const text = await res.text();
     if (res.status === 404 || res.status === 400) throw new PlusError(400, "invalid_purchase");
-    console.warn("play verify", res.status, text.slice(0, 200));
+    logFailure("play verify", res.status, text);
     throw new PlusError(502, "play_unavailable");
   }
   const body = (await res.json()) as {
@@ -567,7 +572,7 @@ async function verifyApple(
   if (!res.ok) {
     const text = await res.text();
     if (res.status === 404 || res.status === 400) throw new PlusError(400, "invalid_purchase");
-    console.warn("apple verify", res.status, text.slice(0, 200));
+    logFailure("apple verify", res.status, text);
     throw new PlusError(502, "apple_iap_unavailable");
   }
   const body = (await res.json()) as {
@@ -661,7 +666,7 @@ async function playAccessToken(env: Env): Promise<string> {
     }),
   });
   if (!res.ok) {
-    console.warn("play token", res.status, (await res.text()).slice(0, 200));
+    logFailure("play token", res.status, await res.text());
     throw new PlusError(503, "play_unavailable");
   }
   const body = (await res.json()) as { access_token?: string };
