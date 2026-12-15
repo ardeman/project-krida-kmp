@@ -328,6 +328,9 @@ async function hasStepUp(request: Request, env: TesterEnv, personKey: string): P
   return !!row;
 }
 
+/** Accounts per page in the owner's list. */
+const PEOPLE_PAGE = 20;
+
 type StepActor = { key: string; label: string; owner: boolean; id?: string };
 
 async function writeAudit(
@@ -769,6 +772,7 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
   if (path === "/v1/testers/unlink" && request.method === "POST") return postUnlink(request, env);
   if (path === "/v1/testers/redeem" && request.method === "POST") return postRedeem(request, env);
   if (path === "/v1/testers/review" && request.method === "POST") return postReview(request, env);
+  if (path === "/v1/testers/people" && request.method === "POST") return postPeople(request, env);
   if (path === "/v1/testers/role" && request.method === "POST") return postRole(request, env);
   if (path === "/v1/testers/credit/hide" && request.method === "POST") return postCreditHide(request, env);
   if (path === "/v1/testers/merch" && request.method === "POST") return postMerchClose(request, env);
@@ -1485,6 +1489,40 @@ async function postCreditHide(request: Request, env: TesterEnv): Promise<Respons
   if (!Number(done.meta?.changes ?? 0)) return json({ error: "missing" }, 404);
   await writeAudit(env, gate.actor, "credit_hide", name);
   return json({ ok: true }, 200);
+}
+
+/**
+ * Owner only: the site's accounts, newest first, to pick admins from. A POST because the search
+ * text can be an email, which must not end up in a URL.
+ */
+async function postPeople(request: Request, env: TesterEnv): Promise<Response> {
+  const actor = await sessionActor(request, env);
+  if (!actor) return json({ error: "login" }, 401);
+  if (!("owner" in actor)) return json({ error: "owner_required" }, 403);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const search = String(body?.search ?? "").trim().slice(0, 80).replace(/[\\%_]/g, "\\$&");
+  const offset = Number.isSafeInteger(body?.offset) && (body!.offset as number) > 0 ? body!.offset as number : 0;
+  const kinds: Record<string, string> = {
+    admin: "AND p.role = 'admin'",
+    partner: "AND c.person_id IS NOT NULL",
+    player: "AND p.role != 'admin' AND c.person_id IS NULL",
+  };
+  const rows = await env.DB!.prepare(
+    `SELECT p.name, p.contact, p.role = 'admin' AS admin, c.person_id IS NOT NULL AS partner,
+            v.person_id IS NOT NULL AS proven, p.created_at AS created
+     FROM uji_people p
+     LEFT JOIN (SELECT DISTINCT person_id FROM uji_promos) c ON c.person_id = p.id
+     LEFT JOIN uji_verified v ON v.person_id = p.id
+     WHERE p.contact != ?1 AND (p.name LIKE ?2 ESCAPE '\\' OR p.contact LIKE ?2 ESCAPE '\\')
+       ${Object.hasOwn(kinds, String(body?.kind)) ? kinds[String(body!.kind)] : ""}
+     ORDER BY p.created_at DESC, p.id LIMIT ?3 OFFSET ?4`,
+  ).bind(ownerEmail(env) || "", `%${search}%`, PEOPLE_PAGE + 1, offset)
+    .all<{ name: string; contact: string; admin: number; partner: number; proven: number; created: string }>();
+  const found = rows.results || [];
+  return json({
+    people: found.slice(0, PEOPLE_PAGE).map((row) => ({ ...row, admin: !!row.admin, partner: !!row.partner, proven: !!row.proven })),
+    more: found.length > PEOPLE_PAGE,
+  }, 200);
 }
 
 async function postRole(request: Request, env: TesterEnv): Promise<Response> {

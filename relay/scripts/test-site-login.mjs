@@ -248,6 +248,17 @@ test("only the owner makes admins, and only from a proven email", async () => {
   assert.equal((await call("POST", "testers/social", g)).owner, true);
   staff("V".repeat(32), raw.prepare("SELECT id FROM uji_people WHERE contact = 'new@example.org'").get().id);
   assert.equal((await role("V".repeat(32), "plain@example.org", "user")).error, "owner_required");
+  const list = async (token, body) => call("POST", "testers/people", token, body);
+  const mails = async (body) => (await list(owner, body)).people.map((row) => row.contact).sort();
+  assert.deepEqual(await mails({}), ["new@example.org", "plain@example.org"]);
+  assert.deepEqual(await mails({ kind: "admin" }), ["new@example.org"]);
+  assert.deepEqual(await mails({ kind: "partner" }), ["plain@example.org"], "sign-up on the Partner page makes a code");
+  assert.deepEqual(await mails({ kind: "player" }), []);
+  assert.deepEqual(await mails({ search: "PLAIN@" }), ["plain@example.org"]);
+  assert.deepEqual(await mails({ search: "%" }), [], "a wildcard is plain text");
+  assert.deepEqual((await list(owner, { search: "plain" })).people.map((row) => [row.admin, row.partner, row.proven]), [[false, true, false]]);
+  assert.equal((await list("V".repeat(32), {})).error, "owner_required");
+  assert.equal((await list("", {})).error, "login");
   // An admin keeps what they have as a player and partner, but cannot pass their own report.
   const admin = "V".repeat(32);
   const id = raw.prepare("SELECT id FROM uji_people WHERE contact = 'new@example.org'").get().id;

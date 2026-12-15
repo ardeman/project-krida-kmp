@@ -681,7 +681,7 @@ while version 1.0.14 is in use.
 
 ### Admins (owner, 2026-12-15)
 
-The owner adds and removes admins by email in Settings; admins cannot (agent, same day). An
+The owner picks admins from a list of the site's accounts in Settings (search, filter by role); admins cannot (agent, same day). An
 account can become admin once its email is proven (a sign-in code or a password reset),
 because admins see testers' emails. The owner's pages drop everything written for
 testers, partners and players. An admin keeps it, with their own reports, points, rewards,

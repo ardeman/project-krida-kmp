@@ -711,7 +711,10 @@ step-up: `POST /v1/testers/admin/stepup` with `{}` sends a 6-digit code (10 min)
 allows that header). Missing step-up answers `{error:"step_up"}` with 403.
 `POST /v1/testers/role` with `{contact, role: "admin"|"user"}` is for the owner only
 (`owner_required`, 403); `missing` (404) without an account, `unproven` (409) when the email
-was never proven by a mailed code or a password reset. Bearer
+was never proven by a mailed code or a password reset. `POST /v1/testers/people` with
+`{search?, kind?: "admin"|"partner"|"player", offset?}` lists the site's accounts for the owner,
+20 at a time and without a step-up: `{people: [{name, contact, admin, partner, proven, created}],
+more}`. Bearer
 `ADMIN_TOKEN` skips the OTP. Actions are written to `uji_admin_audit`; staff
 `GET /v1/testers/me` includes a short `audit` list.
 
