@@ -29,14 +29,13 @@ file in the same commit when an item is done or a new one comes up. Last updated
   `frame_tester` for 5 points through `cosmetics`. Open: on both phones, link, redeem and check that stars and the frame arrive after a sync;
   a staff unlink (none yet: ask the owner to fix links in D1). Cosmetics sync takes Plus,
   season, cup and tester items from the relay's records since 2026-12-15 (relay
-  deployed on push). Still trusted from the phone: star totals and star items, and the looks sent
-  to other players in a room. Later: a store-free Plus grant, and merch
+  deployed). Still trusted from the phone: star totals, star items, and the looks sent to
+  other players in a room. Later: a store-free Plus grant, and merch
   through `prize_points` once merch redemption is open.
 
-- **Google Play (2026-12-14):** production access granted. Recheck monetization setup
-  and RTDN. Weekly entry is free and merchandise points are weekly only. Plus prizes
-  are digital. Deploy relay and web, check both phones, update IARC and review rules
-  before enabling redemption.
+- **Google Play (2026-12-14):** production access granted and the app is public; Plus
+  monetization setup and RTDN are done. Weekly entry is free and merchandise points are
+  weekly only. Plus prizes are digital. Open: update IARC and review the merch rules.
 
 - **Progression and Krida Plus** (owner, 2026-12-12): phased plan in
   [progression.md](progression.md). Phase 1 juice (finale, result card, Getar haptics) is in
@@ -60,33 +59,19 @@ file in the same commit when an item is done or a new one comes up. Last updated
   wired 2026-12-13 (Play Billing SUBS + StoreKit 2); muted until the store returns a
   price; the card does not show "You're on Plus" from a local receipt. Terms pages are
   in the site (`/ketentuan/`, `/en/terms/`), live since 2026-12-13.
-  `krida_plus_monthly` was created in both stores on 2026-12-13
-  with Indonesia pricing of Rp19.000 per month. On 2026-12-14 added Rp149.000 yearly.
-  Play base plans `monthly` and `yearly` are **Active** (2026-12-14), and Play RTDN
-  is linked to `projects/pamer-studio/topics/krida-play-rtdn` (**Send test notification**
-  succeeded, HTTP 200). Apple subscriptions `6846652589`
-  and `6846863349` need review screenshots and submission
-  with the next app version ([store.md](store.md)). Relay Plus
-  notification routes are live (2026-12-13). All four verification secrets are in
-  Cloudflare, and the dedicated Krida Plus Relay key authenticated to StoreKit sandbox.
-  Play accepted a Krida-only order and subscription grant for
-  `krida-play-billing@pamer-studio.iam.gserviceaccount.com` (API state `INVITED`;
-  verify against a test purchase). The `pamer-studio` Pub/Sub topic `krida-play-rtdn`
-  allows the Google Play notification publisher. Signed webhook validation is live
-  (Worker version `44313d3b-d3fb-41fb-9567-95db04c63f74`). Apple Sandbox V2 TEST
-  reported SUCCESS. Authenticated Pub/Sub subscription `krida-play-rtdn-push`
-  delivered a synthetic test to the Worker (HTTP 204). Play Console hid monetization
-  setup and the official RTDN test during production-access review.
-  The current debug build is installed on the iPhone 17. Remote launch timed out.
-  Next: open Shop on that iPhone with an Apple sandbox tester and verify Subscribe
-  and Restore. The Pixel was offline from the Mac; run the Play license test when
-  monetization setup is available and the phone is connected. Apple production
-  notifications are still unconfigured. Legal check needed before weekly
-  tournament merch prizes go live. **Cups** mockup approved 2026-12-13
+  **Plus in the stores:** monthly Rp19.000 and yearly Rp149.000, sold in every country. Play
+  base plans are active and RTDN is linked and tested. Both Apple subscriptions are in
+  review with 1.0.14, and Apple's production and sandbox notifications point to the relay.
+  Setup details and the checklist are in [store.md](store.md). Open: a real test purchase and
+  Restore on each phone (Apple sandbox tester on the iPhone, Play license tester on the
+  Pixel). The Play purchase also proves the access of
+  `krida-play-billing@pamer-studio.iam.gserviceaccount.com`, last seen as `INVITED`.
+  Merch orders opened 2026-12-14 with the legal check still open; finish it before weekly
+  tournament merch prizes ship. **Cups** mockup approved 2026-12-13
   ([mockups/tournaments.md](mockups/tournaments.md)); hub through results,
   Swiss/bracket advance, weekly prizes and weekly prize-point ledger are in.
   Cup rules pages EN/ID are in; [Merch redemption](merch.md) built for Google and Apple accounts (web + relay).
-  Apple Services ID `com.ardeman.krida.web` set up 2026-12-14. Open: live checks, legal review and IARC. Redemption disabled by default. Revised join flow
+  Apple Services ID `com.ardeman.krida.web` set up 2026-12-14. Open: live checks, legal review and IARC. Revised join flow
   (home strip, local times, steps, phone reminders, Plus at 20.00
   WIB) is in on both platforms (2026-12-13); Android reminders use inexact alarms, so
   they can land a few minutes late in Doze and are re-added when the app opens after a
@@ -264,9 +249,14 @@ Real users will try online play first; don't push for these, ask whether feedbac
 
 ## Release setup
 
-- **Path (owner, 2026-11-13):** App Store → production submit (not TestFlight as the goal).
-  Play → closed testing first, then production later. **App Store 1.0.4 is public**
-  (2026-11-16, `https://apps.apple.com/app/id6832093929`). Landing page hero links there;
+- **Current release: 1.0.14** (2026-12-15). Play: versionCode 15, production at 100%. App
+  Store: build 16 waiting for review with the Plus group and both subscriptions, released
+  automatically after approval; the public version is 1.0.11 (checked 2026-12-15). Notes for
+  every version are in [changelog.md](changelog.md).
+- **Path (owner, 2026-11-13):** both stores go straight to production (no TestFlight goal;
+  Play closed testing ended with production access, 2026-12-14). Public pages:
+  `https://apps.apple.com/app/id6832093929` and
+  `https://play.google.com/store/apps/details?id=com.ardeman.krida`.
   Relay and web deployed (`6d907fa`, 2026-12-14); `GET /v1/testers` called (HTTP 200)
   to freeze Founding Tester membership. Direct store links replace closed testing instructions. The home page links to
   the tester page (`/uji/`, `/en/test/`), invite page (`/ajak/`, `/en/invite/`), and
@@ -276,145 +266,54 @@ Real users will try online play first; don't push for these, ask whether feedbac
   follow Bilah's forgot-in-card + account helper; tester rate limits sit in D1
   (`uji_rate_limits`); staff review/role need email step-up + `uji_admin_audit`;
   `uji_ui` hint cookie avoids guest flash. iPhone stays the public App Store. Points
-  are not redeemable; store-unlock / cash referral stays later. The owner signs in
+  buy in-game rewards only (see Tester point redemption above); cash referral stays later. The owner signs in
   with `OWNER_PASSWORD` (`wrangler secret put` in `relay/`, email `mail@ardeman.com`).
   Relay has `send_email` for `uji@krida.ardeman.com`. `krida.ardeman.com` is a
   Cloudflare Email Sending subdomain (2026-12-14: `cf-bounce` MX/SPF/DKIM and DMARC
   `p=reject` on the subdomain; Zoho MX on `ardeman.com` untouched); destination
   `mail@ardeman.com` is verified. Without that subdomain, sends were accepted but never
   arrived. A relay deploy may blip
-  sockets; mid-game should resume within grace. Verify both store links after the Play launch.
-- Play: create the app, upload the AAB to closed testing, the `hapus_iklan` product. Enter
-  Data safety from `docs/store.md` (AdMob + online relay rows) when uploading.
-  **Apply for production** granted (2026-12-14). **1.0.12 / versionCode 13** AAB built
-  (14.8 MB install size), uploaded via Play Developer API, and submitted to **Production**
-  (177 countries + rest of world, 2026-12-14); the public Play listing is live the same day
-  and the landing marks Android as available. iOS **build 14** uploaded with
-  altool (VALID) and App Store version **1.0.12** created with it and both What's New texts
-  (2026-12-14). Review screenshots (Shop's Plus card) added to both Plus subscriptions.
-  Plus is sold in every country (owner, 2026-12-14): Apple prices equalized from the
-  Indonesia price in all 175 territories (US$0.99 / US$7.99), available in new territories,
-  both `READY_TO_SUBMIT`; Play base plans priced in all 174 regions plus other regions
-  (regions version 2026/01). **1.0.12 (build 14)** submitted for App Review together with
-  both Plus subscriptions and the Krida Plus group (2026-12-14, through the website: the API
-  refuses first subscriptions with `FIRST_SUBSCRIPTION_MUST_BE_SUBMITTED_ON_VERSION`; add
-  the version, each subscription and the group to one draft). Release after approval.
-  Production App Store Server Notifications V2 URL set to the relay (2026-12-14).
-  **1.0.13** (2026-12-15): the 1.0.12 App Review submission was cancelled (it also took the
-  Plus subscriptions out of review) and that version renamed 1.0.13 with build 15, the new
-  portrait/landscape screenshots and What's New; resubmitted on the website with both
-  subscriptions and the group in one draft (2026-12-15), Waiting for Review. Play: listing images
-  replaced (phone, 7", 10", feature graphic, id + en-US) and versionCode 14 rolled out to
-  production at 100% (2026-12-15, through the API).
-  **1.0.14** (2026-12-15): Play production rollout completed at 100% for versionCode 15.
-  Apple build 16 validated and uploaded. Replaced the pending 1.0.13 submission with
-  1.0.14, retaining the screenshots and updating both locales. App Store Connect
-  confirmed all four items waiting for review (app, Plus group, monthly and yearly
-  subscriptions), with automatic release after approval.
+  sockets; mid-game should resume within grace.
+- **Submitting Plus to Apple:** the API refuses first subscriptions
+  (`FIRST_SUBSCRIPTION_MUST_BE_SUBMITTED_ON_VERSION`), so use the website and put the app
+  version, both subscriptions and the group in one draft. Cancelling an app submission also
+  takes the subscriptions out of review; add them again.
+- **iOS export:** use the Xcode account. The App Store Connect API key can't cloud-sign
+  (`Cloud signing permission error`); it does work for upload and submission.
+- **Download size (budget 15 MB):** Android 1.0.12 installs at 14.8 MB. The App Store lists
+  1.0.11 at 27.3 MB. Audio grew from 1.8 to 7.1 MB in 1.0.11.
+  Open: measure 1.0.14 on both stores.
 - Check the card counters on a phone: "2–4 players · N online" on one line and "N played"
   beside the tagline, in both languages and on the narrowest card.
 - Play app signing SHA-256 added to `web/public/.well-known/assetlinks.json` (2026-11-14;
-  keep upload + debug fingerprints too). Live after the next web deploy.
-- App Store version **1.0** (build **1**): rejected 2026-11-14 for guideline **2.1**
-  (demo account / Sign-in required checked with empty credentials). Fixed same day:
-  unchecked Sign-in required, Notes + Reply that sign-in is optional (Apple/Google for
-  friends only; no username/password), resubmitted → **Waiting for Review**. Listing
-  (id+en, no Android per 2.3.10), age 4+, Games/Board, free, worldwide, App Privacy from
-  `docs/store.md`. Review-notes template in `docs/store.md`. IAP `hapus_iklan` with the
-  version.
+  keep upload + debug fingerprints too). Live.
+- **Past App Review rejections:** 2.1 (Sign-in required was ticked with no credentials; keep
+  it unticked, sign-in is optional), 5.1.2 (ATT must be asked, after UMP) and 2.1(b) (the
+  `hapus_iklan` purchase must be submitted with the version). Review-notes template in
+  [store.md](store.md).
 - Store listing copy in `docs/store.md` updated for all five games (2026-11-13). Graphics:
   editor + decks in `../project-pamerstudio-node/store-screenshots/` (phone, 7″/10″,
   iPhone/iPad, FG, App Store header/search creatives); older refs under `docs/brand/store/`.
-- Link the AdMob apps to the store listings after publishing (needs a **public** Play page).
-  iOS (AdMob app `~9588102946`): store link found App Store 1.0.4, but verify failed
-  2026-11-16 — AdMob crawls `sellerUrl` `https://krida.ardeman.com/app-ads.txt`, which
-  404'd. File added at `web/public/app-ads.txt` (same line as `ardeman.com/app-ads.txt`:
-  `google.com, pub-4887874546732768, DIRECT, f08c47fec0942fa0`). After deploy to main:
-  open that URL (plain text, not the 404 page), then AdMob **Check for updates**.
+- **Link the AdMob apps to the store listings.** iOS (`~9588102946`): verification failed
+  2026-11-16 on a missing `app-ads.txt`; the file is live at
+  `https://krida.ardeman.com/app-ads.txt` (checked 2026-12-15), so run **Check for updates**.
+  Android: see the next item.
 - **Android release ads (2026-11-14):** packaging OK (`scripts/verify-android-release-ads.sh`;
   real ids, `AD_ID`, R8). AdMob UMP **Krida EU consent** published (both Krida apps,
   privacy URL `https://krida.ardeman.com/privasi/`). Closed testing – Alpha **1.0.2 /
   versionCode 3** published. Debug build: Google test banner OK on Pixel XL. Release /
   closed install: production banner can fill on Pixel (TikTok Shop seen 2026-11-14) after
-  an initial `Ad failed to load : 3` (NO_FILL). AdMob **Apps to confirm** shows
-  `com.ardeman.krida` (**Setup incomplete**, 136 requests / 7d). **Finish setup** → add to
-  existing Krida Android (`~5902194713`); do **not** create a second AdMob app.
-  **Link to Google Play** still returns “Couldn't find any matching Google Play apps”
-  (closed tracks aren’t publicly searchable; store URL 404). **Continue** stays disabled
-  until Play links. Next: promote **1.0.2** to Play **production**, then retry Finish
-  setup / Link to Play.   Closed **1.0.3 / versionCode 4** AAB for Alpha (interstitial every finish + Remove-ads gate). AAB: `~/Desktop/krida-1.0.3-release.aab`.
+  an initial `Ad failed to load : 3` (NO_FILL). AdMob **Apps to confirm** showed
+  `com.ardeman.krida` as **Setup incomplete** because closed tracks aren't searchable. The
+  Play page is public since 2026-12-14, so retry **Finish setup** → add to existing Krida
+  Android (`~5902194713`); do **not** create a second AdMob app.
   Interstitial when leaving a game (HUD back or result Menu) and on Play again /
   next Gaple round against computers, when ready (Android + iOS, 2026-11-14).
   Interstitial plays immediately (no confirm gate); rewarded still uses a
   **Remove ads** gate (can't overlay AdMob creatives) — see `docs/decisions.md`.
-  Remove-ads button and gate no longer wait for a loaded price string (closed
-  testers). Play product
-  `hapus_iklan` is active (1 purchase option, 2026-11-14). Account **License
-  testing** set to Google Groups `google-tester-indonesia@googlegroups.com`
-  with `RESPOND_NORMALLY` (2026-11-14; replaced Email lists selection). Real
-  money still works for opted-in closed testers on a Play install without that.
-  **1.0.4 / versionCode 5** (2026-11-14): quit interstitial (no gate), in-app
-  update check, larger gaple board with voxel hand on the rim. AAB:
-  `~/Desktop/krida-1.0.4-release.aab` — Play closed testing **sent for review**
-  (5 / 1.0.4). App Store **1.0.4** rejected 2026-11-15 (**5.1.2** ATT + **2.1(b)**
-  IAP). Fixed and resubmitted 2026-11-15: ATT after UMP (`47c12f9`), IPA **build 6**,
-  App Privacy Device ID tracking published, Review Notes + `usesIdfa`, encryption
-  exempt. Cancelled the version-only queue, then one submission with **1.0.4** +
-  **`hapus_iklan`**. **Live on the App Store** 2026-11-16 (track id `6832093929`).
-  **1.0.5 / versionCode 6** (2026-11-17): Werewolf + claim chips (and related polish).
-  AAB: `~/Desktop/krida-1.0.5-release.aab` — Play closed testing **sent for review**
-  (6 / 1.0.5). Details in `docs/store.md`.
-  **1.0.6 / versionCode 7 / iOS build 8** (2026-11-19): gaple fixes (both-ends tile plays at
-  once, hand stays on screen on wide phones, clearer turn labels). iOS build 8 uploaded to
-  App Store Connect (needs a 1.0.6 version + submit). AAB: `~/Desktop/krida-1.0.6-release.aab`
-  uploaded to Play closed testing (alpha, `7 (1.0.6)`, completed) through the Play
-  Developer API with gcloud ADC, quota project `pamer-studio`. Export used the Xcode account: the ASC API key
-  can't cloud-sign (`Cloud signing permission error`).
-  App Store **1.0.6 (build 8)** submitted 2026-11-19 through the ASC API → **Waiting for
-  Review** (release after approval). iOS skipped 1.0.5, so its What's New lists Werewolf + claim
-  chips and the gaple fixes; description updated from `docs/store.md` (adds werewolf). The
-  in-app What's New card on iOS still shows only the gaple lines. 1.0.6 is live on the App
-  Store (Ready for Sale, seen 2026-11-22).
-  **1.0.7 / versionCode 8 / iOS build 9** (2026-11-22): gaple pass-and-play (2–4 people on one
-  phone) and the battleship/gaple tap-aim fix. AAB `~/Desktop/krida-1.0.7-release.aab`
-  uploaded to Play closed testing (alpha, `8 (1.0.7)`, completed) through the API. iOS build 9
-  uploaded with altool (IPA exported with the Xcode account); App Store **1.0.7** submitted
-  2026-11-22 through the ASC API → **Waiting for Review** (release after approval).
-  **1.0.8 / versionCode 9 / iOS build 10** (2026-12-03): portrait/foldable layouts + seat link
-  dots (Nearby/Online). Threads closed-tester invite posted first (@mr.ardeman). AAB
-  `~/Desktop/krida-1.0.8-release.aab` uploaded to Play closed testing (alpha, `9 (1.0.8)`,
-  completed) through the Play Developer API. iOS build 10 uploaded with altool; App Store
-  **1.0.8** submitted through the ASC API (release after approval).
-  **1.0.9 / versionCode 10 / iOS build 11** (2026-12-07): balok, dice-off for who goes first,
-  werewolf village v2, congklak go-again rule chip, battleship difficulty, settings cog and
-  notch/island layout fixes. Balok, dice-off and the Android village were not checked on a
-  phone before release. AAB `~/Desktop/krida-1.0.9-release.aab` for Play closed testing
-  (alpha); iOS build 11 uploaded with altool, App Store **1.0.9** submitted through the ASC
-  API (release after approval). Store description adds balok (`docs/store.md`).
-  **1.0.9 / versionCode 10 / iOS build 11** (2026-12-07): balok, dice-off for who goes first,
-  werewolf village v2, congklak go-again rule chip, battleship difficulty, settings cog and
-  notch/island layout fixes. Balok, dice-off and the Android village were not checked on a
-  phone before release. AAB `~/Desktop/krida-1.0.9-release.aab` for Play closed testing
-  (alpha); iOS build 11 uploaded with altool, App Store **1.0.9** submitted through the ASC
-  API (release after approval). Store description adds balok (`docs/store.md`).
-  **1.0.10 / versionCode 11 / iOS build 12** (2026-12-10): players online and games played
-  on the game cards, smoother pieces and boards, balok shatter, werewolf nameplates, narrator
-  and early end of discussion, perang kapal keep-firing rule, Indonesian computer names. AAB
-  `~/Desktop/krida-1.0.10-release.aab` uploaded to Play closed testing (alpha, `11 (1.0.10)`,
-  completed) through the Play Developer API, **available to testers 2026-12-10** (178 countries).
-  iOS build 12 uploaded with altool; App Store
-  **1.0.10** submitted for review through the ASC API (2026-12-10), **approved 2026-12-11**
-  (release after approval; public within 24 h). Game counters privacy:
-  Play Data safety App interactions gained the App functionality purpose (sent for review
-  with 1.0.10); the App Store label already covered it (Product Interaction, not linked).
-  **1.0.11 / versionCode 12 / iOS build 13** (2026-12-11): per-game music (werewolf follows
-  night, day and vote), new sound effects, more voice lines, werewolf seat labels as `name #N`,
-  softer balok colours, dice-off header and iOS full-screen ad fixes. AAB
-  `~/Desktop/krida-1.0.11-release.aab` uploaded to Play closed testing (alpha, `12 (1.0.11)`,
-  completed) through the Play Developer API. iOS build 13 uploaded with altool; App Store
-  **1.0.11** submitted for review through the ASC API (waiting for review, release after
-  approval). Sizes grew with the audio (res/raw 1.8 → 7.1 MB; AAB 28.5 MB, IPA 21.5 MB):
-  check the Play and App Store download sizes against the 15 MB budget.
+  Play product `hapus_iklan` is active (2026-11-14). Account **License testing** is set to
+  Google Groups `google-tester-indonesia@googlegroups.com` with `RESPOND_NORMALLY`;
+  anyone outside it pays real money.
 - Once online play ships, prefer `workflow_dispatch` for risky relay releases when many
   lobbies are busy (sockets may still blip; mid-game resumes within grace).
 
