@@ -922,7 +922,7 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
       ...(owner ? {} : await ownView(env, actor as Person)),
       payable: false,
       reports: reports.results || [],
-      promos: promos.results || [],
+      promos,
       payouts,
       partnerOrders,
       merchOrders,
