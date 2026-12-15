@@ -3,7 +3,7 @@ import Base, { type Lang } from "../layouts/Base.astro";
 import DocFooter from "./DocFooter.astro";
 import LangSwitch from "./LangSwitch.astro";
 import TesterNav from "./TesterNav.astro";
-import Wordmark from "./Wordmark.astro";
+import RoleLogo from "./RoleLogo.astro";
 
 interface Props {
   lang: Lang;
@@ -17,21 +17,20 @@ const login = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
 const alternates = { id: "statistik/", en: "en/stats/" };
 const relay = "https://krida-relay.ardeman.com";
 const copy = {
-  id: { title: "Statistik — Krida", h1: "Statistik", lede: "Penggunaan aplikasi Krida, hanya untuk pemilik.", loading: "Memuat…" },
-  en: { title: "Stats — Krida", h1: "Stats", lede: "Krida app usage, for the owner only.", loading: "Loading…" },
+  id: { title: "Statistik — Krida", h1: "Statistik", loading: "Memuat…" },
+  en: { title: "Stats — Krida", h1: "Stats", loading: "Loading…" },
 }[lang];
 ---
 
 <Base title={copy.title} description={copy.title} lang={lang} alternates={alternates} authHint>
   <main>
     <header class="nav" data-tester>
-      <a class="logo" href={home}><Wordmark height={26} /></a>
+      <RoleLogo href={home} />
       <TesterNav lang={lang} current="stats" />
       <LangSwitch lang={lang} alternates={alternates} />
     </header>
     <article class="doc doc-wide" id="stats-root" data-lang={lang} data-relay={relay} data-login={login} data-uji={uji}>
       <h1>{copy.h1}</h1>
-      <p class="doc-date">{copy.lede}</p>
       <section class="uji-card" id="uji-usage" aria-live="polite">
         <p class="uji-muted">{copy.loading}</p>
       </section>
@@ -59,6 +58,7 @@ const copy = {
         if (res.status === 403) return location.replace(rootEl.dataset.uji);
         document.documentElement.dataset.auth = "ready";
         if (!res.ok) throw new Error(String(res.status));
+        document.documentElement.dataset.staff = "owner";
         return res.json().then(showUsage);
       })
       .catch(() => usageCard(usageEl("p", "uji-muted", t("Angka penggunaan belum bisa dimuat. Muat ulang halaman untuk mencoba lagi.", "Usage numbers could not be loaded. Reload the page to try again."))));

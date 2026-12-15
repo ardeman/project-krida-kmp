@@ -4,7 +4,7 @@ import DocFooter from "./DocFooter.astro";
 import LangSwitch from "./LangSwitch.astro";
 import ProviderButtons from "./ProviderButtons.astro";
 import TesterNav from "./TesterNav.astro";
-import Wordmark from "./Wordmark.astro";
+import RoleLogo from "./RoleLogo.astro";
 
 interface Props {
   lang: Lang;
@@ -92,7 +92,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
 <Base title={title} description={title} lang={lang} alternates={alternates} authHint>
   <main>
     <header class="nav" data-tester>
-      <a class="logo" href={home}><Wordmark height={26} /></a>
+      <RoleLogo href={home} />
       <TesterNav lang={lang} current="login" />
       <LangSwitch lang={lang} alternates={alternates} />
     </header>

@@ -4,7 +4,7 @@ import DocFooter from "./DocFooter.astro";
 import LangSwitch from "./LangSwitch.astro";
 import SiteAccount from "./SiteAccount.astro";
 import TesterNav from "./TesterNav.astro";
-import Wordmark from "./Wordmark.astro";
+import RoleLogo from "./RoleLogo.astro";
 
 interface Props {
   lang: Lang;
@@ -21,6 +21,7 @@ const copy = {
     title: "Krida Partner",
     description: "Dapatkan 20% dari pembelian pertama dan 5% dari tiga perpanjangan pertama Plus bulanan, dihitung dari penerimaan bersih Krida.",
     h1: "Krida Partner",
+    invites: "Semua ajakan",
     lede: "Dapatkan 20% dari pendapatan bersih Krida atas pembelian pertama pemain yang kamu ajak.",
     steps: [
       "Buat kode ajakanmu di bawah.",
@@ -58,6 +59,7 @@ ${site}?ref=(tulis kodemu)`,
     title: "Krida Partner",
     description: "Earn 20% of net proceeds on the first purchase and 5% on the first three renewals of an initial monthly Plus plan.",
     h1: "Krida Partner",
+    invites: "All invites",
     lede: "Earn 20% of Krida’s net proceeds from each invited player’s first purchase.",
     steps: [
       "Make your invite code below.",
@@ -97,14 +99,14 @@ ${site}?ref=(write your code)`,
 <Base title={copy.title} description={copy.description} lang={lang} alternates={alternates} authHint>
   <main>
     <header class="nav" data-tester>
-      <a class="logo" href={home}><Wordmark height={26} /></a>
+      <RoleLogo href={home} />
       <TesterNav lang={lang} current="ajak" />
       <LangSwitch lang={lang} alternates={alternates} />
     </header>
 
     <article class="doc doc-wide">
       <h1>{copy.h1}</h1>
-      <p class="doc-date">{copy.lede}</p>
+      <p class="doc-date for-visitors">{copy.lede}</p>
       <SiteAccount lang={lang} />
 
       <section class="uji-card" id="partner-invite" hidden>
@@ -113,21 +115,26 @@ ${site}?ref=(write your code)`,
         <p>{lang === "en" ? "Enter this code on the Account screen before signing in for the first time, or before your first purchase. The sender may earn a commission." : "Masukkan kode ini di layar Akun sebelum pertama kali masuk, atau sebelum pembelian pertama. Pengirim bisa mendapat komisi."}</p>
         <a class="install-link" href={home}>{lang === "en" ? "Get Krida" : "Unduh Krida"}</a>
       </section>
-      <ol class="partner-steps">
+      <ol class="partner-steps for-visitors">
         {copy.steps.map((p) => <li>{p}</li>)}
       </ol>
-      <details class="partner-details">
+      <details class="partner-details for-visitors">
         <summary>{copy.detailsTitle}</summary>
         {copy.intro.map((p) => <p>{p}</p>)}
         <p>{copy.adult} <a href={`${root}/${copy.termsPath}`}>{copy.termsLabel}</a>.</p>
       </details>
 
       <template id="founding-badge"><span class="uji-founder"><span aria-hidden="true">★</span> Founding Tester</span></template>
-      <div class="uji-who" id="ajak-who" hidden>
+      <div class="uji-who for-visitors" id="ajak-who" hidden>
         <p id="ajak-who-text"></p>
       </div>
 
       <section class="uji-card" id="partner-payouts" hidden aria-live="polite"></section>
+
+      <section class="uji-card" id="ajak-staff" hidden>
+        <h2>{copy.invites}</h2>
+        <div id="ajak-staff-out"></div>
+      </section>
 
       <section class="uji-card" id="ajak-mine" hidden>
         <h2 id="ajak-mine-title">{copy.results}</h2>
@@ -356,9 +363,7 @@ ${site}?ref=(write your code)`,
     if (who && whoText) {
       who.hidden = false;
       const points = typeof me.points === "number" ? me.points : 0;
-      whoText.textContent = me.owner
-        ? t("Kamu melihat semua ajakan.", "You are viewing every invite.")
-        : t(me.name + " · " + points + " poin komunitas.", me.name + " · " + points + " community points.");
+      whoText.textContent = t(me.name + " · " + points + " poin komunitas.", me.name + " · " + points + " community points.");
       if (me.founding) whoText.append(document.getElementById("founding-badge").content.cloneNode(true));
     }
     if (passFields) passFields.hidden = true;
@@ -379,12 +384,13 @@ ${site}?ref=(write your code)`,
       name.closest("div").hidden = true;
     }
     const makeCard = document.getElementById("ajak-make");
-    if (makeCard) makeCard.hidden = !!me.owner;
+    if (makeCard) makeCard.hidden = !!me.owner && !me.canPassword;
 
     if (mine && mineTitle && mineOut) {
+      // An admin sees every invite and their own code; the owner has no code.
       if (me.owner) {
-        mine.hidden = false;
-        mineTitle.textContent = t("Ajakan", "Invites");
+        const mineOut = document.getElementById("ajak-staff-out");
+        document.getElementById("ajak-staff").hidden = false;
         mineOut.replaceChildren();
         if (me.partnerOrders?.length) {
           lineIn(mineOut, t("Tinjauan komisi", "Commission review"));
@@ -410,7 +416,8 @@ ${site}?ref=(write your code)`,
           empty.textContent = t("Belum ada kode.", "No codes yet.");
           mineOut.appendChild(empty);
         }
-      } else if (me.code) {
+      }
+      if (me.code) {
         mine.hidden = false;
         mineTitle.textContent = t("Hasil ajakan", "Invite results");
         mineOut.replaceChildren();

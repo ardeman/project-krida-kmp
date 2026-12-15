@@ -5,7 +5,7 @@ import LangSwitch from "./LangSwitch.astro";
 import ProviderButtons from "./ProviderButtons.astro";
 import TesterNav from "./TesterNav.astro";
 import Voxel from "./Voxel.astro";
-import Wordmark from "./Wordmark.astro";
+import RoleLogo from "./RoleLogo.astro";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = (id: string, en: string) => lang === "id" ? id : en;
@@ -29,30 +29,30 @@ const items = [
 <Base title="Merch — Krida" lang={lang} alternates={alternates} description={description} authHint>
   <main>
     <header class="nav" data-tester>
-      <a class="logo" href={home}><Wordmark height={26} /></a>
+      <RoleLogo href={home} />
       <TesterNav lang={lang} current="merch" />
       <LangSwitch lang={lang} alternates={alternates} />
     </header>
     <article class="doc doc-wide merch">
       <h1>Merch Krida</h1>
-      <p class="lead">{description}</p>
-      <ol class="how">
+      <p class="lead" id="lead">{description}</p>
+      <ol class="how" id="how">
         <li>{t("Ikut Piala Mingguan di app Krida.", "Play the weekly cup in the Krida app.")}</li>
         <li>{t("Kumpulkan poin hadiah dari peringkatmu.", "Earn prize points from your placing.")}</li>
         <li>{open
           ? t("Masuk di sini dengan akun yang sama, lalu tukar.", "Sign in here with the same account and redeem.")
           : t("Tukar di sini setelah penukaran dibuka.", "Redeem here once redemption opens.")}</li>
       </ol>
-      <p class="rules">{t("Cara mendapat poin dan jadwal piala ada di", "How points are won and when cups run:")} <a href={home + t("aturan-piala/", "cup-rules/")}>{t("Aturan piala", "Cup rules")}</a>.</p>
+      <p class="rules" id="rules">{t("Cara mendapat poin dan jadwal piala ada di", "How points are won and when cups run:")} <a href={home + t("aturan-piala/", "cup-rules/")}>{t("Aturan piala", "Cup rules")}</a>.</p>
 
       <section class="uji-card" id="queue" hidden>
         <h2>{t("Antrean pesanan", "Order queue")}</h2>
-        <p class="uji-muted">{t("Hanya pemilik yang melihat ini. Alamat dihapus setelah pesanan dikirim atau dibatalkan.", "Only the owner sees this. Addresses are erased once an order ships or is cancelled.")}</p>
+        <p class="uji-muted">{t("Alamat dihapus setelah pesanan dikirim atau dibatalkan.", "Addresses are erased once an order ships or is cancelled.")}</p>
         <div class="uji-rows" id="queue-rows"></div>
         <p class="uji-result" id="queue-result" role="status" hidden></p>
       </section>
 
-      <section class="uji-card account" aria-live="polite">
+      <section class="uji-card account" id="account" aria-live="polite">
         <div id="guest">
           <h2 id="guest-title">{open ? t("Masuk untuk menukar", "Sign in to redeem") : t("Lihat poinmu", "See your points")}</h2>
           <p class="uji-muted" id="guest-lead">{t("Pakai akun Apple atau Google yang sama dengan di game, supaya poinmu terbaca.", "Use the same Apple or Google account as in the game so your points show up.")}</p>
@@ -81,7 +81,7 @@ const items = [
         </div>
       </section>
 
-      <h2>{open ? t("Pilih hadiah", "Choose a prize") : t("Hadiah yang disiapkan", "Prizes on the way")}</h2>
+      <h2 id="items-title">{open ? t("Pilih hadiah", "Choose a prize") : t("Hadiah yang disiapkan", "Prizes on the way")}</h2>
       <div class="catalog" id="items">
         {items.map((item) => (
           <button class="item" type="button" data-sku={item.sku} data-cost={item.cost} aria-pressed="false" disabled={!open}>
@@ -157,6 +157,7 @@ const items = [
   .how li::before { content: counter(step); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
     background: var(--accent); color: var(--surface); font-weight: 800; font-size: 13px; }
   .rules { margin: -10px 0 22px; font-size: 15px; color: var(--muted); }
+  .how[hidden], .rules[hidden], .catalog[hidden] { display: none; }
   .account h2 { margin-bottom: 4px; }
   .fine { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
   .linked-hint { font-size: 14px; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 14%, var(--surface)); }
@@ -396,7 +397,14 @@ const items = [
   }
 
   const testerMe = () => fetch(relay + "testers/me", { headers: { authorization: "Bearer " + login.tester() } })
-    .then((res) => (res.ok ? res.json() : null)).catch(() => null);
+    .then((res) => (res.ok ? res.json() : null))
+    .then((me) => {
+      if (me) {
+        sessionStorage.setItem("kridaUjiMe", JSON.stringify({ token: login.tester(), me }));
+        document.documentElement.dataset.auth = "ready"; // the logo reads the role again
+      }
+      return me;
+    }).catch(() => null);
 
   // Game session in hand: open the tester pages when linked, or offer to link the two.
   async function joinAccounts() {
@@ -447,11 +455,22 @@ const items = [
     $("queue-result").textContent = text;
     $("queue-result").hidden = false;
   }
+  // The steps, the points box and the prizes speak to players; the owner comes here for the orders.
+  function ownerView() {
+    for (const id of ["lead", "how", "rules", "items-title", "items"]) $(id).hidden = true;
+    $("account").hidden = !login.game();
+    $("queue").hidden = false;
+  }
   async function loadQueue() {
     if (!login.tester() || document.documentElement.dataset.in !== "admin") return;
+    try {
+      // Another page's last answer, so the player layout does not flash first.
+      const saved = JSON.parse(sessionStorage.getItem("kridaUjiMe") || "null");
+      if (saved?.token === login.tester() && Array.isArray(saved.me?.merchOrders)) ownerView();
+    } catch {}
     const me = await testerMe();
     if (!me || !Array.isArray(me.merchOrders)) return;
-    $("queue").hidden = false;
+    ownerView();
     $("queue-rows").replaceChildren(...me.merchOrders.map(queueRow));
     if (!me.merchOrders.length) {
       const empty = document.createElement("p");

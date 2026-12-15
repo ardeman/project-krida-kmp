@@ -4,7 +4,7 @@ import DocFooter from "./DocFooter.astro";
 import LangSwitch from "./LangSwitch.astro";
 import SiteAccount from "./SiteAccount.astro";
 import TesterNav from "./TesterNav.astro";
-import Wordmark from "./Wordmark.astro";
+import RoleLogo from "./RoleLogo.astro";
 
 interface Props {
   lang: Lang;
@@ -139,14 +139,14 @@ const copy = {
 <Base title={copy.title} description={copy.description} lang={lang} alternates={alternates} authHint>
   <main>
     <header class="nav" data-tester>
-      <a class="logo" href={home}><Wordmark height={26} /></a>
+      <RoleLogo href={home} />
       <TesterNav lang={lang} current="uji" />
       <LangSwitch lang={lang} alternates={alternates} />
     </header>
 
     <article class="doc doc-wide">
       <h1>{copy.h1}</h1>
-      <p class="doc-date">{copy.lede}</p>
+      <p class="doc-date for-visitors">{copy.lede}</p>
       <SiteAccount lang={lang} />
 
       <div class="uji-guest">
@@ -181,6 +181,11 @@ const copy = {
         <h2 id="uji-mine-title">{copy.mine}</h2>
         <p class="uji-result" id="uji-review-result" hidden></p>
         <div class="uji-rows" id="uji-mine"></div>
+      </section>
+
+      <section class="uji-card" id="uji-own-card" hidden>
+        <h2>{copy.mine}</h2>
+        <div class="uji-rows" id="uji-own"></div>
       </section>
 
       <section class="uji-card" id="uji-redeem-card" hidden>
@@ -357,6 +362,8 @@ const copy = {
   }
 
   function showSignedIn(me) {
+    // An admin reviews like the owner and is still a tester with reports and points of their own.
+    const boss = !!me.owner && !me.canPassword;
     setSignedInChrome(true);
     uiCookie(me.owner ? "admin" : "1");
     if (me.owner && !document.querySelector(".uji-hide")) loadNames();
@@ -367,16 +374,17 @@ const copy = {
         // Owner: what waits for review, so an empty queue is visible at a glance.
         const waiting = me.pending || 0;
         const orders = Array.isArray(me.merchOrders) ? me.merchOrders.length : 0;
-        const parts = [t("Mode admin", "Admin mode")];
+        const parts = boss ? [] : [me.name, t(points + " poin", points + " points")];
         if (waiting) parts.push(t(waiting + " laporan menunggu", waiting + (waiting === 1 ? " report waiting" : " reports waiting")));
-        if (!waiting && !orders) parts.push(t("tidak ada yang menunggu", "nothing waiting"));
+        if (!waiting && !orders) parts.push(boss ? t("Tidak ada yang menunggu", "Nothing waiting") : t("tidak ada yang menunggu", "nothing waiting"));
         whoText.textContent = parts.join(" · ");
         if (orders) {
           // The queue itself is on the merch page.
           const link = document.createElement("a");
           link.href = document.querySelector('[data-tester-nav] a[href$="/merch/"]').href;
           link.textContent = t(orders + " pesanan merch", orders + (orders === 1 ? " merch order" : " merch orders"));
-          whoText.append(" · ", link);
+          if (parts.length) whoText.append(" · ");
+          whoText.append(link);
         }
       } else {
         whoText.textContent = t(me.name + " · " + points + " poin", me.name + " · " + points + " points");
@@ -408,8 +416,9 @@ const copy = {
     if (mineCard && mineTitle && mine) {
       mineCard.hidden = false;
       mineTitle.textContent = me.owner ? t("Laporan penguji", "Tester reports") : t("Laporanmu", "Your reports");
-      mine.replaceChildren();
-      (me.reports || []).forEach((row) => {
+      const reportCards = (box, reports, staff) => {
+      box.replaceChildren();
+      (reports || []).forEach((row) => {
         const card = document.createElement("div");
         card.className = "uji-report";
         const head = document.createElement("div");
@@ -422,7 +431,7 @@ const copy = {
         chip.textContent = statusWord(row.status);
         head.append(title, chip);
         card.appendChild(head);
-        if (me.owner) {
+        if (staff) {
           const person = document.createElement("p");
           person.className = "uji-muted uji-row-sub";
           person.textContent = [row.name, row.contact].filter(Boolean).join(" · ");
@@ -454,11 +463,17 @@ const copy = {
             actions.appendChild(button);
           };
           if (row.image_type) addButton(t("Lihat gambar", "View picture"), "", (event) => openShot(row.id, event.currentTarget));
-          if (row.status === "pending") {
+          // The relay refuses handling your own report: the owner or another admin does it.
+          const own = !boss && row.contact === me.contact;
+          if (own && row.status === "pending") {
+            const wait = document.createElement("p");
+            wait.className = "uji-muted uji-row-sub";
+            wait.textContent = t("Laporanmu sendiri. Diproses owner atau admin lain.", "Your own report. The owner or another admin handles it.");
+            card.appendChild(wait);
+          }
+          if (row.status === "pending" && !own) {
             addButton(t("Lolos", "Pass"), "install-link--solid", () => review(row.id, "verified", row.name, false));
             addButton(t("Tolak", "Reject"), "", () => review(row.id, "rejected", row.name, false));
-          }
-          if (row.status === "pending") {
             addButton(t("Tolak semua dari orang ini", "Reject all from this person"), "uji-danger", () => {
               if (!confirm(t("Tolak semua laporan yang menunggu dari " + (row.contact || "orang ini") + "?", "Reject every waiting report from " + (row.contact || "this person") + "?"))) return;
               review(row.id, "rejected", row.name, true);
@@ -466,24 +481,29 @@ const copy = {
           }
           if (actions.childElementCount) card.appendChild(actions);
         }
-        mine.appendChild(card);
+        box.appendChild(card);
       });
-      if (!(me.reports || []).length) {
+      if (!(reports || []).length) {
         const empty = document.createElement("p");
         empty.className = "uji-muted";
-        empty.textContent = me.owner ? t("Tidak ada laporan.", "No reports.") : t("Kamu belum mengirim laporan.", "You have not sent a report yet.");
-        mine.appendChild(empty);
+        empty.textContent = staff ? t("Tidak ada laporan.", "No reports.") : t("Kamu belum mengirim laporan.", "You have not sent a report yet.");
+        box.appendChild(empty);
       }
+      };
+      reportCards(mine, me.reports, !!me.owner);
+      const own = document.getElementById("uji-own-card");
+      own.hidden = !me.owner || boss;
+      if (!own.hidden) reportCards(document.getElementById("uji-own"), me.ownReports, false);
     }
-    showRewards(me.owner ? null : me.rewards);
-    showLinks(me.owner ? me.links : null);
+    showRewards(boss ? null : me.rewards);
+    showLinks(me.owner ? me.links : null, boss ? "" : me.contact);
     const reportCard = form?.closest("section");
-    if (reportCard) reportCard.hidden = !!me.owner;
+    if (reportCard) reportCard.hidden = boss;
     const intro = document.getElementById("uji-intro");
-    if (intro) intro.hidden = !!me.owner;
+    if (intro) intro.hidden = boss;
     // The tester list and the Partner note speak to testers; the owner sees what the list is.
     const aside = document.getElementById("uji-aside");
-    if (aside) aside.hidden = !!me.owner;
+    if (aside) aside.hidden = boss;
     if (me.owner) {
       const namesLead = document.getElementById("uji-names-lead");
       if (namesLead) namesLead.textContent = t("Nama ini tampil untuk publik setelah laporan mereka lolos. Kamu bisa menyembunyikan nama yang tidak pantas.", "These names are public once a report passes. You can hide a name that is not appropriate.");
@@ -707,7 +727,7 @@ const copy = {
       .catch(() => staffFail(""));
   }
   // Staff: tester accounts linked to a game account, each with a button to undo the link.
-  function showLinks(links) {
+  function showLinks(links, ownContact) {
     const card = document.getElementById("uji-links-card");
     const box = document.getElementById("uji-links");
     if (!card || !box) return;
@@ -737,6 +757,11 @@ const copy = {
           " · " + t(row.redeemed + " hadiah ditukar", row.redeemed + (row.redeemed === 1 ? " reward redeemed" : " rewards redeemed")),
         "uji-muted uji-row-sub",
       );
+      if (row.contact === ownContact) {
+        line(t("Tautanmu sendiri. Dilepas owner atau admin lain.", "Your own link. The owner or another admin removes it."), "uji-muted uji-row-sub");
+        box.appendChild(item);
+        return;
+      }
       const actions = document.createElement("div");
       actions.className = "uji-actions";
       const button = document.createElement("button");

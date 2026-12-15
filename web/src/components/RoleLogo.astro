@@ -1,0 +1,76 @@
+---
+import Wordmark from "./Wordmark.astro";
+
+/**
+ * The logo on the account pages. Signed in, the word next to the die is the account's role
+ * (Owner, Admin, Partner or Player) in the wordmark's own lettering; signed out, or until the
+ * role is known, it is "Krida".
+ */
+interface Props {
+  href: string;
+}
+const { href } = Astro.props;
+// Width of each word in the wordmark's units, so the bar does not move while the font loads.
+const widths = { Owner: 24.6, Admin: 23.6, Player: 23.5, Partner: 28.1 };
+---
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&text=AOPadeilmnrtwy" />
+<a class="logo role-logo" href={href} id="role-logo" data-widths={JSON.stringify(widths)}>
+  <span class="role-mark"><Wordmark height={26} /></span>
+  <svg class="role-word" viewBox="0 0 24.6 7.3" aria-hidden="true"><text x="0" y="6.17" font-size="8.1"></text></svg>
+</a>
+<style>
+  .role-logo { --h: 26px; }
+  .role-mark { display: inline-flex; overflow: hidden; }
+  .role-mark :global(.wordmark) { flex: none; max-width: none; }
+  .role-word { display: none; height: var(--h); overflow: visible; }
+  .role-word text { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; fill: currentColor; }
+  /* Only the die of the wordmark stays; the gap to the word is the wordmark's own. */
+  .role-logo[data-role] .role-mark { width: calc(var(--h) * 6.4 / 7.3); margin-right: calc(var(--h) * 0.92 / 7.3); }
+  .role-logo[data-role] .role-word { display: block; }
+  @media (max-width: 560px) { .role-logo { --h: 24px; } }
+</style>
+<script is:inline>
+  (function () {
+    var logo = document.getElementById("role-logo");
+    var widths = JSON.parse(logo.dataset.widths);
+    var read = function (key) { try { return sessionStorage.getItem(key) || ""; } catch (e) { return ""; } };
+    var root = document.documentElement;
+    // From the last /me answer for this session. A Google or Apple session alone is a player.
+    function role() {
+      var token = read("kridaUji");
+      if (!token) return read("kridaMerch") ? "Player" : "";
+      var me = null;
+      try {
+        var saved = JSON.parse(read("kridaUjiMe") || "null");
+        if (saved && saved.token === token) me = saved.me;
+      } catch (e) {}
+      // The Stats page proves the owner without /me; remember it for the next page.
+      var mark = "owner:" + token.slice(0, 8);
+      if (root.dataset.staff === "owner") try { sessionStorage.setItem("kridaStaff", mark); } catch (e) {}
+      if (!me) return read("kridaStaff") === mark ? "Owner" : "";
+      if (me.owner) return me.canPassword === false ? "Owner" : "Admin";
+      return me.code ? "Partner" : "Player";
+    }
+    function show() {
+      var word = role();
+      // On <html> too, so the owner's pages can drop the copy for players and partners.
+      if (word) root.dataset.role = word;
+      else delete root.dataset.role;
+      if (!word) {
+        delete logo.dataset.role;
+        logo.removeAttribute("aria-label");
+        return;
+      }
+      logo.dataset.role = word;
+      logo.setAttribute("aria-label", "Krida, " + word);
+      var svg = logo.querySelector(".role-word");
+      svg.setAttribute("viewBox", "0 0 " + widths[word] + " 7.3");
+      svg.style.width = "calc(var(--h) * " + widths[word] + " / 7.3)";
+      svg.querySelector("text").textContent = word;
+    }
+    show();
+    // Every page sets these on <html> when a session starts, ends or is confirmed.
+    new MutationObserver(show).observe(root, { attributes: true, attributeFilter: ["data-in", "data-auth", "data-staff"] });
+  })();
+</script>

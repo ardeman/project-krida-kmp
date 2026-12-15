@@ -4,7 +4,7 @@ import DocFooter from "./DocFooter.astro";
 import LangSwitch from "./LangSwitch.astro";
 import ProviderButtons from "./ProviderButtons.astro";
 import TesterNav from "./TesterNav.astro";
-import Wordmark from "./Wordmark.astro";
+import RoleLogo from "./RoleLogo.astro";
 
 interface Props {
   lang: Lang;
@@ -34,6 +34,10 @@ const copy = {
     next: "Kata sandi baru (min. 8)",
     confirm: "Ulangi kata sandi baru",
     savePass: "Simpan kata sandi",
+    adminTitle: "Admin",
+    adminLead: "Admin bisa meninjau laporan, menyembunyikan nama, dan melihat email penguji. Statistik, pesanan merch, dan pencairan Partner tetap hanya untuk pemilik.",
+    adminMail: "Email akun yang dijadikan admin",
+    adminAdd: "Jadikan admin",
     logTitle: "Log admin",
     logMail: "Email terakhir",
     logAudit: "Aktivitas admin",
@@ -58,6 +62,10 @@ const copy = {
     next: "New password (8 or more)",
     confirm: "Repeat the new password",
     savePass: "Save password",
+    adminTitle: "Admins",
+    adminLead: "Admins can review reports, hide names and see testers' emails. Stats, merch orders and Partner withdrawals stay with the owner.",
+    adminMail: "Email of the account to make an admin",
+    adminAdd: "Make admin",
     logTitle: "Admin log",
     logMail: "Recent email",
     logAudit: "Admin activity",
@@ -70,7 +78,7 @@ const copy = {
 <Base title={copy.title} description={copy.title} lang={lang} alternates={alternates} authHint>
   <main>
     <header class="nav" data-tester>
-      <a class="logo" href={home}><Wordmark height={26} /></a>
+      <RoleLogo href={home} />
       <TesterNav lang={lang} current="settings" />
       <LangSwitch lang={lang} alternates={alternates} />
     </header>
@@ -79,7 +87,7 @@ const copy = {
         <h1>{copy.h1}</h1>
         <button class="install-link" type="button" id="set-out" title={copy.outLead}>{copy.out}</button>
       </div>
-      <p class="doc-date">{copy.lede}</p>
+      <p class="doc-date" id="set-lede">{copy.lede}</p>
 
       <section class="uji-card" id="set-name-card" hidden>
         <h2>{copy.nameTitle}</h2>
@@ -134,6 +142,20 @@ const copy = {
           </div>
           <p class="uji-result" id="set-pass-result" hidden></p>
         </form>
+      </section>
+
+      <section class="uji-card" id="set-admin-card" hidden>
+        <h2>{copy.adminTitle}</h2>
+        <p>{copy.adminLead}</p>
+        <div class="uji-rows" id="set-admins"></div>
+        <form class="uji-form" id="set-admin" style="margin-top: 16px" novalidate>
+          <label for="set-admin-mail">{copy.adminMail}</label>
+          <div class="uji-inline">
+            <input class="uji-field" id="set-admin-mail" name="contact" type="email" required maxlength="80" autocomplete="off" />
+            <button class="install-link install-link--solid" type="submit">{copy.adminAdd}</button>
+          </div>
+        </form>
+        <p class="uji-result" id="set-admin-result" role="status" hidden></p>
       </section>
 
       <section class="uji-card uji-logs" id="uji-log-card" hidden>
@@ -258,7 +280,7 @@ const copy = {
     audit.slice(0, 10).forEach((row) => {
       const subject = row.action === "rename"
         ? (row.detail || "") + " → " + (row.target || "")
-        : row.detail || row.target || "";
+        : /^role_/.test(row.action) ? row.target || "" : row.detail || row.target || "";
       logRow(auditList, logTime(row.created_at), [row.actor_label, auditWord(row.action), subject].filter(Boolean).join(" · "));
     });
     if (!audit.length) logRow(auditList, "", t("Belum ada aktivitas.", "No activity yet."));
@@ -267,8 +289,8 @@ const copy = {
   function show(me) {
     uiCookie(me.owner ? "admin" : "1");
     // The owner signs in by the relay's own key and has no tester name to edit.
-    nameCard.hidden = !!me.owner;
-    if (!me.owner) {
+    nameCard.hidden = isOwner(me);
+    if (!isOwner(me)) {
       if (document.activeElement !== nameField) nameField.value = me.name || "";
       mailLine.textContent = me.contact
         ? t("Email: " + me.contact + ". Email tidak bisa diubah.", "Email: " + me.contact + ". The email cannot be changed.")
@@ -280,8 +302,82 @@ const copy = {
     const passTitle = document.getElementById("set-pass-title");
     passTitle.textContent = first ? passTitle.dataset.new : passTitle.dataset.change;
     showLink(me);
+    showAdmins(me);
     showLogs(me);
   }
+
+  // Owner only: who is an admin. The relay asks for an emailed code before any change.
+  const isOwner = (me) => !!me.owner && !me.canPassword;
+  function showAdmins(me) {
+    document.getElementById("set-admin-card").hidden = !isOwner(me);
+    if (!isOwner(me)) return;
+    document.getElementById("set-lede").hidden = true;
+    const list = document.getElementById("set-admins");
+    const admins = Array.isArray(me.admins) ? me.admins : [];
+    list.replaceChildren(...admins.map((row) => {
+      const card = document.createElement("div");
+      card.className = "uji-report";
+      const name = document.createElement("p");
+      name.className = "uji-row-title";
+      name.textContent = row.name || row.contact;
+      const mail = document.createElement("p");
+      mail.className = "uji-muted uji-row-sub";
+      mail.textContent = row.contact;
+      const actions = document.createElement("div");
+      actions.className = "uji-actions";
+      const off = document.createElement("button");
+      off.type = "button";
+      off.className = "install-link";
+      off.textContent = t("Cabut admin", "Remove admin");
+      off.addEventListener("click", () => {
+        if (confirm(t("Cabut peran admin dari " + row.contact + "?", "Remove the admin role from " + row.contact + "?"))) setRole(row.contact, "user");
+      });
+      actions.append(off);
+      card.append(name, mail, actions);
+      return card;
+    }));
+    if (!admins.length) {
+      const empty = document.createElement("p");
+      empty.className = "uji-empty";
+      empty.textContent = t("Belum ada admin selain kamu.", "No admins besides you yet.");
+      list.append(empty);
+    }
+  }
+  async function setRole(contact, role) {
+    const say = (idText, enText) => note("set-admin-result", idText, enText);
+    try {
+      const out = await window.UjiStepUp.staffPost(relay + "/v1/testers/role", { contact, role });
+      if (!out.ok) {
+        const line = {
+          missing: ["Email itu belum punya akun. Minta dia masuk di situs dulu.", "That email has no account yet. Ask them to sign in on the site first."],
+          unproven: ["Email itu belum terbukti miliknya. Minta dia masuk dengan Google atau Apple, atau mengganti kata sandi lewat Lupa kata sandi, lalu coba lagi.", "That email has not been proven yet. Ask them to sign in with Google or Apple, or to set a new password with Forgot the password, then try again."],
+          account: ["Itu email pemilik.", "That is the owner's email."],
+          incomplete: ["Periksa emailnya.", "Check the email."],
+          step_up: ["Konfirmasi admin belum selesai.", "Admin confirmation was not finished."],
+          slow_down: ["Terlalu sering. Tunggu sebentar.", "Too many tries. Wait a moment."],
+        }[out.body && out.body.error] || ["Belum tersimpan. Coba lagi.", "Not saved. Try again."];
+        say(line[0], line[1]);
+        return;
+      }
+      document.getElementById("set-admin").reset();
+      if (role === "admin") say(contact + " sekarang admin.", contact + " is now an admin.");
+      else say(contact + " bukan admin lagi.", contact + " is no longer an admin.");
+      const res = await fetch(relay + "/v1/testers/me", { headers: headers() });
+      if (!res.ok) return;
+      current = await res.json();
+      remember(current);
+      show(current);
+    } catch (e) {
+      say("Jaringan gagal. Coba lagi.", "The network failed. Try again.");
+    }
+  }
+  document.getElementById("set-admin").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector("button[type=submit]");
+    button.disabled = true;
+    await setRole(document.getElementById("set-admin-mail").value.trim().toLowerCase(), "admin");
+    button.disabled = false;
+  });
 
   // Game account: name the linked one, or choose one with Google or Apple and confirm it.
   const linkPart = (id) => document.getElementById(id);

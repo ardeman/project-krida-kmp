@@ -740,6 +740,12 @@ html[data-auth="wait"] .nav [data-signed-tab][hidden] {
 }
 /* The Stats tab shows in admin mode only. */
 html:not([data-in="admin"]) [data-admin-tab] { display: none !important; }
+/* Stats is the owner's alone; an admin keeps the copy below, as they may be a partner too. */
+html[data-role="Admin"] [data-admin-tab] { display: none !important; }
+/* Copy that speaks to testers and partners, not to the owner. */
+html[data-role="Owner"] .for-visitors,
+html[data-role="Owner"] .uji-who.for-visitors[hidden],
+html[data-role="Owner"] .uji-who.for-visitors { display: none !important; }
 html[data-in] #uji-pass,
 html[data-in] #ajak-pass-fields,
 html[data-in] #ajak-pass2-field,
