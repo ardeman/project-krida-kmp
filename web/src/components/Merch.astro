@@ -35,7 +35,7 @@ const items = [
     </header>
     <article class="doc doc-wide merch">
       <h1>Merch Krida</h1>
-      <p class="lead" id="lead">{description}</p>
+      <p class="doc-date" id="lead">{description}</p>
       <ol class="how" id="how">
         <li>{t("Ikut Piala Mingguan di app Krida.", "Play the weekly cup in the Krida app.")}</li>
         <li>{t("Kumpulkan poin hadiah dari peringkatmu.", "Earn prize points from your placing.")}</li>
@@ -148,9 +148,7 @@ const items = [
   </main>
 </Base>
 <style>
-  .merch h1 { margin-bottom: 4px; }
   .merch > h2 { margin: 28px 0 12px; }
-  .lead { color: var(--muted); margin-bottom: 10px; }
   .how { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 22px; counter-reset: step; }
   .how li { counter-increment: step; display: flex; align-items: center; gap: 10px; margin: 0; padding: 7px 14px 7px 7px; border-radius: 999px;
     font-size: 15px; line-height: 1.35; background: color-mix(in srgb, var(--surface) 70%, transparent); }

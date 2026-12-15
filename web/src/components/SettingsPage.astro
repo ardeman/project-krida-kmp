@@ -34,10 +34,13 @@ const copy = {
     next: "Kata sandi baru (min. 8)",
     confirm: "Ulangi kata sandi baru",
     savePass: "Simpan kata sandi",
-    adminTitle: "Admin",
+    adminTitle: "User dan admin",
     adminLead: "Admin bisa meninjau laporan, menyembunyikan nama, dan melihat email penguji. Statistik, pesanan merch, dan pencairan Partner tetap hanya untuk pemilik.",
-    adminMail: "Email akun yang dijadikan admin",
-    adminAdd: "Jadikan admin",
+    peopleProof: "User dengan email yang belum terbukti harus masuk dengan Google atau Apple dulu, atau mengganti kata sandi lewat Lupa kata sandi, sebelum bisa jadi admin.",
+    peopleSearch: "Nama atau email",
+    peopleKind: "Filter peran",
+    peopleAll: "Semua",
+    peopleMore: "Tampilkan lagi",
     logTitle: "Log admin",
     logMail: "Email terakhir",
     logAudit: "Aktivitas admin",
@@ -62,10 +65,13 @@ const copy = {
     next: "New password (8 or more)",
     confirm: "Repeat the new password",
     savePass: "Save password",
-    adminTitle: "Admins",
+    adminTitle: "Users and admins",
     adminLead: "Admins can review reports, hide names and see testers' emails. Stats, merch orders and Partner withdrawals stay with the owner.",
-    adminMail: "Email of the account to make an admin",
-    adminAdd: "Make admin",
+    peopleProof: "A user whose email is not proven yet must first sign in with Google or Apple, or set a new password with Forgot the password, before becoming an admin.",
+    peopleSearch: "Name or email",
+    peopleKind: "Filter by role",
+    peopleAll: "All",
+    peopleMore: "Show more",
     logTitle: "Admin log",
     logMail: "Recent email",
     logAudit: "Admin activity",
@@ -147,28 +153,48 @@ const copy = {
       <section class="uji-card" id="set-admin-card" hidden>
         <h2>{copy.adminTitle}</h2>
         <p>{copy.adminLead}</p>
-        <div class="uji-rows" id="set-admins"></div>
-        <form class="uji-form" id="set-admin" style="margin-top: 16px" novalidate>
-          <label for="set-admin-mail">{copy.adminMail}</label>
-          <div class="uji-inline">
-            <input class="uji-field" id="set-admin-mail" name="contact" type="email" required maxlength="80" autocomplete="off" />
-            <button class="install-link install-link--solid" type="submit">{copy.adminAdd}</button>
-          </div>
-        </form>
+        <p class="uji-muted">{copy.peopleProof}</p>
+        <div class="set-people-tools">
+          <input class="uji-field" id="set-people-search" type="search" placeholder={copy.peopleSearch} aria-label={copy.peopleSearch} maxlength="80" autocomplete="off" />
+          <select class="uji-field" id="set-people-kind" aria-label={copy.peopleKind}>
+            <option value="">{copy.peopleAll}</option>
+            <option value="admin">Admin</option>
+            <option value="partner">Partner</option>
+            <option value="player">Player</option>
+          </select>
+        </div>
         <p class="uji-result" id="set-admin-result" role="status" hidden></p>
+        <p class="uji-empty" id="set-people-status" role="status" hidden></p>
+        <div class="uji-rows" id="set-people"></div>
+        <button class="install-link" type="button" id="set-people-more" hidden>{copy.peopleMore}</button>
       </section>
 
       <section class="uji-card uji-logs" id="uji-log-card" hidden>
         <h2>{copy.logTitle}</h2>
-        <h3>{copy.logMail}</h3>
-        <ul class="uji-log-list" id="uji-log-mail"></ul>
-        <h3>{copy.logAudit}</h3>
-        <ul class="uji-log-list" id="uji-log-audit"></ul>
+        <div class="uji-tabs" role="tablist" aria-label={copy.logTitle} id="uji-log-tabs">
+          <button type="button" role="tab" id="uji-log-tab-mail" aria-controls="uji-log-panel-mail" aria-selected="true">{copy.logMail}</button>
+          <button type="button" role="tab" id="uji-log-tab-audit" aria-controls="uji-log-panel-audit" aria-selected="false" tabindex="-1">{copy.logAudit}</button>
+        </div>
+        <div role="tabpanel" id="uji-log-panel-mail" aria-labelledby="uji-log-tab-mail" tabindex="0">
+          <ul class="uji-log-list" id="uji-log-mail"></ul>
+        </div>
+        <div role="tabpanel" id="uji-log-panel-audit" aria-labelledby="uji-log-tab-audit" tabindex="0" hidden>
+          <ul class="uji-log-list" id="uji-log-audit"></ul>
+        </div>
       </section>
 
     </article>
     <DocFooter lang={lang} />
   </main>
+<style>
+  .set-people-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
+  #set-people-kind { min-width: 8rem; }
+  #set-people-more[hidden] { display: none; }
+  /* Rows are built by the script below, so scoped classes do not reach them. */
+  #set-people :global(.set-person) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  #set-people :global(.set-person > div) { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+  #set-people :global(.install-link) { margin: 0; }
+</style>
 <script is:inline src={`${root}/uji-stepup.js`} is:inline></script>
 <script is:inline src={`${root}/krida-login.js`}></script>
 <script is:inline>
@@ -306,43 +332,114 @@ const copy = {
     showLogs(me);
   }
 
+  const logTabs = [...document.querySelectorAll("#uji-log-tabs [role=tab]")];
+  function pickLogTab(tab) {
+    logTabs.forEach((one) => {
+      const on = one === tab;
+      one.setAttribute("aria-selected", String(on));
+      one.tabIndex = on ? 0 : -1;
+      document.getElementById(one.getAttribute("aria-controls")).hidden = !on;
+    });
+  }
+  logTabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => pickLogTab(tab));
+    tab.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const other = logTabs[(i + 1) % logTabs.length]; // two tabs: either arrow is the other one
+      pickLogTab(other);
+      other.focus();
+    });
+  });
+
   // Owner only: who is an admin. The relay asks for an emailed code before any change.
   const isOwner = (me) => !!me.owner && !me.canPassword;
   function showAdmins(me) {
     document.getElementById("set-admin-card").hidden = !isOwner(me);
     if (!isOwner(me)) return;
     document.getElementById("set-lede").hidden = true;
-    const list = document.getElementById("set-admins");
-    const admins = Array.isArray(me.admins) ? me.admins : [];
-    list.replaceChildren(...admins.map((row) => {
+    if (!people.asked) loadPeople();
+  }
+
+  // The site's accounts, a page at a time. `turn` drops an answer that a newer search overtook.
+  const people = { rows: [], more: false, asked: false, turn: 0 };
+  const peoplePart = (id) => document.getElementById("set-people" + id);
+  async function loadPeople(next) {
+    people.asked = true;
+    const turn = ++people.turn;
+    const status = peoplePart("-status");
+    const say = (idText, enText) => { status.hidden = false; status.textContent = t(idText, enText); };
+    if (!people.rows.length) say("Memuat…", "Loading…");
+    try {
+      const res = await fetch(relay + "/v1/testers/people", {
+        method: "POST",
+        headers: headers({ "content-type": "application/json" }),
+        body: JSON.stringify({ search: peoplePart("-search").value, kind: peoplePart("-kind").value, offset: next ? people.rows.length : 0 }),
+      });
+      const body = await res.json();
+      if (turn !== people.turn) return;
+      if (!res.ok) throw new Error(body.error);
+      people.rows = next ? people.rows.concat(body.people) : body.people;
+      people.more = body.more;
+      status.hidden = true;
+      if (!people.rows.length) say("Tidak ada user yang cocok.", "No matching users.");
+      showPeople();
+    } catch (e) {
+      if (turn === people.turn) say("Daftar user belum bisa dimuat. Coba lagi.", "The user list could not be loaded. Try again.");
+    }
+  }
+  function showPeople() {
+    peoplePart("-more").hidden = !people.more;
+    peoplePart("").replaceChildren(...people.rows.map((row) => {
       const card = document.createElement("div");
-      card.className = "uji-report";
+      card.className = "uji-report set-person";
+      const about = document.createElement("div");
       const name = document.createElement("p");
       name.className = "uji-row-title";
       name.textContent = row.name || row.contact;
       const mail = document.createElement("p");
       mail.className = "uji-muted uji-row-sub";
-      mail.textContent = row.contact;
-      const actions = document.createElement("div");
-      actions.className = "uji-actions";
-      const off = document.createElement("button");
-      off.type = "button";
-      off.className = "install-link";
-      off.textContent = t("Cabut admin", "Remove admin");
-      off.addEventListener("click", () => {
-        if (confirm(t("Cabut peran admin dari " + row.contact + "?", "Remove the admin role from " + row.contact + "?"))) setRole(row.contact, "user");
+      const kinds = [row.admin && "Admin", row.partner && "Partner"].filter(Boolean);
+      mail.textContent = (kinds.length ? kinds : ["Player"]).join(", ") + " · " + row.contact;
+      about.append(name, mail);
+      card.append(about);
+      if (!row.admin && !row.proven) {
+        const why = document.createElement("p");
+        why.className = "uji-muted uji-row-sub";
+        why.textContent = t("Email belum terbukti", "Email not proven yet");
+        about.append(why);
+        return card;
+      }
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "install-link";
+      button.textContent = row.admin ? t("Cabut admin", "Remove admin") : t("Jadikan admin", "Make admin");
+      button.setAttribute("aria-label", button.textContent + ": " + row.contact);
+      button.addEventListener("click", async () => {
+        const sure = row.admin
+          ? t("Cabut peran admin dari " + row.contact + "?", "Remove the admin role from " + row.contact + "?")
+          : t("Jadikan " + row.contact + " admin? Dia bisa melihat email dan laporan semua penguji.", "Make " + row.contact + " an admin? They can see every tester's email and reports.");
+        if (!confirm(sure)) return;
+        button.disabled = true;
+        if (await setRole(row.contact, row.admin ? "user" : "admin")) {
+          row.admin = !row.admin;
+          showPeople();
+        }
+        button.disabled = false;
       });
-      actions.append(off);
-      card.append(name, mail, actions);
+      card.append(button);
       return card;
     }));
-    if (!admins.length) {
-      const empty = document.createElement("p");
-      empty.className = "uji-empty";
-      empty.textContent = t("Belum ada admin selain kamu.", "No admins besides you yet.");
-      list.append(empty);
-    }
   }
+  let typing = 0;
+  peoplePart("-search").addEventListener("input", () => {
+    clearTimeout(typing);
+    typing = setTimeout(() => loadPeople(), 300);
+  });
+  peoplePart("-kind").addEventListener("change", () => loadPeople());
+  peoplePart("-more").addEventListener("click", () => loadPeople(true));
+
+  /** Resolves true once the relay has changed the role. */
   async function setRole(contact, role) {
     const say = (idText, enText) => note("set-admin-result", idText, enText);
     try {
@@ -357,28 +454,26 @@ const copy = {
           slow_down: ["Terlalu sering. Tunggu sebentar.", "Too many tries. Wait a moment."],
         }[out.body && out.body.error] || ["Belum tersimpan. Coba lagi.", "Not saved. Try again."];
         say(line[0], line[1]);
-        return;
+        return false;
       }
-      document.getElementById("set-admin").reset();
       if (role === "admin") say(contact + " sekarang admin.", contact + " is now an admin.");
       else say(contact + " bukan admin lagi.", contact + " is no longer an admin.");
-      const res = await fetch(relay + "/v1/testers/me", { headers: headers() });
-      if (!res.ok) return;
-      current = await res.json();
-      remember(current);
-      show(current);
     } catch (e) {
       say("Jaringan gagal. Coba lagi.", "The network failed. Try again.");
+      return false;
     }
+    // The change also shows in the log below.
+    fetch(relay + "/v1/testers/me", { headers: headers() })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((me) => {
+        if (!me) return;
+        current = me;
+        remember(me);
+        show(me);
+      })
+      .catch(() => {});
+    return true;
   }
-  document.getElementById("set-admin").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const button = event.currentTarget.querySelector("button[type=submit]");
-    button.disabled = true;
-    await setRole(document.getElementById("set-admin-mail").value.trim().toLowerCase(), "admin");
-    button.disabled = false;
-  });
-
   // Game account: name the linked one, or choose one with Google or Apple and confirm it.
   const linkPart = (id) => document.getElementById(id);
   let asking = false;

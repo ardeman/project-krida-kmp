@@ -155,7 +155,7 @@ const copy = {
       </div>
 
       <template id="founding-badge"><span class="uji-founder"><span aria-hidden="true">★</span> Founding Tester</span></template>
-      <div class="uji-who" id="uji-who" hidden>
+      <div class="uji-who for-visitors" id="uji-who" hidden>
         <p id="uji-who-text"></p>
       </div>
 
@@ -179,6 +179,7 @@ const copy = {
 
       <section class="uji-card" id="uji-mine-card" hidden>
         <h2 id="uji-mine-title">{copy.mine}</h2>
+        <p class="uji-muted" id="uji-waiting" hidden></p>
         <p class="uji-result" id="uji-review-result" hidden></p>
         <div class="uji-rows" id="uji-mine"></div>
       </section>
@@ -370,25 +371,7 @@ const copy = {
     if (who && whoText) {
       who.hidden = false;
       const points = typeof me.points === "number" ? me.points : 0;
-      if (me.owner) {
-        // Owner: what waits for review, so an empty queue is visible at a glance.
-        const waiting = me.pending || 0;
-        const orders = Array.isArray(me.merchOrders) ? me.merchOrders.length : 0;
-        const parts = boss ? [] : [me.name, t(points + " poin", points + " points")];
-        if (waiting) parts.push(t(waiting + " laporan menunggu", waiting + (waiting === 1 ? " report waiting" : " reports waiting")));
-        if (!waiting && !orders) parts.push(boss ? t("Tidak ada yang menunggu", "Nothing waiting") : t("tidak ada yang menunggu", "nothing waiting"));
-        whoText.textContent = parts.join(" · ");
-        if (orders) {
-          // The queue itself is on the merch page.
-          const link = document.createElement("a");
-          link.href = document.querySelector('[data-tester-nav] a[href$="/merch/"]').href;
-          link.textContent = t(orders + " pesanan merch", orders + (orders === 1 ? " merch order" : " merch orders"));
-          if (parts.length) whoText.append(" · ");
-          whoText.append(link);
-        }
-      } else {
-        whoText.textContent = t(me.name + " · " + points + " poin", me.name + " · " + points + " points");
-      }
+      whoText.textContent = t(me.name + " · " + points + " poin", me.name + " · " + points + " points");
       if (me.founding) whoText.append(document.getElementById("founding-badge").content.cloneNode(true));
     }
     if (passBox) {
@@ -416,6 +399,22 @@ const copy = {
     if (mineCard && mineTitle && mine) {
       mineCard.hidden = false;
       mineTitle.textContent = me.owner ? t("Laporan penguji", "Tester reports") : t("Laporanmu", "Your reports");
+      // Staff: what waits for review, so an empty queue is visible at a glance.
+      const waitingLine = document.getElementById("uji-waiting");
+      const waiting = me.pending || 0;
+      const orders = Array.isArray(me.merchOrders) ? me.merchOrders.length : 0;
+      waitingLine.hidden = !me.owner || (!orders && !(me.reports || []).length);
+      waitingLine.textContent = waiting
+        ? t(waiting + " laporan menunggu", waiting + (waiting === 1 ? " report waiting" : " reports waiting"))
+        : orders ? "" : t("Tidak ada yang menunggu", "Nothing waiting");
+      if (orders) {
+        // The queue itself is on the merch page.
+        const link = document.createElement("a");
+        link.href = document.querySelector('[data-tester-nav] a[href$="/merch/"]').href;
+        link.textContent = t(orders + " pesanan merch", orders + (orders === 1 ? " merch order" : " merch orders"));
+        if (waiting) waitingLine.append(" · ");
+        waitingLine.append(link);
+      }
       const reportCards = (box, reports, staff) => {
       box.replaceChildren();
       (reports || []).forEach((row) => {

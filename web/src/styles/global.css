@@ -1171,8 +1171,44 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
-.uji-logs h3 { margin: 14px 0 6px; font-size: 15px; }
-.uji-logs h3:first-of-type { margin-top: 4px; }
+/* Tabs inside a card, shaped like the language switch. */
+.uji-tabs {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 2px;
+  margin: 4px 0 10px;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 28%, var(--surface));
+  box-shadow:
+    inset 2px 2px 5px var(--clay-inset-lo),
+    inset -1px -1px 3px var(--clay-inset-hi);
+}
+.uji-tabs [role="tab"] {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.uji-tabs [role="tab"]:hover { color: var(--ink); }
+.uji-tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.uji-tabs [aria-selected="true"] {
+  color: var(--ink);
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--clay-rim) border-box;
+  box-shadow:
+    2px 3px 6px var(--clay-drop),
+    -1px -1px 3px var(--clay-hi),
+    inset 1px 1px 1px var(--clay-inset-hi);
+}
 .uji-card .uji-log-list { margin: 0; padding: 0; list-style: none; font-size: 14px; }
 .uji-log-list li { display: flex; gap: 12px; padding: 5px 0; border-top: 1px solid var(--line); }
 .uji-log-list li:first-child { border-top: 0; }
