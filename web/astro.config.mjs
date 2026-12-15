@@ -17,4 +17,11 @@ export default defineConfig({
     inlineStylesheets: "always",
     format: "directory",
   },
+  vite: {
+    build: {
+      // Older phones: the default target writes `@media (width<=560px)`, which Safari before
+      // 16.4 ignores, so those phones would lose the mobile layout.
+      cssTarget: ["chrome87", "safari14", "firefox78"],
+    },
+  },
 });

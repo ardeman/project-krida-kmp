@@ -34,7 +34,7 @@ smallest install size. See [docs/architecture.md](docs/architecture.md).
 |---|---|
 | shared + Android | JDK 17+, Android Studio (Ladybug or newer), Android SDK 36 |
 | iOS | macOS, Xcode 16+, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) |
-| web | Node 20+ |
+| web | Node 22.23.4+ |
 
 ## Getting started
 
