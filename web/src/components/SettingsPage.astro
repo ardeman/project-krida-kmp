@@ -512,17 +512,24 @@ const copy = {
       const about = document.createElement("div");
       const name = document.createElement("p");
       name.className = "uji-row-title";
-      name.textContent = row.name ? row.name + " (" + row.contact + ")" : row.contact;
+      if (row.name) {
+        name.append(row.name + " ");
+        const mail = document.createElement("span");
+        mail.className = "uji-row-mail";
+        mail.textContent = "(" + row.contact + ")";
+        name.appendChild(mail);
+      } else {
+        name.textContent = row.contact;
+      }
       const role = document.createElement("p");
       role.className = "uji-muted uji-row-sub";
-      role.textContent = row.admin ? "Admin" : "Partner";
+      const kind = row.admin ? "Admin" : "Partner";
+      role.textContent = !row.admin && !row.proven
+        ? kind + " (" + t("email belum diverifikasi", "email not verified") + ")"
+        : kind;
       about.append(name, role);
       card.append(about);
       if (!row.admin && !row.proven) {
-        const why = document.createElement("p");
-        why.className = "uji-muted uji-row-sub";
-        why.textContent = t("Email belum diverifikasi", "Email not verified");
-        about.append(why);
         return card;
       }
       const button = document.createElement("button");

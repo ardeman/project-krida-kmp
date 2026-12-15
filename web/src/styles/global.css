@@ -1085,6 +1085,7 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 }
 .uji-row-head:not(:last-child) { margin-bottom: 8px; }
 .uji-report .uji-row-title { margin: 0; font-weight: 700; line-height: 1.35; }
+.uji-report .uji-row-title .uji-row-mail { font-weight: 400; font-size: 14px; color: var(--muted); }
 .uji-report .uji-row-sub { margin: 2px 0 0; font-size: 14px; }
 .uji-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .uji-card-head .install-link { flex: none; margin: 0; }

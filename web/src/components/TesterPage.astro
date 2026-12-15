@@ -753,15 +753,27 @@ const copy = {
       };
       const game = row.game || t("tanpa nama", "no name");
       const via = row.provider === "apple" ? "Apple" : row.provider === "google" ? "Google" : "";
-      const labeled = via ? game + " (" + via + ")" : game;
-      // Site person, then the linked Krida account — each as "Name (detail)".
-      line(row.name ? row.name + " (" + row.contact + ")" : row.contact, "uji-row-title");
-      line(labeled, "uji-row-sub");
-      line(
-        t("Ditautkan ", "Linked ") + new Date(row.linkedAt).toLocaleDateString(t("id-ID", "en-GB"), { day: "numeric", month: "short", year: "numeric" }) +
-          " · " + t(row.redeemed + " hadiah ditukar", row.redeemed + (row.redeemed === 1 ? " reward redeemed" : " rewards redeemed")),
-        "uji-muted uji-row-sub",
-      );
+      // Provider email is not stored on the game account — show Apple/Google only.
+      const labeled = via || game;
+      const title = line("", "uji-row-title");
+      if (row.name) {
+        title.append(row.name + " ");
+        const mail = document.createElement("span");
+        mail.className = "uji-row-mail";
+        mail.textContent = "(" + row.contact + ")";
+        title.appendChild(mail);
+      } else {
+        title.textContent = row.contact;
+      }
+      const when = new Date(row.linkedAt).toLocaleDateString(t("id-ID", "en-GB"), { day: "numeric", month: "short", year: "numeric" });
+      const rewards = t(row.redeemed + " hadiah ditukar", row.redeemed + (row.redeemed === 1 ? " reward redeemed" : " rewards redeemed"));
+      // Provider keeps the stronger sub colour; date and rewards stay muted.
+      const meta = line("", "uji-row-sub");
+      if (labeled) meta.append(labeled);
+      const rest = document.createElement("span");
+      rest.className = "uji-muted";
+      rest.textContent = (labeled ? " · " : "") + t("Ditautkan ", "Linked ") + when + " · " + rewards;
+      meta.appendChild(rest);
       if (row.contact === ownContact) {
         line(t("Tautanmu sendiri. Dilepas owner atau admin lain.", "Your own link. The owner or another admin removes it."), "uji-muted uji-row-sub");
         box.appendChild(item);
@@ -774,8 +786,8 @@ const copy = {
       button.setAttribute("aria-label", button.textContent + ": " + row.contact);
       button.addEventListener("click", () => {
         if (!confirm(t(
-          "Lepas tautan " + row.contact + " dari akun Krida \"" + labeled + "\"? Hadiah yang sudah ditukar tetap di akun itu dan poinnya tidak kembali.",
-          "Unlink " + row.contact + " from the Krida account \"" + labeled + "\"? Rewards already redeemed stay on that account and their points are not returned.",
+          "Lepas tautan " + row.contact + " dari akun Krida \"" + game + (via ? " · " + via : "") + "\"? Hadiah yang sudah ditukar tetap di akun itu dan poinnya tidak kembali.",
+          "Unlink " + row.contact + " from the Krida account \"" + game + (via ? " · " + via : "") + "\"? Rewards already redeemed stay on that account and their points are not returned.",
         ))) return;
         button.disabled = true;
         staffPost("/v1/testers/unlink", { contact: row.contact, linkedAt: row.linkedAt })
