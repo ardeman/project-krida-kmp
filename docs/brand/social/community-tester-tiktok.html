@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- Layers of the TikTok video (1080x1920, transparent). build-tiktok.py renders each with ?l=<id>. -->
+<html lang="id"><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Fraunces:opsz,wght,SOFT@9..144,600,100&display=block">
+<style>
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:transparent;color:#2B211A;font:700 42px/1.25 "Baloo 2"}
+section{display:none;position:relative;width:1080px;height:1920px}section.on{display:block}
+h1{position:absolute;left:80px;right:120px;top:170px;font:600 108px/1.02 Fraunces;font-variation-settings:"SOFT" 100;letter-spacing:-.025em}
+.pill{position:absolute;left:80px;top:432px;background:#7A3D14;color:#FFF7EC;font-weight:800;font-size:50px;line-height:1;padding:20px 38px 14px;border-radius:99px}
+.clay{position:absolute;background:#FFF7EC;border-radius:48px;box-shadow:10px 16px 30px #5a301240,-6px -6px 18px #fff7ecb0,inset 2px 2px 3px #fff,inset -4px -5px 10px #8f552a2e;text-align:center}
+.pts{font-weight:800;font-size:82px;line-height:1;margin:36px 0 10px}
+.art{height:260px;display:grid;place-items:center}
+.ring{width:240px;height:240px;border-radius:50%;border:20px solid #2E998F;background:#C9783A;display:grid;place-items:center}
+</style>
+<section id="bg" style="background:radial-gradient(circle at 35% 25%,#F7D7B5,#E39A5C 90%)"></section>
+<section id="t1"><h1>Nemu bug di<br>game ini?</h1></section>
+<section id="t1b"><h1 style="top:420px;font-size:80px;color:#7A3D14">Laporin,<br>dapat hadiah.</h1></section>
+<section id="t2"><h1 style="font-size:96px">7 permainan,<br>gratis diunduh.</h1></section>
+<section id="g1"><div class="pill">Ular tangga</div></section>
+<section id="g2"><div class="pill">Balok</div></section>
+<section id="g3"><div class="pill">Gaple</div></section>
+<section id="g4"><div class="pill">Werewolf</div></section>
+<section id="t3"><h1>Ada yang aneh?<br>Screenshot.</h1></section>
+<section id="t4"><h1>Lalu kirim<br>di sini.</h1><div class="pill">krida.ardeman.com/uji</div></section>
+<section id="t5"><h1>Laporan lolos<br>dapat poin.</h1></section>
+<section id="c1"><div class="clay" style="left:80px;top:500px;width:430px;height:560px;padding-top:44px"><div class="art"><svg width="260" height="260" viewBox="0 0 24 24"><path d="M12 2.2l3 6.2 6.8.9-5 4.7 1.3 6.8L12 17.5l-6.1 3.3 1.3-6.8-5-4.7 6.8-.9z" fill="#F0B429" stroke="#F0B429" stroke-width="1.6" stroke-linejoin="round"/></svg></div><p class="pts">2 poin</p><p>50 bintang<br>di dalam game</p></div></section>
+<section id="c2"><div class="clay" style="left:540px;top:500px;width:430px;height:560px;padding-top:44px"><div class="art"><div class="ring"><img src="../die.svg" height="132"></div></div><p class="pts">5 poin</p><p>Bingkai profil<br>khusus tester</p></div></section>
+<section id="c3"><p style="position:absolute;left:80px;top:1104px;font-size:38px">1 laporan lolos = 1 poin. Tidak bisa diuangkan.<br>Penukaran di iPhone menyusul.</p><img src="../wordmark.svg" style="position:absolute;left:80px;top:1260px;height:104px"><div class="pill" style="top:1400px">krida.ardeman.com/uji</div></section>
+<section id="fp"><div style="position:absolute;left:40px;top:40px;width:628px;height:1332px;border-radius:92px;background:#17120f;box-shadow:16px 26px 40px #5a301280"></div></section>
+<section id="mp"><div style="width:600px;height:1304px;border-radius:78px;background:#fff"></div></section>
+<section id="fl" style="width:1700px;height:800px"><div style="position:absolute;left:40px;top:40px;width:1598px;height:750px;border-radius:120px;background:#17120f"></div></section>
+<section id="ml" style="width:1570px"><div style="width:1570px;height:722px;border-radius:106px;background:#fff"></div></section>
+<script>document.getElementById(new URLSearchParams(location.search).get("l")||"t1").className="on";
+if(/^[fm]l$/.test(new URLSearchParams(location.search).get("l")))document.body.style.width="1700px"</script>
