@@ -1,7 +1,7 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-12-13.
+file in the same commit when an item is done or a new one comes up. Last updated 2026-12-15.
 
 ## Next
 
@@ -100,8 +100,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
 - **Portrait optional** (decision 2026-11-30, mockup approved): Android + iOS 2026-11-30 —
   free rotation, congklak/gaple lock landscape (+ stage turn fallback), tall menu/rooms and
   Ludo HUD ([mockups/portrait.md](mockups/portrait.md)). Ular tangga / perang kapal /
-  werewolf tall HUDs (seats under header, controls at bottom) 2026-12-03. Open: device
-  checks (phone portrait, Duo/Fold cover/inner if available).
+  werewolf tall HUDs (seats under header, controls at bottom) 2026-12-03. Checked all
+  seven game layouts on the iPhone Duo simulator (iOS 27.2, cover and inner) 2026-12-15.
+  Fixed Werewolf’s seat 1 badge overlapping “Election” and verified both the portrait
+  cover and unfolded inner display with five players (`-openWerewolf`, day 1, role
+  dialog visible). Phone portrait and Android Fold device checks remain open.
 - **Werewolf** (sixth game): shared, Android, iOS and relay capacity (MAX_PLAYERS 8 /
   7 guests) done 2026-11-16 ([mockups/werewolf.md](mockups/werewolf.md)). LAN (Wi‑Fi) +
   Online + **This phone** vs computers (and quick-match “Play with computers”) wired

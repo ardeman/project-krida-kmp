@@ -849,7 +849,9 @@ private struct WerewolfBoardView: View {
                             if seat < Int(state.players) {
                                 let picks = boardPickSeats
                                 let canPick = picks?.contains(seat) == true
-                                // Bottom of the chip at the head so a peek role under the name grows upward.
+                                // Grow up from the head, stopping at the village's top edge
+                                // so role and vote rows cannot cover the phase heading.
+                                let anchorY = point.y - 4 * s
                                 seatNameplate(
                                     seat,
                                     selectable: canPick,
@@ -859,8 +861,9 @@ private struct WerewolfBoardView: View {
                                         && !holdEliminated.contains(seat)
                                 )
                                 .fixedSize()
+                                .alignmentGuide(.bottom) { min($0.height, anchorY) }
                                 .frame(width: 0, height: 0, alignment: .bottom)
-                                .position(x: point.x, y: point.y - 4 * s)
+                                .position(x: point.x, y: anchorY)
                             }
                         }
                     }
