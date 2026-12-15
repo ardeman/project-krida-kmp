@@ -512,11 +512,11 @@ const copy = {
       const about = document.createElement("div");
       const name = document.createElement("p");
       name.className = "uji-row-title";
-      name.textContent = row.name || row.contact;
-      const mail = document.createElement("p");
-      mail.className = "uji-muted uji-row-sub";
-      mail.textContent = (row.admin ? "Admin" : "Partner") + " · " + row.contact;
-      about.append(name, mail);
+      name.textContent = row.name ? row.name + " (" + row.contact + ")" : row.contact;
+      const role = document.createElement("p");
+      role.className = "uji-muted uji-row-sub";
+      role.textContent = row.admin ? "Admin" : "Partner";
+      about.append(name, role);
       card.append(about);
       if (!row.admin && !row.proven) {
         const why = document.createElement("p");

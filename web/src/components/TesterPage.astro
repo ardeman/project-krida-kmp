@@ -418,27 +418,23 @@ const copy = {
           });
           const who = document.createElement("span");
           who.className = "uji-person";
-          const name = document.createElement("span");
-          name.className = "uji-muted uji-row-sub";
-          name.textContent = row.name || row.contact || "";
-          who.append(title, name);
-          head.prepend(who);
-          if (row.name && row.contact) {
-            const person = document.createElement("p");
-            person.className = "uji-muted uji-row-sub";
-            person.textContent = row.contact;
-            card.appendChild(person);
-          }
+          who.appendChild(title);
           const deviceName = { iphone: "iPhone", android: "Android" }[row.device] || row.device || "";
           const phone = [row.phone_brand, row.phone_model].filter(Boolean);
           // Skip the platform word when the phone name already says it ("iPhone 17").
           if (deviceName && !phone.some((part) => part.toLowerCase().includes(deviceName.toLowerCase()))) phone.unshift(deviceName);
-          if (phone.length) {
-            const deviceLine = document.createElement("p");
-            deviceLine.className = "uji-muted uji-row-sub";
-            deviceLine.textContent = phone.join(" · ");
-            card.appendChild(deviceLine);
+          // Name, email and device on one muted line under the report title.
+          const meta = [];
+          if (row.name) meta.push(row.name);
+          if (row.contact && row.contact !== row.name) meta.push(row.contact);
+          if (phone.length) meta.push(phone.join(" · "));
+          if (meta.length) {
+            const line = document.createElement("span");
+            line.className = "uji-muted uji-row-sub";
+            line.textContent = meta.join(" · ");
+            who.appendChild(line);
           }
+          head.prepend(who);
           if (row.detail) {
             const detail = document.createElement("p");
             detail.className = "uji-detail";
@@ -758,11 +754,9 @@ const copy = {
       const game = row.game || t("tanpa nama", "no name");
       const via = row.provider === "apple" ? "Apple" : row.provider === "google" ? "Google" : "";
       const labeled = via ? game + " (" + via + ")" : game;
-      line(row.name || row.contact, "uji-row-title");
-      if (row.name) line(row.contact, "uji-muted uji-row-sub");
-      const account = document.createElement("strong");
-      account.textContent = labeled;
-      line(t("Akun game: ", "Game account: "), "uji-row-sub").appendChild(account);
+      // Site person, then the linked Krida account — each as "Name (detail)".
+      line(row.name ? row.name + " (" + row.contact + ")" : row.contact, "uji-row-title");
+      line(labeled, "uji-row-sub");
       line(
         t("Ditautkan ", "Linked ") + new Date(row.linkedAt).toLocaleDateString(t("id-ID", "en-GB"), { day: "numeric", month: "short", year: "numeric" }) +
           " · " + t(row.redeemed + " hadiah ditukar", row.redeemed + (row.redeemed === 1 ? " reward redeemed" : " rewards redeemed")),
