@@ -1079,7 +1079,7 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 .uji-report p:last-child { margin-bottom: 0; }
 .uji-row-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
 }
@@ -1089,15 +1089,28 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 .uji-report .uji-row-sub { margin: 2px 0 0; font-size: 14px; }
 .uji-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .uji-card-head .install-link { flex: none; margin: 0; }
-/* A report that opens: the whole first row is the control. */
-details.uji-report > summary.uji-row-head { margin: -12px -14px; padding: 12px 14px; border-radius: 13px; list-style: none; cursor: pointer; }
+/* A report that opens: the whole first row is the control.
+   Title + chip share row 1; the muted who-line spans full width under them. */
+details.uji-report > summary.uji-row-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  margin: -12px -14px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  list-style: none;
+  cursor: pointer;
+}
 details.uji-report[open] > summary.uji-row-head { margin-bottom: -4px; }
 details.uji-report > summary::-webkit-details-marker { display: none; }
 details.uji-report > summary:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 details.uji-report > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 details.uji-report > summary::after {
   content: "";
-  flex: none;
+  grid-column: 3;
+  grid-row: 1;
   width: 7px;
   height: 7px;
   margin: 0 4px;
@@ -1106,8 +1119,22 @@ details.uji-report > summary::after {
   transform: translateY(-2px) rotate(45deg);
 }
 details.uji-report[open] > summary::after { transform: translateY(2px) rotate(225deg); }
-details.uji-report > summary .uji-person { flex: 1; }
-details.uji-report > summary .uji-person > span { display: block; }
+details.uji-report > summary .uji-person { display: contents; }
+details.uji-report > summary .uji-row-title {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+details.uji-report > summary .uji-row-sub {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin-top: 0;
+  align-self: start;
+}
+details.uji-report > summary .uji-chip {
+  grid-column: 2;
+  grid-row: 1;
+}
 .uji-reward {
   display: flex;
   align-items: center;
