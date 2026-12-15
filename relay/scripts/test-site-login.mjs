@@ -190,6 +190,26 @@ test("guest forms tell an account without a password how to get in", async () =>
   assert.equal((await call("POST", "testers/login", "", body)).status, 401);
 });
 
+test("Settings verifies the site email without touching the game link", async () => {
+  const { raw, call, game, signUp } = await site();
+  const token = await signUp("site@example.org");
+  const g = game("a");
+  assert.equal((await call("POST", "testers/link", token, { game: g })).status, 200);
+  assert.equal((await call("GET", "testers/me", token)).proven, false);
+  assert.equal((await call("POST", "testers/email/send", token)).status, 503);
+  const person = raw.prepare("SELECT id FROM uji_people WHERE contact = 'site@example.org'").get().id;
+  raw.prepare("UPDATE uji_prove_codes SET code_hash = ? WHERE person_id = ?")
+    .run(createHash("sha256").update(person + ":123456").digest("hex"), person);
+  assert.equal((await call("POST", "testers/email/verify", token, { code: "000000" })).status, 401);
+  assert.equal((await call("POST", "testers/email/verify", token, { code: "123456" })).proven, true);
+  const me = await call("GET", "testers/me", token);
+  assert.equal(me.proven, true);
+  assert.equal(me.linked.name, "Game a");
+  assert.equal(me.hasPassword, true);
+  assert.equal((await call("POST", "testers/login", "", { contact: "site@example.org", password: "long-enough" })).status, 200);
+  assert.equal((await call("POST", "testers/email/verify", token, { code: "123456" })).proven, true, "already proven");
+});
+
 test("settings links a signed-in tester, one account each way", async () => {
   const { call, game, signUp } = await site();
   const one = await signUp("one@example.org");

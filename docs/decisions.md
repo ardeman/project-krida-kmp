@@ -667,10 +667,13 @@ while version 1.0.14 is in use.
   that already has an account is linked to it, so points, reports and the `KR-` code stay and
   no second account is made. Signing in with the old password links it too.
 - **Emails are never matched by themselves.** Sign-up does not check the address, so anyone
-  could have registered someone else's email first. The first time an email is proven (a code
-  or a password reset), an unproven password, its sessions and its game link are removed. A code
-  never replaces an existing link: it answers `already_linked`, and only a reset or staff
-  frees it.
+  could have registered someone else's email first. The first time an email is proven by a
+  sign-in code or a password reset, an unproven password, its sessions and its game link are
+  removed. A code never replaces an existing link: it answers `already_linked`, and only a
+  reset or staff frees it. Google or Apple alone does not prove the site email (those
+  addresses can differ). Settings can mail a verify code to the site contact; that proof
+  keeps the password, sessions and game link. The Settings page shows whether the email is
+  verified.
 - **Signed in by email, not linked:** merch shows the catalogue and asks for the game account.
   Once linked, email sign-in shows merch points and orders, but redeeming or cancelling needs
   Google or Apple, because a site password must not act as the game account.
@@ -699,8 +702,8 @@ withdraw, with what is in process and paid beside it; the results card holds cou
 ### Admins (owner, 2026-12-15)
 
 The owner picks admins from a list of the site's accounts in Settings (search, filter by role); admins cannot (agent, same day). An
-account can become admin once its email is proven (a sign-in code or a password reset),
-because admins see testers' emails. The owner's pages drop everything written for
+account can become admin once its email is proven (Settings verify, a sign-in code or a
+password reset), because admins see testers' emails. The owner's pages drop everything written for
 testers, partners and players. An admin keeps it, with their own reports, points, rewards,
 invite code and withdrawals, because they may be a player or partner too; they never handle
 what is their own (pass or reject a report, undo a game link): the owner or another admin does.

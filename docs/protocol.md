@@ -673,12 +673,18 @@ One sign-in for the site (`docs/decisions.md`). These three take the game sessio
 `POST /v1/testers/link` with `{game: <game session>}`, as the signed-in tester, links the two;
 `already_linked` or `account_taken` (409), `game_session` (401). `{code}` with a code from
 `POST /v1/uji-link/code` still works for app versions up to 1.0.14.
-`GET /v1/testers/me` adds `linked` (`{name, provider}` or null) and `hasPassword`; without a
-password, `POST /v1/testers/password` needs no `current`. A password reset answers
+`GET /v1/testers/me` adds `linked` (`{name, provider}` or null), `proven` (site email
+verified by a mailed code or a password reset) and `hasPassword`; without a
+password, `POST /v1/testers/password` needs no `current`. Linking Google or Apple does not
+set `proven`: the game provider email can differ from the site contact.
+`POST /v1/testers/email/send` (signed-in) mails a 6-digit code to the site email;
+`POST /v1/testers/email/verify` with `{code}` marks `proven` and keeps password, sessions
+and the game link. A password reset answers
 `unlinked: true` when it removed a link made before the email was proven.
 
 For staff, `GET /v1/testers/me` adds `links`: the newest 100 tester links
-(`{contact, name, game, linkedAt, redeemed}`). `POST /v1/testers/unlink` with
+(`{contact, name, game, provider, linkedAt, redeemed}`; `provider` is `"apple"` or
+`"google"`, or empty when the game row is gone). `POST /v1/testers/unlink` with
 `{contact, linkedAt}` (staff, step-up) removes that link so both accounts can link again;
 `missing` (404) when the link has changed. Redeemed rewards and spent points stay, and a
 once-only reward cannot be redeemed again.
@@ -712,7 +718,7 @@ step-up: `POST /v1/testers/admin/stepup` with `{}` sends a 6-digit code (10 min)
 allows that header). Missing step-up answers `{error:"step_up"}` with 403.
 `POST /v1/testers/role` with `{contact, role: "admin"|"user"}` is for the owner only
 (`owner_required`, 403); `missing` (404) without an account, `unproven` (409) when the email
-was never proven by a mailed code or a password reset. `POST /v1/testers/people` with
+was never proven (Settings code, sign-in code, or a password reset). `POST /v1/testers/people` with
 `{search?, kind?: "admin"|"partner", offset?}` lists the site's accounts for the owner,
 20 at a time and without a step-up: `{people: [{name, contact, admin, proven, created}],
 more}`. Bearer

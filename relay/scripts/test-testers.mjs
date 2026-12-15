@@ -313,12 +313,12 @@ test("staff can undo a wrong tester link, and only the link they saw", async () 
   // No game accounts yet: the staff page still loads.
   assert.deepEqual((await call("me", null, staffToken)).links, []);
   raw.exec(`
-    CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT NOT NULL);
-    INSERT INTO users VALUES ('wrong','Budi');
+    CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT NOT NULL, provider TEXT NOT NULL);
+    INSERT INTO users VALUES ('wrong','Budi','google');
     INSERT INTO uji_links VALUES ('p','wrong',1000);
     INSERT INTO uji_redemptions VALUES ('r','p','wrong','frame_tester',5,1500);`);
   assert.deepEqual((await call("me", null, staffToken)).links, [
-    { contact: "sari@example.org", name: "Sari", game: "Budi", linkedAt: 1000, redeemed: 1 },
+    { contact: "sari@example.org", name: "Sari", game: "Budi", provider: "google", linkedAt: 1000, redeemed: 1 },
   ]);
   assert.equal((await call("me", null, userToken)).links, undefined);
 

@@ -312,6 +312,22 @@ function emailCodeLetter(code: string): string {
   ].join("\n");
 }
 
+function proveCodeLetter(code: string): string {
+  return [
+    "Krida",
+    "",
+    "Kode verifikasi email di situs Krida (berlaku " + OTP_MINUTES + " menit):",
+    "Your code to verify your email on the Krida site (valid " + OTP_MINUTES + " minutes):",
+    "",
+    code,
+    "",
+    "Kode ini membuktikan kamu punya email akun situs. Email Google atau Apple di game bisa berbeda.",
+    "This code proves you own the site account email. Your Google or Apple game email may be different.",
+    "Kalau bukan kamu, abaikan surat ini. Jangan bagikan kodenya.",
+    "If this was not you, ignore this letter. Do not share the code.",
+  ].join("\n");
+}
+
 async function hasStepUp(request: Request, env: TesterEnv, personKey: string): Promise<boolean> {
   const token = readStepUpToken(request);
   if (!token || !personKey) return false;
@@ -764,6 +780,8 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
   if (path === "/v1/testers/password/reset" && request.method === "POST") return postReset(request, env);
   if (path === "/v1/testers/promo" && request.method === "POST") return postPromo(request, env);
   if (path === "/v1/testers/link" && request.method === "POST") return postLink(request, env);
+  if (path === "/v1/testers/email/send" && request.method === "POST") return postProveSend(request, env);
+  if (path === "/v1/testers/email/verify" && request.method === "POST") return postProveVerify(request, env);
   if (path === "/v1/testers/social" && request.method === "POST") return postSocial(request, env);
   if (path === "/v1/testers/social/email" && request.method === "POST") return postSocialEmail(request, env);
   if (path === "/v1/testers/social/verify" && request.method === "POST") return postSocialVerify(request, env);
@@ -821,13 +839,14 @@ async function inviteCode(env: TesterEnv, person: string): Promise<{ code: strin
 /** What an account has of its own: reports, rewards, invite code. Admins are testers and partners too. */
 async function ownView(env: TesterEnv, person: Person) {
   const db = env.DB!;
-  const [reports, promo, rewards, linked] = await Promise.all([
+  const [reports, promo, rewards, linked, proven] = await Promise.all([
     db.prepare(
       `SELECT id, summary, status, created_at FROM uji_reports WHERE person_id = ?1 ORDER BY created_at DESC LIMIT 50`,
     ).bind(person.id).all(),
     inviteCode(env, person.id),
     rewardsView(db, person.id),
     linkedGame(db, person.id),
+    db.prepare(`SELECT 1 AS ok FROM uji_verified WHERE person_id = ?1`).bind(person.id).first(),
   ]);
   const [balance, history, partner] = await Promise.all([
     payoutBalance(db, person.id), payoutHistory(db, person.id), partnerSummary(db, person.id),
@@ -840,6 +859,7 @@ async function ownView(env: TesterEnv, person: Person) {
     partner,
     redeemable: true,
     linked,
+    proven: !!proven,
     rewards,
   };
 }
@@ -1257,6 +1277,61 @@ async function postLink(request: Request, env: TesterEnv): Promise<Response> {
     : await redeemLinkCode(env.DB!, actor.id, cleanLinkCode(body?.code));
   if (!result.ok) return json({ error: result.error }, result.error === "bad_code" ? 400 : 409);
   return json({ ok: true, rewards: await rewardsView(env.DB!, actor.id) }, 200);
+}
+
+/**
+ * Signed-in Settings: mail a code to the site email. Does not touch the game link; Google
+ * or Apple emails can differ from the site contact.
+ */
+async function postProveSend(request: Request, env: TesterEnv): Promise<Response> {
+  const actor = await sessionActor(request, env);
+  if (!actor || "owner" in actor) return json({ error: "login" }, 401);
+  const person = actor as Person;
+  if (await env.DB!.prepare(`SELECT 1 AS ok FROM uji_verified WHERE person_id = ?1`).bind(person.id).first()) {
+    return json({ ok: true, proven: true, sent: false }, 200);
+  }
+  if (
+    await limited(env, clientIp(request), "prove-ip", 12, 15 * 60 * 1000) ||
+    await limited(env, person.id, "prove-send", 4, 15 * 60 * 1000) ||
+    await limited(env, person.contact, "prove-mail", 8, DAY)
+  ) return json({ error: "slow_down" }, 429);
+  const code = otpDigits();
+  await env.DB!.prepare(
+    `INSERT INTO uji_prove_codes (person_id, code_hash, tries, expires) VALUES (?1, ?2, 0, ?3)
+     ON CONFLICT(person_id) DO UPDATE SET code_hash = ?2, tries = 0, expires = ?3`,
+  ).bind(person.id, await sha256hex(person.id + ":" + code), Date.now() + OTP_MINUTES * 60_000).run();
+  const ok = await deliverMail(env, person.contact, "Krida: verifikasi email", proveCodeLetter(code));
+  await logMail(env, "Verifikasi email", ok);
+  return ok ? json({ ok: true, proven: false, sent: true }, 200) : json({ error: "mail" }, 503);
+}
+
+/** Signed-in Settings: prove the site email. Keeps password, sessions and game link. */
+async function postProveVerify(request: Request, env: TesterEnv): Promise<Response> {
+  const actor = await sessionActor(request, env);
+  if (!actor || "owner" in actor) return json({ error: "login" }, 401);
+  const person = actor as Person;
+  if (await env.DB!.prepare(`SELECT 1 AS ok FROM uji_verified WHERE person_id = ?1`).bind(person.id).first()) {
+    return json({ ok: true, proven: true }, 200);
+  }
+  if (await limited(env, clientIp(request), "prove-check", 40, 15 * 60 * 1000)) return json({ error: "slow_down" }, 429);
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const code = String(body?.code ?? "").replace(/\s+/g, "");
+  if (!/^\d{6}$/.test(code)) return json({ error: "code" }, 400);
+  const db = env.DB!;
+  const row = await db.prepare(
+    `UPDATE uji_prove_codes SET tries = tries + 1
+     WHERE person_id = ?1 AND tries < ${EMAIL_CODE_TRIES} AND expires >= ?2 RETURNING code_hash`,
+  ).bind(person.id, Date.now()).first<{ code_hash: string }>();
+  if (!row || !sameHex(await sha256hex(person.id + ":" + code), row.code_hash)) return json({ error: "code" }, 401);
+  const spent = await db.prepare(
+    `DELETE FROM uji_prove_codes WHERE person_id = ?1 AND code_hash = ?2 RETURNING person_id`,
+  ).bind(person.id, row.code_hash).first();
+  if (!spent) return json({ error: "code" }, 401);
+  await db.prepare(
+    `INSERT OR IGNORE INTO uji_verified (person_id, verified_at) VALUES (?1, ?2)`,
+  ).bind(person.id, Date.now()).run();
+  await writeAudit(env, { key: person.id, label: person.contact, owner: false }, "email_prove", person.contact, "");
+  return json({ ok: true, proven: true }, 200);
 }
 
 /** Staff: removes a wrong tester link so the right game account can be linked. */

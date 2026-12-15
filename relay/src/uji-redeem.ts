@@ -30,6 +30,10 @@ export const UJI_REDEEM_SCHEMA = [
      tries INTEGER NOT NULL DEFAULT 0, expires INTEGER NOT NULL)`,
   // Tester accounts whose email was proven by a letter (a code or a password reset).
   `CREATE TABLE IF NOT EXISTS uji_verified (person_id TEXT PRIMARY KEY, verified_at INTEGER NOT NULL)`,
+  // Signed-in Settings verify: code mailed to the site email (not the game provider email).
+  `CREATE TABLE IF NOT EXISTS uji_prove_codes (
+     person_id TEXT PRIMARY KEY, code_hash TEXT NOT NULL,
+     tries INTEGER NOT NULL DEFAULT 0, expires INTEGER NOT NULL)`,
 ];
 
 /** Points per verified report; must match REPORT_POINTS in testers.ts. */
@@ -164,6 +168,8 @@ export interface StaffLink {
   contact: string;
   name: string;
   game: string;
+  /** `"apple"` or `"google"`; empty when the game row is gone. */
+  provider: string;
   linkedAt: number;
   redeemed: number;
 }
@@ -171,7 +177,8 @@ export interface StaffLink {
 /** Staff side: the newest links, with how many rewards each tester has redeemed. */
 export async function staffLinks(db: D1Database): Promise<StaffLink[]> {
   const rows = await db.prepare(
-    `SELECT p.contact, p.name, COALESCE(u.name, '') AS game, l.linked_at AS linkedAt,
+    `SELECT p.contact, p.name, COALESCE(u.name, '') AS game, COALESCE(u.provider, '') AS provider,
+            l.linked_at AS linkedAt,
             (SELECT COUNT(*) FROM uji_redemptions r WHERE r.person_id = l.person_id) AS redeemed
      FROM uji_links l JOIN uji_people p ON p.id = l.person_id
      LEFT JOIN users u ON u.id = l.user_id

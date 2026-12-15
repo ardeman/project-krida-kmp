@@ -29,6 +29,13 @@ const copy = {
     nameLead: "Nama ini tampil di daftar penguji setelah laporanmu lolos.",
     name: "Nama",
     saveName: "Simpan nama",
+    proveTitle: "Verifikasi email",
+    proveLead: "Daftar tidak memeriksa email. Kirim kode ke email akun situs ini. Email Google atau Apple di game boleh berbeda dan tidak memverifikasi email situs.",
+    proveSend: "Kirim kode",
+    proveCode: "Kode 6 digit",
+    proveGo: "Verifikasi",
+    proveYes: "Email terverifikasi.",
+    proveNo: "Email belum diverifikasi.",
     passTitle: "Ganti kata sandi",
     current: "Kata sandi sekarang",
     next: "Kata sandi baru (min. 8)",
@@ -36,7 +43,7 @@ const copy = {
     savePass: "Simpan kata sandi",
     adminTitle: "User dan admin",
     adminLead: "Admin bisa meninjau laporan, menyembunyikan nama, dan melihat email penguji. Statistik, pesanan merch, dan pencairan komisi tetap hanya untuk pemilik.",
-    peopleProof: "User yang emailnya belum diverifikasi harus masuk dengan Google atau Apple dulu, atau mengganti kata sandi lewat Lupa kata sandi, sebelum bisa jadi admin.",
+    peopleProof: "User yang emailnya belum diverifikasi harus memverifikasi email di Pengaturan (kode ke email situs), atau mengganti kata sandi lewat Lupa kata sandi, sebelum bisa jadi admin. Masuk dengan Google atau Apple saja tidak cukup kalau email gamenya berbeda.",
     peopleSearch: "Nama atau email",
     peopleKind: "Filter peran",
     peopleAll: "Semua",
@@ -60,6 +67,13 @@ const copy = {
     nameLead: "This name shows on the tester list once a report of yours passes.",
     name: "Name",
     saveName: "Save name",
+    proveTitle: "Verify email",
+    proveLead: "Sign-up does not check the address. Send a code to this site account email. Your Google or Apple game email may differ and does not verify the site email.",
+    proveSend: "Send code",
+    proveCode: "6-digit code",
+    proveGo: "Verify",
+    proveYes: "Email verified.",
+    proveNo: "Email not verified.",
     passTitle: "Change password",
     current: "Current password",
     next: "New password (8 or more)",
@@ -67,7 +81,7 @@ const copy = {
     savePass: "Save password",
     adminTitle: "Users and admins",
     adminLead: "Admins can review reports, hide names and see testers' emails. Stats, merch orders and commission withdrawals stay with the owner.",
-    peopleProof: "A user whose email is not verified must first sign in with Google or Apple, or set a new password with Forgot the password, before becoming an admin.",
+    peopleProof: "A user whose email is not verified must verify it in Settings (a code to the site email), or set a new password with Forgot the password, before becoming an admin. Signing in with Google or Apple alone is not enough when the game email differs.",
     peopleSearch: "Name or email",
     peopleKind: "Filter by role",
     peopleAll: "All",
@@ -107,6 +121,26 @@ const copy = {
           </div>
           <p class="uji-result" id="set-name-result" hidden></p>
         </form>
+      </section>
+
+      <section class="uji-card" id="set-prove-card" hidden>
+        <h2>{copy.proveTitle}</h2>
+        <p id="set-prove-yes" class="uji-muted" hidden>{copy.proveYes}</p>
+        <div id="set-prove-ask" hidden>
+          <p class="uji-muted" id="set-prove-no">{copy.proveNo}</p>
+          <p>{copy.proveLead}</p>
+          <div class="uji-actions">
+            <button class="install-link" type="button" id="set-prove-send">{copy.proveSend}</button>
+          </div>
+          <form class="uji-form" id="set-prove" novalidate hidden>
+            <label for="set-prove-code">{copy.proveCode}</label>
+            <input class="uji-field" id="set-prove-code" name="code" inputmode="numeric" pattern={"[0-9]{6}"} maxlength="6" autocomplete="one-time-code" required />
+            <div class="uji-actions">
+              <button class="install-link install-link--solid" type="submit">{copy.proveGo}</button>
+            </div>
+          </form>
+        </div>
+        <p class="uji-result" id="set-prove-result" role="status" hidden></p>
       </section>
 
       <section class="uji-card" id="set-link-card" hidden>
@@ -266,6 +300,9 @@ const copy = {
     role_grant: t("Jadi admin", "Made admin"),
     role_revoke: t("Admin dicabut", "Admin removed"),
     rename: t("Ganti nama", "Renamed"),
+    email_prove: t("Email diverifikasi", "Email verified"),
+    email_claim: t("Email dibuktikan", "Email proven"),
+    tester_unlink: t("Tautan dilepas", "Link removed"),
   })[action] || String(action || "").replace(/_/g, " ");
   function logRow(list, time, text, bad) {
     const li = document.createElement("li");
@@ -311,6 +348,20 @@ const copy = {
     if (!audit.length) logRow(auditList, "", t("Belum ada aktivitas.", "No activity yet."));
   }
 
+  function showProve(me) {
+    const card = document.getElementById("set-prove-card");
+    const yes = document.getElementById("set-prove-yes");
+    const ask = document.getElementById("set-prove-ask");
+    if (!card || !yes || !ask) return;
+    // Owner has no site email to prove; everyone else sees the status.
+    card.hidden = isOwner(me) || !me.contact;
+    if (card.hidden) return;
+    const proven = !!me.proven;
+    yes.hidden = !proven;
+    ask.hidden = proven;
+    if (proven) document.getElementById("set-prove-result").hidden = true;
+  }
+
   function show(me) {
     uiCookie(me.owner ? "admin" : "1");
     // The owner signs in by the relay's own key and has no tester name to edit.
@@ -326,10 +377,76 @@ const copy = {
     document.getElementById("set-current-row").hidden = first;
     const passTitle = document.getElementById("set-pass-title");
     passTitle.textContent = first ? passTitle.dataset.new : passTitle.dataset.change;
+    showProve(me);
     showLink(me);
     showAdmins(me);
     showLogs(me);
   }
+
+  document.getElementById("set-prove-send").addEventListener("click", async () => {
+    const button = document.getElementById("set-prove-send");
+    button.disabled = true;
+    try {
+      const res = await fetch(relay + "/v1/testers/email/send", { method: "POST", headers: headers() });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 401) return ended();
+      if (!res.ok) {
+        const line = {
+          slow_down: ["Terlalu sering. Tunggu sebentar.", "Too many tries. Wait a moment."],
+          mail: ["Surat belum terkirim. Coba lagi sebentar lagi.", "The letter was not sent. Try again in a moment."],
+        }[body.error] || ["Belum berhasil. Coba lagi.", "That did not work. Try again."];
+        note("set-prove-result", line[0], line[1]);
+        return;
+      }
+      if (body.proven) {
+        current.proven = true;
+        remember(current);
+        showProve(current);
+        note("set-prove-result", "Email sudah terverifikasi.", "Email is already verified.");
+        return;
+      }
+      document.getElementById("set-prove").hidden = false;
+      const mail = (current && current.contact) || t("emailmu", "your email");
+      note("set-prove-result", "Kode dikirim ke " + mail + ".", "A code was sent to " + mail + ".");
+      document.getElementById("set-prove-code").focus();
+    } catch (e) {
+      note("set-prove-result", "Jaringan gagal. Coba lagi.", "The network failed. Try again.");
+    } finally {
+      button.disabled = false;
+    }
+  });
+  document.getElementById("set-prove").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!current) return;
+    const form = event.target;
+    const submit = form.querySelector("[type=submit]");
+    submit.disabled = true;
+    try {
+      const res = await fetch(relay + "/v1/testers/email/verify", {
+        method: "POST",
+        headers: headers({ "content-type": "application/json" }),
+        body: JSON.stringify({ code: document.getElementById("set-prove-code").value }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 401 && body.error !== "code") return ended();
+      if (!res.ok) {
+        const line = {
+          code: ["Kode salah atau sudah habis waktunya. Kirim kode baru.", "The code is wrong or has expired. Send a new one."],
+          slow_down: ["Terlalu sering. Tunggu sebentar.", "Too many tries. Wait a moment."],
+        }[body.error] || ["Belum berhasil. Coba lagi.", "That did not work. Try again."];
+        note("set-prove-result", line[0], line[1]);
+        return;
+      }
+      current.proven = true;
+      remember(current);
+      showProve(current);
+      note("set-prove-result", "Email terverifikasi.", "Email verified.");
+    } catch (e) {
+      note("set-prove-result", "Jaringan gagal. Coba lagi.", "The network failed. Try again.");
+    } finally {
+      submit.disabled = false;
+    }
+  });
 
   const logTabs = [...document.querySelectorAll("#uji-log-tabs [role=tab]")];
   function pickLogTab(tab) {
@@ -445,7 +562,7 @@ const copy = {
       if (!out.ok) {
         const line = {
           missing: ["Email itu belum punya akun. Minta dia masuk di situs dulu.", "That email has no account yet. Ask them to sign in on the site first."],
-          unproven: ["Email itu belum diverifikasi. Minta dia masuk dengan Google atau Apple, atau mengganti kata sandi lewat Lupa kata sandi, lalu coba lagi.", "That email is not verified yet. Ask them to sign in with Google or Apple, or to set a new password with Forgot the password, then try again."],
+          unproven: ["Email itu belum diverifikasi. Minta dia verifikasi email di Pengaturan, atau ganti kata sandi lewat Lupa kata sandi, lalu coba lagi.", "That email is not verified yet. Ask them to verify the email in Settings, or set a new password with Forgot the password, then try again."],
           account: ["Itu email pemilik.", "That is the owner's email."],
           incomplete: ["Periksa emailnya.", "Check the email."],
           step_up: ["Konfirmasi admin belum selesai.", "Admin confirmation was not finished."],
