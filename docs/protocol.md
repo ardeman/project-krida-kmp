@@ -625,7 +625,8 @@ Later calls send `Authorization: Bearer <token>`.
 
 `POST /v1/testers/promo` with `{name, contact, password?, password_confirm?}` makes
 one invite code per email (`KR-` plus six unambiguous characters). The first code
-adds 1 point; repeating the call returns the same code with `points_added: 0`.
+adds 1 point; repeating the call returns the same code with `points_added: 0`. Any other
+account gets its code, and the point, on its first `GET /v1/testers/me`.
 `GET /v1/testers/me` includes `code` for a user, or a `promos` list for staff. An admin's answer
 also has what a user's has (`code`, `points`, `partner`, `payout`, `rewards`), with their own
 reports in `ownReports`; reviewing their own report or unlinking their own game account
@@ -712,8 +713,8 @@ allows that header). Missing step-up answers `{error:"step_up"}` with 403.
 `POST /v1/testers/role` with `{contact, role: "admin"|"user"}` is for the owner only
 (`owner_required`, 403); `missing` (404) without an account, `unproven` (409) when the email
 was never proven by a mailed code or a password reset. `POST /v1/testers/people` with
-`{search?, kind?: "admin"|"partner"|"player", offset?}` lists the site's accounts for the owner,
-20 at a time and without a step-up: `{people: [{name, contact, admin, partner, proven, created}],
+`{search?, kind?: "admin"|"partner", offset?}` lists the site's accounts for the owner,
+20 at a time and without a step-up: `{people: [{name, contact, admin, proven, created}],
 more}`. Bearer
 `ADMIN_TOKEN` skips the OTP. Actions are written to `uji_admin_audit`; staff
 `GET /v1/testers/me` includes a short `audit` list.
@@ -726,7 +727,7 @@ Never change the meaning of an existing field. Add optional fields only. Bump
 `protocol` when a breaking change is unavoidable; the host rejects mismatches with
 `reject{reason:"version"}` so players get a clear "update the app" message.
 
-## Krida Partner
+## Invite Friends (Krida Partner)
 
 Optional `partner` on Google start (query, bound to OAuth state) or Apple sign-in
 (JSON) uses a website `KR-…` code. A new account takes it on insert; an existing

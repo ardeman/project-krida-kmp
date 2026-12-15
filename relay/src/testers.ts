@@ -806,6 +806,25 @@ async function getUsage(request: Request, env: TesterEnv): Promise<Response> {
   }), 200);
 }
 
+/** Every site account is a partner: its invite code is made the first time it is needed. */
+async function inviteCode(env: TesterEnv, person: string): Promise<{ code: string; created: boolean }> {
+  const db = env.DB!;
+  const find = () => db.prepare(`SELECT code FROM uji_promos WHERE person_id = ?1`).bind(person).first<{ code: string }>();
+  const existing = await find();
+  if (existing) return { code: existing.code, created: false };
+  const code = "KR-" + noteId(6);
+  // Two pages can ask at once: person_id is unique, and only the code that got in adds the point.
+  await db.batch([
+    db.prepare(`INSERT OR IGNORE INTO uji_promos (code, person_id, created_at) VALUES (?1, ?2, datetime('now'))`).bind(code, person),
+    db.prepare(
+      `UPDATE uji_people SET points = points + ?2
+       WHERE id = ?1 AND EXISTS (SELECT 1 FROM uji_promos WHERE person_id = ?1 AND code = ?3)`,
+    ).bind(person, PROMO_POINTS, code),
+  ]);
+  const saved = (await find())!.code;
+  return { code: saved, created: saved === code };
+}
+
 /** What an account has of its own: reports, rewards, invite code. Admins are testers and partners too. */
 async function ownView(env: TesterEnv, person: Person) {
   const db = env.DB!;
@@ -813,18 +832,18 @@ async function ownView(env: TesterEnv, person: Person) {
     db.prepare(
       `SELECT id, summary, status, created_at FROM uji_reports WHERE person_id = ?1 ORDER BY created_at DESC LIMIT 50`,
     ).bind(person.id).all(),
-    db.prepare(`SELECT code FROM uji_promos WHERE person_id = ?1`).bind(person.id).first<{ code: string }>(),
+    inviteCode(env, person.id),
     rewardsView(db, person.id),
     linkedGame(db, person.id),
   ]);
-  const [balance, history, partner] = promo
-    ? await Promise.all([payoutBalance(db, person.id), payoutHistory(db, person.id), partnerSummary(db, person.id)])
-    : [];
+  const [balance, history, partner] = await Promise.all([
+    payoutBalance(db, person.id), payoutHistory(db, person.id), partnerSummary(db, person.id),
+  ]);
   return {
     ownReports: reports.results || [],
-    points: person.points,
-    code: promo?.code || "",
-    payout: promo ? { enabled: payoutEnabled(env), minimum: MIN_PAYOUT, balance, history } : undefined,
+    points: person.points + (promo.created ? PROMO_POINTS : 0),
+    code: promo.code,
+    payout: { enabled: payoutEnabled(env), minimum: MIN_PAYOUT, balance, history },
     partner,
     redeemable: true,
     linked,
@@ -1083,18 +1102,8 @@ async function postPromo(request: Request, env: TesterEnv): Promise<Response> {
     token = await openSession(env, person);
   }
   await renameIfChanged(env, person, name);
-  const existing = await env.DB!.prepare(`SELECT code FROM uji_promos WHERE person_id = ?1`)
-    .bind(person)
-    .first<{ code: string }>();
-  if (existing) return json({ code: existing.code, points_added: 0, token: token || undefined }, 200);
-  const code = "KR-" + noteId(6);
-  await env.DB!.batch([
-    env.DB!.prepare(`INSERT INTO uji_promos (code, person_id, created_at) VALUES (?1, ?2, datetime('now'))`).bind(
-      code,
-      person,
-    ),
-    env.DB!.prepare(`UPDATE uji_people SET points = points + ?2 WHERE id = ?1`).bind(person, PROMO_POINTS),
-  ]);
+  const { code, created } = await inviteCode(env, person);
+  if (!created) return json({ code, points_added: 0, token: token || undefined }, 200);
   await notifyOwner(env, "Kode ajakan baru: " + code, name + " (" + contact + ")\n" + code + "\n\n" + SITE + "/ajak/");
   return json({ code, points_added: PROMO_POINTS, token: token || undefined }, 200);
 }
@@ -1504,23 +1513,20 @@ async function postPeople(request: Request, env: TesterEnv): Promise<Response> {
   const offset = Number.isSafeInteger(body?.offset) && (body!.offset as number) > 0 ? body!.offset as number : 0;
   const kinds: Record<string, string> = {
     admin: "AND p.role = 'admin'",
-    partner: "AND c.person_id IS NOT NULL",
-    player: "AND p.role != 'admin' AND c.person_id IS NULL",
+    partner: "AND p.role != 'admin'",
   };
   const rows = await env.DB!.prepare(
-    `SELECT p.name, p.contact, p.role = 'admin' AS admin, c.person_id IS NOT NULL AS partner,
-            v.person_id IS NOT NULL AS proven, p.created_at AS created
+    `SELECT p.name, p.contact, p.role = 'admin' AS admin, v.person_id IS NOT NULL AS proven, p.created_at AS created
      FROM uji_people p
-     LEFT JOIN (SELECT DISTINCT person_id FROM uji_promos) c ON c.person_id = p.id
      LEFT JOIN uji_verified v ON v.person_id = p.id
      WHERE p.contact != ?1 AND (p.name LIKE ?2 ESCAPE '\\' OR p.contact LIKE ?2 ESCAPE '\\')
        ${Object.hasOwn(kinds, String(body?.kind)) ? kinds[String(body!.kind)] : ""}
      ORDER BY p.created_at DESC, p.id LIMIT ?3 OFFSET ?4`,
   ).bind(ownerEmail(env) || "", `%${search}%`, PEOPLE_PAGE + 1, offset)
-    .all<{ name: string; contact: string; admin: number; partner: number; proven: number; created: string }>();
+    .all<{ name: string; contact: string; admin: number; proven: number; created: string }>();
   const found = rows.results || [];
   return json({
-    people: found.slice(0, PEOPLE_PAGE).map((row) => ({ ...row, admin: !!row.admin, partner: !!row.partner, proven: !!row.proven })),
+    people: found.slice(0, PEOPLE_PAGE).map((row) => ({ ...row, admin: !!row.admin, proven: !!row.proven })),
     more: found.length > PEOPLE_PAGE,
   }, 200);
 }

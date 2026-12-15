@@ -74,7 +74,7 @@ test("founding membership freezes once without changing points or exposing pendi
   person("D", 1, "verified");
   const second = await start(2);
   assert.deepEqual(await get(second), { names: ["A", "D"], foundingNames: ["A"] });
-  assert.equal((await get(second, "A")).points, 12);
+  assert.equal((await get(second, "A")).points, 13, "12 and the invite code's one");
   assert.equal((await get(second, "A")).founding, true);
   assert.equal((await get(second, "D")).founding, false);
   raw.close();
@@ -338,7 +338,7 @@ test("staff can undo a wrong tester link, and only the link they saw", async () 
   assert.deepEqual(audit.map(a => ({ ...a })), [{ target: "sari@example.org", detail: "wrong · Budi" }]);
   // The ledger stays, so a once-only reward cannot be redeemed again on another account.
   assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM uji_redemptions").get().n, 1);
-  assert.equal(raw.prepare("SELECT points FROM uji_people WHERE id = 'p'").get().points, 3);
+  assert.equal(raw.prepare("SELECT points FROM uji_people WHERE id = 'p'").get().points, 4, "3 and the invite code's one");
 });
 
 test("limits count by fingerprint only, and old counters are dropped", async () => {

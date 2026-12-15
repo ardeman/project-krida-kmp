@@ -156,7 +156,7 @@ and weekly prize-point ledger are in. Merch launch review and IARC remain. Revis
 - [x] Privacy policy update (shipping address), parental declaration for players under 18.
 - [x] Web stays zero-JS by default; this page is the exception and is kept small.
 
-### 8. Krida Partner
+### 8. Invite Friends (Krida Partner)
 
 - [x] Reuse the website code on `/ajak/?ref=KR-…` and `/en/invite/?ref=KR-…`.
       The friend enters the code in Account before first sign-in on either platform.

@@ -252,23 +252,26 @@ test("only the owner makes admins, and only from a proven email", async () => {
   const mails = async (body) => (await list(owner, body)).people.map((row) => row.contact).sort();
   assert.deepEqual(await mails({}), ["new@example.org", "plain@example.org"]);
   assert.deepEqual(await mails({ kind: "admin" }), ["new@example.org"]);
-  assert.deepEqual(await mails({ kind: "partner" }), ["plain@example.org"], "sign-up on the Partner page makes a code");
-  assert.deepEqual(await mails({ kind: "player" }), []);
+  assert.deepEqual(await mails({ kind: "partner" }), ["plain@example.org"]);
   assert.deepEqual(await mails({ search: "PLAIN@" }), ["plain@example.org"]);
   assert.deepEqual(await mails({ search: "%" }), [], "a wildcard is plain text");
-  assert.deepEqual((await list(owner, { search: "plain" })).people.map((row) => [row.admin, row.partner, row.proven]), [[false, true, false]]);
+  assert.deepEqual((await list(owner, { search: "plain" })).people.map((row) => [row.admin, row.proven]), [[false, false]]);
   assert.equal((await list("V".repeat(32), {})).error, "owner_required");
   assert.equal((await list("", {})).error, "login");
   // An admin keeps what they have as a player and partner, but cannot pass their own report.
   const admin = "V".repeat(32);
   const id = raw.prepare("SELECT id FROM uji_people WHERE contact = 'new@example.org'").get().id;
   raw.prepare("UPDATE uji_people SET points = 7 WHERE id = ?").run(id);
-  raw.prepare("INSERT INTO uji_promos (code, person_id, created_at) VALUES ('ABCDEF', ?, datetime('now'))").run(id);
   raw.prepare(`INSERT INTO uji_reports (id, person_id, device, summary, detail, status, created_at)
     VALUES ('ABCDEFGH', ?, 'iphone', 'Mine', 'x', 'pending', datetime('now'))`).run(id);
-  const me = await call("GET", "testers/me", admin);
-  assert.deepEqual([me.owner, me.canPassword, me.code, me.points, me.ownReports.length, me.reports[0].contact, !!me.payout, me.merchOrders],
-    [true, true, "ABCDEF", 7, 1, "new@example.org", true, undefined]);
+  // Two pages at once: one invite code, made without asking, and one point for it.
+  const [me, twin] = await Promise.all([call("GET", "testers/me", admin), call("GET", "testers/me", admin)]);
+  assert.match(me.code, /^KR-[A-Z2-9]{6}$/);
+  assert.equal(twin.code, me.code);
+  const again = await call("GET", "testers/me", admin);
+  assert.deepEqual([again.code, again.points], [me.code, 8]);
+  assert.deepEqual([me.owner, me.canPassword, me.ownReports.length, me.reports[0].contact, !!me.payout, me.merchOrders],
+    [true, true, 1, "new@example.org", true, undefined]);
   const act = (token, path, body) => call("POST", "testers/" + path, token, body, { "x-uji-stepup": token.slice(0, 24) });
   const pass = (token) => act(token, "review", { id: "ABCDEFGH", status: "verified" });
   assert.equal((await pass(admin)).error, "own");

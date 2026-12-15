@@ -679,6 +679,14 @@ while version 1.0.14 is in use.
 - **Deleted or unlinked game account:** the email account stays and can link again; without a
   password, the reset mail sets one. The owner signs in by email only.
 
+### Partner is the person, Invite Friends the page (owner, 2026-12-15)
+
+Anyone with a site account, from the Test or the Invite page, is a Partner and gets an invite
+code without asking; one sign-up serves both pages. Someone who only uses merch with their game
+account is a Player. So the page at `/ajak/` (`/en/invite/`) is called "Ajak Teman" ("Invite
+Friends"), its tab "Ajak" ("Invite"), and the code "kode ajakan" ("invite code"), no longer
+"Krida Partner" and "Kode Partner". Paths, `KR-` codes and the commission rules are unchanged.
+
 ### Admins (owner, 2026-12-15)
 
 The owner picks admins from a list of the site's accounts in Settings (search, filter by role); admins cannot (agent, same day). An
@@ -689,7 +697,7 @@ invite code and withdrawals, because they may be a player or partner too; they n
 what is their own (pass or reject a report, undo a game link): the owner or another admin does.
 
 On the account pages the word beside the die in the logo is the signed-in account's role: Owner,
-Admin, Partner (has an invite code) or Player. Signed out, and on every other page, it is Krida.
+Admin, Partner or Player. Signed out, and on every other page, it is Krida.
 
 ### App usage for the owner (owner, 2026-12-15)
 
