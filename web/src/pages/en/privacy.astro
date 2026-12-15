@@ -145,9 +145,9 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         Google Play or the App Store handles payments for Remove Ads and Krida Plus.
         Krida sends purchase receipts to its server for verification. We do not receive card details.
       </p>
-      <h2>Krida Partner</h2>
+      <h2>Invite Friends</h2>
       <p>
-        If you enter a Partner code at registration, we link your account to the inviter.
+        If you enter an invite code at registration, we link your account to the inviter.
         To check for self-referrals, we compare your sign-in provider’s email, when available,
         with the inviter’s email. We do not save it in your game account. We record the store,
         order ID, product, purchase time, status, net proceeds and commission. Partners see only
@@ -155,15 +155,15 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         link to your game account. We keep transaction records to reconcile commissions and refunds.
       </p>
 
-      <p>For Partner withdrawals we encrypt the recipient name, account number and any receipt image. The Krida owner can access transfer details. We remove the name and full number after payment, rejection or cancellation. History retains the provider, last four digits, amount, dates, status and any reference, receipt or rejection reason. Only you and the Krida owner can view your receipt.</p>
+      <p>For commission withdrawals we encrypt the recipient name, account number and any receipt image. The Krida owner can access transfer details. We remove the name and full number after payment, rejection or cancellation. History retains the provider, last four digits, amount, dates, status and any reference, receipt or rejection reason. Only you and the Krida owner can view your receipt.</p>
 
       <h2>Test notes</h2>
       <p>
         The <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/test/`}>Krida Community Tester</a> and
-        <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/invite/`}>Krida Partner</a> pages keep a site
+        <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/en/invite/`}>Invite Friends</a> pages keep a site
         account separate from a game sign-in: a name that may be listed with the testers, an email, a password
         stored as a hash (not the password itself), a device type, the finding, an optional picture, and one
-        invite code per email. That email collects test points. It is not an account inside the app.
+        invite code per email, made automatically. That email collects test points. It is not an account inside the app.
         If you sign in on the site with Google or Apple, we mail a code to the email you give and store the link between
         your site account and your game account, so either one can sign you in. A passed
         report adds 1 point and lists the name; the first invite code also adds 1 point. If you submitted a report before

@@ -35,7 +35,7 @@ const copy = {
     confirm: "Ulangi kata sandi baru",
     savePass: "Simpan kata sandi",
     adminTitle: "User dan admin",
-    adminLead: "Admin bisa meninjau laporan, menyembunyikan nama, dan melihat email penguji. Statistik, pesanan merch, dan pencairan Partner tetap hanya untuk pemilik.",
+    adminLead: "Admin bisa meninjau laporan, menyembunyikan nama, dan melihat email penguji. Statistik, pesanan merch, dan pencairan komisi tetap hanya untuk pemilik.",
     peopleProof: "User dengan email yang belum terbukti harus masuk dengan Google atau Apple dulu, atau mengganti kata sandi lewat Lupa kata sandi, sebelum bisa jadi admin.",
     peopleSearch: "Nama atau email",
     peopleKind: "Filter peran",
@@ -66,7 +66,7 @@ const copy = {
     confirm: "Repeat the new password",
     savePass: "Save password",
     adminTitle: "Users and admins",
-    adminLead: "Admins can review reports, hide names and see testers' emails. Stats, merch orders and Partner withdrawals stay with the owner.",
+    adminLead: "Admins can review reports, hide names and see testers' emails. Stats, merch orders and commission withdrawals stay with the owner.",
     peopleProof: "A user whose email is not proven yet must first sign in with Google or Apple, or set a new password with Forgot the password, before becoming an admin.",
     peopleSearch: "Name or email",
     peopleKind: "Filter by role",
@@ -160,7 +160,6 @@ const copy = {
             <option value="">{copy.peopleAll}</option>
             <option value="admin">Admin</option>
             <option value="partner">Partner</option>
-            <option value="player">Player</option>
           </select>
         </div>
         <p class="uji-result" id="set-admin-result" role="status" hidden></p>
@@ -399,8 +398,7 @@ const copy = {
       name.textContent = row.name || row.contact;
       const mail = document.createElement("p");
       mail.className = "uji-muted uji-row-sub";
-      const kinds = [row.admin && "Admin", row.partner && "Partner"].filter(Boolean);
-      mail.textContent = (kinds.length ? kinds : ["Player"]).join(", ") + " · " + row.contact;
+      mail.textContent = (row.admin ? "Admin" : "Partner") + " · " + row.contact;
       about.append(name, mail);
       card.append(about);
       if (!row.admin && !row.proven) {

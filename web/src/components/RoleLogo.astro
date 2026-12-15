@@ -36,7 +36,8 @@ const widths = { Owner: 24.6, Admin: 23.6, Player: 23.5, Partner: 28.1 };
     var widths = JSON.parse(logo.dataset.widths);
     var read = function (key) { try { return sessionStorage.getItem(key) || ""; } catch (e) { return ""; } };
     var root = document.documentElement;
-    // From the last /me answer for this session. A Google or Apple session alone is a player.
+    // From the last /me answer for this session. Every site account is a
+    // partner; a Google or Apple session alone is a player.
     function role() {
       var token = read("kridaUji");
       if (!token) return read("kridaMerch") ? "Player" : "";
@@ -50,7 +51,7 @@ const widths = { Owner: 24.6, Admin: 23.6, Player: 23.5, Partner: 28.1 };
       if (root.dataset.staff === "owner") try { sessionStorage.setItem("kridaStaff", mark); } catch (e) {}
       if (!me) return read("kridaStaff") === mark ? "Owner" : "";
       if (me.owner) return me.canPassword === false ? "Owner" : "Admin";
-      return me.code ? "Partner" : "Player";
+      return "Partner";
     }
     function show() {
       var word = role();

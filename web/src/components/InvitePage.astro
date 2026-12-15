@@ -18,13 +18,13 @@ const site = lang === "en" ? "https://krida.ardeman.com/en/" : "https://krida.ar
 
 const copy = {
   id: {
-    title: "Krida Partner",
+    title: "Ajak Teman — Krida",
     description: "Dapatkan 20% dari pembelian pertama dan 5% dari tiga perpanjangan pertama Plus bulanan, dihitung dari penerimaan bersih Krida.",
-    h1: "Krida Partner",
+    h1: "Ajak Teman",
     invites: "Semua ajakan",
     lede: "Dapatkan 20% dari pendapatan bersih Krida atas pembelian pertama pemain yang kamu ajak.",
     steps: [
-      "Buat kode ajakanmu di bawah.",
+      "Daftar di sini atau di halaman Uji. Kode ajakanmu langsung jadi.",
       "Bagikan tautan dan kodemu ke teman.",
       "Dapat 20% saat pemain yang kamu ajak membeli pertama kali, plus 5% dari tiga perpanjangan pertama Plus bulanan.",
     ],
@@ -46,7 +46,7 @@ const copy = {
     email: "Email",
     password: "Kata sandi (min. 8)",
     password2: "Ulangi kata sandi",
-    make: "Buat kode",
+    make: "Daftar dan dapatkan kode",
     yourCode: "Kodemu",
     shareTitle: "Teks untuk disebar",
     shareLead: "Bagikan kode ini ke teman, atau salin teks di bawah untuk WhatsApp atau Instagram.",
@@ -56,13 +56,13 @@ ${site}?ref=(tulis kodemu)`,
     copyCode: "Salin kode",
   },
   en: {
-    title: "Krida Partner",
+    title: "Invite Friends — Krida",
     description: "Earn 20% of net proceeds on the first purchase and 5% on the first three renewals of an initial monthly Plus plan.",
-    h1: "Krida Partner",
+    h1: "Invite Friends",
     invites: "All invites",
     lede: "Earn 20% of Krida’s net proceeds from each invited player’s first purchase.",
     steps: [
-      "Make your invite code below.",
+      "Sign up here or on the Test page. Your invite code is ready at once.",
       "Share your link and code with friends.",
       "Earn 20% when an invited player first buys, plus 5% on the first three renewals of monthly Plus.",
     ],
@@ -84,7 +84,7 @@ ${site}?ref=(tulis kodemu)`,
     email: "Email",
     password: "Password (8 or more)",
     password2: "Repeat the password",
-    make: "Make a code",
+    make: "Sign up and get a code",
     yourCode: "Your code",
     shareTitle: "Text to share",
     shareLead: "Share this code with friends, or copy the text below for WhatsApp or Instagram.",
@@ -355,7 +355,6 @@ ${site}?ref=(write your code)`,
     card.appendChild(note);
   }
 
-  let autoMade = false;
   function showSignedIn(me) {
     window.renderPartnerPayouts(me, { relay, t, money, headers, loadMe, en });
     setSignedInChrome(true);
@@ -436,12 +435,6 @@ ${site}?ref=(write your code)`,
         // The code exists and cannot change, so nothing is left to fill in.
         if (form) form.hidden = true;
       }
-    }
-    // One account serves the tester and partner pages, so a signed-in tester gets a
-    // code here without pressing the button. A field the account lacks stays visible.
-    if (!me.owner && !me.code && !autoMade && form && mail?.value && name?.value) {
-      autoMade = true;
-      form.requestSubmit();
     }
   }
 
