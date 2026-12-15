@@ -17,7 +17,7 @@ krida/
 ├── ios/          Native iOS app (Swift, SwiftUI, RealityKit 3D) + BLE/LAN transports
 ├── relay/        Online relay: Cloudflare Worker + Durable Object per room (TypeScript)
 ├── web/          Landing page for krida.ardeman.com (Astro, zero-JS static HTML, GitHub Pages)
-├── docs/         architecture.md, structure.md, design.md (UI guide), decisions.md, protocol.md, online.md,
+├── docs/         architecture.md, structure.md, design.md (UI guide), decisions.md, protocol.md, online.md, backup.md,
 │                 brand.md, store.md, install.md (install scripts), dice-animation.md
 ├── scripts/      brand.swift; install-android.sh / install-ios.sh; other helpers
 └── bitbucket-pipelines.yml

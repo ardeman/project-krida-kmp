@@ -210,6 +210,8 @@ line a minute); `where` is the route or handler, such as
 - New code: let unexpected errors throw, they are logged at the edge. Call `logError` only in a
   `catch` that carries on, and `logFailure` when another service answers badly.
 
+Backup and recovery of the database: [backup.md](backup.md).
+
 ## Relay limits
 
 `relay/src/limits.ts` checks every request before its route runs. Routes keep their own
