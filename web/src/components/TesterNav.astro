@@ -3,7 +3,7 @@ import type { Lang } from "../layouts/Base.astro";
 
 interface Props {
   lang: Lang;
-  current: "uji" | "ajak" | "merch" | "login" | "settings";
+  current: "uji" | "ajak" | "merch" | "login" | "settings" | "stats";
 }
 const { lang, current } = Astro.props;
 const root = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -12,10 +12,11 @@ const ajak = lang === "en" ? `${root}/en/invite/` : `${root}/ajak/`;
 const merch = lang === "en" ? `${root}/en/merch/` : `${root}/merch/`;
 const login = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
 const settings = lang === "en" ? `${root}/en/settings/` : `${root}/pengaturan/`;
+const stats = lang === "en" ? `${root}/en/stats/` : `${root}/statistik/`;
 const copy =
   lang === "en"
-    ? { uji: "Test", ajak: "Partner", merch: "Merch", login: "Sign in", settings: "Settings", label: "Test, Partner, Merch, sign in" }
-    : { uji: "Uji", ajak: "Partner", merch: "Merch", login: "Masuk", settings: "Pengaturan", label: "Uji, Partner, Merch, masuk" };
+    ? { uji: "Test", ajak: "Partner", merch: "Merch", login: "Sign in", settings: "Settings", stats: "Stats", label: "Test, Partner, Merch, sign in" }
+    : { uji: "Uji", ajak: "Partner", merch: "Merch", login: "Masuk", settings: "Pengaturan", stats: "Statistik", label: "Uji, Partner, Merch, masuk" };
 ---
 
 <nav class="nav-links" aria-label={copy.label} data-tester-nav>
@@ -23,5 +24,6 @@ const copy =
   <a class="pill" href={ajak} aria-current={current === "ajak" ? "page" : undefined}>{copy.ajak}</a>
   <a class="pill" href={merch} aria-current={current === "merch" ? "page" : undefined}>{copy.merch}</a>
   <a class="pill" href={login} aria-current={current === "login" ? "page" : undefined} data-guest-tab>{copy.login}</a>
+  <a class="pill" href={stats} aria-current={current === "stats" ? "page" : undefined} data-admin-tab>{copy.stats}</a>
   <a class="pill" href={settings} aria-current={current === "settings" ? "page" : undefined} hidden data-signed-tab>{copy.settings}</a>
 </nav>

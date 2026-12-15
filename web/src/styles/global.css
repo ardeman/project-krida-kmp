@@ -648,6 +648,9 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
     padding: 0 10px;
     font-size: 13px;
   }
+  /* Five tabs in admin mode: size them by their words so they fit a narrow phone. */
+  html[data-in="admin"] .nav[data-tester] .nav-links { gap: 0; }
+  html[data-in="admin"] .nav[data-tester] .pill { flex: 1 1 auto; padding: 0 5px; font-size: 13px; }
   .lang-switch a, .lang-current { min-width: 32px; padding: 0 6px; }
 }
 
@@ -735,6 +738,8 @@ html[data-auth="wait"] .nav [data-signed-tab],
 html[data-auth="wait"] .nav [data-signed-tab][hidden] {
   display: inline-flex !important;
 }
+/* The Stats tab shows in admin mode only. */
+html:not([data-in="admin"]) [data-admin-tab] { display: none !important; }
 html[data-in] #uji-pass,
 html[data-in] #ajak-pass-fields,
 html[data-in] #ajak-pass2-field,
@@ -1078,7 +1083,7 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
   gap: 12px;
 }
 .uji-reward .install-link { flex: none; }
-/* App usage, for the owner. */
+/* App usage, for the owner (StatsPage.astro). */
 .uji-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
