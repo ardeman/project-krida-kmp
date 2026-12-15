@@ -35,6 +35,7 @@ struct KridaApp: App {
                     if phase == .active {
                         Ads.shared.refresh()
                         Push.shared.clearDelivered()
+                        StarSync.shared.resume()
                     }
                 }
         }

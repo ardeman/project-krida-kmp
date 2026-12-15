@@ -188,7 +188,7 @@ private fun CupDetailScreen(id: String, autoCheckIn: Boolean, onBack: () -> Unit
         busy = true
         val next = withContext(Dispatchers.IO) { postCup(id, path) }
         if (next != null) {
-            next.optInt("stars", -1).takeIf { it >= 0 }?.let { Progress.setStarsFromRelay(it) }
+            next.optInt("stars", -1).takeIf { it >= 0 }?.let { StarSync.relayStars(it) }
             refunded = next.optInt("refunded", 0)
             cup = next
             if (path == "enter") {

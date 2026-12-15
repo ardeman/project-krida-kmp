@@ -55,8 +55,7 @@ final class PlusStore: ObservableObject {
             Task { @MainActor in
                 if ok, let raw {
                     self.applyJson(raw)
-                    CosmeticsStore.shared.syncWithAccount()
-                    ProgressStore.shared.syncWithAccount()
+                    StarSync.shared.sync()
                 }
                 done?(ok)
             }

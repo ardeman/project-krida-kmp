@@ -1,38 +1,25 @@
 package com.ardeman.krida.cosmetics
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.ardeman.krida.account.Account
 import com.ardeman.krida.core.progress.Cosmetics
 import com.ardeman.krida.core.progress.CosmeticsEngine
 import com.ardeman.krida.core.progress.CosmeticsState
 import com.ardeman.krida.core.protocol.CosmeticsWire
 import com.ardeman.krida.progress.Progress
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.Response
-import java.io.IOException
+import com.ardeman.krida.progress.StarSync
 
 /**
- * Owned / equipped cosmetics. Guests stay on device; signed-in players sync with the relay.
- * Buys spend stars through [Progress].
+ * Owned / equipped cosmetics. Guests stay on device; signed-in players sync through
+ * [StarSync]. Buys spend stars through [Progress].
  */
 object CosmeticsStore {
     private const val PREFS = "cosmetics"
     private const val KEY = "snapshot"
-    private val JSON = "application/json".toMediaType()
 
     private lateinit var app: Context
-    private val main = Handler(Looper.getMainLooper())
-    private val http by lazy { OkHttpClient() }
 
     var state by mutableStateOf(CosmeticsState())
         private set
@@ -77,81 +64,17 @@ object CosmeticsStore {
         val purchase = CosmeticsEngine.buy(state, Progress.state.stars, itemId) ?: return false
         if (!Progress.spendStars(purchase.spent)) return false
         commit(purchase.cosmetics)
-        val token = Account.sessionToken
-        if (token != null) {
-            // Relay deducts stars and records ownership so max-merge cannot restore the spend.
-            val payload = """{"itemId":"$itemId"}"""
-            val req = Request.Builder()
-                .url("${Account.API}/v1/cosmetics/buy")
-                .header("Authorization", "Bearer $token")
-                .post(payload.toRequestBody(JSON))
-                .build()
-            http.newCall(req).enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {}
-                override fun onResponse(call: Call, response: Response) {
-                    val raw = response.body?.string().orEmpty()
-                    response.close()
-                    if (!response.isSuccessful) return
-                    applyBuyResponse(raw)
-                }
-            })
-        }
+        StarSync.buy(itemId, purchase.spent)
         return true
     }
 
     fun equip(itemId: String) {
         commit(CosmeticsEngine.equipWithPlus(state, itemId, com.ardeman.krida.progress.PlusStore.benefits))
-        pushSync()
+        StarSync.syncCosmetics()
     }
 
-    fun syncWithAccount() {
-        val token = Account.sessionToken ?: return
-        val body = CosmeticsEngine.encode(state)
-        val req = Request.Builder()
-            .url("${Account.API}/v1/cosmetics/sync")
-            .header("Authorization", "Bearer $token")
-            .post(body.toRequestBody(JSON))
-            .build()
-        http.newCall(req).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {}
-            override fun onResponse(call: Call, response: Response) {
-                val raw = response.body?.string().orEmpty()
-                response.close()
-                if (!response.isSuccessful) return
-                val remote = CosmeticsEngine.decode(raw) ?: return
-                main.post { commit(CosmeticsEngine.merge(state, remote)) }
-            }
-        })
-    }
-
-    private fun pushSync() {
-        val token = Account.sessionToken ?: return
-        val body = CosmeticsEngine.encode(state)
-        val req = Request.Builder()
-            .url("${Account.API}/v1/cosmetics/sync")
-            .header("Authorization", "Bearer $token")
-            .post(body.toRequestBody(JSON))
-            .build()
-        http.newCall(req).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {}
-            override fun onResponse(call: Call, response: Response) {
-                response.close()
-            }
-        })
-    }
-
-    private fun applyBuyResponse(raw: String) {
-        try {
-            val obj = org.json.JSONObject(raw)
-            val cos = obj.optJSONObject("cosmetics")?.toString()?.let { CosmeticsEngine.decode(it) }
-            val stars = obj.optInt("stars", -1)
-            main.post {
-                if (cos != null) commit(CosmeticsEngine.merge(state, cos))
-                if (stars >= 0) Progress.setStarsFromRelay(stars)
-            }
-        } catch (_: Exception) {
-        }
-    }
+    /** [StarSync] took in the relay's items. */
+    internal fun replace(next: CosmeticsState) = commit(next)
 
     private fun commit(next: CosmeticsState) {
         state = next

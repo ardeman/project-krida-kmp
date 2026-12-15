@@ -376,13 +376,13 @@ object CupsHome {
      */
     private val refundsSynced = mutableSetOf<String>()
 
-    /** A called-off cup gave stars back on the relay: pull them in once (progress sync max-merges). */
+    /** A called-off cup gave stars back on the relay: pull them in once. */
     fun syncRefunds(list: List<JSONObject>) {
         val fresh = list.filter {
             it.optBoolean("calledOff") && (it.optJSONObject("me")?.optInt("refunded") ?: 0) > 0 &&
                 refundsSynced.add(it.optString("id"))
         }
-        if (fresh.isNotEmpty()) Progress.syncWithAccount()
+        if (fresh.isNotEmpty()) StarSync.sync()
     }
 
     val featured: JSONObject?

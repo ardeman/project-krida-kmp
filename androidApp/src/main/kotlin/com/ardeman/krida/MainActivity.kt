@@ -338,12 +338,10 @@ class MainActivity : ComponentActivity() {
         BalokSettings.init(this)
         LastRoom.init(this)
         Account.init(this)
-        com.ardeman.krida.progress.Progress.init(this)
+        com.ardeman.krida.progress.StarSync.init(this)
         com.ardeman.krida.cosmetics.CosmeticsStore.init(this)
-        if (Account.user != null) {
-            com.ardeman.krida.progress.Progress.syncWithAccount()
-            com.ardeman.krida.cosmetics.CosmeticsStore.syncWithAccount()
-        }
+        com.ardeman.krida.progress.Progress.init(this)
+        if (Account.user != null) com.ardeman.krida.progress.StarSync.sync()
         GamesPlayedSender.init(this)
         AppUpdate.bind(appUpdateLauncher)
         // Language and theme changes recreate this activity with its original launch intent.
@@ -698,6 +696,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        com.ardeman.krida.progress.StarSync.resume()
         foreground = true
         Sounds.setActive(true)
         Ads.refresh()

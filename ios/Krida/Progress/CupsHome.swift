@@ -195,14 +195,14 @@ final class CupsHome: ObservableObject {
 
     private var refundsSynced: Set<String> = []
 
-    /// A called-off cup gave stars back on the relay: pull them in once (progress sync max-merges).
+    /// A called-off cup gave stars back on the relay: pull them in once.
     private func syncRefunds(_ list: [[String: Any]]) {
         var fresh = false
         for cup in list where cup["calledOff"] as? Bool == true {
             let back = ((cup["me"] as? [String: Any])?["refunded"] as? NSNumber)?.intValue ?? 0
             if back > 0, let id = cup["id"] as? String, refundsSynced.insert(id).inserted { fresh = true }
         }
-        if fresh { ProgressStore.shared.syncWithAccount() }
+        if fresh { StarSync.shared.sync() }
     }
 
     /// Refreshes while the menu shows (sign-in changes restart it).

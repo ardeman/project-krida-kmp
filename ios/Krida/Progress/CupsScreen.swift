@@ -625,7 +625,7 @@ private struct CupDetailScreen: View {
               (200..<300).contains(http.statusCode),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
         if let stars = json["stars"] as? NSNumber {
-            await MainActor.run { progress.setStarsFromRelay(stars.int32Value) }
+            await MainActor.run { StarSync.shared.relayStars(stars.int32Value) }
         }
         await MainActor.run {
             cup = json

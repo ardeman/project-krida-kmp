@@ -405,8 +405,7 @@ object Account {
         if (fetchMe && fresh) fetchPartnerOpen(session)
         com.ardeman.krida.ads.Ads.refresh()
         prefs().edit().putString(KEY_TOKEN, session).putString(KEY_USER, signedIn.toString()).apply()
-        com.ardeman.krida.progress.Progress.syncWithAccount()
-        com.ardeman.krida.cosmetics.CosmeticsStore.syncWithAccount()
+        com.ardeman.krida.progress.StarSync.sync()
         com.ardeman.krida.progress.PlusStore.syncWithAccount()
     }
 
@@ -428,6 +427,7 @@ object Account {
         testerBusy = false
         testerFailed = false
         prefs().edit().remove(KEY_TOKEN).remove(KEY_USER).apply()
+        com.ardeman.krida.progress.StarSync.signedOut()
         com.ardeman.krida.progress.PlusStore.syncWithAccount()
     }
 

@@ -1,7 +1,8 @@
 import Foundation
 import Shared
 
-/// Local stars / XP / missions. Guests stay on device; signed-in players sync with the relay.
+/// Local stars / XP / missions. Guests stay on device; for signed-in players every reward also
+/// goes through `StarSync`, and the relay's balance is final.
 @MainActor
 final class ProgressStore: ObservableObject {
     static let shared = ProgressStore()
@@ -38,6 +39,8 @@ final class ProgressStore: ObservableObject {
             dayKey: day
         )
         commit(delta.state)
+        // Later: this also runs in init, where `shared` must not be reached yet.
+        Task { StarSync.shared.grant(key: "streak:\(day)", delta: delta) }
     }
 
     @discardableResult
@@ -48,7 +51,7 @@ final class ProgressStore: ObservableObject {
         let delta = ProgressEngine.shared.apply(state: state, event: event, dayKey: day)
         lastCardStars = delta.starsGained
         commit(delta.state)
-        pushGrant(key: "finish:\(gameId):\(UUID().uuidString)", delta: delta)
+        StarSync.shared.grant(key: "finish:\(gameId):\(UUID().uuidString)", delta: delta)
         return delta
     }
 
@@ -75,7 +78,7 @@ final class ProgressStore: ObservableObject {
         let day = dayKey()
         let delta = ProgressEngine.shared.claimMission(state: state, missionId: id, dayKey: day)
         commit(delta.state)
-        if delta.starsGained > 0 { pushGrant(key: "claim:\(id):\(day)", delta: delta) }
+        if delta.starsGained > 0 { StarSync.shared.grant(key: "claim:\(id):\(day)", delta: delta) }
         return delta
     }
 
@@ -85,7 +88,7 @@ final class ProgressStore: ObservableObject {
         let day = dayKey()
         guard let delta = ProgressEngine.shared.watchAd(state: state, dayKey: day) else { return nil }
         commit(delta.state)
-        pushGrant(key: "ad:\(day):\(delta.state.dayAdStars)", delta: delta)
+        StarSync.shared.grant(key: "ad:\(day):\(delta.state.dayAdStars)", delta: delta)
         return delta
     }
 
@@ -96,7 +99,7 @@ final class ProgressStore: ObservableObject {
         let delta = ProgressEngine.shared.doubleStars(state: state, starsFromCard: amount)
         lastCardStars = 0
         commit(delta.state)
-        pushGrant(key: "double:\(UUID().uuidString)", delta: delta)
+        StarSync.shared.grant(key: "double:\(UUID().uuidString)", delta: delta)
         return delta
     }
 
@@ -113,47 +116,8 @@ final class ProgressStore: ObservableObject {
         return true
     }
 
-    func setStarsFromRelay(_ stars: Int32) {
-        guard stars >= 0 else { return }
-        commit(ProgressEngine.shared.withStars(state: state, stars: stars))
-    }
-
-    func syncWithAccount() {
-        guard let token = Account.shared.sessionToken else { return }
-        let body = ProgressEngine.shared.encode(state: state).data(using: .utf8) ?? Data()
-        var req = URLRequest(url: URL(string: "\(Account.api)/v1/progress/sync")!)
-        req.httpMethod = "POST"
-        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = body
-        URLSession.shared.dataTask(with: req) { data, response, _ in
-            guard let http = response as? HTTPURLResponse, http.statusCode == 200,
-                  let data, let raw = String(data: data, encoding: .utf8),
-                  let remote = ProgressEngine.shared.decode(raw: raw) else { return }
-            Task { @MainActor in
-                self.commit(ProgressEngine.shared.merge(local: self.state, remote: remote))
-            }
-        }.resume()
-    }
-
-    private func pushGrant(key: String, delta: ProgressDelta) {
-        guard let token = Account.shared.sessionToken else { return }
-        guard delta.xpGained > 0 || delta.starsGained > 0 else { return }
-        let payload = "{\"key\":\"\(key)\",\"xp\":\(delta.xpGained),\"stars\":\(delta.starsGained)}"
-        var req = URLRequest(url: URL(string: "\(Account.api)/v1/progress/grant")!)
-        req.httpMethod = "POST"
-        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = payload.data(using: .utf8)
-        URLSession.shared.dataTask(with: req) { data, response, _ in
-            guard let http = response as? HTTPURLResponse, http.statusCode == 200,
-                  let data, let raw = String(data: data, encoding: .utf8),
-                  let remote = ProgressEngine.shared.decode(raw: raw) else { return }
-            Task { @MainActor in
-                self.commit(ProgressEngine.shared.merge(local: self.state, remote: remote))
-            }
-        }.resume()
-    }
+    /// `StarSync` took in the relay's numbers.
+    func replace(_ next: ProgressState) { commit(next) }
 
     private func commit(_ next: ProgressState) {
         state = ProgressEngine.shared.ensureDay(state: next, dayKey: dayKey())

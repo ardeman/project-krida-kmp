@@ -423,8 +423,7 @@ final class Account: NSObject, ObservableObject {
         Self.saveToken(token)
         UserDefaults.standard.set(try? JSONEncoder().encode(user), forKey: Self.userKey)
         Push.shared.upload()
-        ProgressStore.shared.syncWithAccount()
-        CosmeticsStore.shared.syncWithAccount()
+        StarSync.shared.sync()
         PlusStore.shared.syncWithAccount()
     }
 
@@ -447,6 +446,7 @@ final class Account: NSObject, ObservableObject {
         testerFailed = false
         Self.saveToken(nil)
         UserDefaults.standard.removeObject(forKey: Self.userKey)
+        StarSync.shared.signedOut()
         PlusStore.shared.syncWithAccount()
     }
 

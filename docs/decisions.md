@@ -612,7 +612,8 @@ in the same commit as the code.
 - **Stars are counted by the relay (owner, 2026-12-15):** the phone's star total is only a
   claim. The relay sets each reward and caps a signed-in account at 275 stars a day plus
   achievements, with 500 more at first sign-in for guest stars and items. Balances and items
-  from before stay. Details in [protocol.md](protocol.md).
+  from before stay. On a signed-in phone the relay's balance is the final number; rewards
+  and purchases made offline are sent later. Details in [protocol.md](protocol.md).
 - **Achievement badges (owner, 2026-12-13):** each achievement row has its own badge,
   drawn in code on both platforms (no image assets): game glyph on the game card's colour,
   tier from the ring (bronze first win, gold 10 wins, accent for "play every game" and the

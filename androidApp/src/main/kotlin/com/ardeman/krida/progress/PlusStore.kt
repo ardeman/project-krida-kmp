@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ardeman.krida.account.Account
 import com.ardeman.krida.core.progress.Plus
-import com.ardeman.krida.cosmetics.CosmeticsStore
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
@@ -92,8 +91,7 @@ object PlusStore {
                 main.post {
                     if (ok) {
                         applyJson(raw)
-                        CosmeticsStore.syncWithAccount()
-                        Progress.syncWithAccount()
+                        StarSync.sync()
                     }
                     onDone?.invoke(ok)
                 }

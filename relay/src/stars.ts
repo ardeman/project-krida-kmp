@@ -20,11 +20,16 @@ export const OPENING_STARS = 500;
 export const ACHIEVEMENT_STARS = 20;
 /** All 16 achievements, once per account. */
 const ACHIEVEMENTS_TOTAL = 16 * ACHIEVEMENT_STARS;
-const ACHIEVEMENTS_PER_DAY = 5 * ACHIEVEMENT_STARS;
+/** A first day with every game won once, "play all" and two more. */
+const ACHIEVEMENTS_PER_DAY = 10 * ACHIEVEMENT_STARS;
 const WIN_STARS = 5;
 const MISSION_STARS = 10;
 const AD_STARS = 10;
 const AD_PER_DAY = 3;
+const STREAK_DAY_STARS = 2;
+const STREAK_WEEK_STARS = 15;
+/** How long a phone may have been offline before a dated reward is refused. */
+const LATE_DAYS = 35;
 const MISSIONS_PER_DAY = 3;
 const FINISH_XP = 10;
 const WIN_XP = 25;
@@ -35,6 +40,7 @@ const FINISH_KEY = new RegExp(`^finish:(${GAMES}):[A-Za-z0-9-]{8,64}$`);
 const DOUBLE_KEY = /^double:[A-Za-z0-9-]{8,64}$/;
 const CLAIM_KEY =
   /^claim:(play_any_1|win_any_1|win_(?:congklak|ludo|ular|gaple|kapal|balok|werewolf)_1|roll_six_3|clear_line_2|capture_3|play_online_1):(\d{4}-\d{2}-\d{2})$/;
+const STREAK_KEY = /^streak:(\d{4}-\d{2}-\d{2})$/;
 const AD_KEY = /^ad:(\d{4}-\d{2}-\d{2}):([1-9]\d?)$/;
 
 export type Credit = { kind: "daily" | "achievement" | "opening" | "spend"; amount: number };
@@ -52,10 +58,14 @@ export function utcDay(now: number): string {
   return new Date(now).toISOString().slice(0, 10);
 }
 
-/** The player's own calendar day is at most one away from the UTC day. */
-function nearToday(day: string, now: number): boolean {
+/**
+ * The player's own calendar day is at most one ahead of the UTC day, and may be older when
+ * the phone was offline. Old days pay from the day they arrive, so they do not raise its cap.
+ */
+function payableDay(day: string, now: number): boolean {
   const at = Date.parse(day + "T00:00:00Z");
-  return Number.isFinite(at) && Math.abs(at - Date.parse(utcDay(now) + "T00:00:00Z")) <= DAY_MS;
+  const today = Date.parse(utcDay(now) + "T00:00:00Z");
+  return Number.isFinite(at) && at <= today + DAY_MS && at >= today - LATE_DAYS * DAY_MS;
 }
 
 /**
@@ -78,11 +88,19 @@ export function grantFor(key: string, xp: number, stars: number, now: number): G
     return { xp: 0, daily: Math.min(stars, WIN_STARS + 3 * ACHIEVEMENT_STARS), achievements: 0 };
   }
   const claim = CLAIM_KEY.exec(key);
-  if (claim && nearToday(claim[2]!, now)) {
+  if (claim && payableDay(claim[2]!, now)) {
     return { xp: 0, daily: MISSION_STARS, achievements: 0, limit: { like: `claim:%:${claim[2]}`, max: MISSIONS_PER_DAY } };
   }
+  const streak = STREAK_KEY.exec(key);
+  if (streak && payableDay(streak[1]!, now)) {
+    const base = stars >= STREAK_WEEK_STARS ? STREAK_WEEK_STARS : STREAK_DAY_STARS;
+    return {
+      xp: 0, daily: base,
+      achievements: Math.floor(Math.max(0, stars - base) / ACHIEVEMENT_STARS) * ACHIEVEMENT_STARS,
+    };
+  }
   const ad = AD_KEY.exec(key);
-  if (ad && Number(ad[2]) <= AD_PER_DAY && nearToday(ad[1]!, now)) {
+  if (ad && Number(ad[2]) <= AD_PER_DAY && payableDay(ad[1]!, now)) {
     return { xp: 0, daily: AD_STARS, achievements: 0 };
   }
   return null;

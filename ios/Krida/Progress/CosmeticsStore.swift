@@ -1,7 +1,8 @@
 import Foundation
 import Shared
 
-/// Owned / equipped cosmetics. Guests stay on device; signed-in players sync with the relay.
+/// Owned / equipped cosmetics. Guests stay on device; signed-in players sync
+/// through `StarSync`.
 @MainActor
 final class CosmeticsStore: ObservableObject {
     static let shared = CosmeticsStore()
@@ -62,71 +63,17 @@ final class CosmeticsStore: ObservableObject {
         ) else { return false }
         guard ProgressStore.shared.spendStars(purchase.spent) else { return false }
         commit(purchase.cosmetics)
-        if let token = Account.shared.sessionToken {
-            let payload = "{\"itemId\":\"\(itemId)\"}"
-            var req = URLRequest(url: URL(string: "\(Account.api)/v1/cosmetics/buy")!)
-            req.httpMethod = "POST"
-            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            req.httpBody = payload.data(using: .utf8)
-            URLSession.shared.dataTask(with: req) { data, response, _ in
-                guard let http = response as? HTTPURLResponse, http.statusCode == 200,
-                      let data, let raw = String(data: data, encoding: .utf8) else { return }
-                Task { @MainActor in self.applyBuyResponse(raw) }
-            }.resume()
-        }
+        StarSync.shared.buy(itemId, price: purchase.spent)
         return true
     }
 
     func equip(_ itemId: String) {
         commit(CosmeticsEngine.shared.equipWithPlus(state: state, itemId: itemId, benefits: PlusStore.shared.benefits))
-        pushSync()
+        StarSync.shared.syncCosmetics()
     }
 
-    func syncWithAccount() {
-        guard let token = Account.shared.sessionToken else { return }
-        let body = CosmeticsEngine.shared.encode(state: state).data(using: .utf8) ?? Data()
-        var req = URLRequest(url: URL(string: "\(Account.api)/v1/cosmetics/sync")!)
-        req.httpMethod = "POST"
-        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = body
-        URLSession.shared.dataTask(with: req) { data, response, _ in
-            guard let http = response as? HTTPURLResponse, http.statusCode == 200,
-                  let data, let raw = String(data: data, encoding: .utf8),
-                  let remote = CosmeticsEngine.shared.decode(raw: raw) else { return }
-            Task { @MainActor in
-                self.commit(CosmeticsEngine.shared.merge(local: self.state, remote: remote))
-            }
-        }.resume()
-    }
-
-    private func pushSync() {
-        guard let token = Account.shared.sessionToken else { return }
-        let body = CosmeticsEngine.shared.encode(state: state).data(using: .utf8) ?? Data()
-        var req = URLRequest(url: URL(string: "\(Account.api)/v1/cosmetics/sync")!)
-        req.httpMethod = "POST"
-        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = body
-        URLSession.shared.dataTask(with: req).resume()
-    }
-
-    private func applyBuyResponse(_ raw: String) {
-        guard let data = raw.data(using: .utf8),
-              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
-        if let cosObj = obj["cosmetics"],
-           let cosData = try? JSONSerialization.data(withJSONObject: cosObj),
-           let cosRaw = String(data: cosData, encoding: .utf8),
-           let cos = CosmeticsEngine.shared.decode(raw: cosRaw) {
-            commit(CosmeticsEngine.shared.merge(local: state, remote: cos))
-        }
-        if let stars = obj["stars"] as? Int, stars >= 0 {
-            ProgressStore.shared.setStarsFromRelay(Int32(stars))
-        } else if let stars = obj["stars"] as? NSNumber {
-            ProgressStore.shared.setStarsFromRelay(stars.int32Value)
-        }
-    }
+    /// `StarSync` took in the relay's items.
+    func replace(_ next: CosmeticsState) { commit(next) }
 
     private func commit(_ next: CosmeticsState) {
         state = next

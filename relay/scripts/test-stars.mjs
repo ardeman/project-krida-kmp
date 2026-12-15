@@ -63,6 +63,35 @@ test("unknown, undated and excess grants are refused", async () => {
   assert.equal(await balance(call), 30, "three missions a day");
 });
 
+test("the streak pays once per day, and rewards earned offline arrive late", async () => {
+  const { raw, call } = await relay();
+  old(raw, 0);
+  const daysAgo = (n) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+  assert.equal((await grant(call, `streak:${today}`, { stars: 2 })).data.stars, 2);
+  assert.equal((await grant(call, `streak:${today}`, { stars: 15 })).data.stars, 2);
+  assert.equal((await grant(call, `streak:${daysAgo(1)}`, { stars: 35 })).data.stars, 37, "week bonus and its achievement");
+  assert.equal((await grant(call, `streak:${daysAgo(2)}`, { stars: 9999 })).data.stars <= 37 + 15 + 180, true);
+  const before = await balance(call);
+  assert.equal((await grant(call, `claim:play_any_1:${daysAgo(5)}`)).data.stars, before + 10);
+  for (const key of [`streak:${daysAgo(40)}`, `streak:${daysAgo(-3)}`]) {
+    assert.equal((await grant(call, key, { stars: 2 })).status, 400, key);
+  }
+});
+
+test("a sync without stars claims none and keeps the relay's balance", async () => {
+  const { raw, call } = await relay();
+  old(raw, 120);
+  assert.equal((await sync(call, 0, { totalXp: 80, achievements: ["first_ludo"] })).data.stars, 120);
+  assert.equal((await call("GET", "/v1/progress")).data.totalXp, 80);
+});
+
+test("seven first wins and play-all on one day are all paid", async () => {
+  const { raw, call } = await relay();
+  old(raw, 0);
+  for (let i = 0; i < 6; i++) await win(call, i, 25);
+  assert.equal((await win(call, 6, 45)).data.stars, 7 * 5 + 8 * 20);
+});
+
 test("a day tops out at 275, over grants and sync together", async () => {
   const { raw, call } = await relay();
   old(raw, 0);

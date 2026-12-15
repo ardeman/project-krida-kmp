@@ -472,18 +472,27 @@ the account deletes the ledger.
 
 The relay counts the stars (`relay/src/stars.ts`); every credit and spend is a `star_log`
 row. Per account and UTC day, grants and sync together add at most 275 stars. Achievements
-come on top: 20 each, at most 100 a day and 320 in all. Plus, cup and tester stars are
+come on top: 20 each, at most 200 a day and 320 in all. Plus, cup and tester stars are
 written by the relay and do not count.
 
 - **grant** takes only these keys, and the sent amounts just tell a win from a loss and
   whether achievements landed with it: `finish:{game}:{uuid}` (25 XP and 5 stars for a win,
   else 10 XP), `double:{uuid}` (the card's stars, at most 65), `claim:{mission}:{day}` (10,
-  three per day), `ad:{day}:{1-3}` (10). `{day}` is the player's own date, at most one day
-  from the UTC day.
+  three per day), `ad:{day}:{1-3}` (10), `streak:{day}` (2, or 15 on the seventh day).
+  `{day}` is the player's own date, from 35 days back (a phone that was offline) to one day
+  ahead of the UTC day. Late rewards count against the day they arrive.
 - **sync** never lowers the balance. A higher `stars` raises it only by what is left of the
-  day, plus 20 per achievement the relay did not know.
+  day, plus 20 per achievement the relay did not know. `stars: 0` claims nothing.
 - **First sign-in** may also bring 500 stars earned as a guest, once. The price of items
   bought as a guest comes out of the same 500.
+
+Apps after 1.0.14 treat the relay's balance as final (shared `StarOutbox`, `StarSync` on each
+platform). Signing in hands over the phone's stars and items once (`progress/sync`, then
+`cosmetics/sync`). From then on every reward and purchase waits in an outbox on the phone
+until the relay answers, is sent oldest first with the same key on each try, and syncs send
+`stars: 0`. The phone shows the relay's balance plus the outbox. A 4xx other than 401, 403,
+408 and 429 drops the operation; a refused purchase takes the item back. Older apps keep the
+higher of the two numbers.
 
 Local wins cannot be proven, so this bounds cheating and does not prevent it. `totalXp` and
 the counters are still the phone's word. Privacy: XP, stars and achievement ids for signed-in

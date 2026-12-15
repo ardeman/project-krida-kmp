@@ -31,9 +31,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   the game account links card). Cosmetics sync takes Plus,
   season, cup and tester items from the relay's records since 2026-12-15 (relay
   deployed). Star amounts and star items are counted and capped by the relay
-  ([protocol.md](protocol.md); relay deployed 2026-12-15). Next for stars:
-  with the coming app release, a retry queue for offline grants and the relay balance as the
-  final number on signed-in phones (today both apps show the higher one). Still trusted from
+  ([protocol.md](protocol.md); relay deployed 2026-12-15). Both
+  apps keep rewards and purchases made offline and show the relay's balance (built
+  2026-12-15, in the next app release; checked against a local relay on the iPhone simulator
+  and the Android emulator). The relay part was deployed 2026-12-15.
+  Still trusted from
   the phone: XP, counters, and the looks sent to other players in a room. Later: a store-free Plus grant, and merch
   through `prize_points` once merch redemption is open.
 
