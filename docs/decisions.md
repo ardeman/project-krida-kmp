@@ -685,7 +685,7 @@ Anyone with a site account, from the Test or the Invite page, is a Partner and g
 code without asking; one sign-up serves both pages. Someone who only uses merch with their game
 account is a Player. So the page at `/ajak/` (`/en/invite/`) is called "Ajak Teman" ("Invite
 Friends"), its tab "Ajak" ("Invite"), and the code "kode ajakan" ("invite code"), no longer
-"Krida Partner" and "Kode Partner". Paths, `KR-` codes and the commission rules are unchanged.
+"Krida Partner" and "Kode Partner". The Test page is titled "Community Tester". Paths, `KR-` codes and the commission rules are unchanged.
 
 ### Admins (owner, 2026-12-15)
 
