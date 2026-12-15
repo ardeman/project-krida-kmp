@@ -869,10 +869,10 @@
     <string name="stats_record">%1$d menang dari %2$d permainan (%3$d%%)</string>
     <string name="stats_modes">Menang/main · Online %1$d/%2$d · Lokal %3$d/%4$d</string>
     <string name="stats_note">Jumlah permainan dan persentase dihitung sejak pembaruan ini.</string>
-    <string name="partner_code">Kode Partner (opsional)</string>
-    <string name="partner_purchase_sign_in">Punya Kode Partner? Masuk dulu di layar Akun agar kodenya tercatat.</string>
-    <string name="partner_purchase_invalid">Kode Partner itu tidak berlaku. Perbaiki, atau kosongkan untuk membeli tanpa kode.</string>
-    <string name="partner_purchase_closed">Akun ini sudah tidak bisa memakai Kode Partner. Kosongkan untuk membeli.</string>
+    <string name="partner_code">Kode ajakan (opsional)</string>
+    <string name="partner_purchase_sign_in">Punya kode ajakan? Masuk dulu di layar Akun agar kodenya tercatat.</string>
+    <string name="partner_purchase_invalid">Kode ajakan itu tidak berlaku. Perbaiki, atau kosongkan untuk membeli tanpa kode.</string>
+    <string name="partner_purchase_closed">Akun ini sudah tidak bisa memakai kode ajakan. Kosongkan untuk membeli.</string>
     <string name="partner_purchase_failed">Kode belum bisa dicek. Coba lagi, atau kosongkan untuk membeli tanpa kode.</string>
     <string name="partner_purchase_continue">Lanjut</string>
 </resources>

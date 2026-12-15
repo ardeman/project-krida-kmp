@@ -134,7 +134,7 @@ struct AccountScreen: View {
                 }
                 if withFriends { OwnCode(code: account.friendCode) }
                 if account.user == nil {
-                    TextField("Partner code (optional)", text: Binding(
+                    TextField("Invite code (optional)", text: Binding(
                         get: { account.partnerCode },
                         set: { account.partnerCode = String($0.uppercased().filter {
                             $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-")

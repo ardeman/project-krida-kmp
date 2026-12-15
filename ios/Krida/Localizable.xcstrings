@@ -264,18 +264,18 @@
         }
       }
     },
-    "Partner code (optional)": {
+    "Invite code (optional)": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partner code (optional)"
+            "value": "Invite code (optional)"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kode Partner (opsional)"
+            "value": "Kode ajakan (opsional)"
           }
         }
       }
@@ -13268,50 +13268,50 @@
         }
       }
     },
-    "Have a partner code? Sign in on the Account screen first so it counts.": {
+    "Have an invite code? Sign in on the Account screen first so it counts.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Have a partner code? Sign in on the Account screen first so it counts."
+            "value": "Have an invite code? Sign in on the Account screen first so it counts."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Punya Kode Partner? Masuk dulu di layar Akun agar kodenya tercatat."
+            "value": "Punya kode ajakan? Masuk dulu di layar Akun agar kodenya tercatat."
           }
         }
       }
     },
-    "That partner code isn't valid. Fix it, or clear it to buy without one.": {
+    "That invite code isn't valid. Fix it, or clear it to buy without one.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That partner code isn't valid. Fix it, or clear it to buy without one."
+            "value": "That invite code isn't valid. Fix it, or clear it to buy without one."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kode Partner itu tidak berlaku. Perbaiki, atau kosongkan untuk membeli tanpa kode."
+            "value": "Kode ajakan itu tidak berlaku. Perbaiki, atau kosongkan untuk membeli tanpa kode."
           }
         }
       }
     },
-    "This account can't take a partner code any more. Clear it to buy.": {
+    "This account can't take an invite code any more. Clear it to buy.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This account can't take a partner code any more. Clear it to buy."
+            "value": "This account can't take an invite code any more. Clear it to buy."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Akun ini sudah tidak bisa memakai Kode Partner. Kosongkan untuk membeli."
+            "value": "Akun ini sudah tidak bisa memakai kode ajakan. Kosongkan untuk membeli."
           }
         }
       }

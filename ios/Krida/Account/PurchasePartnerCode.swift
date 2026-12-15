@@ -15,12 +15,12 @@ struct PurchasePartnerCode: View {
 
     var body: some View {
         if !ads.ownsRemoveAds && account.user == nil {
-            Text("Have a partner code? Sign in on the Account screen first so it counts.")
+            Text("Have an invite code? Sign in on the Account screen first so it counts.")
                 .font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         } else if !ads.ownsRemoveAds && account.partnerOpen {
             VStack(alignment: .leading, spacing: 6 * s) {
-                TextField("Partner code (optional)", text: Binding(
+                TextField("Invite code (optional)", text: Binding(
                     get: { account.purchaseCode },
                     set: { account.typePurchaseCode($0) }
                 ))
@@ -38,8 +38,8 @@ struct PurchasePartnerCode: View {
 
     private func message(_ error: Account.PartnerError) -> LocalizedStringKey {
         switch error {
-        case .invalid: "That partner code isn't valid. Fix it, or clear it to buy without one."
-        case .closed: "This account can't take a partner code any more. Clear it to buy."
+        case .invalid: "That invite code isn't valid. Fix it, or clear it to buy without one."
+        case .closed: "This account can't take an invite code any more. Clear it to buy."
         case .failed: "Couldn't check the code. Try again, or clear it to buy without one."
         }
     }
