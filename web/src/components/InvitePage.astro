@@ -406,18 +406,22 @@ ${site}?ref=(write your code)`,
           // The relay sends at most 100, orders still waiting first (PARTNER_ROWS).
           if (me.partnerOrders.length >= 100) lineIn(mineOut, t("Hanya 100 pesanan yang tampil. Yang menunggu didahulukan.", "Only 100 orders are shown, waiting ones first."));
         }
+        const rows = document.createElement("div");
+        rows.className = "uji-rows ajak-rows";
         (me.promos || []).forEach((row) => {
           const card = document.createElement("div");
-          card.className = "uji-report";
-          const line = document.createElement("p");
-          line.textContent = row.code + " — " + (row.name || "");
-          card.appendChild(line);
-          const sub = document.createElement("p");
-          sub.className = "uji-muted";
-          sub.textContent = row.contact || "";
-          card.appendChild(sub);
-          mineOut.appendChild(card);
+          card.className = "uji-report uji-row-head";
+          const person = document.createElement("div");
+          person.className = "ajak-person";
+          lineIn(person, row.name || row.contact || "").className = "uji-row-title";
+          if (row.name && row.contact) lineIn(person, row.contact).className = "uji-muted uji-row-sub";
+          const code = document.createElement("span");
+          code.className = "uji-code ajak-row-code";
+          code.textContent = row.code;
+          card.append(person, code);
+          rows.appendChild(card);
         });
+        mineOut.appendChild(rows);
         if (!(me.promos || []).length) {
           const empty = document.createElement("p");
           empty.className = "uji-muted";
