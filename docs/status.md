@@ -17,7 +17,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 - **Partner campaign (owner, 2026-12-15):** images, video and captions are ready in
   [brand/social/partner.md](brand/social/partner.md), not posted. Publish on the owner's word once
-  Apple approves 1.0.14; the checks to do first are in that file.
+  Apple approves 1.0.15; the checks to do first are in that file.
 
 - **Public launch of /uji/, /ajak/ and /merch/ (2026-12-14):** tester guards built
   (legacy password takeover closed, flood limits, rename log and cap, reject-all, hide a
@@ -78,7 +78,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
   in the site (`/ketentuan/`, `/en/terms/`), live since 2026-12-13.
   **Plus in the stores:** monthly Rp19.000 and yearly Rp149.000, sold in every country. Play
   base plans are active and RTDN is linked and tested. Both Apple subscriptions are in
-  review with 1.0.14, and Apple's production and sandbox notifications point to the relay.
+  review with 1.0.15, and Apple's production and sandbox notifications point to the relay.
   Setup details and the checklist are in [store.md](store.md). Open: a real test purchase and
   Restore on each phone (Apple sandbox tester on the iPhone, Play license tester on the
   Pixel). The Play purchase also proves the access of
@@ -266,19 +266,14 @@ Real users will try online play first; don't push for these, ask whether feedbac
 
 ## Release setup
 
-- **Next release: 1.0.15** (owner, 2026-12-15: goes out on its own, without a new feature).
-  Android versionCode 16 / iOS build 18: relay star balance, smaller download, "tickets" and
-  "invite code", no tester link button. iOS can only be submitted once 1.0.14 leaves review.
-  Android sent to Play production at 100% on 2026-12-15, before Google's own review finished. Not
-  checked on a real phone (owner's call): stars earned offline are added once after going online,
-  and the menu music loop restart.
-- **Current release: 1.0.14** (2026-12-15). Play: versionCode 15, production at 100%. App
-  Store: build 16 rejected 2026-12-15 (3.1.2, no EULA link in the description); link added in
-  both languages ([store.md](store.md)), resubmitted the same day
-  with the Plus group and both subscriptions, then rejected again (2.3.10, What's New mentions
-  Android). Build 17 is the same release code without the Android lines in the in-app What's New
-  card; with the store text also fixed it was resubmitted on 2026-12-15 and is waiting for
-  review. Released automatically after approval; the public version is 1.0.11 (checked 2026-12-15). Notes for
+- **Current release: 1.0.15** (2026-12-15; owner: on its own, without a new feature). Relay star
+  balance, smaller download, "tickets" and "invite code", no tester link button.
+  Play: versionCode 16 sent to production at 100% the same day. App Store: 1.0.14 never came out
+  on iPhone (rejected twice for 3.1.2 and 2.3.10, then build 17 withdrawn while waiting); 1.0.15
+  build 18 took its place, submitted 2026-12-15 with the Plus group and both subscriptions, waiting
+  for review. Released automatically after approval; the public iPhone version is 1.0.11.
+  Not checked on a real phone (owner's call): stars earned offline are added once after going
+  online, and the menu music loop restart. Notes for
   every version are in [changelog.md](changelog.md).
 - **Path (owner, 2026-11-13):** both stores go straight to production (no TestFlight goal;
   Play closed testing ended with production access, 2026-12-14). Public pages:

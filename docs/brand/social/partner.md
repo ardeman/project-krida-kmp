@@ -1,12 +1,12 @@
 # Krida Partner campaign
 
-Ready since 2026-12-15, **not posted**. The owner publishes it once Apple approves 1.0.14.
+Ready since 2026-12-15, **not posted**. The owner publishes it once Apple approves 1.0.15.
 
 ## Before posting
 
 - [ ] Images, video and captions use the new names: the page is "Ajak Teman", the code "kode
       ajakan"; "Partner" is only the person (see [decisions.md](../../decisions.md)).
-- [ ] 1.0.14 is live on the App Store (older iPhone versions have no partner code field).
+- [ ] 1.0.15 is live on the App Store (older iPhone versions have no partner code field).
 - [ ] One real purchase made with a partner code shows up in the order queue on `/uji/`, then
       refund it and check that it is reversed. Store test accounts don't count as a purchase.
 - [ ] `https://krida.ardeman.com/ajak/` opens and makes a code.

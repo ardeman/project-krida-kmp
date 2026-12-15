@@ -173,7 +173,7 @@ and uses the relay's verified Plus status.
   **Send test notification** succeeded (HTTP 200), and both `monthly` and `yearly` base
   plans on `krida_plus_monthly` are **Active** (2026-12-14). Open: test purchase and
   Restore with a Play license tester on the Pixel.
-- [x] **Apple release** — review screenshots added and both subscriptions submitted, now with 1.0.14;
+- [x] **Apple release** — review screenshots added and both subscriptions submitted, now with 1.0.15;
   production V2 notification URL points to the relay (2026-12-14).
 
 **Category:** Play: Games → Board. App Store: Games (primary), Board (sub-category); secondary
