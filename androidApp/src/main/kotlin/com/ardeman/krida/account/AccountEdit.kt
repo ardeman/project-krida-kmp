@@ -8,18 +8,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,6 +39,7 @@ import androidx.compose.ui.unit.min
 import com.ardeman.krida.R
 import com.ardeman.krida.core.account.Avatar
 import com.ardeman.krida.nearby.card
+import com.ardeman.krida.nearby.frameList
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.Sounds
@@ -50,11 +48,11 @@ import com.ardeman.krida.ui.Theme
 private enum class AvatarTab { Shape, Background, Symbol }
 
 /**
- * Edit profile: name field on the left, shape / background / symbol picker on the right
+ * The frame stacks the profile and avatar cards in portrait and puts them side by side in landscape
  * (docs/mockups/profile.md). [onDone] leaves edit mode after a successful save or cancel.
  */
 @Composable
-fun AccountEdit(user: Account.User, onDone: () -> Unit) {
+fun RowScope.AccountEdit(user: Account.User, onDone: () -> Unit) {
     val initial = remember(user.id, user.avatar, user.picture) {
         when (val r = Avatar.resolve(user.avatar, user.id, user.picture)) {
             is Avatar.Resolved.Drawn -> r.mix
@@ -71,51 +69,49 @@ fun AccountEdit(user: Account.User, onDone: () -> Unit) {
     val google = user.provider == "google" && Avatar.isGooglePictureUrl(user.picture)
     val canSave = name.trim().isNotEmpty() && !Account.savingProfile
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(
-            Modifier.weight(1f).fillMaxHeight().card().padding(horizontal = 20.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-        ) {
-            if (useGoogle && google) {
-                AvatarBadge(user.picture, user.id, user.picture, 64.dp)
-            } else {
-                AvatarBadge(mix.encode(), user.id, size = 64.dp)
-            }
-            NameField(name, onChange = { name = it; Account.profileError = null })
-            Text(
-                stringResource(R.string.account_edit_hint),
-                style = Theme.font(13, FontWeight.Bold, Theme.muted),
-                textAlign = TextAlign.Center,
-            )
-            Account.profileError?.let { error ->
-                val message = when (error) {
-                    Account.ProfileError.BadName -> R.string.account_edit_bad_name
-                    Account.ProfileError.BadAvatar -> R.string.account_edit_bad_avatar
-                    Account.ProfileError.Failed -> R.string.account_failed
-                }
-                Text(stringResource(message), style = Theme.font(13, FontWeight.Bold, Theme.error), textAlign = TextAlign.Center)
-            }
-            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val wide = Modifier.widthIn(min = 130.dp)
-                SecondaryButton(stringResource(R.string.nearby_cancel), onClick = onDone, tint = Theme.muted, modifier = wide)
-                PrimaryButton(stringResource(R.string.account_edit_save), onClick = {
-                    val avatar = if (useGoogle && google) Avatar.GOOGLE else mix.encode()
-                    Account.saveProfile(name.trim(), avatar) { ok -> if (ok) onDone() }
-                }, modifier = wide, enabled = canSave)
-            }
+    Column(
+        Modifier.weight(1f).fillMaxHeight().card().padding(horizontal = 20.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    ) {
+        if (useGoogle && google) {
+            AvatarBadge(user.picture, user.id, user.picture, 64.dp)
+        } else {
+            AvatarBadge(mix.encode(), user.id, size = 64.dp)
         }
-        AvatarPicker(
-            Modifier.weight(1f).fillMaxHeight(),
-            mix = mix,
-            tab = tab,
-            onTab = { tab = it },
-            onMix = { mix = it; useGoogle = false; Account.profileError = null },
-            googlePicture = user.picture.takeIf { google },
-            useGoogle = useGoogle,
-            onGoogle = { useGoogle = true; Account.profileError = null },
+        NameField(name, onChange = { name = it; Account.profileError = null })
+        Text(
+            stringResource(R.string.account_edit_hint),
+            style = Theme.font(13, FontWeight.Bold, Theme.muted),
+            textAlign = TextAlign.Center,
         )
+        Account.profileError?.let { error ->
+            val message = when (error) {
+                Account.ProfileError.BadName -> R.string.account_edit_bad_name
+                Account.ProfileError.BadAvatar -> R.string.account_edit_bad_avatar
+                Account.ProfileError.Failed -> R.string.account_failed
+            }
+            Text(stringResource(message), style = Theme.font(13, FontWeight.Bold, Theme.error), textAlign = TextAlign.Center)
+        }
+        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val wide = Modifier.weight(1f)
+            SecondaryButton(stringResource(R.string.nearby_cancel), onClick = onDone, tint = Theme.muted, modifier = wide)
+            PrimaryButton(stringResource(R.string.account_edit_save), onClick = {
+                val avatar = if (useGoogle && google) Avatar.GOOGLE else mix.encode()
+                Account.saveProfile(name.trim(), avatar) { ok -> if (ok) onDone() }
+            }, modifier = wide, enabled = canSave)
+        }
     }
+    AvatarPicker(
+        Modifier.weight(1f).fillMaxHeight(),
+        mix = mix,
+        tab = tab,
+        onTab = { tab = it },
+        onMix = { mix = it; useGoogle = false; Account.profileError = null },
+        googlePicture = user.picture.takeIf { google },
+        useGoogle = useGoogle,
+        onGoogle = { useGoogle = true; Account.profileError = null },
+    )
 }
 
 @Composable
@@ -188,7 +184,10 @@ private fun AvatarPicker(
                 }
             }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            frameList(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             when (tab) {
                 AvatarTab.Shape -> ShapeGrid(mix, onMix)
                 AvatarTab.Background -> ColourGrid(mix.background, forbidden = mix.symbol) { onMix(mix.copy(background = it)) }

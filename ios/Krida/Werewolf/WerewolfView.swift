@@ -503,7 +503,7 @@ private struct WerewolfBoardView: View {
                         .zIndex(1)
                         .clearTopCamera(hole, already: 24 * s)
                         if table.canEmote {
-                            EmoteHud(canEmote: true, emotes: table.emotes, playerName: seatName, onSend: table.sendEmote, s: s)
+                            EmoteHud(canEmote: true, emotes: table.emotes, playerName: seatName, onSend: table.sendEmote, s: s, opensRight: true)
                                 .clearTopCamera(hole, already: 24 * s)
                         }
                         centerPanel

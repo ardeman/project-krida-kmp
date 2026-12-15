@@ -220,6 +220,16 @@ internal fun NearbyFrame(
     }
 }
 
+/** Tall frames scroll the entire page, so their cards receive unbounded height. */
+@Composable
+internal fun Modifier.scrollFrameCard(): Modifier =
+    if (LocalTallWindow.current) this else verticalScroll(rememberScrollState())
+
+/** A weighted child has no remaining space to claim inside the tall scrolling page. */
+@Composable
+internal fun ColumnScope.frameList(): Modifier =
+    if (LocalTallWindow.current) Modifier.fillMaxWidth() else Modifier.weight(1f).verticalScroll(rememberScrollState())
+
 /** [NearbyFrame] tall mode: same [RowScope] API, laid out as a column. */
 private object TallFrameScope : RowScope {
     override fun Modifier.align(alignment: Alignment.Vertical) = this
@@ -297,7 +307,7 @@ fun RoomLobby(room: NearbyRoom, onLeave: () -> Unit) {
                     // Bottom padding ≥ card corner radius so the hint isn't shaved by the clip.
                     Modifier
                         .then(if (tall) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
-                        .verticalScroll(rememberScrollState())
+                        .scrollFrameCard()
                         .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),

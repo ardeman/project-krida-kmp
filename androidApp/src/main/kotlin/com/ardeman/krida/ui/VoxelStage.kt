@@ -153,15 +153,16 @@ abstract class VoxelStage(textureView: TextureView, glb: ByteBuffer) : Choreogra
         choreographer.removeFrameCallback(this)
     }
 
-    /** Releases this stage's materials before the asset goes away. The shared engine stays. */
+    /** Releases this stage's materials after its renderables are gone. The shared engine stays. */
     protected open fun onDestroy() {}
 
     fun destroy() {
         pause()
-        onDestroy()
         uiHelper.detach()
         scene.removeEntities(asset.entities)
         assetLoader.destroyAsset(asset)
+        // Filament rejects destruction of instances still bound to renderables.
+        onDestroy()
         resourceLoader.destroy()
         assetLoader.destroy()
         materials.destroyMaterials()

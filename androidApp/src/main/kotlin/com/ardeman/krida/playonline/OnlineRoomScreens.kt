@@ -1,8 +1,6 @@
 package com.ardeman.krida.playonline
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +20,7 @@ import com.ardeman.krida.core.session.RoomCode
 import com.ardeman.krida.nearby.CodeBoxes
 import com.ardeman.krida.nearby.NearbyFrame
 import com.ardeman.krida.nearby.card
+import com.ardeman.krida.nearby.scrollFrameCard
 import com.ardeman.krida.nearby.gameTitle
 import com.ardeman.krida.nearby.subtitle
 import com.ardeman.krida.ui.PrimaryButton
@@ -41,7 +40,7 @@ fun CreateOnlineRoomScreen(
     var seats by rememberSaveable(game) { mutableIntStateOf(defaultSeats(game)) }
     val signedIn = Account.user != null
     NearbyFrame(gameTitle(game), subtitle(true), true, stringResource(R.string.congklak_back), onBack) {
-        Column(Modifier.weight(1f).fillMaxHeight().card().padding(18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().card().padding(18.dp).scrollFrameCard(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             RoomHeading(R.string.room_setup)
             RoomPlayerCount(game, seats) { seats = it }
             options()

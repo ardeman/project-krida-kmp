@@ -702,7 +702,8 @@ private struct UlarTanggaBoardView: View {
                                 return table.name(seat)
                             },
                             onSend: table.sendEmote,
-                            s: s
+                            s: s,
+                            opensRight: true
                         )
                         .modifier(hudBox("emote"))
                     }

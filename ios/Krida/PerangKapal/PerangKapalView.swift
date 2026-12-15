@@ -854,7 +854,8 @@ private struct PerangKapalBoardView: View {
                             emotes: table.emotes,
                             playerName: displayName,
                             onSend: table.sendEmote,
-                            s: s
+                            s: s,
+                            opensRight: true
                         )
                         .modifier(hudBox("emote"))
                     }

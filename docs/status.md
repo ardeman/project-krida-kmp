@@ -104,7 +104,18 @@ file in the same commit when an item is done or a new one comes up. Last updated
   seven game layouts on the iPhone Duo simulator (iOS 27.2, cover and inner) 2026-12-15.
   Fixed Werewolf’s seat 1 badge overlapping “Election” and verified both the portrait
   cover and unfolded inner display with five players (`-openWerewolf`, day 1, role
-  dialog visible). Phone portrait and Android Fold device checks remain open.
+  dialog visible). On 2026-12-15, checked seven boards, menus and multiplayer UI
+  with local fixtures on iPhone 17, Duo (both screens), iPad Pro 11″ and Android 10
+  emulators (Pixel 9, Fold inner, separate cover profile, 10″ tablet).
+  - Fixed the portrait reaction picker and bubble placement in Ludo, Ular Tangga,
+    Perang Kapal and Werewolf. Checked all four on iPhone 17, Duo cover and iPad.
+  - Fixed unbounded nested scrolling in the Android host lobby, Create Room and
+    profile. The avatar editor stacks the cards in portrait and shows the shape
+    and colour grids. Checked the four Android sizes with local test accounts.
+  - Fixed Filament teardown by releasing renderables before their custom material
+    instances. Checked the animated finale and menu return, Werewolf and Balok.
+    Emulators need OpenGL ES 3.0 or higher as declared in the app manifest.
+  - Still open on hardware: live multiplayer, current Android and hinge transitions.
 - **Werewolf** (sixth game): shared, Android, iOS and relay capacity (MAX_PLAYERS 8 /
   7 guests) done 2026-11-16 ([mockups/werewolf.md](mockups/werewolf.md)). LAN (Wi‑Fi) +
   Online + **This phone** vs computers (and quick-match “Play with computers”) wired

@@ -48,7 +48,7 @@ extension Array where Element == EmoteEvent {
 /// HUD control for nearby/online games: smile button, picker, and floating reaction bubbles.
 /// `emotes` is the table's recent reactions; each new one floats beside the button for 2.5 s,
 /// stacked when several arrive together. Only the button takes layout space; the bubbles and
-/// picker float to its left so they never move the button. They open downward from the
+/// picker float toward the board so they never move the button. They open downward from the
 /// button's top, or upward from its bottom when `opensUp` (a button near the bottom of the
 /// screen).
 struct EmoteHud: View {
@@ -58,6 +58,12 @@ struct EmoteHud: View {
     let onSend: (String) -> Void
     var s: CGFloat = 1
     var opensUp = false
+    var opensRight = false
+
+    private var anchor: Alignment {
+        if opensRight { return opensUp ? .bottomTrailing : .topTrailing }
+        return opensUp ? .bottomLeading : .topLeading
+    }
 
     @State private var open = ProcessInfo.processInfo.arguments.contains("-openEmotes")
     @State private var shown: [EmoteEvent] = []
@@ -77,8 +83,8 @@ struct EmoteHud: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Send a reaction", bundle: .app))
-            .overlay(alignment: opensUp ? .bottomLeading : .topLeading) {
-                VStack(alignment: .trailing, spacing: 8 * s) {
+            .overlay(alignment: anchor) {
+                VStack(alignment: opensRight ? .leading : .trailing, spacing: 8 * s) {
                     ForEach(shown, id: \.n) { e in
                         EmoteBubble(name: playerName(e.seat), id: e.id, s: s)
                             .transition(.scale.combined(with: .opacity))
@@ -92,8 +98,10 @@ struct EmoteHud: View {
                     }
                 }
                 .fixedSize()
-                // Right edge 8 pt left of the button.
-                .alignmentGuide(.leading) { d in d[.trailing] + 8 * s }
+                // Align the near edge of the overlay just outside the button.
+                .alignmentGuide(opensRight ? .trailing : .leading) { d in
+                    opensRight ? d[.leading] - 8 * s : d[.trailing] + 8 * s
+                }
             }
             .zIndex(1)
             .animation(.easeOut(duration: 0.2), value: open)
@@ -163,8 +171,9 @@ private struct EmotePicker: View {
                             .font(Theme.font(11 * s, .bold))
                             .foregroundStyle(Theme.ink)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
-                    .padding(.horizontal, 10 * s)
+                    .padding(.horizontal, 3 * s)
                     .padding(.vertical, 8 * s)
                     .frame(maxWidth: .infinity)
                     .background(Theme.chip, in: RoundedRectangle(cornerRadius: 12 * s, style: .continuous))
@@ -173,7 +182,6 @@ private struct EmotePicker: View {
             }
         }
         .padding(10 * s)
-        // Fixed width so a trailing HUD column end-aligns it left onto the board.
         .frame(width: 220 * s, alignment: .trailing)
         .clay(RoundedRectangle(cornerRadius: 16 * s, style: .continuous), size: .control)
     }

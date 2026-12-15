@@ -40,11 +40,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
@@ -59,6 +57,8 @@ import com.ardeman.krida.R
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.nearby.NearbyFrame
 import com.ardeman.krida.nearby.card
+import com.ardeman.krida.nearby.frameList
+import com.ardeman.krida.nearby.scrollFrameCard
 import com.ardeman.krida.nearby.subtitle
 import com.ardeman.krida.ui.LoadingIndicator
 import com.ardeman.krida.ui.LocalTallWindow
@@ -124,7 +124,7 @@ fun AccountScreen(onBack: () -> Unit) {
         }
         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
             Column(
-                (if (withFriends) Modifier.fillMaxSize().card().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth().widthIn(max = 480.dp).card())
+                (if (withFriends) Modifier.fillMaxSize().card().scrollFrameCard() else Modifier.fillMaxWidth().widthIn(max = 480.dp).card())
                     .padding(horizontal = 20.dp, vertical = if (withFriends) 16.dp else 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(if (withFriends) 8.dp else 12.dp, Alignment.CenterVertically),
@@ -301,7 +301,7 @@ private fun FriendsCard(modifier: Modifier) {
         val friends = Account.friends
         if (friends.isEmpty()) {
             Column(
-                Modifier.weight(1f).fillMaxWidth(),
+                frameList().fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
             ) {
@@ -312,7 +312,7 @@ private fun FriendsCard(modifier: Modifier) {
                 }
             }
         } else {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(frameList(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 friends.forEach { friend ->
                     FriendRow(
                         friend,
