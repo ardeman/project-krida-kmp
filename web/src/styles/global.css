@@ -1006,13 +1006,18 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 }
 .ajak-code-row .install-link { margin: 0; }
 .uji-code.ajak-code { margin: 0; font-size: 24px; padding: 10px 18px; letter-spacing: 0.08em; }
-/* All invites, for staff: the person on the left, their code on the right. */
-.ajak-person { min-width: 0; overflow-wrap: anywhere; }
+/* Staff lists of people: the person on the left, their code or button on the right. */
+.uji-person { min-width: 0; overflow-wrap: anywhere; }
 .uji-report.uji-row-head:not(:last-child) { margin-bottom: 0; }
 .uji-code.ajak-row-code { flex: none; margin: 0; padding: 5px 10px; border-radius: 10px; font-size: 14px; }
-.ajak-rows { grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
+.uji-rows--people { grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
 @media (max-width: 560px) {
-  .ajak-rows .uji-row-head { flex-direction: column; align-items: flex-start; }
+  .uji-rows--people .uji-row-head { flex-direction: column; align-items: flex-start; }
+}
+.install-link.uji-unlink { flex: none; margin: 0; padding: 7px 14px; font-size: 14px; color: #b2492c; }
+.install-link.uji-unlink:hover { background: color-mix(in srgb, #b2492c 10%, transparent); }
+@media (prefers-color-scheme: dark) {
+  .install-link.uji-unlink { color: #f0a58c; }
 }
 .ajak-share-label { margin: 0 0 6px; font-weight: 700; font-size: 14px; color: var(--muted); }
 .ajak-ready .uji-share pre { font-family: inherit; font-size: 15px; line-height: 1.55; }
@@ -1081,6 +1086,27 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 .uji-row-head:not(:last-child) { margin-bottom: 8px; }
 .uji-report .uji-row-title { margin: 0; font-weight: 700; line-height: 1.35; }
 .uji-report .uji-row-sub { margin: 2px 0 0; font-size: 14px; }
+.uji-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.uji-card-head .install-link { flex: none; margin: 0; }
+/* A report that opens: the whole first row is the control. */
+details.uji-report > summary.uji-row-head { margin: -12px -14px; padding: 12px 14px; border-radius: 13px; list-style: none; cursor: pointer; }
+details.uji-report[open] > summary.uji-row-head { margin-bottom: -4px; }
+details.uji-report > summary::-webkit-details-marker { display: none; }
+details.uji-report > summary:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+details.uji-report > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+details.uji-report > summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+details.uji-report[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+details.uji-report > summary .uji-person { flex: 1; }
+details.uji-report > summary .uji-person > span { display: block; }
 .uji-reward {
   display: flex;
   align-items: center;

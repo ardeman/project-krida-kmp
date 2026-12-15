@@ -407,12 +407,12 @@ ${site}?ref=(write your code)`,
           if (me.partnerOrders.length >= 100) lineIn(mineOut, t("Hanya 100 pesanan yang tampil. Yang menunggu didahulukan.", "Only 100 orders are shown, waiting ones first."));
         }
         const rows = document.createElement("div");
-        rows.className = "uji-rows ajak-rows";
+        rows.className = "uji-rows uji-rows--people";
         (me.promos || []).forEach((row) => {
           const card = document.createElement("div");
           card.className = "uji-report uji-row-head";
           const person = document.createElement("div");
-          person.className = "ajak-person";
+          person.className = "uji-person";
           lineIn(person, row.name || row.contact || "").className = "uji-row-title";
           if (row.name && row.contact) lineIn(person, row.contact).className = "uji-muted uji-row-sub";
           const code = document.createElement("span");

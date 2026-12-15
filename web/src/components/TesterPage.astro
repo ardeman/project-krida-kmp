@@ -181,7 +181,10 @@ const copy = {
       </section>
 
       <section class="uji-card" id="uji-mine-card" hidden>
-        <h2 id="uji-mine-title">{copy.mine}</h2>
+        <div class="uji-card-head">
+          <h2 id="uji-mine-title">{copy.mine}</h2>
+          <button type="button" class="install-link" id="uji-toggle-all" hidden></button>
+        </div>
         <p class="uji-muted" id="uji-waiting" hidden></p>
         <p class="uji-result" id="uji-review-result" hidden></p>
         <div class="uji-rows" id="uji-mine"></div>
@@ -196,7 +199,7 @@ const copy = {
         <h2>{copy.links}</h2>
         <p>{copy.linksLead}</p>
         <p class="uji-result" id="uji-links-result" role="status" hidden></p>
-        <div class="uji-rows uji-rows--grid" id="uji-links"></div>
+        <div class="uji-rows uji-rows--people" id="uji-links"></div>
       </section>
 
       <section class="uji-card">
@@ -393,11 +396,12 @@ const copy = {
       const reportCards = (box, reports, staff) => {
       box.replaceChildren();
       (reports || []).forEach((row) => {
-        const card = document.createElement("div");
+        // Staff rows start closed: what and who in the summary, the rest inside.
+        const card = document.createElement(staff ? "details" : "div");
         card.className = "uji-report";
-        const head = document.createElement("div");
+        const head = document.createElement(staff ? "summary" : "div");
         head.className = "uji-row-head";
-        const title = document.createElement("p");
+        const title = document.createElement(staff ? "span" : "p");
         title.className = "uji-row-title";
         title.textContent = row.summary || row.id;
         const chip = document.createElement("span");
@@ -406,10 +410,25 @@ const copy = {
         head.append(title, chip);
         card.appendChild(head);
         if (staff) {
-          const person = document.createElement("p");
-          person.className = "uji-muted uji-row-sub";
-          person.textContent = [row.name, row.contact].filter(Boolean).join(" · ");
-          card.appendChild(person);
+          card.open = openReports.has(row.id);
+          card.addEventListener("toggle", () => {
+            if (card.open) openReports.add(row.id);
+            else openReports.delete(row.id);
+            labelToggleAll();
+          });
+          const who = document.createElement("span");
+          who.className = "uji-person";
+          const name = document.createElement("span");
+          name.className = "uji-muted uji-row-sub";
+          name.textContent = row.name || row.contact || "";
+          who.append(title, name);
+          head.prepend(who);
+          if (row.name && row.contact) {
+            const person = document.createElement("p");
+            person.className = "uji-muted uji-row-sub";
+            person.textContent = row.contact;
+            card.appendChild(person);
+          }
           const deviceName = { iphone: "iPhone", android: "Android" }[row.device] || row.device || "";
           const phone = [row.phone_brand, row.phone_model].filter(Boolean);
           // Skip the platform word when the phone name already says it ("iPhone 17").
@@ -465,6 +484,7 @@ const copy = {
       }
       };
       reportCards(mine, me.reports, !!me.owner);
+      labelToggleAll();
       const own = document.getElementById("uji-own-card");
       own.hidden = !me.owner || boss;
       own.querySelector(".uji-founder")?.remove();
@@ -724,18 +744,25 @@ const copy = {
     };
     rows.forEach((row) => {
       const item = document.createElement("div");
-      item.className = "uji-report";
+      item.className = "uji-report uji-row-head";
+      const person = document.createElement("div");
+      person.className = "uji-person";
+      item.appendChild(person);
       const line = (text, className) => {
         const p = document.createElement("p");
         p.className = className;
         p.textContent = text;
-        item.appendChild(p);
+        person.appendChild(p);
+        return p;
       };
       const game = row.game || t("tanpa nama", "no name");
-      line(row.name + " → " + game, "uji-row-title");
-      line(row.contact, "uji-muted uji-row-sub");
+      line(row.name || row.contact, "uji-row-title");
+      if (row.name) line(row.contact, "uji-muted uji-row-sub");
+      const account = document.createElement("strong");
+      account.textContent = game;
+      line(t("Akun game: ", "Game account: "), "uji-row-sub").appendChild(account);
       line(
-        new Date(row.linkedAt).toLocaleDateString(t("id-ID", "en-GB"), { day: "numeric", month: "short", year: "numeric" }) +
+        t("Ditautkan ", "Linked ") + new Date(row.linkedAt).toLocaleDateString(t("id-ID", "en-GB"), { day: "numeric", month: "short", year: "numeric" }) +
           " · " + t(row.redeemed + " hadiah ditukar", row.redeemed + (row.redeemed === 1 ? " reward redeemed" : " rewards redeemed")),
         "uji-muted uji-row-sub",
       );
@@ -744,11 +771,9 @@ const copy = {
         box.appendChild(item);
         return;
       }
-      const actions = document.createElement("div");
-      actions.className = "uji-actions";
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "install-link";
+      button.className = "install-link uji-unlink";
       button.textContent = t("Lepas tautan", "Unlink");
       button.setAttribute("aria-label", button.textContent + ": " + row.contact);
       button.addEventListener("click", () => {
@@ -769,8 +794,7 @@ const copy = {
           .catch(() => tell("Belum berhasil. Coba lagi.", "That did not work. Try again."))
           .then(() => { button.disabled = false; });
       });
-      actions.appendChild(button);
-      item.appendChild(actions);
+      item.appendChild(button);
       box.appendChild(item);
     });
   }
@@ -789,6 +813,21 @@ const copy = {
 
   // Report picture (owner only): once loaded, the button becomes a small square preview
   // the same height as its neighbours; the preview opens the picture full size.
+  // Reports staff have open, kept by id because the list is rebuilt on every load.
+  const openReports = new Set();
+  const toggleAll = document.getElementById("uji-toggle-all");
+  const reportRows = () => [...document.querySelectorAll("#uji-mine > details")];
+  function labelToggleAll() {
+    const rows = reportRows();
+    toggleAll.hidden = rows.length < 2;
+    toggleAll.textContent = rows.every((row) => row.open) ? t("Tutup semua", "Collapse all") : t("Buka semua", "Expand all");
+  }
+  toggleAll.addEventListener("click", () => {
+    const rows = reportRows();
+    const open = !rows.every((row) => row.open);
+    rows.forEach((row) => { row.open = open; });
+    labelToggleAll();
+  });
   function openShot(id, button) {
     button.disabled = true;
     button.textContent = t("Memuat…", "Loading…");
