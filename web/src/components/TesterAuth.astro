@@ -29,7 +29,7 @@ const copy = {
     loginH1: "Masuk",
     resetH1: "Ganti kata sandi",
     loginLede: "Satu akun untuk Uji, Partner, dan Merch.",
-    orEmail: "atau pakai email",
+    orWith: "atau",
     stepTitle: "Satu langkah lagi",
     stepLead: "Halaman Uji dan Partner butuh email. Cukup sekali; berikutnya kamu langsung masuk.",
     stepEmpty: "Akun game ini masih kosong. Kalau kamu sudah bermain dengan akun lain, pilih akun itu supaya bintang dan poinmu tidak terpisah.",
@@ -60,7 +60,7 @@ const copy = {
     loginH1: "Sign in",
     resetH1: "Reset password",
     loginLede: "One account for Test, Partner, and Merch.",
-    orEmail: "or use email",
+    orWith: "or",
     stepTitle: "One more step",
     stepLead: "The Test and Partner pages need an email. Just once; next time you are signed straight in.",
     stepEmpty: "This game account is still empty. If you already play with another account, choose that one so your stars and points stay together.",
@@ -102,10 +102,6 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
 
       {mode === "login" ? (
         <div class="uji-auth-wrap">
-          <section class="uji-card" id="auth-social">
-            <ProviderButtons lang={lang} />
-            <p class="uji-result" id="auth-social-result" role="status" hidden></p>
-          </section>
           <section class="uji-card" id="auth-step" hidden>
             <h2>{copy.stepTitle}</h2>
             <p id="auth-step-who"></p>
@@ -130,7 +126,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
             </form>
             <p class="uji-result" id="auth-step-result" role="status" hidden></p>
           </section>
-          <p class="uji-auth-hint" id="auth-or" data-link={copy.stepPassword}>{copy.orEmail}</p>
+          <p class="uji-auth-hint" id="auth-password-hint" hidden>{copy.stepPassword}</p>
           <form
             class="uji-form uji-card"
             id="uji-auth"
@@ -166,9 +162,14 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
               <a href={reset}>{copy.forgot}</a>
             </p>
             <div class="uji-actions">
-              <button class="install-link" type="submit">{copy.enter}</button>
+              <button class="install-link install-link--solid auth-enter" type="submit">{copy.enter}</button>
             </div>
             <p class="uji-result" id="uji-auth-result" hidden></p>
+            <div id="auth-social">
+              <p class="auth-or">{copy.orWith}</p>
+              <ProviderButtons lang={lang} />
+              <p class="uji-result" id="auth-social-result" role="status" hidden></p>
+            </div>
           </form>
           <p class="uji-auth-hint">
             {copy.noAccount}{" "}
@@ -235,6 +236,14 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
     </article>
     <DocFooter lang={lang} />
   </main>
+<style>
+  /* Same width and shape as the Google and Apple buttons under it. */
+  .auth-enter { width: 100%; justify-content: center; margin: 0; padding: 12px 18px; border-radius: 12px; font: 600 16px/1.2 system-ui, -apple-system, sans-serif; }
+  .auth-or { display: flex; align-items: center; gap: 12px; margin: 16px 0 0; color: var(--muted); font-size: 14px; }
+  .auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  #auth-social :global(.providers) { margin-bottom: 0; }
+  #auth-social :global(.provider) { flex-basis: 100%; max-width: none; }
+</style>
 <script is:inline src={`${root}/krida-login.js`}></script>
 <script is:inline>
   const rootEl = document.getElementById("uji-auth");
@@ -277,7 +286,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
       byId("auth-step").hidden = false;
       byId("auth-step-who").textContent = t("Kamu masuk sebagai ", "You are signed in as ") + login.label(status) + ".";
       byId("auth-step-empty").hidden = !!status.played;
-      byId("auth-or").textContent = byId("auth-or").dataset.link;
+      byId("auth-password-hint").hidden = false;
       mailForm.elements.name.value = status.name || "";
     };
     resume().catch((e) => note("auth-social-result", login.message(e)));
