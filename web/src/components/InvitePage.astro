@@ -279,6 +279,29 @@ ${site}?ref=(write your code)`,
   const guestTabs = document.querySelectorAll("[data-guest-tab]");
   const signedTabs = document.querySelectorAll("[data-signed-tab]");
 
+  /** One muted line of invite counts for the staff list (not the four-tile grid). */
+  function promoSummary(row) {
+    const n = (v) => Number(v) || 0;
+    const joined = n(row.joined);
+    const purchases = n(row.purchases);
+    const renewals = n(row.renewals);
+    const pending = n(row.pending);
+    const reversed = n(row.reversed);
+    const approved = n(row.approved);
+    if (!joined && !purchases && !renewals && !pending && !reversed && !approved) {
+      return t("Belum ada aktivitas", "No activity yet");
+    }
+    const parts = [
+      t(joined + " bergabung", joined + " joined"),
+      t(purchases + " beli", purchases + (purchases === 1 ? " purchase" : " purchases")),
+      t(renewals + " Plus", renewals + " Plus"),
+      t(pending + " menunggu", pending + " waiting"),
+    ];
+    if (reversed) parts.push(t(reversed + " dibatalkan", reversed + " reversed"));
+    if (approved) parts.push(t("disetujui " + money(approved), "approved " + money(approved)));
+    return parts.join(" · ");
+  }
+
   function setSignedInChrome(on) {
     if (!on) {
       const payouts = document.getElementById("partner-payouts");
@@ -410,29 +433,16 @@ ${site}?ref=(write your code)`,
         rows.className = "uji-rows uji-rows--people";
         (me.promos || []).forEach((row) => {
           const card = document.createElement("div");
-          card.className = "uji-report";
-          const head = document.createElement("div");
-          head.className = "uji-row-head";
+          card.className = "uji-report uji-row-head";
           const person = document.createElement("div");
           person.className = "uji-person";
           lineIn(person, row.name || row.contact || "").className = "uji-row-title";
           if (row.name && row.contact) lineIn(person, row.contact).className = "uji-muted uji-row-sub";
+          lineIn(person, promoSummary(row)).className = "uji-muted uji-row-sub";
           const code = document.createElement("span");
           code.className = "uji-code ajak-row-code";
           code.textContent = row.code;
-          head.append(person, code);
-          card.appendChild(head);
-          // Same counts as each partner's "Hasil ajakan" card.
-          window.partnerStats(card, [
-            [t("Teman bergabung", "Friends joined"), row.joined ?? 0],
-            [t("Pembelian pertama", "First purchases"), row.purchases ?? 0],
-            [t("Perpanjangan Plus", "Plus renewals"), row.renewals ?? 0],
-            [t("Menunggu dicek", "Waiting for a check"), row.pending ?? 0],
-            ...(row.reversed ? [[t("Dibatalkan", "Reversed"), row.reversed]] : []),
-          ]);
-          if (row.approved > 0) {
-            lineIn(card, t("Disetujui · ", "Approved · ") + money(row.approved)).className = "uji-muted uji-row-sub";
-          }
+          card.append(person, code);
           rows.appendChild(card);
         });
         mineOut.appendChild(rows);
