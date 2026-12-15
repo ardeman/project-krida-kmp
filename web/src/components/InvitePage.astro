@@ -23,6 +23,7 @@ const copy = {
     h1: "Ajak Teman",
     invites: "Semua ajakan",
     lede: "Dapatkan 20% dari pendapatan bersih Krida atas pembelian pertama pemain yang kamu ajak.",
+    stepsTitle: "Cara mengajak teman",
     steps: [
       "Daftar di sini atau di halaman Uji. Kode ajakanmu langsung jadi.",
       "Bagikan tautan dan kodemu ke teman.",
@@ -61,6 +62,7 @@ ${site}?ref=(tulis kodemu)`,
     h1: "Invite Friends",
     invites: "All invites",
     lede: "Earn 20% of Krida’s net proceeds from each invited player’s first purchase.",
+    stepsTitle: "How to invite friends",
     steps: [
       "Sign up here or on the Test page. Your invite code is ready at once.",
       "Share your link and code with friends.",
@@ -115,14 +117,17 @@ ${site}?ref=(write your code)`,
         <p>{lang === "en" ? "Enter this code on the Account screen before signing in for the first time, or before your first purchase. The sender may earn a commission." : "Masukkan kode ini di layar Akun sebelum pertama kali masuk, atau sebelum pembelian pertama. Pengirim bisa mendapat komisi."}</p>
         <a class="install-link" href={home}>{lang === "en" ? "Get Krida" : "Unduh Krida"}</a>
       </section>
-      <ol class="partner-steps for-visitors">
-        {copy.steps.map((p) => <li>{p}</li>)}
-      </ol>
-      <details class="partner-details for-visitors">
-        <summary>{copy.detailsTitle}</summary>
-        {copy.intro.map((p) => <p>{p}</p>)}
-        <p>{copy.adult} <a href={`${root}/${copy.termsPath}`}>{copy.termsLabel}</a>.</p>
-      </details>
+      <section class="uji-card for-visitors">
+        <h2>{copy.stepsTitle}</h2>
+        <ol class="partner-steps">
+          {copy.steps.map((p) => <li>{p}</li>)}
+        </ol>
+        <details class="partner-details">
+          <summary>{copy.detailsTitle}</summary>
+          {copy.intro.map((p) => <p>{p}</p>)}
+          <p>{copy.adult} <a href={`${root}/${copy.termsPath}`}>{copy.termsLabel}</a>.</p>
+        </details>
+      </section>
 
       <section class="uji-card" id="partner-payouts" hidden aria-live="polite"></section>
 
