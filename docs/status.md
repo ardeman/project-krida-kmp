@@ -22,7 +22,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
 - **Public launch of /uji/, /ajak/ and /merch/ (2026-12-14):** tester guards built
   (legacy password takeover closed, flood limits, rename log and cap, reject-all, hide a
   public name, Settings page) and weekly merch guards built (8-player field, 14-day
-  accounts, one phone/address per account, shared-IP flags and ship/cancel on `/uji/`).
+  accounts, one phone/address per account, shared-IP flags and ship/cancel on `/merch/`).
   Merch orders closed again 2026-12-15, page says coming soon ([merch.md](merch.md)); legal review and IARC still open.
 - **Tester point redemption (2026-12-14):** relay and site deployed 2026-12-14
   ([decisions.md](decisions.md)). Linking is by Google or Apple on the site (next item); codes

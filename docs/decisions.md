@@ -539,7 +539,7 @@ in the same commit as the code.
   least 8 players check in, and only to accounts at least 14 days old at check-in; stars
   and the title are unchanged. One phone and one address per account (hashes kept after
   the order closes and after account deletion). Check-in IPs are hashed per cup and only
-  flag a shared IP on the owner's merch queue on `/uji/`, never block; they are erased once
+  flag a shared IP on the owner's order queue on `/merch/` (moved from `/uji/` 2026-12-15), never block; they are erased once
   the cup's prizes are out. The owner ships or cancels each order there.
 - **Cup rules (owner, 2026-12-13):** canonical EN/ID pages on the site (`/aturan-piala/`,
   `/en/cup-rules/`); Cups detail Rules opens them in the browser (same pattern as Plus terms).

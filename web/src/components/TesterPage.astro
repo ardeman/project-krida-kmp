@@ -369,9 +369,15 @@ const copy = {
         const orders = Array.isArray(me.merchOrders) ? me.merchOrders.length : 0;
         const parts = [t("Mode admin", "Admin mode")];
         if (waiting) parts.push(t(waiting + " laporan menunggu", waiting + (waiting === 1 ? " report waiting" : " reports waiting")));
-        if (orders) parts.push(t(orders + " pesanan merch", orders + (orders === 1 ? " merch order" : " merch orders")));
         if (!waiting && !orders) parts.push(t("tidak ada yang menunggu", "nothing waiting"));
         whoText.textContent = parts.join(" · ");
+        if (orders) {
+          // The queue itself is on the merch page.
+          const link = document.createElement("a");
+          link.href = document.querySelector('[data-tester-nav] a[href$="/merch/"]').href;
+          link.textContent = t(orders + " pesanan merch", orders + (orders === 1 ? " merch order" : " merch orders"));
+          whoText.append(" · ", link);
+        }
       } else {
         whoText.textContent = t(me.name + " · " + points + " poin", me.name + " · " + points + " points");
       }
@@ -468,7 +474,6 @@ const copy = {
         empty.textContent = me.owner ? t("Tidak ada laporan.", "No reports.") : t("Kamu belum mengirim laporan.", "You have not sent a report yet.");
         mine.appendChild(empty);
       }
-      if (me.owner && Array.isArray(me.merchOrders) && me.merchOrders.length) showMerchQueue(me.merchOrders);
     }
     showRewards(me.owner ? null : me.rewards);
     showLinks(me.owner ? me.links : null);
@@ -700,66 +705,6 @@ const copy = {
         loadNames();
       })
       .catch(() => staffFail(""));
-  }
-  // Pending merch orders (owner only): what to check before shipping, then ship or cancel.
-  function showMerchQueue(orders) {
-    const head = document.createElement("h3");
-    head.textContent = t("Pesanan merch menunggu", "Merch orders waiting");
-    mine.appendChild(head);
-    orders.forEach((o) => {
-      const card = document.createElement("div");
-      card.className = "uji-report";
-      const line = (text, muted) => {
-        const p = document.createElement("p");
-        if (muted) p.className = "uji-muted";
-        p.textContent = text;
-        card.appendChild(p);
-      };
-      const ship = o.shipping || {};
-      line((o.sku === "shirt" ? t("Kaos", "Shirt") + " " + (ship.size || "") : t("Stiker", "Stickers")) + " · " + o.cost + t(" poin", " points"));
-      line([ship.recipient, ship.phone, ship.address, ship.postal].filter(Boolean).join(" · "));
-      line(
-        (o.name || o.user) + " · " +
-          (o.accountDays >= 0 ? t("akun " + o.accountDays + " hari", "account " + o.accountDays + " days") : "") +
-          " · " + t("sisa " + o.balance + " poin", o.balance + " points left"),
-        true,
-      );
-      const flags = [];
-      if (o.accountDays >= 0 && o.accountDays < 30) flags.push(t("akun baru", "new account"));
-      if ((o.wins || []).some((w) => w.sharedIp)) flags.push(t("IP sama dengan pemain lain di piala", "same IP as another player in a cup"));
-      if (!(o.wins || []).length) flags.push(t("tidak ada catatan menang piala", "no recorded cup wins"));
-      (o.wins || []).forEach((w) => {
-        line(w.cup + " · " + t("juara ", "place ") + w.place + " · " + w.points + t(" poin · ", " points · ") + w.field + t(" pemain", " players") + (w.sharedIp ? " · ⚠ IP" : ""), true);
-      });
-      if (flags.length) line("⚠ " + flags.join(" · "));
-      const actions = document.createElement("div");
-      actions.className = "uji-actions";
-      [["shipped", t("Tandai terkirim", "Mark shipped")], ["cancelled", t("Batalkan, kembalikan poin", "Cancel and refund")]].forEach(([status, label]) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "install-link";
-        button.textContent = label;
-        button.addEventListener("click", () => {
-          if (status === "cancelled" && !confirm(t("Batalkan pesanan ini dan kembalikan poinnya?", "Cancel this order and refund its points?"))) return;
-          staffPost("/v1/testers/merch", { id: o.id, status })
-            .then((out) => {
-              if (!out.ok) {
-                staffFail(out.body && out.body.error);
-                return;
-              }
-              reviewSay(
-                status === "shipped" ? "Pesanan ditandai terkirim. Alamatnya sudah dihapus." : "Pesanan dibatalkan, poin dikembalikan.",
-                status === "shipped" ? "Order marked shipped. Its address is erased." : "Order cancelled, points refunded.",
-              );
-              loadMe();
-            })
-            .catch(() => staffFail(""));
-        });
-        actions.appendChild(button);
-      });
-      card.appendChild(actions);
-      mine.appendChild(card);
-    });
   }
   // Staff: tester accounts linked to a game account, each with a button to undo the link.
   function showLinks(links) {

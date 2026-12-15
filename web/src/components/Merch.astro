@@ -26,7 +26,7 @@ const items = [
     about: t("Kaus Krida. Ukuran S sampai XL.", "Krida tee. Sizes S to XL.") },
 ];
 ---
-<Base title="Merch — Krida" lang={lang} alternates={alternates} description={description}>
+<Base title="Merch — Krida" lang={lang} alternates={alternates} description={description} authHint>
   <main>
     <header class="nav" data-tester>
       <a class="logo" href={home}><Wordmark height={26} /></a>
@@ -44,6 +44,13 @@ const items = [
           : t("Tukar di sini setelah penukaran dibuka.", "Redeem here once redemption opens.")}</li>
       </ol>
       <p class="rules">{t("Cara mendapat poin dan jadwal piala ada di", "How points are won and when cups run:")} <a href={home + t("aturan-piala/", "cup-rules/")}>{t("Aturan piala", "Cup rules")}</a>.</p>
+
+      <section class="uji-card" id="queue" hidden>
+        <h2>{t("Antrean pesanan", "Order queue")}</h2>
+        <p class="uji-muted">{t("Hanya pemilik yang melihat ini. Alamat dihapus setelah pesanan dikirim atau dibatalkan.", "Only the owner sees this. Addresses are erased once an order ships or is cancelled.")}</p>
+        <div class="uji-rows" id="queue-rows"></div>
+        <p class="uji-result" id="queue-result" role="status" hidden></p>
+      </section>
 
       <section class="uji-card account" aria-live="polite">
         <div id="guest">
@@ -210,6 +217,7 @@ const items = [
   @media (prefers-reduced-motion: reduce) { .item { transition: none; } .item:hover:not(:disabled) { transform: none; } }
 </style>
 <script is:inline src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/krida-login.js`}></script>
+<script is:inline src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/uji-stepup.js`}></script>
 <script define:vars={{lang, open}}>
   const t = (id, en) => lang === "id" ? id : en;
   const $ = id => document.getElementById(id);
@@ -219,6 +227,7 @@ const items = [
   const names = { stickers: t("Stiker", "Stickers"), shirt: t("Kaus", "T-shirt") };
   const statuses = { pending: t("Diproses", "Pending"), shipped: t("Dikirim", "Shipped"), cancelled: t("Poin dikembalikan", "Refunded") };
   const login = window.KridaLogin;
+  document.documentElement.dataset.auth = "ready";
   const cards = [...document.querySelectorAll(".item")];
   let state = null;
   let picked = null;
@@ -235,7 +244,10 @@ const items = [
     const res = await fetch(relay + path, { method: body ? "POST" : "GET", headers, body: JSON.stringify(body) });
     if (res.status === 401) {
       if (login.game()) login.dropGame();
-      else sessionStorage.removeItem("kridaUji");
+      else {
+        sessionStorage.removeItem("kridaUji");
+        delete document.documentElement.dataset.in;
+      }
     }
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error);
     return res.status === 204 ? null : res.json();
@@ -427,6 +439,87 @@ const items = [
       }
     };
   }
+
+  // Owner: pending orders with what to check before shipping, then ship or cancel. The relay
+  // sends `merchOrders` to the owner only and asks for an emailed code before any change.
+  window.UjiStepUp.setRelay(relay.replace(/\/v1\/$/, ""));
+  function tellQueue(text) {
+    $("queue-result").textContent = text;
+    $("queue-result").hidden = false;
+  }
+  async function loadQueue() {
+    if (!login.tester() || document.documentElement.dataset.in !== "admin") return;
+    const me = await testerMe();
+    if (!me || !Array.isArray(me.merchOrders)) return;
+    $("queue").hidden = false;
+    $("queue-rows").replaceChildren(...me.merchOrders.map(queueRow));
+    if (!me.merchOrders.length) {
+      const empty = document.createElement("p");
+      empty.className = "uji-empty";
+      empty.textContent = t("Tidak ada pesanan yang menunggu.", "No orders waiting.");
+      $("queue-rows").append(empty);
+    }
+  }
+  function queueRow(o) {
+    const card = document.createElement("div");
+    card.className = "uji-report";
+    const line = (text, muted) => {
+      const p = document.createElement("p");
+      if (muted) p.className = "uji-muted";
+      p.textContent = text;
+      card.append(p);
+    };
+    const ship = o.shipping || {};
+    const wins = o.wins || [];
+    line([names[o.sku] + (ship.size ? " " + ship.size : ""), points(o.cost)].join(" · "));
+    line([ship.recipient, ship.phone, ship.address, ship.postal].filter(Boolean).join(" · "));
+    line([
+      o.name || o.user,
+      o.accountDays >= 0 && t("akun " + o.accountDays + " hari", "account " + o.accountDays + " days"),
+      t("sisa " + o.balance + " poin", o.balance + " points left"),
+    ].filter(Boolean).join(" · "), true);
+    for (const w of wins) {
+      line(w.cup + " · " + t("juara ", "place ") + w.place + " · " + points(w.points) + " · " + w.field + t(" pemain", " players") + (w.sharedIp ? " · ⚠ IP" : ""), true);
+    }
+    const flags = [
+      o.accountDays >= 0 && o.accountDays < 30 && t("akun baru", "new account"),
+      wins.some((w) => w.sharedIp) && t("IP sama dengan pemain lain di piala", "same IP as another player in a cup"),
+      !wins.length && t("tidak ada catatan menang piala", "no recorded cup wins"),
+    ].filter(Boolean);
+    if (flags.length) line("⚠ " + flags.join(" · "));
+    const actions = document.createElement("div");
+    actions.className = "uji-actions";
+    for (const [status, label] of [["shipped", t("Tandai terkirim", "Mark shipped")], ["cancelled", t("Batalkan, kembalikan poin", "Cancel and refund")]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "install-link";
+      button.textContent = label;
+      button.onclick = () => closeOrder(o.id, status);
+      actions.append(button);
+    }
+    card.append(actions);
+    return card;
+  }
+  async function closeOrder(id, status) {
+    if (status === "cancelled" && !confirm(t("Batalkan pesanan ini dan kembalikan poinnya?", "Cancel this order and refund its points?"))) return;
+    try {
+      const out = await window.UjiStepUp.staffPost(relay + "testers/merch", { id, status });
+      if (out.ok) {
+        tellQueue(status === "shipped"
+          ? t("Pesanan ditandai terkirim. Alamatnya sudah dihapus.", "Order marked shipped. Its address is erased.")
+          : t("Pesanan dibatalkan, poin dikembalikan.", "Order cancelled, points refunded."));
+        await loadQueue();
+        return;
+      }
+      const code = out.body?.error;
+      tellQueue(code === "step_up" ? t("Konfirmasi admin belum selesai.", "Admin confirmation was not finished.")
+        : code === "already" ? t("Pesanan ini sudah ditutup. Muat ulang halaman.", "This order is already closed. Reload the page.")
+        : t("Belum tersimpan. Coba lagi.", "Not saved. Try again."));
+    } catch {
+      tellQueue(t("Jaringan gagal. Coba lagi.", "The network failed. Try again."));
+    }
+  }
+  loadQueue();
 
   update().then(() => { if (login.game()) return joinAccounts(); });
 </script>

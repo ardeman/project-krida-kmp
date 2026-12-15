@@ -25,6 +25,9 @@ the web has no Apple refresh token, so deleting it cannot revoke at Apple. The o
 would be lost on the next deploy) and off on 2026-12-15. Only the literal string `true` opens new orders. Turning it off leaves cancellations open.
 A guardian self-declares consent for a minor. There is no independent age or identity check.
 
+The owner signs in with the owner email and ships or cancels orders in the queue on `/merch/`,
+with an emailed code. The steps below do the same by hand.
+
 In the private D1 console, list pending orders. Shipping JSON includes the shirt size
 (S, M, L or XL). Keep addresses out of logs, tickets and chat.
 
