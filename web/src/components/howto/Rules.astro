@@ -1,0 +1,28 @@
+---
+/** One section of a "how to play" page: heading, picture (the slot), then text or a list. */
+export interface Section {
+  title: string;
+  lead?: string;
+  /** Plain items, or [bold start, rest]. */
+  list?: (string | [string, string])[];
+  ordered?: boolean;
+  after?: string;
+}
+interface Props {
+  of: Section;
+}
+const { title, lead, list, ordered = false, after } = Astro.props.of;
+const List = ordered ? "ol" : "ul";
+---
+
+<h2>{title}</h2>
+<slot />
+{lead && <p>{lead}</p>}
+{list && (
+  <List>
+    {list.map((item) => typeof item === "string"
+      ? <li>{item}</li>
+      : <li><strong>{item[0]}:</strong> {item[1]}</li>)}
+  </List>
+)}
+{after && <p>{after}</p>}

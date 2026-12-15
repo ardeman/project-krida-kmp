@@ -1,0 +1,46 @@
+---
+/** Two perang kapal grids: your fleet on the left, your shots on the right. */
+interface Props {
+  label: string;
+  fleet: string;
+  shots: string;
+}
+const { label, fleet, shots } = Astro.props;
+const cell = 29;
+// Column, row, length, upright. The fleet is PerangKapalGame.FLEET: 5, 4, 3, 3 and 2.
+const ships: [number, number, number, boolean][] = [[1, 1, 5, false], [8, 2, 4, true], [1, 4, 3, true], [4, 5, 3, false], [5, 8, 2, false]];
+const misses = [[1, 2], [4, 1], [7, 3], [2, 6], [8, 7], [5, 9], [3, 4], [6, 6]];
+const hits = [[4, 4], [5, 4]];
+const grids = [{ x: 10, title: fleet }, { x: 340, title: shots }];
+const lines = Array.from({ length: 9 }, (_, i) => (i + 1) * cell);
+---
+
+<svg class="howto-board" viewBox="0 0 640 344" role="img" aria-label={label}>
+  {grids.map((g) => (
+    <>
+      <text x={g.x + 145} y="26" text-anchor="middle">{g.title}</text>
+      <rect x={g.x - 6} y="40" width="302" height="302" rx="14" fill="#123a55" />
+      <rect x={g.x} y="46" width="290" height="290" rx="8" fill="#3f86b0" />
+      <g transform={`translate(${g.x} 46)`}>
+        <path d={lines.map((l) => `M${l} 0V290M0 ${l}H290`).join("")} stroke="#8fc0dc" stroke-width="1.5" />
+      </g>
+    </>
+  ))}
+  <g transform="translate(10 46)">
+    {ships.map(([c, r, n, up]) => (
+      <>
+        <rect x={c * cell + 4} y={r * cell + 4} width={(up ? 1 : n) * cell - 8} height={(up ? n : 1) * cell - 8} rx="10" fill="#e8dcc6" stroke="#5c5346" stroke-width="2" />
+        {Array.from({ length: n }, (_, i) => (
+          <circle cx={(c + (up ? 0 : i) + 0.5) * cell} cy={(r + (up ? i : 0) + 0.5) * cell} r="4" fill="#5c5346" />
+        ))}
+      </>
+    ))}
+  </g>
+  <g transform="translate(340 46)">
+    {misses.map(([c, r]) => <circle cx={(c + 0.5) * cell} cy={(r + 0.5) * cell} r="7" fill="#f4f8fb" />)}
+    {hits.map(([c, r]) => <circle cx={(c + 0.5) * cell} cy={(r + 0.5) * cell} r="10" fill="#e2503f" stroke="#fff" stroke-width="2" />)}
+    {[[3, 4], [6, 4]].filter(([c, r]) => !misses.some(([x, y]) => x === c && y === r)).map(([c, r]) => (
+      <rect x={c * cell + 3} y={r * cell + 3} width={cell - 6} height={cell - 6} rx="6" fill="none" stroke="#ffd45e" stroke-width="4" />
+    ))}
+  </g>
+</svg>

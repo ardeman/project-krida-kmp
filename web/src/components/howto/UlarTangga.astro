@@ -1,0 +1,85 @@
+---
+/** Rules as the app plays them: shared UlarTanggaGame and the `ular_rule_*` strings. */
+import type { Lang } from "../../layouts/Base.astro";
+import HowToPage from "./HowToPage.astro";
+import Rules, { type Section } from "./Rules.astro";
+import Board from "./UlarBoard.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const copy: Record<Lang, { page: Record<"title" | "description" | "h1" | "lead" | "appTitle" | "appText", string>; facts: [string, string][]; alt: string; sections: Section[] }> = {
+  id: {
+    page: {
+      title: "Cara main ular tangga: aturan lengkap dan papannya — Krida",
+      description: "Aturan main ular tangga untuk 2–4 orang: menentukan urutan, naik tangga, turun ular, dadu 6, dan cara menang tepat di kotak 100. Lengkap dengan gambar.",
+      h1: "Cara main ular tangga",
+      lead: "Lempar dadu, jalankan bidak, dan jadilah yang pertama sampai di kotak 100. Tangga membawamu naik, ular menurunkanmu.",
+      appTitle: "Main ular tangga di HP",
+      appText: "Di Krida, papannya tiga dimensi dan dadunya bisa kamu lempar sendiri. Main lawan komputer, gantian di satu HP, dengan teman di dekatmu tanpa internet, atau online. Gratis di Android dan iPhone. Aturan dadu 6, pantul, dan akhir permainan bisa kamu atur sebelum mulai.",
+    },
+    facts: [["Pemain", "2–4 orang"], ["Papan", "100 kotak"], ["Alat", "1 dadu, 1 bidak per orang"]],
+    alt: "Papan ular tangga Krida dengan 100 kotak, tujuh tangga, dan sembilan ular. Kotak 1 di kiri bawah dan kotak 100 di kiri atas.",
+    sections: [
+      { title: "Menyiapkan papan", ordered: true, list: [
+        "Semua bidak mulai di luar papan, di dekat kotak 1.",
+        "Tiap pemain melempar dadu sekali. Angka tertinggi main duluan; yang seri melempar lagi.",
+        "Nomor kotak berjalan ke kanan, lalu ke kiri di baris berikutnya, terus bergantian sampai 100.",
+      ], after: "Gambar di atas adalah papan di Krida. Letak ular dan tangga di papan lain bisa berbeda." },
+      { title: "Jalannya satu giliran", ordered: true, list: [
+        "Lempar dadu, lalu jalankan bidakmu sebanyak angkanya. Dadu 4 di awal membawamu ke kotak 4.",
+        "Kalau berhenti di kaki tangga, naik ke ujung atasnya.",
+        "Kalau berhenti di kepala ular, turun ke ekornya.",
+        "Dapat 6? Lempar sekali lagi.",
+      ], after: "Tangga dan ular hanya berlaku kalau bidakmu berhenti tepat di situ. Kalau cuma lewat, tidak terjadi apa-apa." },
+      { title: "Cara menang", lead: "Kamu harus sampai tepat di kotak 100. Kalau angka dadunya kelebihan, bidakmu diam di tempat. Misalnya, dari kotak 97 kamu perlu angka 3. Setelah juara pertama sampai, pemain lain boleh terus bermain untuk menentukan juara berikutnya." },
+      { title: "Variasi aturan", lead: "Sepakati dulu sebelum mulai. Yang sering berbeda:", list: [
+        ["6 untuk mulai", "bidak baru boleh masuk papan kalau dapat 6, dan mulai di kotak 1."],
+        ["Pantul di 100", "kalau angkanya kelebihan, sisa langkahnya dihitung mundur dari 100."],
+        ["Juara 1 selesai", "permainan berhenti begitu ada yang sampai di 100."],
+        ["Tanpa lempar lagi", "dadu 6 tidak memberi lemparan tambahan."],
+      ] },
+      { title: "Adakah strateginya?", lead: "Ular tangga murni soal keberuntungan, jadi anak kecil dan orang dewasa punya peluang yang sama. Permainan ini juga cocok untuk anak yang sedang belajar berhitung: minta mereka menghitung langkahnya dengan suara keras." },
+    ],
+  },
+  en: {
+    page: {
+      title: "How to play snakes and ladders: full rules — Krida",
+      description: "Snakes and ladders rules for 2–4 players: who starts, climbing ladders, sliding down snakes, rolling a 6, and landing on exactly 100. With a picture of the board.",
+      h1: "How to play snakes and ladders",
+      lead: "Roll the die, walk your pawn, and be the first to reach square 100. Ladders take you up, snakes take you down. In Indonesia the game is called ular tangga.",
+      appTitle: "Play snakes and ladders on your phone",
+      appText: "Krida has a 3D board and a die you throw yourself. Play the computer, share one phone, play friends nearby without internet, or go online. Free on Android and iPhone. You choose the rules for a 6, for bouncing and for the end of the game before you start.",
+    },
+    facts: [["Players", "2–4"], ["Board", "100 squares"], ["You need", "1 die, 1 pawn each"]],
+    alt: "Krida's snakes and ladders board with 100 squares, seven ladders and nine snakes. Square 1 is bottom left and square 100 is top left.",
+    sections: [
+      { title: "Set up the board", ordered: true, list: [
+        "Every pawn starts off the board, next to square 1.",
+        "Each player rolls once. The highest roll goes first; tied players roll again.",
+        "The numbers run to the right, then to the left on the next row, and so on up to 100.",
+      ], after: "The picture shows Krida's board. Other boards put their snakes and ladders in other places." },
+      { title: "How a turn works", ordered: true, list: [
+        "Roll the die and walk that many squares. A 4 on your first roll takes you to square 4.",
+        "If you stop at the foot of a ladder, climb to its top.",
+        "If you stop on a snake's head, slide down to its tail.",
+        "Rolled a 6? Roll once more.",
+      ], after: "Snakes and ladders only count when you stop right on them. Walking past does nothing." },
+      { title: "How to win", lead: "You must land on 100 exactly. If the roll is too high, your pawn stays where it is. From square 97, for example, you need a 3. After the first player gets there, the others can play on for second and third place." },
+      { title: "Rule variations", lead: "Agree on these before you start. They often differ:", list: [
+        ["6 to start", "a pawn enters the board only with a 6, on square 1."],
+        ["Bounce off 100", "if the roll is too high, walk the extra squares back from 100."],
+        ["First to 100 ends", "the game stops as soon as someone reaches 100."],
+        ["No extra roll", "a 6 does not give another roll."],
+      ] },
+      { title: "Is there a strategy?", lead: "Snakes and ladders is pure luck, so children and adults have the same chance. It also suits children who are learning to count: ask them to count their steps out loud." },
+    ],
+  },
+};
+const c = copy[lang];
+---
+
+<HowToPage lang={lang} guide="ular-tangga" facts={c.facts} {...c.page}>
+  {c.sections.map((s, i) => <Rules of={s}>{i === 0 && <Board label={c.alt} />}</Rules>)}
+</HowToPage>

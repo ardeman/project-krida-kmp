@@ -1,4 +1,5 @@
 ---
+import { guides } from "../guides";
 import Base, { type Lang } from "../layouts/Base.astro";
 import Board from "./Board.astro";
 import LangSwitch from "./LangSwitch.astro";
@@ -16,7 +17,7 @@ const alternates = { id: "", en: "en/" };
 // Names, player counts and taglines are the app's menu card text (MenuGame in
 // ios/Krida/ContentView.swift, *_card_* in Android's strings.xml); keep them identical.
 // Colors are the app's card accents.
-const colors = ["#8a5a2e", "#4f8a3b", "#3d6eb5", "#1b4f72", "#7b2d3b", "#1a2332"];
+const colors = ["#8a5a2e", "#4f8a3b", "#3d6eb5", "#1b4f72", "#7b2d3b", "#1a2332", "#8a5a2e"];
 
 const appStoreUrl = "https://apps.apple.com/app/id6832093929";
 const playUrl = "https://play.google.com/store/apps/details?id=com.ardeman.krida";
@@ -25,18 +26,19 @@ const copy = {
   id: {
     title: "Krida — Board games Nusantara, main bareng di mana saja",
     description:
-      "Congklak, ular tangga, ludo, perang kapal, gaple dan werewolf. Lawan komputer, main offline lewat Bluetooth atau Wi‑Fi, atau online, plus piala mingguan gratis. Android dan iPhone bisa main bareng.",
+      "Congklak, ular tangga, ludo, perang kapal, gaple, balok dan werewolf. Lawan komputer, main offline lewat Bluetooth atau Wi‑Fi, atau online, plus piala mingguan gratis. Android dan iPhone bisa main bareng.",
     gamesNav: "Permainan",
     whyNav: "Kenapa",
     h1: "Main bareng, di mana saja.",
-    lead: "Congklak, ular tangga, ludo, perang kapal, gaple dan werewolf, dibuat ulang jadi mainan kecil yang bisa kamu mainkan bersama keluarga dan teman.",
+    lead: "Congklak, ular tangga, ludo, perang kapal, gaple, balok dan werewolf, dibuat ulang jadi mainan kecil yang bisa kamu mainkan bersama keluarga dan teman.",
     downloadAppStore: "Unduh di App Store",
     downloadAppStoreTop: "Download di",
     downloadAppStorePlatform: "App Store",
     downloadAndroid: "Unduh di Google Play",
     downloadAndroidTop: "DAPATKAN DI",
     downloadAndroidPlatform: "Google Play",
-    gamesLead: "Enam permainan: papan voxel dan werewolf sosial.",
+    rulesLink: "Cara main",
+    gamesLead: "Tujuh permainan: papan voxel dan werewolf sosial.",
     modesTitle: "Cara main",
     modesLead: "Satu meja, banyak cara duduk bersama.",
     modes: [
@@ -52,6 +54,7 @@ const copy = {
       { name: "Perang kapal", players: "2 pemain", tagline: "Tenggelamkan armadanya." },
       { name: "Gaple", players: "2–4 pemain", tagline: "Sambung ujungnya, habiskan kartumu." },
       { name: "Werewolf", players: "5–8 pemain", tagline: "Temukan serigala sebelum mereka menguasai desa." },
+      { name: "Balok", players: "2–4 pemain", tagline: "Habiskan satu baris." },
     ],
     cupsNav: "Piala",
     cupsTitle: "Piala & Plus",
@@ -100,18 +103,19 @@ const copy = {
   en: {
     title: "Krida — Board games from Indonesia, play together anywhere",
     description:
-      "Congklak, snakes & ladders, ludo, battleship, gaple and werewolf. Play the computer, offline over Bluetooth or Wi‑Fi, or online, with free weekly cups. Android and iPhone play together.",
+      "Congklak, snakes & ladders, ludo, battleship, gaple, balok and werewolf. Play the computer, offline over Bluetooth or Wi‑Fi, or online, with free weekly cups. Android and iPhone play together.",
     gamesNav: "Games",
     whyNav: "Why",
     h1: "Play together, anywhere.",
-    lead: "Congklak, snakes & ladders, ludo, battleship, gaple and werewolf, remade as little toys you can play with family and friends.",
+    lead: "Congklak, snakes & ladders, ludo, battleship, gaple, balok and werewolf, remade as little toys you can play with family and friends.",
     downloadAppStore: "Download on the App Store",
     downloadAppStoreTop: "Download on the",
     downloadAppStorePlatform: "App Store",
     downloadAndroid: "Get it on Google Play",
     downloadAndroidTop: "GET IT ON",
     downloadAndroidPlatform: "Google Play",
-    gamesLead: "Six games: voxel boards and social werewolf.",
+    rulesLink: "How to play",
+    gamesLead: "Seven games: voxel boards and social werewolf.",
     modesTitle: "How to play",
     modesLead: "One table, several ways to sit together.",
     modes: [
@@ -127,6 +131,7 @@ const copy = {
       { name: "Battleship", players: "2 players", tagline: "Sink the fleet." },
       { name: "Gaple", players: "2–4 players", tagline: "Match the ends, empty your hand." },
       { name: "Werewolf", players: "5–8 players", tagline: "Find the wolves before they outnumber the village." },
+      { name: "Balok", players: "2–4 players", tagline: "Clear a full line." },
     ],
     cupsNav: "Cups",
     cupsTitle: "Cups & Plus",
@@ -244,12 +249,13 @@ const year = new Date().getFullYear();
       </div>
       <div class="games">
         {
-          games.map((g) => (
+          games.map((g, i) => (
             <article class="game" style={`--game-accent: ${g.color}`}>
               <Voxel color={g.color} size={48} />
               <h3 lang={g.name === "Snakes & ladders" ? undefined : "id"}>{g.name}</h3>
               <p class="players">{g.players}</p>
               <p>{g.tagline}</p>
+              <p class="game-rules"><a href={`${root}/${guides[i].path[lang]}`} aria-label={`${copy.rulesLink}: ${g.name}`}>{copy.rulesLink}</a></p>
             </article>
           ))
         }

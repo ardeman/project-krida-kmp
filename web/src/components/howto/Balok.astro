@@ -1,0 +1,95 @@
+---
+/** Rules as the app plays them: shared BalokGame and the `balok_rule_*` strings. */
+import type { Lang } from "../../layouts/Base.astro";
+import Board from "./BalokBoard.astro";
+import HowToPage from "./HowToPage.astro";
+import Rules, { type Section } from "./Rules.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const copy: Record<Lang, { page: Record<"title" | "description" | "h1" | "lead" | "appTitle" | "appText", string>; facts: [string, string][]; alt: string; tray: string; sections: Section[] }> = {
+  id: {
+    page: {
+      title: "Cara main balok: puzzle balok 8×8 untuk 2–4 orang — Krida",
+      description: "Aturan main balok di Krida: taruh balok di papan 8×8 bersama, penuhi baris atau kolom, kumpulkan poin, dan bertahan paling lama. Lengkap dengan contoh skor.",
+      h1: "Cara main balok",
+      lead: "Balok adalah puzzle yang dimainkan bergantian di satu papan bersama. Penuhi baris atau kolom untuk mendapat poin, dan jangan sampai kehabisan tempat.",
+      appTitle: "Main balok di HP",
+      appText: "Seret balok ke papan, dan Krida menghitung skornya. Main lawan komputer, gantian di satu HP, dengan teman di dekatmu tanpa internet, atau online. Gratis di Android dan iPhone. Aturan “Garis, main lagi” bisa kamu pilih sebelum mulai.",
+    },
+    facts: [["Pemain", "2–4 orang"], ["Papan", "8×8, dipakai bersama"], ["Pilihan", "3 balok di nampan"]],
+    alt: "Papan balok 8×8 dengan balok dua pemain. Balok lurus berisi tiga kotak dari nampan mengisi celah di satu baris, sehingga baris itu penuh. Nampan berisi tiga balok.",
+    tray: "Nampan",
+    sections: [
+      { title: "Menyiapkan permainan", ordered: true, list: [
+        "Papan 8×8 dimulai kosong dan dipakai bersama oleh semua pemain.",
+        "Nampan berisi tiga balok dengan bentuk acak. Nampan ini juga dipakai bersama.",
+        "Semua melempar dadu untuk menentukan urutan. Angka tertinggi main duluan.",
+      ] },
+      { title: "Jalannya satu giliran", ordered: true, list: [
+        "Pilih satu balok dari nampan dan taruh di kotak-kotak kosong. Balok tidak bisa diputar.",
+        "Kalau ada baris atau kolom yang penuh, seluruh isinya hilang dari papan.",
+        "Giliran pindah ke pemain berikutnya. Setelah ketiga balok terpakai, nampan diisi lagi.",
+      ] },
+      { title: "Menghitung poin", list: [
+        "Tiap kotak dari balok yang kamu taruh bernilai 1 poin.",
+        "Tiap baris atau kolom yang penuh bernilai 8 poin.",
+      ], after: "Contoh di gambar: balok berisi 3 kotak melengkapi satu baris, jadi nilainya 3 + 8 = 11 poin. Kalau satu balok memenuhi baris dan kolom sekaligus, kamu dapat 16 poin dari garisnya." },
+      { title: "Akhir permainan", lead: "Kalau di giliranmu tidak ada balok di nampan yang muat, kamu gugur, tapi skormu tetap dihitung. Permainan selesai saat tinggal satu pemain. Skor terbesar menang, jadi yang bertahan terakhir belum tentu juara. Kalau skor tertinggi sama, pemain yang masih bertahan yang menang." },
+      { title: "Pilihan aturan", list: [
+        ["Garis, main lagi", "pemain yang memenuhi baris atau kolom langsung mendapat giliran lagi. Di Krida, aturan ini mati kecuali kamu menyalakannya."],
+      ] },
+      { title: "Tips untuk pemula", list: [
+        "Jangan tinggalkan baris yang hampir penuh. Lawan berikutnya bisa melengkapinya dan mengambil 8 poin.",
+        "Lihat balok yang kamu tinggalkan di nampan, karena itulah pilihan lawanmu.",
+        "Saat skormu tertinggal, jaga ruang kosong yang luas supaya permainan lebih panjang. Saat unggul, papan yang sempit menguntungkanmu.",
+      ] },
+    ],
+  },
+  en: {
+    page: {
+      title: "How to play balok: an 8×8 block puzzle for 2–4 players — Krida",
+      description: "The rules of balok in Krida: place blocks on a shared 8×8 board, fill rows and columns, score points and stay in the game. With a worked scoring example.",
+      h1: "How to play balok",
+      lead: "Balok, Indonesian for block, is a puzzle you play in turns on one shared board. Fill rows and columns to score, and don't run out of room.",
+      appTitle: "Play balok on your phone",
+      appText: "Drag a piece onto the board and Krida keeps the score. Play the computer, share one phone, play friends nearby without internet, or go online. Free on Android and iPhone. You can turn on “Line, go again” before you start.",
+    },
+    facts: [["Players", "2–4"], ["Board", "8×8, shared"], ["Choice", "3 pieces in the tray"]],
+    alt: "An 8×8 balok board with two players' blocks. A straight three-block piece from the tray fills the gap in a row, so the row is full. The tray holds three pieces.",
+    tray: "Tray",
+    sections: [
+      { title: "Set up the game", ordered: true, list: [
+        "The 8×8 board starts empty and is shared by every player.",
+        "The tray holds three pieces with random shapes. Everyone shares the tray too.",
+        "Everyone rolls a die to set the order. The highest roll goes first.",
+      ] },
+      { title: "How a turn works", ordered: true, list: [
+        "Choose a piece from the tray and place it on empty squares. Pieces cannot be turned.",
+        "If a row or column is full, everything in it leaves the board.",
+        "The next player goes. When all three pieces are used, the tray is filled again.",
+      ] },
+      { title: "Scoring", list: [
+        "Every block in the piece you place is worth 1 point.",
+        "Every full row or column is worth 8 points.",
+      ], after: "In the picture, a piece of 3 blocks completes a row, so it scores 3 + 8 = 11 points. If one piece fills a row and a column at once, the lines alone give you 16." },
+      { title: "How the game ends", lead: "If no piece in the tray fits on your turn, you are out, but your score still counts. The game ends when one player is left. The biggest score wins, so the last one standing is not always the winner. If the top score is tied, the player still in wins." },
+      { title: "Rule option", list: [
+        ["Line, go again", "a player who fills a row or column gets another turn at once. In Krida this is off unless you turn it on."],
+      ] },
+      { title: "Tips for beginners", list: [
+        "Don't leave a row almost full. The next player can finish it and take the 8 points.",
+        "Look at the pieces you leave in the tray, because those are your opponent's choices.",
+        "When you are behind, keep wide spaces open so the game lasts longer. When you are ahead, a tight board helps you.",
+      ] },
+    ],
+  },
+};
+const c = copy[lang];
+---
+
+<HowToPage lang={lang} guide="balok" facts={c.facts} {...c.page}>
+  {c.sections.map((s, i) => <Rules of={s}>{i === 2 && <Board label={c.alt} tray={c.tray} />}</Rules>)}
+</HowToPage>

@@ -1,0 +1,51 @@
+---
+/** The app's ludo board (LudoBoard.TRACK_CELLS and LudoGame.STARS in shared/). */
+interface Props {
+  label: string;
+}
+const { label } = Astro.props;
+const cell = 42;
+const px = (c: number) => 5 + c * cell;
+const py = (r: number) => 5 + (14 - r) * cell;
+// Row 0 is the near edge, as in the app.
+const teams = [
+  { color: "#d9584c", yard: [0, 0], start: [6, 1], turn: -90, home: [1, 2, 3, 4, 5].map((r) => [7, r]), wedge: "294,378 336,336 378,378" },
+  { color: "#4f83cc", yard: [0, 9], start: [1, 8], turn: 0, home: [1, 2, 3, 4, 5].map((c) => [c, 7]), wedge: "294,294 336,336 294,378" },
+  { color: "#e0ac2b", yard: [9, 9], start: [8, 13], turn: 90, home: [9, 10, 11, 12, 13].map((r) => [7, r]), wedge: "294,294 336,336 378,294" },
+  { color: "#5a9c46", yard: [9, 0], start: [13, 6], turn: 180, home: [9, 10, 11, 12, 13].map((c) => [c, 7]), wedge: "378,294 336,336 378,378" },
+];
+const stars = [[2, 6], [6, 12], [12, 8], [8, 2]];
+const track: number[][] = [];
+for (let c = 0; c < 15; c++) for (let r = 0; r < 15; r++) {
+  const inArm = (c >= 6 && c <= 8) !== (r >= 6 && r <= 8);
+  if (inArm) track.push([c, r]);
+}
+const star = (x: number, y: number) => Array.from({ length: 10 }, (_, i) => {
+  const a = (i / 10) * 2 * Math.PI - Math.PI / 2;
+  const d = i % 2 ? 6 : 14;
+  return `${x + Math.cos(a) * d},${y + Math.sin(a) * d}`;
+}).join(" ");
+---
+
+<svg class="howto-board howto-square" viewBox="0 0 640 640" role="img" aria-label={label}>
+  <rect width="640" height="640" rx="18" fill="#8a5a2e"></rect>
+  {track.map(([c, r]) => <rect x={px(c) + 1.5} y={py(r) + 1.5} width="39" height="39" rx="5" fill="#fdf3e0" />)}
+  {teams.map((t) => (
+    <>
+      <rect x={px(t.yard[0]) + 4} y={py(t.yard[1] + 5) + 4} width={cell * 6 - 8} height={cell * 6 - 8} rx="16" fill={t.color} />
+      <rect x={px(t.yard[0]) + 44} y={py(t.yard[1] + 5) + 44} width={cell * 6 - 88} height={cell * 6 - 88} rx="14" fill="#fdf3e0" />
+      {[[2, 2], [4, 2], [2, 4], [4, 4]].map(([dx, dy]) => (
+        <circle cx={px(t.yard[0]) + dx * cell} cy={py(t.yard[1] + 5) + dy * cell} r="24" fill={t.color} stroke="#6f431d" stroke-width="3" />
+      ))}
+      {[t.start, ...t.home].map(([c, r]) => <rect x={px(c) + 1.5} y={py(r) + 1.5} width="39" height="39" rx="5" fill={t.color} />)}
+      <path d="M-9 0H5M0-7 8 0 0 7" transform={`translate(${px(t.start[0]) + 21} ${py(t.start[1]) + 21}) rotate(${t.turn})`} fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+    </>
+  ))}
+  <g transform="translate(-16 -16)">
+    <rect x="273" y="273" width="126" height="126" fill="#fdf3e0"></rect>
+    <g transform="translate(336 336) scale(1.5) translate(-336 -336)">
+      {teams.map((t) => <polygon points={t.wedge} fill={t.color} />)}
+    </g>
+  </g>
+  {stars.map(([c, r]) => <polygon points={star(px(c) + 21, py(r) + 21)} fill="#b98a2c" />)}
+</svg>

@@ -1,0 +1,146 @@
+---
+/** Rules as the app plays them: shared CongklakGame and the `congklak_rules` strings. */
+import type { Lang } from "../../layouts/Base.astro";
+import Board from "./CongklakBoard.astro";
+import HowToPage from "./HowToPage.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const full = [7, 7, 7, 7, 7, 7, 7];
+const c = {
+  id: {
+    title: "Cara main congklak: aturan lengkap dan contohnya — Krida",
+    description:
+      "Aturan main congklak (dakon) langkah demi langkah: menyusun 98 biji, menabur, menembak, dan menentukan pemenang. Lengkap dengan gambar dan tips.",
+    h1: "Cara main congklak",
+    lead: "Congklak, atau dakon di Jawa, dimainkan dua orang. Tabur biji berkeliling papan dan kumpulkan sebanyak mungkin di lumbungmu. Yang bijinya terbanyak di akhir menang.",
+    facts: [["Pemain", "2 orang"], ["Papan", "14 lubang, 2 lumbung"], ["Biji", "98, tujuh per lubang"]] as [string, string][],
+    you: "Sisimu · lumbungmu di kiri",
+    them: "Sisi lawan",
+    setupAlt: "Papan congklak di awal permainan: tujuh biji di tiap lubang, kedua lumbung kosong, dan biji berjalan searah jarum jam.",
+    shootAlt: "Contoh tembak: biji terakhir jatuh di lubang kosong di sisimu, lalu biji itu dan lima biji di lubang lawan di depannya masuk ke lumbungmu.",
+    setup: "Menyiapkan papan",
+    setupList: [
+      "Duduk berhadapan. Tujuh lubang di depanmu adalah sisimu, dan lubang besar di kirimu adalah lumbungmu.",
+      "Isi setiap lubang kecil dengan tujuh biji. Kedua lumbung dibiarkan kosong.",
+      "Tentukan siapa yang mulai, misalnya dengan suit atau lempar dadu.",
+    ],
+    turn: "Jalannya satu giliran",
+    turnList: [
+      "Ambil semua biji dari satu lubang di sisimu.",
+      "Tabur satu per satu ke lubang berikutnya, searah jarum jam.",
+      "Lumbungmu ikut diisi satu biji. Lumbung lawan dilewati.",
+    ],
+    last: "Di mana biji terakhir jatuh?",
+    lastLead: "Biji terakhir menentukan apa yang terjadi berikutnya:",
+    lastList: [
+      ["Di lumbungmu", "kamu main lagi. Pilih lubang lain di sisimu."],
+      ["Di lubang yang berisi", "ambil semua biji di lubang itu dan terus menabur."],
+      ["Di lubang kosong di sisimu", "tembak! Biji itu dan isi lubang lawan di depannya masuk ke lumbungmu, lalu giliranmu selesai."],
+      ["Di lubang kosong di sisi lawan", "giliranmu selesai."],
+    ],
+    shoot: "Kapan boleh menembak",
+    shootText: "Dalam aturan yang umum di Indonesia, tembak baru berlaku kalau taburanmu sudah melewati lumbungmu di giliran itu. Kalau belum, biji terakhir tinggal di lubangnya dan giliranmu selesai.",
+    end: "Akhir permainan",
+    endText: "Permainan selesai saat pemain yang mendapat giliran tidak punya biji lagi di lubangnya. Biji yang tersisa di sisi lawan masuk ke lumbung lawan. Hitung isi lumbung: yang terbanyak menang. Kalau sama, 49 lawan 49, hasilnya seri.",
+    variants: "Variasi aturan",
+    variantsLead: "Tiap daerah dan keluarga bisa punya kebiasaan sendiri, jadi sepakati dulu sebelum mulai. Yang sering berbeda:",
+    variantsList: [
+      "Tembak boleh kapan saja, tanpa harus melewati lumbung dulu.",
+      "Biji terakhir di lumbung tidak memberi giliran tambahan.",
+      "Bermain beberapa ronde: lubang yang tidak bisa diisi penuh menjadi “hangus” dan tidak dipakai di ronde berikutnya.",
+    ],
+    tips: "Tips untuk pemula",
+    tipsList: [
+      "Di awal permainan, pilih lubang paling kanan. Tujuh bijinya habis tepat di lumbungmu, jadi kamu langsung main lagi.",
+      "Hitung jarak ke lumbung. Lubang yang jumlah bijinya sama dengan jaraknya selalu memberi giliran tambahan.",
+      "Perhatikan lubang kosong di sisimu yang berhadapan dengan lubang lawan yang penuh. Itu tempat terbaik untuk menembak.",
+    ],
+    appTitle: "Main congklak di HP",
+    appText: "Krida menabur dan menghitung bijinya untukmu. Main lawan komputer, berdua di satu HP, dengan teman di dekatmu tanpa internet, atau online. Gratis di Android dan iPhone. Tembak setelah lewat lumbung dan giliran tambahan bisa kamu atur sebelum mulai.",
+  },
+  en: {
+    title: "How to play congklak: full rules with pictures — Krida",
+    description:
+      "Congklak (dakon) rules step by step: set up 98 seeds, sow them, shoot, and find the winner. With pictures and tips for Indonesia's mancala game.",
+    h1: "How to play congklak",
+    lead: "Congklak, called dakon in Java, is Indonesia's mancala game for two. Sow seeds around the board and gather as many as you can in your store. Most seeds at the end wins.",
+    facts: [["Players", "2"], ["Board", "14 holes, 2 stores"], ["Seeds", "98, seven per hole"]] as [string, string][],
+    you: "Your side · your store is on the left",
+    them: "Opponent's side",
+    setupAlt: "A congklak board at the start: seven seeds in every hole, both stores empty, and seeds travelling clockwise.",
+    shootAlt: "A shot: the last seed lands in an empty hole on your side, then that seed and the five seeds in the facing hole go to your store.",
+    setup: "Set up the board",
+    setupList: [
+      "Sit facing each other. The seven holes in front of you are your side, and the big hole on your left is your store.",
+      "Put seven seeds in every small hole. Leave both stores empty.",
+      "Decide who starts, for example with rock-paper-scissors or a die.",
+    ],
+    turn: "How a turn works",
+    turnList: [
+      "Take all the seeds from one hole on your side.",
+      "Sow them one by one into the next holes, clockwise.",
+      "Your own store gets a seed too. Your opponent's store is skipped.",
+    ],
+    last: "Where does the last seed land?",
+    lastLead: "The last seed decides what happens next:",
+    lastList: [
+      ["In your store", "play again. Pick another hole on your side."],
+      ["In a hole with seeds", "pick them all up and keep sowing."],
+      ["In an empty hole on your side", "shoot! That seed and the seeds in the facing hole go to your store, and your turn ends."],
+      ["In an empty hole on your opponent's side", "your turn ends."],
+    ],
+    shoot: "When you may shoot",
+    shootText: "By the usual Indonesian rule, a shot only counts once your sowing has passed your own store that turn. Before that, the last seed stays in its hole and your turn ends.",
+    end: "How the game ends",
+    endText: "The game ends when the player whose turn it is has no seeds left in their holes. The seeds left on the other side go to that side's store. Count the stores: most seeds wins. At 49 each, it's a draw.",
+    variants: "Rule variations",
+    variantsLead: "Regions and families have their own habits, so agree before you start. These often differ:",
+    variantsList: [
+      "Shots count at any time, without passing your store first.",
+      "A last seed in your store does not give an extra turn.",
+      "Playing several rounds: a hole that cannot be filled is “burnt” (hangus) and stays out of the next round.",
+    ],
+    tips: "Tips for beginners",
+    tipsList: [
+      "Start with your rightmost hole. Its seven seeds run out exactly in your store, so you play again at once.",
+      "Count the distance to your store. A hole with exactly that many seeds always gives an extra turn.",
+      "Watch for an empty hole on your side that faces a full one. That is the best place to shoot.",
+    ],
+    appTitle: "Play congklak on your phone",
+    appText: "Krida sows and counts the seeds for you. Play the computer, share one phone, play friends nearby without internet, or go online. Free on Android and iPhone. You choose the shooting and extra-turn rules before you start.",
+  },
+}[lang];
+---
+
+<HowToPage
+  lang={lang} guide="congklak" title={c.title} description={c.description}
+  h1={c.h1} lead={c.lead} facts={c.facts} appTitle={c.appTitle} appText={c.appText}
+>
+  <h2>{c.setup}</h2>
+  <Board label={c.setupAlt} you={c.you} them={c.them} top={full} bottom={full} arrows />
+  <ol>{c.setupList.map((t) => <li>{t}</li>)}</ol>
+
+  <h2>{c.turn}</h2>
+  <ol>{c.turnList.map((t) => <li>{t}</li>)}</ol>
+
+  <h2>{c.last}</h2>
+  <p>{c.lastLead}</p>
+  <ul>{c.lastList.map(([where, what]) => <li><strong>{where}:</strong> {what}</li>)}</ul>
+
+  <h2>{c.shoot}</h2>
+  <Board label={c.shootAlt} you={c.you} them={c.them} top={[2, 0, 3, 5, 1, 4, 2]} bottom={[3, 1, 0, 1, 2, 0, 4]} stores={[38, 32]} shoot={3} />
+  <p>{c.shootText}</p>
+
+  <h2>{c.end}</h2>
+  <p>{c.endText}</p>
+
+  <h2>{c.variants}</h2>
+  <p>{c.variantsLead}</p>
+  <ul>{c.variantsList.map((t) => <li>{t}</li>)}</ul>
+
+  <h2>{c.tips}</h2>
+  <ul>{c.tipsList.map((t) => <li>{t}</li>)}</ul>
+</HowToPage>

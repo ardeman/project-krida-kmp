@@ -1,0 +1,66 @@
+---
+/** "How to play" page for one game: the rules in the slot, then the app. */
+import { guides, type GuideKey } from "../../guides";
+import Base, { type Lang } from "../../layouts/Base.astro";
+import DocFooter from "../DocFooter.astro";
+import LangSwitch from "../LangSwitch.astro";
+import StoreBtn from "../StoreBtn.astro";
+import Wordmark from "../Wordmark.astro";
+
+interface Props {
+  lang: Lang;
+  guide: GuideKey;
+  title: string;
+  description: string;
+  h1: string;
+  lead: string;
+  facts: [label: string, value: string][];
+  appTitle: string;
+  appText: string;
+}
+const { lang, guide, title, description, h1, lead, facts, appTitle, appText } = Astro.props;
+const alternates = guides.find((g) => g.key === guide)!.path;
+const root = import.meta.env.BASE_URL.replace(/\/$/, "");
+const home = `${root}/${lang === "en" ? "en/" : ""}`;
+const store = {
+  id: { apple: ["Unduh di App Store", "Download di"], play: ["Unduh di Google Play", "DAPATKAN DI"], more: "Lihat semua permainan", others: "Cara main permainan lain" },
+  en: { apple: ["Download on the App Store", "Download on the"], play: ["Get it on Google Play", "GET IT ON"], more: "See every game", others: "How to play the other games" },
+}[lang];
+---
+
+<Base title={title} description={description} lang={lang} alternates={alternates}>
+  <main>
+    <header class="nav">
+      <a class="logo" href={home}><Wordmark height={30} /></a>
+      <LangSwitch lang={lang} alternates={alternates} />
+    </header>
+
+    <article class="doc howto">
+      <h1>{h1}</h1>
+      <p class="howto-lead">{lead}</p>
+      <dl class="howto-facts">
+        {facts.map(([label, value]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+
+      <slot />
+
+      <section class="howto-app">
+        <h2>{appTitle}</h2>
+        <p>{appText}</p>
+        <div class="howto-stores">
+          <StoreBtn href="https://apps.apple.com/app/id6832093929" label={store.apple[0]} top={store.apple[1]} platform="App Store" mark="apple" />
+          <StoreBtn href="https://play.google.com/store/apps/details?id=com.ardeman.krida" label={store.play[0]} top={store.play[1]} platform="Google Play" mark="play" />
+        </div>
+        <p class="howto-more"><a href={`${home}#games`}>{store.more}</a></p>
+      </section>
+
+      <nav class="howto-others" aria-labelledby="howto-others">
+        <h2 id="howto-others">{store.others}</h2>
+        <ul>
+          {guides.filter((g) => g.key !== guide).map((g) => <li><a href={`${root}/${g.path[lang]}`}>{g.name[lang]}</a></li>)}
+        </ul>
+      </nav>
+    </article>
+    <DocFooter lang={lang} />
+  </main>
+</Base>

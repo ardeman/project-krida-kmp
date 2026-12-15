@@ -1,0 +1,103 @@
+---
+/** Rules as the app plays them: shared LudoGame and the `ludo_rule_*` strings. */
+import type { Lang } from "../../layouts/Base.astro";
+import HowToPage from "./HowToPage.astro";
+import Board from "./LudoBoard.astro";
+import Rules, { type Section } from "./Rules.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const copy: Record<Lang, { page: Record<"title" | "description" | "h1" | "lead" | "appTitle" | "appText", string>; facts: [string, string][]; alt: string; sections: Section[] }> = {
+  id: {
+    page: {
+      title: "Cara main ludo: aturan lengkap, dadu 6, dan menara — Krida",
+      description: "Aturan main ludo untuk 2–4 orang: mengeluarkan bidak dengan dadu 6, menangkap lawan, kotak aman, menara, dan cara menang. Lengkap dengan gambar dan tips.",
+      h1: "Cara main ludo",
+      lead: "Keluarkan empat bidakmu dari rumah, kelilingi papan searah jarum jam, lalu bawa semuanya ke tengah. Di jalan, kamu bisa menangkap bidak lawan.",
+      appTitle: "Main ludo di HP",
+      appText: "Krida menunjukkan bidak mana yang bisa jalan. Main lawan komputer, gantian di satu HP, dengan teman di dekatmu tanpa internet, atau online. Gratis di Android dan iPhone. Lima aturan, termasuk menara yang menghalangi, bisa kamu atur sebelum mulai.",
+    },
+    facts: [["Pemain", "2–4 orang"], ["Bidak", "4 per orang"], ["Alat", "1 dadu"]],
+    alt: "Papan ludo dengan empat rumah berwarna, kotak start bertanda panah, empat kotak bintang, dan jalur akhir tiap warna menuju tengah.",
+    sections: [
+      { title: "Menyiapkan papan", ordered: true, list: [
+        "Pilih warna, lalu taruh keempat bidakmu di rumah warna itu.",
+        "Semua melempar dadu untuk menentukan urutan. Angka tertinggi main duluan.",
+        "Kenali papannya: kotak berpanah adalah start warnamu, kotak bintang aman untuk semua, dan jalur berwarna adalah jalan akhirmu ke tengah.",
+      ] },
+      { title: "Jalannya satu giliran", ordered: true, list: [
+        "Lempar dadu.",
+        "Dadu 6 boleh dipakai untuk mengeluarkan satu bidak ke kotak startmu.",
+        "Bidak yang sudah keluar jalan sebanyak angka dadu, searah jarum jam. Pilih satu bidak saja.",
+        "Dapat 6, lempar lagi. Tapi kalau tiga kali 6 berturut-turut, lemparan ketiga hangus dan giliranmu selesai.",
+      ] },
+      { title: "Menangkap dan kotak aman", list: [
+        ["Menangkap", "kalau kamu berhenti di kotak yang berisi satu bidak lawan, bidak itu pulang ke rumahnya dan kamu melempar lagi."],
+        ["Kotak aman", "bidak di kotak start, kotak bintang, dan jalur akhir tidak bisa ditangkap."],
+        ["Menara", "dua bidakmu atau lebih di kotak yang sama membentuk menara. Lawan tidak bisa berhenti di situ."],
+      ] },
+      { title: "Cara menang", lead: "Setelah berkeliling, bidakmu masuk ke jalur akhir warnamu. Bidak harus sampai di tengah dengan angka yang pas; kalau kelebihan, bidak itu tidak bisa jalan. Yang pertama membawa pulang keempat bidaknya menang, dan pemain lain boleh lanjut untuk juara berikutnya." },
+      { title: "Variasi aturan", lead: "Tiap keluarga punya kebiasaan sendiri, jadi sepakati dulu sebelum mulai:", list: [
+        ["Keluar tanpa 6", "angka berapa pun boleh mengeluarkan bidak, dan bidak langsung jalan sejauh itu."],
+        ["Menara menghalangi", "lawan juga tidak boleh melewati menara, bukan hanya berhenti di situ."],
+        ["Tanpa lempar lagi", "dadu 6 atau menangkap lawan tidak memberi lemparan tambahan."],
+        ["Juara 1 selesai", "permainan berhenti begitu satu pemain selesai."],
+      ] },
+      { title: "Tips untuk pemula", list: [
+        "Pakai dadu 6 pertamamu untuk mengeluarkan bidak. Makin banyak bidak di papan, makin banyak pilihanmu.",
+        "Berhentilah di kotak bintang atau bentuk menara kalau ada lawan di belakangmu.",
+        "Bidak lawan yang jaraknya 1 sampai 6 kotak di belakangmu bisa menangkapmu dengan satu lemparan. Jauhkan dulu bidak yang sudah hampir pulang.",
+      ] },
+    ],
+  },
+  en: {
+    page: {
+      title: "How to play ludo: full rules, sixes and towers — Krida",
+      description: "Ludo rules for 2–4 players: leaving the yard with a 6, capturing, safe squares, towers and how to win. With a picture of the board and tips for beginners.",
+      h1: "How to play ludo",
+      lead: "Bring your four tokens out of the yard, take them clockwise around the board, and get them all to the centre. On the way you can capture other players' tokens.",
+      appTitle: "Play ludo on your phone",
+      appText: "Krida shows you which tokens can move. Play the computer, share one phone, play friends nearby without internet, or go online. Free on Android and iPhone. You can change five rules before you start, including towers that block the way.",
+    },
+    facts: [["Players", "2–4"], ["Tokens", "4 each"], ["You need", "1 die"]],
+    alt: "A ludo board with four coloured yards, start squares marked with arrows, four star squares, and each colour's home stretch to the centre.",
+    sections: [
+      { title: "Set up the board", ordered: true, list: [
+        "Pick a colour and put your four tokens in that colour's yard.",
+        "Everyone rolls to set the order. The highest roll goes first.",
+        "Get to know the board: the arrow square is your start, star squares are safe for everyone, and the coloured lane is your home stretch to the centre.",
+      ] },
+      { title: "How a turn works", ordered: true, list: [
+        "Roll the die.",
+        "A 6 can bring one token out of the yard onto your start square.",
+        "A token that is already out walks the number you rolled, clockwise. Choose just one token.",
+        "A 6 lets you roll again. But three 6s in a row burn the third roll and end your turn.",
+      ] },
+      { title: "Captures and safe squares", list: [
+        ["Capture", "if you stop on a square with one opposing token, it goes back to its yard and you roll again."],
+        ["Safe squares", "tokens on a start square, a star square or a home stretch cannot be captured."],
+        ["Tower", "two or more of your tokens on one square form a tower. Opponents cannot stop there."],
+      ] },
+      { title: "How to win", lead: "After going around, your tokens turn into your own home stretch. A token needs the exact number to reach the centre; if the roll is too high, that token cannot move. The first player to bring all four home wins, and the others can play on for the next places." },
+      { title: "Rule variations", lead: "Every family has its own habits, so agree before you start:", list: [
+        ["Out without a 6", "any roll can bring a token out, and it walks that many steps at once."],
+        ["Towers block", "opponents may not pass a tower either, not just stop on it."],
+        ["No extra roll", "a 6 or a capture does not give another roll."],
+        ["First wins", "the game stops as soon as one player is done."],
+      ] },
+      { title: "Tips for beginners", list: [
+        "Use your first 6s to bring tokens out. More tokens on the board means more choices.",
+        "Stop on a star or form a tower when an opponent is behind you.",
+        "An opposing token 1 to 6 squares behind you can capture you with one roll. Move the token that is almost home out of reach first.",
+      ] },
+    ],
+  },
+};
+const c = copy[lang];
+---
+
+<HowToPage lang={lang} guide="ludo" facts={c.facts} {...c.page}>
+  {c.sections.map((s, i) => <Rules of={s}>{i === 0 && <Board label={c.alt} />}</Rules>)}
+</HowToPage>

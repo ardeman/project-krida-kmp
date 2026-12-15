@@ -1,0 +1,39 @@
+---
+/** One werewolf round: night, dawn, discussion, vote, and back to night. */
+interface Props {
+  label: string;
+  steps: [string, string, string, string];
+}
+const { label, steps } = Astro.props;
+const x = (i: number) => 86 + i * 156;
+const fills = ["#1f2d47", "#c9713a", "#4f8a3b", "#7b2d3b"];
+---
+
+<svg class="howto-board" viewBox="0 0 640 214" role="img" aria-label={label}>
+  <defs>
+    <marker id="howto-next" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#c98a3c"></path>
+    </marker>
+  </defs>
+  {steps.map((s, i) => (
+    <>
+      <circle cx={x(i)} cy="62" r="48" fill={fills[i]} />
+      <text x={x(i)} y="140" text-anchor="middle">{s}</text>
+    </>
+  ))}
+  <path d="M96 38a26 26 0 1 0 14 38 22 22 0 0 1-14-38z" fill="#f6e3a8"></path>
+  <g fill="none" stroke="#ffe9b8" stroke-width="5" stroke-linecap="round">
+    <path d="M210 76H274M242 30V38M217 42 222 48M267 42 262 48"></path>
+    <path d="M224 76a18 18 0 0 1 36 0" fill="#ffe9b8"></path>
+  </g>
+  <path d="M376 38h36a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8h-20l-11 11v-11h-5a8 8 0 0 1-8-8V46a8 8 0 0 1 8-8z" fill="#f4f8ea"></path>
+  <g fill="#4f8a3b"><circle cx="383" cy="54" r="3.6"></circle><circle cx="394" cy="54" r="3.6"></circle><circle cx="405" cy="54" r="3.6"></circle></g>
+  <path d="M528 60h52v28h-52z" fill="#f7e6e0"></path>
+  <path d="M542 34h24v26h-24z" fill="#fff"></path>
+  <path d="m547 46 5 6 9-11" fill="none" stroke="#7b2d3b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+  <path d="M536 60h36" stroke="#7b2d3b" stroke-width="4" stroke-linecap="round"></path>
+  <g fill="none" stroke="#c98a3c" stroke-width="5" stroke-linecap="round">
+    {[0, 1, 2].map((i) => <path d={`M${x(i) + 60} 62H${x(i + 1) - 62}`} marker-end="url(#howto-next)" />)}
+    <path d="M554 156V176a14 14 0 0 1-14 14H100a14 14 0 0 1-14-14V160" marker-end="url(#howto-next)"></path>
+  </g>
+</svg>

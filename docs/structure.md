@@ -83,6 +83,7 @@ A change to one side usually needs the same change in the file on the same row.
 |---|---|
 | Online relay (Cloudflare Worker, Durable Object per room, matchmaker, accounts in D1) | `relay/src/` |
 | Website (home, privacy, changelog) | `web/src/` (`privasi`/`en/privacy`, `catatan`/`en/changelog`) |
+| "How to play" web pages | `web/src/guides.ts` (list of games), `web/src/components/howto/`. They repeat the rules in `shared/`: update both when a rule changes, and add a page with each new game |
 | Brand generator | `scripts/brand.swift` → outputs listed in [brand.md](brand.md) |
 | Device install | `scripts/install-android.sh`, `scripts/install-ios.sh` (see [install.md](install.md)) |
 | Commit-message hook | `scripts/git-hooks/commit-msg` |

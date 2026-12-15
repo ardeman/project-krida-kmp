@@ -1,0 +1,117 @@
+---
+/** Rules as the app plays them: shared WerewolfGame (dealRoles) and the `werewolf_*` strings. */
+import type { Lang } from "../../layouts/Base.astro";
+import HowToPage from "./HowToPage.astro";
+import Rules, { type Section } from "./Rules.astro";
+import Round from "./WerewolfRound.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+/** Cards dealt with 5, 6, 7 and 8 players, in the order of `roles`. */
+const deal = [[1, 1, 2, 2], [1, 1, 1, 1], [1, 1, 1, 1], [0, 1, 1, 1], [0, 0, 0, 1], [2, 2, 2, 2]];
+const copy: Record<Lang, { page: Record<"title" | "description" | "h1" | "lead" | "appTitle" | "appText", string>; facts: [string, string][]; alt: string; steps: [string, string, string, string]; roles: string[]; players: string; sections: Section[] }> = {
+  id: {
+    page: {
+      title: "Cara main werewolf: peran, malam, siang, dan voting — Krida",
+      description: "Aturan main werewolf untuk 5–8 orang: pembagian peran, aksi malam, diskusi, voting, kepala desa, dan cara menang. Ada tabel peran dan tips untuk pemula.",
+      h1: "Cara main werewolf",
+      lead: "Beberapa pemain diam-diam adalah serigala. Tiap malam mereka memilih korban, dan tiap siang desa berdiskusi lalu voting. Temukan serigala sebelum mereka menguasai desa.",
+      appTitle: "Main werewolf di HP",
+      appText: "Krida membagikan peran dan menjadi moderator, jadi semua orang bisa ikut main. Main dengan teman di Wi‑Fi yang sama, online, atau berlatih lawan komputer. Diskusinya memakai pilihan klaim dan reaksi, tanpa obrolan bebas. Gratis di Android dan iPhone.",
+    },
+    facts: [["Pemain", "5–8 orang"], ["Tim", "Desa lawan serigala"], ["Peran", "6 macam, rahasia"]],
+    alt: "Satu ronde werewolf: malam, fajar, diskusi, voting, lalu kembali ke malam.",
+    steps: ["Malam", "Fajar", "Diskusi", "Voting"],
+    roles: ["Serigala", "Peramal", "Dokter", "Pemburu", "Penyihir", "Penduduk"],
+    players: "Jumlah pemain",
+    sections: [
+      { title: "Jalannya satu ronde", ordered: true, list: [
+        ["Malam", "semua menutup mata. Serigala memilih satu korban, lalu Peramal, Dokter, dan Penyihir menjalankan aksinya."],
+        ["Fajar", "semua membuka mata. Pemain yang gugur diumumkan dan perannya dibuka."],
+        ["Diskusi", "pemain yang masih hidup saling bertanya, mengaku, dan menuduh. Berbohong boleh."],
+        ["Voting", "tiap orang menunjuk satu pemain. Suara terbanyak gugur. Kalau seri, tidak ada yang gugur."],
+      ], after: "Setelah itu malam datang lagi, sampai salah satu tim menang." },
+      { title: "Peran dan kemampuannya", list: [
+        ["Serigala", "tiap malam memilih satu korban bersama. Sesama serigala saling tahu."],
+        ["Peramal", "tiap malam melihat peran satu pemain."],
+        ["Dokter", "tiap malam melindungi satu pemain dari serigala, boleh dirinya sendiri."],
+        ["Pemburu", "saat gugur, menembak satu pemain lain."],
+        ["Penyihir", "punya dua ramuan sekali pakai: satu menyelamatkan korban malam itu, satu meracuni seorang pemain."],
+        ["Penduduk", "tidak punya aksi malam. Senjatanya adalah diskusi dan suaranya."],
+      ] },
+      { title: "Pembagian peran", lead: "Bagikan kartu peran secara rahasia. Ini pembagian yang dipakai di Krida:" },
+      { title: "Kepala desa", lead: "Di siang pertama, semua pemain memilih seorang kepala desa. Saat voting, suaranya dihitung dua. Kalau gugur, ia menunjuk penggantinya. Ini jabatan, bukan peran, jadi serigala pun bisa terpilih." },
+      { title: "Cara menang", list: [
+        ["Desa", "menang kalau semua serigala sudah gugur."],
+        ["Serigala", "menang kalau jumlahnya sama dengan atau lebih banyak dari pemain lain yang masih hidup."],
+      ] },
+      { title: "Main tanpa aplikasi", lead: "Tulis peran di kertas kecil, lalu bagikan tertutup. Satu orang menjadi moderator dan tidak ikut bermain. Ia memanggil peran satu per satu di malam hari dan mencatat hasilnya. Aturan lain juga umum, misalnya voting ulang kalau seri atau peran yang gugur tetap dirahasiakan, jadi sepakati dulu sebelum mulai." },
+      { title: "Tips untuk pemula", list: [
+        "Sebagai warga desa, ingat siapa menuduh siapa. Serigala sering saling membela atau diam.",
+        "Sebagai Peramal, jangan terlalu cepat mengaku. Serigala akan memilihmu di malam berikutnya.",
+        "Sebagai serigala, ikutlah menuduh dengan wajar. Terlalu diam justru mencurigakan.",
+      ] },
+    ],
+  },
+  en: {
+    page: {
+      title: "How to play werewolf: roles, night, day and voting — Krida",
+      description: "Werewolf rules for 5–8 players: dealing roles, night actions, discussion, voting, the sheriff and how each side wins. With a role table and tips for beginners.",
+      h1: "How to play werewolf",
+      lead: "Some players are secretly werewolves. Every night they pick a victim, and every day the village talks and votes. Find the wolves before they take over the village.",
+      appTitle: "Play werewolf on your phone",
+      appText: "Krida deals the roles and acts as the moderator, so everyone gets to play. Play with friends on the same Wi‑Fi, go online, or practise against the computer. Discussion uses ready-made claims and emotes, with no free-text chat. Free on Android and iPhone.",
+    },
+    facts: [["Players", "5–8"], ["Sides", "Village against wolves"], ["Roles", "6 kinds, secret"]],
+    alt: "One round of werewolf: night, dawn, discussion, vote, then night again.",
+    steps: ["Night", "Dawn", "Discussion", "Vote"],
+    roles: ["Werewolf", "Seer", "Doctor", "Hunter", "Witch", "Villager"],
+    players: "Players",
+    sections: [
+      { title: "How a round works", ordered: true, list: [
+        ["Night", "everyone closes their eyes. The werewolves choose a victim, then the Seer, the Doctor and the Witch act."],
+        ["Dawn", "everyone opens their eyes. Players who died are announced and their roles are shown."],
+        ["Discussion", "the living players question, claim and accuse. Lying is allowed."],
+        ["Vote", "everyone names one player. The most votes is out. In a tie, nobody is."],
+      ], after: "Then night falls again, until one side wins." },
+      { title: "The roles", list: [
+        ["Werewolf", "chooses a victim each night together with the other wolves. Wolves know each other."],
+        ["Seer", "sees one player's role each night."],
+        ["Doctor", "protects one player from the wolves each night, and may pick themselves."],
+        ["Hunter", "shoots one other player when they die."],
+        ["Witch", "has two potions, each used once: one saves that night's victim, one poisons a player."],
+        ["Villager", "has no night action. Their weapons are the discussion and their vote."],
+      ] },
+      { title: "How many of each role", lead: "Deal the role cards in secret. This is the mix Krida uses:" },
+      { title: "The sheriff", lead: "On the first day, everyone elects a sheriff, called Kepala desa in Indonesian. The sheriff's vote counts double. A sheriff who dies names the next one. It is an office, not a role, so a wolf can be elected too." },
+      { title: "How to win", list: [
+        ["The village", "wins when every werewolf is out."],
+        ["The werewolves", "win when they equal or outnumber the other living players."],
+      ] },
+      { title: "Playing without an app", lead: "Write the roles on slips of paper and deal them face down. One person is the moderator and does not play. They call the roles one by one at night and keep track of what happens. Other rules are common too, such as voting again after a tie or keeping a dead player's role secret, so agree before you start." },
+      { title: "Tips for beginners", list: [
+        "In the village, remember who accused whom. Wolves often defend each other or stay quiet.",
+        "As the Seer, don't reveal yourself too early. The wolves will pick you the next night.",
+        "As a wolf, join the accusations in a natural way. Being too quiet looks suspicious.",
+      ] },
+    ],
+  },
+};
+const c = copy[lang];
+---
+
+<HowToPage lang={lang} guide="werewolf" facts={c.facts} {...c.page}>
+  {c.sections.map((s, i) => (
+    <>
+      <Rules of={s}>{i === 0 && <Round label={c.alt} steps={c.steps} />}</Rules>
+      {i === 2 && (
+        <table class="howto-table">
+          <thead><tr><th scope="col">{c.players}</th>{[5, 6, 7, 8].map((n) => <th scope="col">{n}</th>)}</tr></thead>
+          <tbody>{c.roles.map((role, r) => <tr><th scope="row">{role}</th>{deal[r].map((n) => <td>{n || "–"}</td>)}</tr>)}</tbody>
+        </table>
+      )}
+    </>
+  ))}
+</HowToPage>

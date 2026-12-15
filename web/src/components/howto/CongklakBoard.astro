@@ -1,0 +1,60 @@
+---
+/** Congklak board from above, your side at the bottom. Holes are listed left to right. */
+interface Props {
+  label: string;
+  you: string;
+  them: string;
+  top: number[];
+  bottom: number[];
+  /** Seeds in your store (left) and theirs (right), shown as a number. */
+  stores?: [number, number];
+  /** Show which way seeds travel. */
+  arrows?: boolean;
+  /** Column where the last seed landed and shoots the facing hole. */
+  shoot?: number;
+}
+const { label, you, them, top, bottom, stores = [0, 0], arrows = false, shoot } = Astro.props;
+const x = (i: number) => 137 + i * 61;
+const rows = [{ y: 96, holes: top, seed: "#d9a866" }, { y: 184, holes: bottom, seed: "#fbf1dc" }];
+/** Seeds sit in a ring around one in the middle, so up to nine can be counted. */
+const ring = (n: number, r: number): [number, number][] =>
+  n === 1 ? [[0, 0]] : Array.from({ length: n }, (_, i) => {
+    if (n > 5 && i === 0) return [0, 0];
+    const round = n > 5 ? n - 1 : n;
+    const a = ((n > 5 ? i - 1 : i) / round) * 2 * Math.PI - Math.PI / 2;
+    return [Math.cos(a) * r, Math.sin(a) * r];
+  });
+---
+
+<svg class="howto-board" viewBox="0 0 640 280" role="img" aria-label={label}>
+  <defs>
+    <marker id="howto-tip" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10z" fill="context-stroke"></path>
+    </marker>
+  </defs>
+  <rect x="6" y="46" width="628" height="194" rx="92" fill="#6f431d"></rect>
+  <rect x="6" y="40" width="628" height="190" rx="92" fill="#a06a36"></rect>
+  {[[58, stores[0], "#fbf1dc"], [582, stores[1], "#d9a866"]].map(([cx, n, color]) => (
+    <>
+      <ellipse cx={cx} cy="140" rx="35" ry="62" fill="#5a3415" />
+      {(n as number) > 0 && <text class="howto-count" x={cx} y="148" text-anchor="middle" fill={color as string}>{n}</text>}
+    </>
+  ))}
+  {rows.map((row, r) => row.holes.map((n, i) => (
+    <>
+      <circle cx={x(i)} cy={row.y} r="26" fill="#5a3415" stroke={shoot === i ? "#ffd45e" : "none"} stroke-width="4" />
+      {ring(n, 14).map(([dx, dy]) => <circle cx={x(i) + dx} cy={row.y + dy} r="6" fill={shoot === i && r === 1 ? "#ffd45e" : row.seed} />)}
+    </>
+  )))}
+  {arrows && (
+    <g fill="none" stroke="#ffe9c4" stroke-width="4" stroke-linecap="round">
+      <path d="M500 222H140" marker-end="url(#howto-tip)" />
+      <path d="M140 58H500" marker-end="url(#howto-tip)" />
+    </g>
+  )}
+  {shoot !== undefined && (
+    <path d={`M${x(shoot) - 30} 140H106`} fill="none" stroke="#ffd45e" stroke-width="5" stroke-linecap="round" marker-end="url(#howto-tip)" />
+  )}
+  <text x="320" y="26" text-anchor="middle">{them}</text>
+  <text x="320" y="268" text-anchor="middle">{you}</text>
+</svg>

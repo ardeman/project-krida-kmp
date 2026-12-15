@@ -1,0 +1,38 @@
+---
+/** Balok's 8×8 board: the ringed piece fills a row. The shared tray is beside it. */
+interface Props {
+  label: string;
+  tray: string;
+}
+const { label, tray } = Astro.props;
+const cell = 46;
+const colors = { r: "#d9584c", b: "#4f83cc", w: "#f3e3c3" };
+// r and b are the two players' blocks; row 5 is full once the three w cells land.
+const rows = ["........", "......b.", ".....bb.", "r.......", "rr...b..", "rrbwwwbr", ".b....r.", "bb...rr."];
+const pieces = [
+  { y: 92, cells: [[0, 0], [1, 0], [2, 0]], on: true },
+  { y: 192, cells: [[0, 0], [1, 0], [0, 1], [1, 1]] },
+  { y: 316, cells: [[0, 0], [0, 1], [0, 2], [1, 2]] },
+];
+---
+
+<svg class="howto-board" viewBox="0 0 640 400" role="img" aria-label={label}>
+  <rect x="8" y="8" width="384" height="384" rx="18" fill="#8a5a2e"></rect>
+  <rect x="16" y="16" width="368" height="368" rx="10" fill="#5a3415"></rect>
+  {rows.map((row, r) => [...row].map((c, i) => (
+    <rect x={16 + i * cell + 3} y={16 + r * cell + 3} width="40" height="40" rx="7"
+      fill={c === "." ? "#6f431d" : colors[c as keyof typeof colors]} stroke={c === "w" ? "#ffd45e" : "none"} stroke-width="4" />
+  )))}
+  <rect x="15" y={16 + 5 * cell - 1} width="370" height="48" rx="9" fill="none" stroke="#ffd45e" stroke-width="4" stroke-dasharray="10 7"></rect>
+  <text x="528" y="30" text-anchor="middle">{tray}</text>
+  <rect x="424" y="44" width="208" height="348" rx="18" fill="#8a5a2e"></rect>
+  {pieces.map((p) => {
+    const w = Math.max(...p.cells.map(([x]) => x)) + 1;
+    const h = Math.max(...p.cells.map(([, y]) => y)) + 1;
+    const size = 36;
+    return p.cells.map(([x, y]) => (
+      <rect x={528 - (w * size) / 2 + x * size + 2} y={p.y - (h * size) / 2 + y * size + 2} width={size - 4} height={size - 4} rx="6"
+        fill="#f3e3c3" stroke={p.on ? "#ffd45e" : "none"} stroke-width="4" />
+    ));
+  })}
+</svg>

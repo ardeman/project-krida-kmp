@@ -1,0 +1,95 @@
+---
+/** Rules as the app plays them: shared PerangKapalGame and the `perang_kapal_rule_*` strings. */
+import type { Lang } from "../../layouts/Base.astro";
+import HowToPage from "./HowToPage.astro";
+import Board from "./KapalBoard.astro";
+import Rules, { type Section } from "./Rules.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const copy: Record<Lang, { page: Record<"title" | "description" | "h1" | "lead" | "appTitle" | "appText", string>; facts: [string, string][]; alt: string; fleet: string; shots: string; sections: Section[] }> = {
+  id: {
+    page: {
+      title: "Cara main perang kapal: aturan, susunan kapal, dan tips — Krida",
+      description: "Aturan main perang kapal (battleship) untuk 2 orang: menyusun lima kapal di papan 10×10, menembak bergantian, dan menenggelamkan armada lawan. Ada tips menembak.",
+      h1: "Cara main perang kapal",
+      lead: "Perang kapal, atau battleship, dimainkan dua orang. Sembunyikan armadamu, tebak letak kapal lawan, dan tenggelamkan semuanya lebih dulu.",
+      appTitle: "Main perang kapal di HP",
+      appText: "Krida menyembunyikan armadamu dan mencatat semua tembakan. Main lawan komputer, gantian di satu HP, dengan teman di dekatmu tanpa internet, atau online. Gratis di Android dan iPhone. Aturan “Kena, main lagi” bisa kamu pilih sebelum mulai.",
+    },
+    facts: [["Pemain", "2 orang"], ["Papan", "10×10 kotak"], ["Armada", "5 kapal per orang"]],
+    alt: "Dua papan 10×10. Di kiri, contoh susunan lima kapal. Di kanan, catatan tembakan: titik putih meleset, titik merah kena, dan kotak kuning adalah sasaran berikutnya.",
+    fleet: "Armadamu",
+    shots: "Tembakanmu",
+    sections: [
+      { title: "Menyiapkan armada", ordered: true, list: [
+        "Tiap pemain punya papan 10×10 yang tidak boleh dilihat lawan. Di kertas, gambar dua kotak: satu untuk armadamu, satu untuk mencatat tembakanmu.",
+        "Susun lima kapal dengan panjang 5, 4, 3, 3, dan 2 kotak.",
+        "Kapal harus lurus, mendatar atau tegak, dan tidak boleh keluar papan atau bertumpuk. Bersentuhan boleh.",
+        "Lempar dadu atau suit untuk menentukan siapa yang menembak duluan.",
+      ] },
+      { title: "Jalannya satu giliran", ordered: true, list: [
+        "Sebut satu kotak di papan lawan, misalnya C5. Di Krida, cukup ketuk kotaknya.",
+        "Lawan menjawab “kena” atau “meleset”.",
+        "Catat hasilnya, lalu giliran pindah ke lawan, kena ataupun tidak.",
+      ], after: "Kalau semua kotak sebuah kapal sudah kena, kapal itu tenggelam dan pemiliknya harus memberi tahu." },
+      { title: "Cara menang", lead: "Yang pertama menenggelamkan kelima kapal lawan menang. Semuanya ada 17 kotak yang harus kena." },
+      { title: "Variasi aturan", lead: "Sepakati dulu sebelum mulai. Yang sering berbeda:", list: [
+        ["Kena, main lagi", "kalau kena, kamu menembak lagi sampai meleset."],
+        ["Kapal tidak boleh bersentuhan", "harus ada jarak minimal satu kotak di antara kapal."],
+        ["Tembakan beruntun", "tiap giliran kamu menembak sebanyak kapalmu yang masih mengapung."],
+      ] },
+      { title: "Tips menembak", list: [
+        "Tembak berselang-seling seperti papan catur. Kapal terpendek panjangnya 2, jadi tidak ada kapal yang bisa lolos dari pola itu.",
+        "Begitu kena, tembak kotak di sebelahnya. Kalau dua kotak kena sebaris, teruskan ke kedua ujungnya.",
+        "Jangan menaruh semua kapal di satu sudut. Satu tembakan beruntung bisa membuka semuanya.",
+      ] },
+    ],
+  },
+  en: {
+    page: {
+      title: "How to play battleship: rules, ship setup and tips — Krida",
+      description: "Battleship rules for 2 players: place five ships on a 10×10 grid, take turns firing, and sink the enemy fleet. With a picture and tips for finding ships faster.",
+      h1: "How to play battleship",
+      lead: "Battleship, perang kapal in Indonesian, is a game for two. Hide your fleet, guess where the other fleet is, and sink it all first.",
+      appTitle: "Play battleship on your phone",
+      appText: "Krida hides your fleet and keeps track of every shot. Play the computer, share one phone, play friends nearby without internet, or go online. Free on Android and iPhone. You can turn on “Hit, go again” before you start.",
+    },
+    facts: [["Players", "2"], ["Board", "10×10 squares"], ["Fleet", "5 ships each"]],
+    alt: "Two 10×10 grids. On the left, an example of five placed ships. On the right, a record of shots: white dots are misses, red dots are hits, and the yellow square is the next target.",
+    fleet: "Your fleet",
+    shots: "Your shots",
+    sections: [
+      { title: "Set up your fleet", ordered: true, list: [
+        "Each player has a 10×10 grid the other must not see. On paper, draw two grids: one for your fleet and one to record your shots.",
+        "Place five ships with lengths 5, 4, 3, 3 and 2.",
+        "Ships are straight, across or upright, and may not leave the board or overlap. Touching is fine.",
+        "Roll a die or play rock-paper-scissors to see who fires first.",
+      ] },
+      { title: "How a turn works", ordered: true, list: [
+        "Call one square on the other board, such as C5. In Krida you just tap it.",
+        "Your opponent answers “hit” or “miss”.",
+        "Write it down. Then it is your opponent's turn, hit or not.",
+      ], after: "When every square of a ship has been hit, the ship sinks and its owner must say so." },
+      { title: "How to win", lead: "The first player to sink all five enemy ships wins. That takes 17 hits." },
+      { title: "Rule variations", lead: "Agree on these before you start. They often differ:", list: [
+        ["Hit, go again", "after a hit you fire again until you miss."],
+        ["Ships may not touch", "there must be at least one empty square between ships."],
+        ["Salvo", "each turn you fire as many shots as you have ships afloat."],
+      ] },
+      { title: "Tips for finding ships", list: [
+        "Fire in a checkerboard pattern. The shortest ship is 2 squares long, so no ship can hide from it.",
+        "After a hit, try the squares next to it. With two hits in a line, carry on at both ends.",
+        "Don't put every ship in one corner. One lucky shot could give them all away.",
+      ] },
+    ],
+  },
+};
+const c = copy[lang];
+---
+
+<HowToPage lang={lang} guide="perang-kapal" facts={c.facts} {...c.page}>
+  {c.sections.map((s, i) => <Rules of={s}>{i === 0 && <Board label={c.alt} fleet={c.fleet} shots={c.shots} />}</Rules>)}
+</HowToPage>
