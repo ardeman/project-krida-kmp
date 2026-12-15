@@ -620,6 +620,11 @@ person may have 10 reports waiting (`too_many_pending`). Pictures share a daily 
 it rejects every waiting report from that report's sender and answers `{count}`.
 `POST /v1/testers/credit/hide` with `{name}` (staff, step-up) takes one name off the
 public list without touching points.
+For staff, `GET /v1/testers/me` adds `links`: the newest 100 tester links
+(`{contact, name, game, linkedAt, redeemed}`). `POST /v1/testers/unlink` with
+`{contact, linkedAt}` (staff, step-up) removes that link so both accounts can link again;
+`missing` (404) when the link has changed. Redeemed rewards and spent points stay, and a
+once-only reward cannot be redeemed again.
 For the owner (not admins), `GET /v1/testers/me` adds `merchOrders`: pending merch orders
 with shipping details, account age in days, prize balance and the weekly cups that paid
 merch points (`{cup, place, points, field, sharedIp}`). `POST /v1/testers/merch` with
@@ -635,7 +640,8 @@ Per-IP (and per-email for forgot) rate limits live in D1 (`uji_rate_limits`), so
 they survive Worker isolate restarts. Over the limit returns `{error:"slow_down"}`
 with status 429.
 
-Staff mutations (`POST /v1/testers/review`, `POST /v1/testers/role`) require an email
+Staff mutations (`POST /v1/testers/review`, `POST /v1/testers/role`,
+`POST /v1/testers/unlink`) require an email
 step-up: `POST /v1/testers/admin/stepup` with `{}` sends a 6-digit code (10 min), then
 `{code}` returns `{ok, token}` (15 min). Clients send `x-uji-stepup: <token>` (CORS
 allows that header). Missing step-up answers `{error:"step_up"}` with 403. Bearer

@@ -280,3 +280,69 @@ test("public launch guards: legacy accounts, floods, renames and the public list
   // Shipping addresses are for the owner alone, not for admins or the admin token.
   assert.equal((await call("merch", { id: crypto.randomUUID(), status: "shipped" }, ADMIN)).error, "owner_only");
 });
+
+test("staff can undo a wrong tester link, and only the link they saw", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const raw = new DatabaseSync(":memory:");
+  const worker = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}#unlink`);
+  const DB = {
+    prepare(sql) {
+      const bind = (...args) => ({
+        first: () => raw.prepare(sql).get(...args),
+        all: () => ({ results: raw.prepare(sql).all(...args) }),
+        run: () => ({ meta: raw.prepare(sql).run(...args) }),
+      });
+      return { ...bind(), bind };
+    },
+    batch: statements => statements.map(stmt => stmt.run()),
+  };
+  const ADMIN = "admin-token-for-tests";
+  const call = async (path, body, auth) => {
+    const url = new URL("https://example.org/v1/testers/" + path);
+    const headers = { "content-type": "application/json" };
+    if (auth) headers.authorization = "Bearer " + auth;
+    const init = body ? { method: "POST", headers, body: JSON.stringify(body) } : { headers };
+    const res = await worker.handleTesters(new Request(url, init), { DB, ADMIN_TOKEN: ADMIN }, url);
+    return { ...await res.json(), status: res.status };
+  };
+  await call("name", { name: "x" }); // creates the schema
+  const session = (token, person) => raw.prepare(
+    "INSERT INTO uji_sessions (token, person_id, created_at) VALUES (?, ?, datetime('now'))",
+  ).run(token, person);
+  raw.exec(`
+    INSERT INTO uji_people (id,name,contact,points,role,created_at) VALUES
+      ('p','Sari','sari@example.org',3,'user','now'), ('s','Staff','staff@example.org',0,'admin','now');`);
+  const staffToken = "S".repeat(32), userToken = "U".repeat(32);
+  session(staffToken, "s");
+  session(userToken, "p");
+
+  // No game accounts yet: the staff page still loads.
+  assert.deepEqual((await call("me", null, staffToken)).links, []);
+  raw.exec(`
+    CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+    INSERT INTO users VALUES ('wrong','Budi');
+    INSERT INTO uji_links VALUES ('p','wrong',1000);
+    INSERT INTO uji_redemptions VALUES ('r','p','wrong','frame_tester',5,1500);`);
+  assert.deepEqual((await call("me", null, staffToken)).links, [
+    { contact: "sari@example.org", name: "Sari", game: "Budi", linkedAt: 1000, redeemed: 1 },
+  ]);
+  assert.equal((await call("me", null, userToken)).links, undefined);
+
+  const body = { contact: "sari@example.org", linkedAt: 1000 };
+  const links = () => raw.prepare("SELECT COUNT(*) AS n FROM uji_links").get().n;
+  assert.equal((await call("unlink", body)).status, 401);
+  assert.equal((await call("unlink", body, userToken)).status, 401);
+  assert.equal((await call("unlink", body, staffToken)).error, "step_up");
+  assert.equal((await call("unlink", { contact: body.contact }, ADMIN)).error, "incomplete");
+  assert.equal((await call("unlink", { ...body, linkedAt: 999 }, ADMIN)).error, "missing");
+  assert.equal(links(), 1);
+
+  assert.equal((await call("unlink", body, ADMIN)).status, 200);
+  assert.equal(links(), 0);
+  assert.equal((await call("unlink", body, ADMIN)).status, 404);
+  const audit = raw.prepare("SELECT target, detail FROM uji_admin_audit WHERE action = 'tester_unlink'").all();
+  assert.deepEqual(audit.map(a => ({ ...a })), [{ target: "sari@example.org", detail: "wrong · Budi" }]);
+  // The ledger stays, so a once-only reward cannot be redeemed again on another account.
+  assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM uji_redemptions").get().n, 1);
+  assert.equal(raw.prepare("SELECT points FROM uji_people WHERE id = 'p'").get().points, 3);
+});

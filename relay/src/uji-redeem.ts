@@ -113,6 +113,46 @@ export async function redeemLinkCode(
   return { ok: true, name: user?.name ?? "" };
 }
 
+export interface StaffLink {
+  contact: string;
+  name: string;
+  game: string;
+  linkedAt: number;
+  redeemed: number;
+}
+
+/** Staff side: the newest links, with how many rewards each tester has redeemed. */
+export async function staffLinks(db: D1Database): Promise<StaffLink[]> {
+  const rows = await db.prepare(
+    `SELECT p.contact, p.name, COALESCE(u.name, '') AS game, l.linked_at AS linkedAt,
+            (SELECT COUNT(*) FROM uji_redemptions r WHERE r.person_id = l.person_id) AS redeemed
+     FROM uji_links l JOIN uji_people p ON p.id = l.person_id
+     LEFT JOIN users u ON u.id = l.user_id
+     ORDER BY l.linked_at DESC LIMIT 100`,
+  ).bind().all<StaffLink>();
+  return rows.results ?? [];
+}
+
+/**
+ * Staff side: removes one link so both accounts can link again. `linkedAt` is the link the
+ * staff member saw, so a newer one is never removed by mistake. Redeemed rewards and spent
+ * points stay as they are. Answers the game account's id and name for the audit, or null.
+ */
+export async function unlink(
+  db: D1Database,
+  contact: string,
+  linkedAt: number,
+): Promise<{ userId: string; game: string } | null> {
+  const gone = await db.prepare(
+    `DELETE FROM uji_links
+     WHERE person_id = (SELECT id FROM uji_people WHERE contact = ?) AND linked_at = ?
+     RETURNING user_id`,
+  ).bind(contact, linkedAt).first<{ user_id: string }>();
+  if (!gone) return null;
+  const user = await db.prepare("SELECT name FROM users WHERE id = ?").bind(gone.user_id).first<{ name: string }>();
+  return { userId: gone.user_id, game: user?.name ?? "" };
+}
+
 /** SQL for the spendable balance of person `?`. Takes the person id twice. */
 const BALANCE_SQL = `(
   (SELECT COUNT(*) FROM uji_reports WHERE person_id = ? AND status = 'verified') * ${REDEEM_REPORT_POINTS}

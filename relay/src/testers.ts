@@ -3,7 +3,7 @@ import {
   payoutBalance, payoutHistory, validWithdrawal, requestPayout, cancelPayout, startPayout, closePayout,
 } from "./partner";
 import { closeOrder, merchQueue } from "./merch";
-import { UJI_REDEEM_SCHEMA, cleanLinkCode, redeem, redeemLinkCode, rewardsView } from "./uji-redeem";
+import { UJI_REDEEM_SCHEMA, cleanLinkCode, redeem, redeemLinkCode, rewardsView, staffLinks, unlink } from "./uji-redeem";
 /**
  * Tester ledger for the marketing site (`/uji/`, `/ajak/`, and the EN paths).
  *
@@ -705,6 +705,7 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
   if (path === "/v1/testers/password/reset" && request.method === "POST") return postReset(request, env);
   if (path === "/v1/testers/promo" && request.method === "POST") return postPromo(request, env);
   if (path === "/v1/testers/link" && request.method === "POST") return postLink(request, env);
+  if (path === "/v1/testers/unlink" && request.method === "POST") return postUnlink(request, env);
   if (path === "/v1/testers/redeem" && request.method === "POST") return postRedeem(request, env);
   if (path === "/v1/testers/review" && request.method === "POST") return postReview(request, env);
   if (path === "/v1/testers/role" && request.method === "POST") return postRole(request, env);
@@ -783,6 +784,8 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
       merchOrders: "owner" in actor && actor.owner ? await merchQueue(env.DB!).catch(() => []) : undefined,
       mail: mail.results || [],
       admins: admins.results || [],
+      // `users` belongs to accounts.ts and may not exist yet on a fresh database.
+      links: await staffLinks(env.DB!).catch(() => []),
       audit: audit.results || [],
     }, 200);
   }
@@ -1006,6 +1009,20 @@ async function postLink(request: Request, env: TesterEnv): Promise<Response> {
   const result = await redeemLinkCode(env.DB!, actor.id, cleanLinkCode(body?.code));
   if (!result.ok) return json({ error: result.error }, result.error === "bad_code" ? 400 : 409);
   return json({ ok: true, rewards: await rewardsView(env.DB!, actor.id) }, 200);
+}
+
+/** Staff: removes a wrong tester link so the right game account can be linked. */
+async function postUnlink(request: Request, env: TesterEnv): Promise<Response> {
+  const gate = await requireStepUp(request, env);
+  if ("error" in gate) return gate.error;
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const contact = cleanContact(body?.contact);
+  const linkedAt = Number(body?.linkedAt);
+  if (!contact || !Number.isSafeInteger(linkedAt) || linkedAt <= 0) return json({ error: "incomplete" }, 400);
+  const gone = await unlink(env.DB!, contact, linkedAt);
+  if (!gone) return json({ error: "missing" }, 404);
+  await writeAudit(env, gate.actor, "tester_unlink", contact, gone.userId + " · " + gone.game);
+  return json({ ok: true }, 200);
 }
 
 /** Spends report points on one reward for the linked game account. */

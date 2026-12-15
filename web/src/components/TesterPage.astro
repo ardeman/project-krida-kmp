@@ -71,6 +71,8 @@ const copy = {
     linkCode: "Kode dari Krida",
     linkHint: "Di Krida, buka Akun lalu Tautkan akun penguji.",
     linkSend: "Tautkan",
+    links: "Tautan akun game",
+    linksLead: "Lepas tautan yang salah supaya penguji bisa menautkan akun Krida yang benar.",
   },
   en: {
     title: "Krida Community Tester",
@@ -124,6 +126,8 @@ const copy = {
     linkCode: "Code from Krida",
     linkHint: "In Krida, open Account, then Link tester account.",
     linkSend: "Link",
+    links: "Game account links",
+    linksLead: "Remove a wrong link so the tester can link the right Krida account.",
   },
 }[lang];
 ---
@@ -188,6 +192,13 @@ const copy = {
         </form>
         <div class="uji-rows uji-rows--grid" id="uji-rewards"></div>
         <p class="uji-result" id="uji-redeem-result" hidden></p>
+      </section>
+
+      <section class="uji-card" id="uji-links-card" hidden>
+        <h2>{copy.links}</h2>
+        <p>{copy.linksLead}</p>
+        <p class="uji-result" id="uji-links-result" role="status" hidden></p>
+        <div class="uji-rows uji-rows--grid" id="uji-links"></div>
       </section>
 
       <section class="uji-card">
@@ -451,6 +462,7 @@ const copy = {
       if (me.owner && Array.isArray(me.merchOrders) && me.merchOrders.length) showMerchQueue(me.merchOrders);
     }
     showRewards(me.owner ? null : me.rewards);
+    showLinks(me.owner ? me.links : null);
     const reportCard = form?.closest("section");
     if (reportCard) reportCard.hidden = !!me.owner;
     const intro = document.getElementById("uji-intro");
@@ -738,6 +750,67 @@ const copy = {
       });
       card.appendChild(actions);
       mine.appendChild(card);
+    });
+  }
+  // Staff: tester accounts linked to a game account, each with a button to undo the link.
+  function showLinks(links) {
+    const card = document.getElementById("uji-links-card");
+    const box = document.getElementById("uji-links");
+    if (!card || !box) return;
+    const result = document.getElementById("uji-links-result");
+    const rows = Array.isArray(links) ? links : [];
+    // Stay open after the last link is removed, so its confirmation can be read.
+    card.hidden = !links || (!rows.length && result.hidden);
+    box.replaceChildren();
+    const tell = (id, enText) => {
+      result.hidden = false;
+      result.textContent = t(id, enText);
+    };
+    rows.forEach((row) => {
+      const item = document.createElement("div");
+      item.className = "uji-report";
+      const line = (text, className) => {
+        const p = document.createElement("p");
+        p.className = className;
+        p.textContent = text;
+        item.appendChild(p);
+      };
+      const game = row.game || t("tanpa nama", "no name");
+      line(row.name + " → " + game, "uji-row-title");
+      line(row.contact, "uji-muted uji-row-sub");
+      line(
+        new Date(row.linkedAt).toLocaleDateString(t("id-ID", "en-GB"), { day: "numeric", month: "short", year: "numeric" }) +
+          " · " + t(row.redeemed + " hadiah ditukar", row.redeemed + (row.redeemed === 1 ? " reward redeemed" : " rewards redeemed")),
+        "uji-muted uji-row-sub",
+      );
+      const actions = document.createElement("div");
+      actions.className = "uji-actions";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "install-link";
+      button.textContent = t("Lepas tautan", "Unlink");
+      button.setAttribute("aria-label", button.textContent + ": " + row.contact);
+      button.addEventListener("click", () => {
+        if (!confirm(t(
+          "Lepas tautan " + row.contact + " dari akun Krida \"" + game + "\"? Hadiah yang sudah ditukar tetap di akun itu dan poinnya tidak kembali.",
+          "Unlink " + row.contact + " from the Krida account \"" + game + "\"? Rewards already redeemed stay on that account and their points are not returned.",
+        ))) return;
+        button.disabled = true;
+        staffPost("/v1/testers/unlink", { contact: row.contact, linkedAt: row.linkedAt })
+          .then((out) => {
+            const error = out.ok ? "" : out.body && out.body.error;
+            if (out.ok) tell("Tautan " + row.contact + " dilepas.", row.contact + " was unlinked.");
+            else if (error === "step_up") tell("Konfirmasi admin belum selesai.", "Admin confirmation was not finished.");
+            else if (error === "missing") tell("Tautan ini sudah berubah. Daftarnya dimuat ulang.", "This link has changed. The list was reloaded.");
+            else tell("Belum berhasil. Coba lagi.", "That did not work. Try again.");
+            if (out.ok || error === "missing") loadMe();
+          })
+          .catch(() => tell("Belum berhasil. Coba lagi.", "That did not work. Try again."))
+          .then(() => { button.disabled = false; });
+      });
+      actions.appendChild(button);
+      item.appendChild(actions);
+      box.appendChild(item);
     });
   }
   function hideCredit(name) {
