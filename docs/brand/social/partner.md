@@ -1,11 +1,12 @@
 # Krida Partner campaign
 
-**Partly posted on 2026-12-16** by hand, with the owner's word:
+**Posted on 2026-12-16** by hand, with the owner's word:
 
 - Instagram: https://www.instagram.com/reel/Dg_lkAiPJCX/
 - Facebook: https://www.facebook.com/reel/2473702830052265
 - YouTube: https://youtube.com/shorts/AzqTSaFzJrE
-- TikTok and Threads: not posted yet, they wait for the owner to sign in.
+- TikTok: https://www.tiktok.com/@mr.ardeman/video/7719732571332005138
+- Threads: https://www.threads.com/@mr.ardeman/post/Dg_mIXSHT3d
 
 Metricool failed first ("You have reached your Metricool account limit."). Its five failed entries
 are still in the planner: delete them so nothing goes out twice.
