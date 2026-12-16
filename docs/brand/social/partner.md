@@ -4,11 +4,12 @@ Ready since 2026-12-15, **not posted**. The owner publishes it once Apple approv
 
 ## Before posting
 
-- [ ] Images, video and captions use the new names: the page is "Ajak Teman", the code "kode
+- [x] Images, video and captions use the new names: the page is "Ajak Teman", the code "kode
       ajakan"; "Partner" is only the person (see [decisions.md](../../decisions.md)).
-- [ ] 1.0.15 is live on the App Store (older iPhone versions have no partner code field).
-- [ ] One real purchase made with a partner code shows up in the order queue on `/uji/`, then
+- [x] 1.0.15 is live on the App Store (older iPhone versions have no partner code field). Checked 2026-12-16.
+- [ ] One real purchase made with a partner code shows up in the order queue on `/merch/`, then
       refund it and check that it is reversed. Store test accounts don't count as a purchase.
+      Not done: production had 0 invites and 0 orders on 2026-12-16.
 - [ ] `https://krida.ardeman.com/ajak/` opens and makes a code.
 - [ ] The rates below still match [decisions.md](../../decisions.md) and the Partner page.
 
@@ -26,9 +27,9 @@ Post (video):
 
 > Punya teman yang suka main congklak, ludo, atau gaple?
 >
-> Aku buka Krida Partner. Kamu dapat kode sendiri, ajak teman main, dan kalau mereka beli Krida Plus atau Hapus Iklan, kamu dapat komisi. Temanmu tetap bisa main gratis.
+> Sekarang kamu bisa jadi Partner Krida. Kamu dapat kode ajakan sendiri, ajak teman main, dan kalau mereka beli Krida Plus atau Hapus Iklan, kamu dapat komisi. Temanmu tetap bisa main gratis.
 >
-> Kalau kamu jadi Partner, siapa yang pertama kamu ajak main?
+> Siapa yang pertama kamu ajak main?
 
 Reply 1 (`partner-3.png`):
 
@@ -43,7 +44,7 @@ Reply 2 (`partner-2.png`):
 
 > Biar jelas dari awal: ini bukan cara cepat dapat uang. Tanpa pembelian, tidak ada komisi.
 >
-> Buat kode dan baca syarat lengkapnya di sini:
+> Daftar dan baca syarat lengkapnya di sini:
 > https://krida.ardeman.com/ajak/
 
 ## Instagram
@@ -52,10 +53,10 @@ Carousel `partner-1.png` to `partner-3.png`:
 
 > Ajak teman main, dapat komisi. 🎲
 >
-> Krida Partner sudah dibuka. Kamu dapat kode sendiri untuk mengajak teman main congklak, ludo, gaple, dan permainan tradisional lain di Krida.
+> Sekarang kamu bisa jadi Partner Krida. Kamu dapat kode ajakan sendiri untuk mengajak teman main congklak, ludo, gaple, dan permainan tradisional lain di Krida.
 >
 > Caranya:
-> 1. Buat kode gratis di krida.ardeman.com/ajak
+> 1. Daftar gratis di krida.ardeman.com/ajak, kodemu langsung jadi
 > 2. Ajak teman main. Mereka memasukkan kodemu sebelum pembelian pertama
 > 3. Dapat komisi saat mereka membeli Krida Plus atau Hapus Iklan
 >
@@ -63,7 +64,7 @@ Carousel `partner-1.png` to `partner-3.png`:
 >
 > Pendapatan bersih dihitung setelah potongan toko. Tiap transaksi ditahan 30 hari. Pencairan mulai Rp50.000, untuk usia 18 tahun ke atas. Tanpa pembelian, tidak ada komisi.
 >
-> #KridaPartner #KridaGame #PermainanTradisional #GameIndonesia
+> #KridaGame #PermainanTradisional #GameIndonesia
 
 ## Facebook
 
@@ -74,19 +75,19 @@ Same three images and text as Instagram, with the address written as
 
 Title: `Ajak main, dapat komisi`
 
-> Punya teman yang suka main game? Ajak ke Krida pakai kodemu. Kalau mereka beli Krida Plus atau Hapus Iklan, kamu dapat komisi. Syarat lengkap di krida.ardeman.com/ajak #KridaPartner #KridaGame #GameIndonesia
+> Punya teman yang suka main game? Ajak ke Krida pakai kode ajakanmu. Kalau mereka beli Krida Plus atau Hapus Iklan, kamu dapat komisi. Syarat lengkap di krida.ardeman.com/ajak #KridaGame #GameIndonesia
 
 ## YouTube Shorts
 
 Title: `Ajak teman main Krida, dapat komisi`. Category Gaming, not made for kids.
 
-> Krida Partner: buat kode gratis, ajak teman main, dan dapat komisi saat mereka membeli Krida Plus atau Hapus Iklan.
+> Jadi Partner Krida: daftar gratis, ajak teman main pakai kode ajakanmu, dan dapat komisi saat mereka membeli Krida Plus atau Hapus Iklan.
 >
-> Buat kode dan baca syarat: https://krida.ardeman.com/ajak/
+> Daftar dan baca syarat: https://krida.ardeman.com/ajak/
 >
 > 20% dari pendapatan bersih pembelian pertama
 > 5% dari tiga perpanjangan pertama Plus bulanan
 >
 > Tiap transaksi ditahan 30 hari. Pencairan mulai Rp50.000, untuk usia 18 tahun ke atas. Tanpa pembelian, tidak ada komisi.
 >
-> #KridaPartner #KridaGame #GameIndonesia
+> #KridaGame #GameIndonesia
