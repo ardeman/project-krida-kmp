@@ -1,6 +1,74 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Home and room screens now fill a larger tablet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home and room screens now fill a larger tablet."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Layar beranda dan ruang kini memenuhi tablet yang lebih besar."
+          }
+        }
+      }
+    },
+    "Dragging a Balok piece now follows your finger.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dragging a Balok piece now follows your finger."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menyeret keping Balok kini mengikuti jarimu."
+          }
+        }
+      }
+    },
+    "Start stays on screen on a short portrait home.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start stays on screen on a short portrait home."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tombol Mulai tetap terlihat di beranda potret yang pendek."
+          }
+        }
+      }
+    },
+    "The Congklak card shows the board and its seeds.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Congklak card shows the board and its seeds."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu Congklak menampilkan papan beserta bijinya."
+          }
+        }
+      }
+    },
     "Stars you earn offline are now kept and added to your account once you are back online.": {
       "extractionState": "manual",
       "localizations": {

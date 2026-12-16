@@ -96,10 +96,10 @@
     <string name="whats_new_title">Yang Baru</string>
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">
-        <item>Bintang yang kamu dapat saat offline kini tersimpan dan masuk ke akunmu begitu online lagi.</item>
-        <item>Poin hadiah dari Piala Mingguan kini bernama tiket.</item>
-        <item>Kode partner kini bernama kode ajakan.</item>
-        <item>Ukuran unduhan Krida kini lebih kecil.</item>
+        <item>Layar beranda dan ruang kini memenuhi tablet yang lebih besar.</item>
+        <item>Menyeret keping Balok kini mengikuti jarimu.</item>
+        <item>Tombol Mulai tetap terlihat di beranda potret yang pendek.</item>
+        <item>Kartu Congklak menampilkan papan beserta bijinya.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
     <string name="hint">Petunjuk (tonton iklan)</string>

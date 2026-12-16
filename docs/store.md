@@ -181,29 +181,29 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.15`, Android `versionCode` `16` / iOS build `18` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.16`, Android `versionCode` `17` / iOS build `19` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
 
-### What’s New — 1.0.15 (id)
+### What’s New — 1.0.16 (id)
 
-> Bintang yang kamu dapat saat offline kini tersimpan dan masuk ke akunmu begitu online lagi.
-> Poin hadiah dari Piala Mingguan kini bernama tiket.
-> Kode partner kini bernama kode ajakan.
-> Ukuran unduhan Krida kini lebih kecil.
+> Layar beranda dan ruang kini memenuhi tablet yang lebih besar.
+> Menyeret keping Balok kini mengikuti jarimu.
+> Tombol Mulai tetap terlihat di beranda potret yang pendek.
+> Kartu Congklak menampilkan papan beserta bijinya.
 
-### What’s New — 1.0.15 (en-US)
+### What’s New — 1.0.16 (en-US)
 
-> Stars you earn offline are now kept and added to your account once you are back online.
-> Prize points from the weekly cup are now called tickets.
-> Partner codes are now called invite codes.
-> Krida is now a smaller download.
+> Home and room screens now fill a larger tablet.
+> Dragging a Balok piece now follows your finger.
+> Start stays on screen on a short portrait home.
+> The Congklak card shows the board and its seeds.
 
 ### App Store “What’s New”
 
 The App Store text and the in-app What's New card on iOS (`WhatsNew.swift`) must not mention
-Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). The 1.0.15 lines
+Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). The 1.0.16 lines
 above name no platform, so both stores use them as they are.
 
 **Graphics:** shipping files in `docs/brand/store/` (Play icon 512×512, feature graphic

@@ -11,6 +11,22 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.16 (Android build 17 / iOS build 19) — 2026-12-16
+
+### id
+
+- Layar beranda dan ruang kini memenuhi tablet yang lebih besar.
+- Menyeret keping Balok kini mengikuti jarimu.
+- Tombol Mulai tetap terlihat di beranda potret yang pendek.
+- Kartu Congklak menampilkan papan beserta bijinya.
+
+### en-US
+
+- Home and room screens now fill a larger tablet.
+- Dragging a Balok piece now follows your finger.
+- Start stays on screen on a short portrait home.
+- The Congklak card shows the board and its seeds.
+
 ## 1.0.15 (Android build 16 / iOS build 18) — 2026-12-15
 
 ### id

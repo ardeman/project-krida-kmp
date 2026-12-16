@@ -35,10 +35,10 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "Stars you earn offline are now kept and added to your account once you are back online.",
-        "Prize points from the weekly cup are now called tickets.",
-        "Partner codes are now called invite codes.",
-        "Krida is now a smaller download.",
+        "Home and room screens now fill a larger tablet.",
+        "Dragging a Balok piece now follows your finger.",
+        "Start stays on screen on a short portrait home.",
+        "The Congklak card shows the board and its seeds.",
     ]
 }
 

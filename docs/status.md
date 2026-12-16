@@ -1,7 +1,7 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-12-15.
+file in the same commit when an item is done or a new one comes up. Last updated 2026-12-16.
 
 ## Next
 
@@ -284,15 +284,13 @@ Real users will try online play first; don't push for these, ask whether feedbac
 
 ## Release setup
 
-- **Current release: 1.0.15** (2026-12-15; owner: on its own, without a new feature). Relay star
-  balance, smaller download, "tickets" and "invite code", no tester link button.
-  Play: versionCode 16 sent to production at 100% the same day. App Store: 1.0.14 never came out
-  on iPhone (rejected twice for 3.1.2 and 2.3.10, then build 17 withdrawn while waiting); 1.0.15
-  build 18 took its place, submitted 2026-12-15 with the Plus group and both subscriptions, waiting
-  for review. Released automatically after approval; the public iPhone version is 1.0.11.
-  Not checked on a real phone (owner's call): stars earned offline are added once after going
-  online, and the menu music loop restart. Notes for
-  every version are in [changelog.md](changelog.md).
+- **Current release: 1.0.16** (2026-12-16). Tablet home and rooms fill the stage, Balok drag
+  follows the finger, portrait Start stays visible, and the Congklak card shows the board
+  and its seeds. Play: versionCode 17 to production at 100%. App Store: build 19 submitted
+  for review. 1.0.15 (Play 16 / iOS 18, 2026-12-15) is the previous public version: relay star
+  balance, smaller download, "tickets" and "invite code". 1.0.14 never came out on iPhone
+  (rejected twice for 3.1.2 and 2.3.10, then build 17 withdrawn). Not checked on a real phone.
+  Notes for every version are in [changelog.md](changelog.md).
 - **Path (owner, 2026-11-13):** both stores go straight to production (no TestFlight goal;
   Play closed testing ended with production access, 2026-12-14). Public pages:
   `https://apps.apple.com/app/id6832093929` and
