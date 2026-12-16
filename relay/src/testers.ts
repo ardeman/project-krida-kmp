@@ -1,7 +1,8 @@
 import {
-  PARTNER_SCHEMA, partnerSummary, reviewPartner, reviewQueue, staffPromos, MIN_PAYOUT,
+  PARTNER_SCHEMA, partnerCode, partnerSummary, reviewPartner, reviewQueue, staffPromos, MIN_PAYOUT,
   payoutBalance, payoutHistory, validWithdrawal, requestPayout, cancelPayout, startPayout, closePayout,
 } from "./partner";
+import { INVITE_STARS_SCHEMA, inviteStarsView, payInviter, stopInviteStars } from "./invite-stars";
 import { logError } from "./log";
 import { closeOrder, merchQueue } from "./merch";
 import {
@@ -500,6 +501,7 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
         ),
         ...PARTNER_SCHEMA.map(sql => env.DB!.prepare(sql)),
         ...UJI_REDEEM_SCHEMA.map(sql => env.DB!.prepare(sql)),
+        ...INVITE_STARS_SCHEMA.map(sql => env.DB!.prepare(sql)),
         env.DB!.prepare(
           `CREATE TABLE IF NOT EXISTS uji_rate_limits (
              key TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL)`,
@@ -768,6 +770,7 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
     await writeAudit(env, gate.actor, "partner_" + input.action, input.store + ":" + input.order, String(input.net ?? ""));
     return json({ ok: true }, 200);
   }
+  if (path === "/v1/testers/invite-stars" && request.method === "POST") return postInviteStars(request, env);
   if (path === "/v1/testers" && request.method === "GET") return getCredits(env);
   if (path === "/v1/testers/me" && request.method === "GET") return getMe(request, env);
   if (path === "/v1/testers/usage" && request.method === "GET") return getUsage(request, env);
@@ -848,8 +851,11 @@ async function ownView(env: TesterEnv, person: Person) {
     linkedGame(db, person.id),
     db.prepare(`SELECT 1 AS ok FROM uji_verified WHERE person_id = ?1`).bind(person.id).first(),
   ]);
-  const [balance, history, partner] = await Promise.all([
+  // Stars that waited for a game account are paid the first time the page opens after linking.
+  await payInviter(db, person.id).catch((e) => logError("testers.payInviter", e));
+  const [balance, history, partner, inviteStars] = await Promise.all([
     payoutBalance(db, person.id), payoutHistory(db, person.id), partnerSummary(db, person.id),
+    inviteStarsView(db, person.id).catch((e) => { logError("testers.inviteStars", e); return null; }),
   ]);
   return {
     ownReports: reports.results || [],
@@ -857,6 +863,7 @@ async function ownView(env: TesterEnv, person: Person) {
     code: promo.code,
     payout: { enabled: payoutEnabled(env), minimum: MIN_PAYOUT, balance, history },
     partner,
+    inviteStars,
     redeemable: true,
     linked,
     proven: !!proven,
@@ -1368,6 +1375,22 @@ async function postUnlink(request: Request, env: TesterEnv): Promise<Response> {
   const gone = await unlink(env.DB!, contact, linkedAt);
   if (!gone) return json({ error: "missing" }, 404);
   await writeAudit(env, gate.actor, "tester_unlink", contact, gone.userId + " · " + gone.game);
+  return json({ ok: true }, 200);
+}
+
+/** Staff: stops or resumes invite stars for one code, when its friends look made up. */
+async function postInviteStars(request: Request, env: TesterEnv): Promise<Response> {
+  const gate = await requireStepUp(request, env);
+  if ("error" in gate) return gate.error;
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const code = partnerCode(body?.code);
+  if (!code || typeof body?.stop !== "boolean") return json({ error: "incomplete" }, 400);
+  const found = await stopInviteStars(env.DB!, code, body.stop);
+  if (!found) return json({ error: "missing" }, 404);
+  // Admins never handle what is their own: the owner or another admin does.
+  if (found.contact === gate.actor.label) return json({ error: "own" }, 403);
+  await found.run();
+  await writeAudit(env, gate.actor, body.stop ? "invite_stars_stop" : "invite_stars_resume", found.contact, code);
   return json({ ok: true }, 200);
 }
 

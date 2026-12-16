@@ -112,7 +112,8 @@ test("only the owner may read usage", async () => {
 test("partner lists are capped with waiting rows first, and totals stay per partner", async () => {
   const { PARTNER_SCHEMA, PARTNER_ROWS, partnerSummary, staffPromos, payoutBalance, payoutHistory, reviewQueue } = await load("partner");
   const raw = new DatabaseSync(":memory:");
-  for (const sql of PARTNER_SCHEMA) raw.exec(sql);
+  const { INVITE_STARS_SCHEMA } = await load("invite-stars");
+  for (const sql of [...PARTNER_SCHEMA, ...INVITE_STARS_SCHEMA]) raw.exec(sql);
   raw.exec(`CREATE TABLE uji_people (id TEXT PRIMARY KEY, name TEXT NOT NULL, contact TEXT NOT NULL, points INTEGER NOT NULL DEFAULT 0);
     INSERT INTO uji_people VALUES ('a','Ada','a@example.org',0),('b','Budi','b@example.org',0);
     INSERT INTO uji_promos VALUES ('KR-A','a','x'),('KR-B','b','y')`);

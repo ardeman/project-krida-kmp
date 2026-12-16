@@ -16,6 +16,7 @@ import type { Env } from "./index";
 import { INVITE_MS, type Invite } from "./inbox";
 import { logError } from "./log";
 import { PUSH_SCHEMA, pushInvite, savePushToken } from "./push";
+import { INVITE_STARS_SCHEMA, settleFriend } from "./invite-stars";
 import { merch, MERCH_SCHEMA } from "./merch";
 import { CUPS_SCHEMA, TITLE_CUP, prizePointsBalance, routeCups, weeklyCup } from "./cups";
 import { verifyRemoveAds, PLUS_ITEMS, PLUS_SCHEMA, routePlus, syncAnnualBonus } from "./plus";
@@ -95,6 +96,7 @@ const SCHEMA = [
   ...MERCH_SCHEMA,
   ...UJI_REDEEM_SCHEMA,
   ...STARS_SCHEMA,
+  ...INVITE_STARS_SCHEMA,
 ];
 
 interface User {
@@ -565,6 +567,8 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
     db.prepare("DELETE FROM uji_links WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM uji_link_codes WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM uji_email_codes WHERE user_id = ?").bind(user.id),
+    // The inviter keeps the stars; the friend's id is replaced by a random one.
+    db.prepare("UPDATE invite_rewards SET friend = ? WHERE friend = ?").bind(crypto.randomUUID(), user.id),
     ...detachBuyer(db, user.id),
     db.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
   ]);
@@ -859,7 +863,7 @@ async function grantProgress(db: D1Database, user: User, input: Record<string, u
   const now = Date.now();
   const grant = grantFor(key, num(input.xp), Math.max(0, num(input.stars)), now);
   if (!grant) return fail(400, "bad_request");
-  return json(await settle(async () => {
+  const snapshot = await settle(async () => {
     const book = await readBook(db, user.id, now);
     const snap = parseSnap(book.progress ?? undefined) ?? { ...EMPTY_PROGRESS };
     const seen = await db.prepare(
@@ -882,7 +886,19 @@ async function grantProgress(db: D1Database, user: User, input: Record<string, u
       keys: [key],
     }, now);
     return { done, value: next };
-  }));
+  });
+  // An invited friend's game may be the one that earns the invite stars. A problem there
+  // must not cost the player the game's own reward.
+  if (key.startsWith("finish:")) {
+    try {
+      if (await settleFriend(db, user.id, now)) {
+        return json(parseSnap((await readBook(db, user.id, now)).progress ?? undefined) ?? snapshot);
+      }
+    } catch (e) {
+      logError("invite stars", e);
+    }
+  }
+  return json(snapshot);
 }
 
 function parseSnap(raw: string | undefined): ProgressSnap | null {

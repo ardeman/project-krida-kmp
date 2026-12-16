@@ -478,7 +478,7 @@ the account deletes the ledger.
 
 The relay counts the stars (`relay/src/stars.ts`); every credit and spend is a `star_log`
 row. Per account and UTC day, grants and sync together add at most 275 stars. Achievements
-come on top: 20 each, at most 200 a day and 320 in all. Plus, cup and tester stars are
+come on top: 20 each, at most 200 a day and 320 in all. Plus, cup, tester and invite stars are
 written by the relay and do not count.
 
 - **grant** takes only these keys, and the sent amounts just tell a win from a loss and
@@ -628,8 +628,9 @@ one invite code per email (`KR-` plus six unambiguous characters). It adds no
 points: `points_added` is always 0, and repeating the call returns the same code. Any other
 account gets its code on its first `GET /v1/testers/me`.
 `GET /v1/testers/me` includes `code` for a user, or a `promos` list for staff (newest 40:
-`{code, name, contact, points, joined, purchases, renewals, pending, reversed, approved}` —
-the same invite counts as each partner's results card, plus approved commission IDR). An
+`{code, name, contact, points, joined, purchases, renewals, pending, reversed, approved,
+active, stars, stopped}` — the same invite counts as each partner's results card, plus approved
+commission IDR and invite stars). An
 admin's answer also has what a user's has (`code`, `points`, `partner`, `payout`, `rewards`),
 with their own reports in `ownReports`; reviewing their own report or unlinking their own
 game account answers `own` (403). There
@@ -772,6 +773,17 @@ orders. Check for missing transactions against store history before approval.
 Order IDs are unique per store. Voided Play purchases and signed Apple refunds/revokes
 reverse matching commissions. A reversed first order remains first. On account deletion
 the relay removes the game link and keeps a random ledger key for existing orders.
+
+**Invite stars** (`relay/src/invite-stars.ts`). After each new `finish:` grant the relay
+checks whether the player is an invited friend who is now active: code entered on an account at
+most 7 days old, and finished games on 3 different days (Jakarta time, by arrival) within 30
+days of the code. The friend then gets 30 stars, and the `progress/grant` answer already
+includes them. The inviter gets 50 stars on the linked game account, for at most 5 friends a
+calendar month; without a link they wait until a `GET /v1/testers/me` after linking. One
+`invite_rewards` row per friend makes each pay once. `GET /v1/testers/me` adds `inviteStars`
+(`{active, onWay, received, waiting, month, monthMax, stopped}`, or null) for code holders.
+Staff stop or resume a code with `POST /v1/testers/invite-stars` `{code, stop}` (step-up and
+audited; `missing` 404, `own` 403). Commission is not affected.
 
 `GET /v1/testers/me` adds `partner` (joined, purchases, renewals, pending, reversed, approved IDR)
 for code holders and `partnerOrders` only for the owner. `POST /v1/testers/partner`

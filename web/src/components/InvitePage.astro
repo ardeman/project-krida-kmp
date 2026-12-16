@@ -12,6 +12,7 @@ interface Props {
 const { lang } = Astro.props;
 const root = import.meta.env.BASE_URL.replace(/\/$/, "");
 const home = lang === "en" ? `${root}/en/` : `${root}/`;
+const settings = lang === "en" ? `${root}/en/settings/` : `${root}/pengaturan/`;
 const alternates = { id: "ajak/", en: "en/invite/" };
 const relay = "https://krida-relay.ardeman.com";
 const site = lang === "en" ? "https://krida.ardeman.com/en/" : "https://krida.ardeman.com/";
@@ -33,6 +34,7 @@ const copy = {
       "Temanmu memasukkan kodemu di layar Akun sebelum pertama kali masuk, atau sebelum pembelian pertama.",
     ],
     steps: [
+      "Temanmu main di 3 hari berbeda: kamu dapat 50 bintang, dia dapat 30.",
       "Dapat 20% saat pemain yang kamu ajak membeli pertama kali, plus 5% dari tiga perpanjangan pertama Plus bulanan.",
     ],
     detailsTitle: "Syarat lengkap",
@@ -46,6 +48,9 @@ const copy = {
       "Transaksi uji, pembelian gratis dan ajakan ke akun sendiri tidak dihitung. Pengembalian dana tidak menambah jatah perpanjangan.",
       "Setelah 30 hari sejak tiap pembayaran, kami mencocokkan transaksi dengan laporan toko. Komisi dihitung dari penerimaan bersih dalam rupiah dan dibulatkan ke bawah. Pengembalian dana membatalkan komisi. Pencairan mulai Rp50.000 ke rekening bank atau e-wallet atas namamu sendiri.",
     ],
+    starsTitle: "Bintang ajakan",
+    starsLead: "Temanmu main di 3 hari berbeda, kamu dapat 50 bintang dan dia dapat 30.",
+    starsRule: "Bintang ajakan: temanmu membuat akun game baru dengan kodemu, lalu menyelesaikan permainan di 3 hari berbeda dalam 30 hari. Kamu dapat 50 bintang, temanmu 30, tanpa perlu membeli. Bintangmu dihitung untuk paling banyak 5 teman per bulan dan masuk ke akun game yang terhubung. Bintang tidak bisa diuangkan.",
     results: "Hasil ajakan",
     staffResults: "Ajakan",
     codeTitle: "Kode ajakan",
@@ -79,6 +84,7 @@ ${site}?ref=(tulis kodemu)`,
       "Your friend enters your code on the Account screen before their first sign-in, or before their first purchase.",
     ],
     steps: [
+      "Your friend plays on 3 different days: you get 50 stars, they get 30.",
       "Earn 20% when an invited player first buys, plus 5% on the first three renewals of monthly Plus.",
     ],
     detailsTitle: "Full terms",
@@ -92,6 +98,9 @@ ${site}?ref=(tulis kodemu)`,
       "Test orders, free purchases and self-referrals are excluded. A refund does not add another eligible renewal.",
       "After 30 days from each payment, we check the purchase against the store report. We calculate your share from net proceeds in rupiah and round down. Refunds cancel commissions. Withdraw at least Rp50,000 to your own bank account or e-wallet.",
     ],
+    starsTitle: "Invite stars",
+    starsLead: "When your friend plays on 3 different days, you get 50 stars and they get 30.",
+    starsRule: "Invite stars: your friend makes a new game account with your code, then finishes a game on 3 different days within 30 days. You get 50 stars and your friend gets 30, with no purchase needed. Your stars count for at most 5 friends a month and go to your linked game account. Stars cannot be exchanged for money.",
     results: "Invite results",
     staffResults: "Invites",
     codeTitle: "Invite code",
@@ -142,6 +151,7 @@ ${site}?ref=(write your code)`,
           <summary>{copy.detailsTitle}</summary>
           <p class="guest-copy">{copy.enter}</p>
           {copy.intro.map((p) => <p>{p}</p>)}
+          <p>{copy.starsRule}</p>
           <p>{copy.adult} <a href={`${root}/${copy.termsPath}`}>{copy.termsLabel}</a>.</p>
         </details>
       </section>
@@ -151,6 +161,12 @@ ${site}?ref=(write your code)`,
       <section class="uji-card" id="ajak-staff" hidden>
         <h2>{copy.invites}</h2>
         <div id="ajak-staff-out"></div>
+      </section>
+
+      <section class="uji-card" id="ajak-stars" hidden aria-live="polite">
+        <h2>{copy.starsTitle}</h2>
+        <p>{copy.starsLead}</p>
+        <div id="ajak-stars-out"></div>
       </section>
 
       <section class="uji-card" id="ajak-mine" hidden>
@@ -173,7 +189,7 @@ ${site}?ref=(write your code)`,
           </div>
           <p class="uji-result" id="ajak-copied" hidden></p>
         </div>
-        <form class="uji-form" id="ajak-form" novalidate data-lang={lang} data-relay={relay}>
+        <form class="uji-form" id="ajak-form" novalidate data-lang={lang} data-relay={relay} data-settings={settings}>
           <div class="uji-grid">
             <div>
               <label for="promo-name">{copy.name}</label>
@@ -288,7 +304,8 @@ ${site}?ref=(write your code)`,
     const pending = n(row.pending);
     const reversed = n(row.reversed);
     const approved = n(row.approved);
-    if (!joined && !purchases && !renewals && !pending && !reversed && !approved) {
+    const active = n(row.active);
+    if (!joined && !purchases && !renewals && !pending && !reversed && !approved && !active) {
       return t("Belum ada aktivitas", "No activity yet");
     }
     const parts = [
@@ -299,11 +316,63 @@ ${site}?ref=(write your code)`,
     ];
     if (reversed) parts.push(t(reversed + " dibatalkan", reversed + " reversed"));
     if (approved) parts.push(t("disetujui " + money(approved), "approved " + money(approved)));
+    if (active) parts.push(t(active + " aktif, " + n(row.stars) + " bintang", active + " active, " + n(row.stars) + " stars"));
     return parts.join(" · ");
+  }
+
+  /** Staff: stops or resumes a code's invite stars; its commission stays as it is. */
+  function starsSwitch(parent, row) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "install-link uji-unlink";
+    button.textContent = row.stopped ? t("Lanjutkan bintang ajakan", "Resume invite stars") : t("Hentikan bintang ajakan", "Stop invite stars");
+    parent.appendChild(button);
+    button.onclick = async () => {
+      if (!confirm(button.textContent + " · " + row.code)) return;
+      button.disabled = true;
+      try {
+        const out = await window.UjiStepUp.staffPost(relay + "/v1/testers/invite-stars", { code: row.code, stop: !row.stopped });
+        if (!out.ok) throw Error();
+        loadMe();
+      } catch {
+        button.textContent = t("Belum tersimpan. Coba lagi.", "Not saved. Try again.");
+        button.disabled = false;
+      }
+    };
+  }
+
+  /** Counts only: the relay never says who the friends are. */
+  function showStars(me) {
+    const card = document.getElementById("ajak-stars");
+    const out = document.getElementById("ajak-stars-out");
+    const s = me && me.code && me.inviteStars;
+    card.hidden = !s;
+    out.replaceChildren();
+    if (!s) return;
+    window.partnerStats(out, [
+      [t("Teman aktif", "Active friends"), s.active],
+      [t("Sedang jalan", "On the way"), s.onWay],
+      [t("Bintang diterima", "Stars received"), s.received],
+      ...(s.waiting ? [[t("Bintang menunggu", "Stars waiting"), s.waiting]] : []),
+    ]);
+    if (s.stopped) {
+      lineIn(out, t("Bintang ajakan untuk kode ini dihentikan. Hubungi kami jika ini keliru.", "Invite stars are stopped for this code. Contact us if this is a mistake."));
+    } else if (!me.linked) {
+      const line = lineIn(out, "");
+      const link = document.createElement("a");
+      link.href = document.getElementById("ajak-form").dataset.settings;
+      link.textContent = t("Hubungkan akun game", "Link your game account");
+      line.append(link, s.waiting
+        ? t(" untuk menerima " + s.waiting + " bintang.", " to receive " + s.waiting + " stars.")
+        : t(" supaya bintangmu bisa masuk.", " so your stars can arrive."));
+    } else if (s.month >= s.monthMax) {
+      lineIn(out, t("Bulan ini sudah " + s.monthMax + " teman. Bintang ajakan mulai lagi bulan depan.", s.monthMax + " friends this month. Invite stars start again next month."));
+    }
   }
 
   function setSignedInChrome(on) {
     if (!on) {
+      showStars(null);
       const payouts = document.getElementById("partner-payouts");
       payouts.replaceChildren();
       payouts.hidden = true;
@@ -414,6 +483,7 @@ ${site}?ref=(write your code)`,
       name.value = me.name;
       name.closest("div").hidden = true;
     }
+    showStars(me);
     const makeCard = document.getElementById("ajak-make");
     if (makeCard) makeCard.hidden = !!me.owner && !me.canPassword;
 
@@ -452,6 +522,7 @@ ${site}?ref=(write your code)`,
           const code = document.createElement("span");
           code.className = "uji-code ajak-row-code";
           code.textContent = row.code;
+          if (row.active || row.stopped) starsSwitch(person, row);
           card.append(person, code);
           rows.appendChild(card);
         });

@@ -194,6 +194,10 @@ export type StaffPromo = {
   pending: number;
   reversed: number;
   approved: number;
+  /** Invite stars (invite-stars.ts): active friends, stars given or waiting, stopped by staff. */
+  active: number;
+  stars: number;
+  stopped: number;
 };
 
 /** Staff Invite list: newest codes with the same counts as each partner's results card. */
@@ -202,7 +206,10 @@ export async function staffPromos(db: D1Database, limit = 40): Promise<StaffProm
     SELECT pr.code, p.name, p.contact, p.points,
       COALESCE(s.joined, 0) AS joined, COALESCE(s.purchases, 0) AS purchases,
       COALESCE(s.renewals, 0) AS renewals, COALESCE(s.pending, 0) AS pending,
-      COALESCE(s.reversed, 0) AS reversed, COALESCE(s.approved, 0) AS approved
+      COALESCE(s.reversed, 0) AS reversed, COALESCE(s.approved, 0) AS approved,
+      (SELECT COUNT(*) FROM invite_rewards i WHERE i.partner = pr.person_id) AS active,
+      (SELECT COALESCE(SUM(i.stars), 0) FROM invite_rewards i WHERE i.partner = pr.person_id) AS stars,
+      EXISTS (SELECT 1 FROM invite_stars_stopped x WHERE x.partner = pr.person_id) AS stopped
     FROM uji_promos pr JOIN uji_people p ON p.id = pr.person_id
     LEFT JOIN (
       SELECT r.partner AS person_id,

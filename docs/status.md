@@ -19,6 +19,24 @@ file in the same commit when an item is done or a new one comes up. Last updated
   [brand/social/partner.md](brand/social/partner.md), not posted. Publish on the owner's word once
   Apple approves 1.0.15; the checks to do first are in that file.
 
+- **Stars for inviting friends (2026-12-16):** built in the relay and on `/ajak/`
+  ([mockups/invite-stars.md](mockups/invite-stars.md)), checked with tests only. Open: a real
+  friend in production, the 13+ promotion, and later an in-app message and share button.
+
+- **PP Tunas self-assessment, waits until Krida has a real audience (owner, 2026-12-16):** Indonesia's
+  child protection rule (PP 17/2025, Permen Komdigi 9/2026) asks electronic system operators,
+  games included, to assess their own risk for children; the last date given is 2026-12-31. Krida is
+  probably in scope: a Komdigi official said it covers every kind of service operating in Indonesia
+  ([InfoPublik](https://infopublik.id/kategori/pp-tunas/997333/kemkomdigi-perkuat-kesiapan-pengawasan-pp-tunas-15-ribu-pse-masuk-cakupan)),
+  and no exemption for small developers was found. Who doesn't file may be listed as high risk,
+  which means no accounts under 16
+  ([Katadata](https://katadata.co.id/digital/teknologi/6aa9345be45f6/daftar-lengkap-plf-kategori-risiko-tinggi-pp-tunas-ada-youtube-dan-telegram)).
+  Later: ask sekretariat.tunas@komdigi.go.id (address from news reports) and check PSE
+  registration. Sooner if Komdigi writes first, or before digital prizes open.
+
+- **Digital prizes for tickets (2026-12-16):** proposal only, waits for net income of Rp250,000 a
+  month ([mockups/digital-prizes.md](mockups/digital-prizes.md)).
+
 - **Public launch of /uji/, /ajak/ and /merch/ (2026-12-14):** tester guards built
   (legacy password takeover closed, flood limits, rename log and cap, reject-all, hide a
   public name, Settings page) and weekly merch guards built (8-player field, 14-day

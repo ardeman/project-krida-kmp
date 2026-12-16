@@ -615,6 +615,16 @@ in the same commit as the code.
   achievements, with 500 more at first sign-in for guest stars and items. Balances and items
   from before stay. On a signed-in phone the relay's balance is the final number; rewards
   and purchases made offline are sent later. Details in [protocol.md](protocol.md).
+- **Komdigi paperwork waits (owner, 2026-12-16):** the PP Tunas self-assessment and PSE
+  registration wait until Krida has a real audience, since the project may not take off. The
+  known risk is in [status.md](status.md).
+- **Stars for inviting friends (owner, 2026-12-16):** a friend who takes a `KR-` code on a
+  game account at most 7 days old and finishes a game on 3 different days within 30 days
+  earns the inviter 50 stars and gets 30. At most 5 friends a month pay the inviter. No
+  purchase and no age question: it gives teens (13–17) a reward, while cash withdrawal stays
+  18+. Commission is never turned into stars, because stars have no price. Promote it
+  separately from commission, never to children under 13, and never as a reward for an
+  install or a rating. Details in [mockups/invite-stars.md](mockups/invite-stars.md).
 - **Achievement badges (owner, 2026-12-13):** each achievement row has its own badge,
   drawn in code on both platforms (no image assets): game glyph on the game card's colour,
   tier from the ring (bronze first win, gold 10 wins, accent for "play every game" and the
