@@ -5,7 +5,7 @@ import {
 import { logError } from "./log";
 import { closeOrder, merchQueue } from "./merch";
 import {
-  UJI_REDEEM_SCHEMA, cleanLinkCode, gameUser, linkAccounts, redeem, redeemLinkCode, type GameUser, rewardsView, staffLinks, unlink,
+  UJI_REDEEM_SCHEMA, cleanLinkCode, gameUser, googleEmailMatches, linkAccounts, redeem, redeemLinkCode, type GameUser, rewardsView, staffLinks, unlink,
 } from "./uji-redeem";
 import { usageReport, type GameUsage } from "./usage";
 /**
@@ -1165,6 +1165,10 @@ async function postSocialEmail(request: Request, env: TesterEnv): Promise<Respon
   const contact = cleanContact(body?.contact);
   if (!contact) return json({ error: "incomplete" }, 400);
   if (contact === ownerEmail(env)) return json({ error: "account" }, 403);
+  // Google already verified this same address, so no second letter is needed.
+  if (await googleEmailMatches(env.DB!, game.id, contact)) {
+    return connectProvedEmail(request, env, game, contact, cleanName(body?.name));
+  }
   if (
     await limited(env, clientIp(request), "social-ip", 12, 15 * 60 * 1000) ||
     await limited(env, game.id, "social-send", 4, 15 * 60 * 1000) ||
@@ -1202,13 +1206,23 @@ async function postSocialVerify(request: Request, env: TesterEnv): Promise<Respo
   const spent = await db.prepare(`DELETE FROM uji_email_codes WHERE user_id = ?1 AND code_hash = ?2 RETURNING user_id`)
     .bind(game.id, row.code_hash).first();
   if (!spent) return json({ error: "code" }, 401);
+  return connectProvedEmail(request, env, game, row.contact, name);
+}
 
-  // Linked in another tab meanwhile.
+/**
+ * The email is proven (a code, or Google's verified address matching it). Makes or finds
+ * the site account, links this game account, and signs in. An existing link to a different
+ * game account is left alone.
+ */
+async function connectProvedEmail(
+  request: Request, env: TesterEnv, game: GameUser, contact: string, name: string,
+): Promise<Response> {
+  const db = env.DB!;
   const before = await linkedSession(env, game.id);
   if (before) return before;
 
   const find = () => db.prepare(`SELECT id, pass_hash FROM uji_people WHERE contact = ?1`)
-    .bind(row.contact).first<{ id: string; pass_hash: string | null }>();
+    .bind(contact).first<{ id: string; pass_hash: string | null }>();
   let person = await find();
   let passwordCleared = false;
   if (person) {
@@ -1216,15 +1230,16 @@ async function postSocialVerify(request: Request, env: TesterEnv): Promise<Respo
     // iPhone, Google on Android). If a stranger made it, a password reset removes it.
     const other = await db.prepare(`SELECT 1 AS ok FROM uji_links WHERE person_id = ?1`).bind(person.id).first();
     if (other) return json({ error: "already_linked" }, 409);
-    passwordCleared = (await claimEmail(env, person.id, row.contact)).first && !!person.pass_hash;
+    passwordCleared = (await claimEmail(env, person.id, contact)).first && !!person.pass_hash;
   } else {
+    if (!name) return json({ error: "incomplete" }, 400);
     if (await limited(env, clientIp(request), "signup", SIGNUPS_PER_IP, HOUR)) return json({ error: "slow_down" }, 429);
     await db.prepare(
       `INSERT OR IGNORE INTO uji_people (id, name, contact, points, role, created_at)
        VALUES (?1, ?2, ?3, 0, 'user', datetime('now'))`,
-    ).bind(await personId(row.contact), name, row.contact).run();
+    ).bind(await personId(contact), name, contact).run();
     person = (await find())!;
-    await claimEmail(env, person.id, row.contact);
+    await claimEmail(env, person.id, contact);
   }
   const result = await linkAccounts(db, person.id, game.id);
   if (!result.ok) return json({ error: result.error }, 409);
@@ -1272,7 +1287,17 @@ async function postLink(request: Request, env: TesterEnv): Promise<Response> {
     ? await linkAccounts(env.DB!, actor.id, game.id)
     : await redeemLinkCode(env.DB!, actor.id, cleanLinkCode(body?.code));
   if (!result.ok) return json({ error: result.error }, result.error === "bad_code" ? 400 : 409);
-  return json({ ok: true, rewards: await rewardsView(env.DB!, actor.id) }, 200);
+  // The Google account just signed in as this same address, so the site email is verified.
+  // The password and the link stay: this session already belongs to the account.
+  const person = actor as Person;
+  let proven = !!await env.DB!.prepare(`SELECT 1 AS ok FROM uji_verified WHERE person_id = ?1`).bind(person.id).first();
+  if (!proven && game && await googleEmailMatches(env.DB!, game.id, person.contact)) {
+    await env.DB!.prepare(`INSERT OR IGNORE INTO uji_verified (person_id, verified_at) VALUES (?1, ?2)`)
+      .bind(person.id, Date.now()).run();
+    proven = true;
+    await writeAudit(env, { key: person.id, label: person.contact, owner: false }, "email_prove", person.contact, "google");
+  }
+  return json({ ok: true, proven, rewards: await rewardsView(env.DB!, actor.id) }, 200);
 }
 
 /**

@@ -668,12 +668,16 @@ while version 1.0.14 is in use.
   no second account is made. Signing in with the old password links it too.
 - **Emails are never matched by themselves.** Sign-up does not check the address, so anyone
   could have registered someone else's email first. The first time an email is proven by a
-  sign-in code or a password reset, an unproven password, its sessions and its game link are
-  removed. A code never replaces an existing link: it answers `already_linked`, and only a
-  reset or staff frees it. Google or Apple alone does not prove the site email (those
-  addresses can differ). Settings can mail a verify code to the site contact; that proof
-  keeps the password, sessions and game link. The Settings page shows whether the email is
-  verified.
+  sign-in code, a password reset, or a verified Google email that is the same address, an
+  unproven password, its sessions and its game link are removed. A code never replaces an
+  existing link: it answers `already_linked`, and only a reset or staff frees it. A different
+  Google or Apple address does not prove the site email. Signing in on the site with Google
+  does, when Google has verified that same address (owner, 2026-12-16): an account already
+  linked to that Google account is marked verified and keeps its password and link; an
+  unlinked account is linked and, the first time, cleared like a sign-in code. The address
+  is not stored, only a hash for 15 minutes. Apple on the site still sends no email. Settings
+  can mail a verify code to the site contact; that proof keeps the password, sessions and
+  game link. The Settings page shows whether the email is verified.
 - **Signed in by email, not linked:** merch shows the catalogue and asks for the game account.
   Once linked, email sign-in shows merch points and orders, but redeeming or cancelling needs
   Google or Apple, because a site password must not act as the game account.

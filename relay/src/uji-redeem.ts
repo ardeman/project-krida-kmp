@@ -28,8 +28,12 @@ export const UJI_REDEEM_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS uji_email_codes (
      user_id TEXT PRIMARY KEY, contact TEXT NOT NULL, code_hash TEXT NOT NULL,
      tries INTEGER NOT NULL DEFAULT 0, expires INTEGER NOT NULL)`,
-  // Tester accounts whose email was proven by a letter (a code or a password reset).
+  // Tester accounts whose email was proven (a letter, a password reset, or a matching Google email).
   `CREATE TABLE IF NOT EXISTS uji_verified (person_id TEXT PRIMARY KEY, verified_at INTEGER NOT NULL)`,
+  // Hash of a verified Google email, kept a few minutes so a site sign-in can compare it.
+  // The address itself is not stored.
+  `CREATE TABLE IF NOT EXISTS uji_google_mail (
+     user_id TEXT PRIMARY KEY, contact_hash TEXT NOT NULL, expires INTEGER NOT NULL)`,
   // Signed-in Settings verify: code mailed to the site email (not the game provider email).
   `CREATE TABLE IF NOT EXISTS uji_prove_codes (
      person_id TEXT PRIMARY KEY, code_hash TEXT NOT NULL,
@@ -130,6 +134,58 @@ export async function linkAccounts(
   if (own.user_id !== userId) return { ok: false, error: "already_linked" };
   const user = await db.prepare("SELECT name FROM users WHERE id = ?").bind(userId).first<{ name: string }>();
   return { ok: true, name: user?.name ?? "" };
+}
+
+const GOOGLE_MAIL_MS = 15 * 60_000;
+const MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function cleanMail(raw: unknown): string {
+  const s = String(raw ?? "").trim().toLowerCase();
+  if (!MAIL_RE.test(s) || s.length > 80) return "";
+  return s;
+}
+
+async function mailHash(contact: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(contact));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Remembers a Google email Google has already verified, as a hash, for a few minutes.
+ * When this game account is already linked to the site account with that same email,
+ * the site email is verified. The address is not written down.
+ */
+export async function noteGoogleEmail(db: D1Database, userId: string, email: unknown): Promise<void> {
+  const contact = cleanMail(email);
+  if (!contact) return;
+  const hash = await mailHash(contact);
+  const now = Date.now();
+  await db.prepare("DELETE FROM uji_google_mail WHERE expires < ?1").bind(now).run();
+  await db.prepare(
+    `INSERT INTO uji_google_mail (user_id, contact_hash, expires) VALUES (?1, ?2, ?3)
+     ON CONFLICT(user_id) DO UPDATE SET contact_hash = ?2, expires = ?3`,
+  ).bind(userId, hash, now + GOOGLE_MAIL_MS).run();
+  // The tester tables appear with the first site visit; a game-only sign-in has nothing to prove.
+  try {
+    const person = await db.prepare(
+      `SELECT p.id, p.contact FROM uji_links l JOIN uji_people p ON p.id = l.person_id WHERE l.user_id = ?1`,
+    ).bind(userId).first<{ id: string; contact: string }>();
+    if (!person || (await mailHash(cleanMail(person.contact))) !== hash) return;
+    await db.prepare(`INSERT OR IGNORE INTO uji_verified (person_id, verified_at) VALUES (?1, ?2)`)
+      .bind(person.id, now).run();
+  } catch {
+    // uji_people is created on the first tester request.
+  }
+}
+
+/** True when this game session just signed in with Google as this same address. */
+export async function googleEmailMatches(db: D1Database, userId: string, email: unknown): Promise<boolean> {
+  const contact = cleanMail(email);
+  if (!contact) return false;
+  const row = await db.prepare(
+    `SELECT contact_hash FROM uji_google_mail WHERE user_id = ?1 AND expires >= ?2`,
+  ).bind(userId, Date.now()).first<{ contact_hash: string }>();
+  return !!row && row.contact_hash === await mailHash(contact);
 }
 
 export interface GameUser {

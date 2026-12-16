@@ -305,7 +305,22 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
     });
     submit(mailForm, async () => {
       if (!mailForm.elements.name.value.trim()) throw new Error("incomplete");
-      await login.post("testers/social/email", login.game(), { contact: mailForm.elements.contact.value });
+      const session = await login.post("testers/social/email", login.game(), {
+        contact: mailForm.elements.contact.value,
+        name: mailForm.elements.name.value,
+      });
+      // The same Google email is already verified, so there is no code to type.
+      if (session.token) {
+        login.saveTester(session);
+        if (session.passwordCleared) {
+          alert(t(
+            "Akun tertaut. Demi keamanan, kata sandi lama email ini dihapus. Buat yang baru di Pengaturan kalau perlu.",
+            "Accounts linked. To keep the account safe, the old password of this email was removed. Set a new one in Settings if you need it.",
+          ));
+        }
+        done(session.owner);
+        return;
+      }
       codeForm.hidden = false;
       codeForm.elements.code.focus();
       note("auth-step-result", t("Kode sudah dikirim ke email itu. Berlaku 10 menit.", "The code is on its way to that email. It lasts 10 minutes."));

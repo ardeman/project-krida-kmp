@@ -30,12 +30,11 @@ const copy = {
     name: "Nama",
     saveName: "Simpan nama",
     proveTitle: "Verifikasi email",
-    proveLead: "Daftar tidak memeriksa email. Kirim kode ke email akun situs ini. Email Google atau Apple di game boleh berbeda dan tidak memverifikasi email situs.",
+    proveLead: "Silakan verifikasi email.",
     proveSend: "Kirim kode",
     proveCode: "Kode 6 digit",
     proveGo: "Verifikasi",
     proveYes: "Email terverifikasi.",
-    proveNo: "Email belum diverifikasi.",
     passTitle: "Ganti kata sandi",
     current: "Kata sandi sekarang",
     next: "Kata sandi baru (min. 8)",
@@ -69,12 +68,11 @@ const copy = {
     name: "Name",
     saveName: "Save name",
     proveTitle: "Verify email",
-    proveLead: "Sign-up does not check the address. Send a code to this site account email. Your Google or Apple game email may differ and does not verify the site email.",
+    proveLead: "Please verify your email.",
     proveSend: "Send code",
     proveCode: "6-digit code",
     proveGo: "Verify",
     proveYes: "Email verified.",
-    proveNo: "Email not verified.",
     passTitle: "Change password",
     current: "Current password",
     next: "New password (8 or more)",
@@ -125,41 +123,41 @@ const copy = {
         </form>
       </section>
 
-      <section class="uji-card" id="set-prove-card" hidden>
-        <h2>{copy.proveTitle}</h2>
-        <p id="set-prove-yes" class="uji-muted" hidden>{copy.proveYes}</p>
-        <div id="set-prove-ask" hidden>
-          <p class="uji-muted" id="set-prove-no">{copy.proveNo}</p>
-          <p>{copy.proveLead}</p>
-          <div class="uji-actions">
-            <button class="install-link" type="button" id="set-prove-send">{copy.proveSend}</button>
-          </div>
-          <form class="uji-form" id="set-prove" novalidate hidden>
-            <label for="set-prove-code">{copy.proveCode}</label>
-            <input class="uji-field" id="set-prove-code" name="code" inputmode="numeric" pattern={"[0-9]{6}"} maxlength="6" autocomplete="one-time-code" required />
+      <section class="uji-card" id="set-account-card" hidden>
+        <div class="set-account-block" id="set-prove-block">
+          <h2>{copy.proveTitle}</h2>
+          <p id="set-prove-yes" class="uji-muted" hidden>{copy.proveYes}</p>
+          <div id="set-prove-ask" hidden>
+            <p>{copy.proveLead}</p>
             <div class="uji-actions">
-              <button class="install-link install-link--solid" type="submit">{copy.proveGo}</button>
+              <button class="install-link" type="button" id="set-prove-send">{copy.proveSend}</button>
             </div>
-          </form>
-        </div>
-        <p class="uji-result" id="set-prove-result" role="status" hidden></p>
-      </section>
-
-      <section class="uji-card" id="set-link-card" hidden>
-        <h2>{copy.linkTitle}</h2>
-        <p id="set-linked" hidden></p>
-        <div id="set-link-choose" hidden>
-          <p>{copy.linkLead}</p>
-          <ProviderButtons lang={lang} />
-        </div>
-        <div id="set-link-ask" hidden>
-          <p id="set-link-text"></p>
-          <div class="uji-actions">
-            <button class="install-link install-link--solid" type="button" id="set-link-yes">{copy.linkYes}</button>
-            <button class="install-link" type="button" id="set-link-no">{copy.linkNo}</button>
+            <form class="uji-form" id="set-prove" novalidate hidden>
+              <label for="set-prove-code">{copy.proveCode}</label>
+              <input class="uji-field" id="set-prove-code" name="code" inputmode="numeric" pattern={"[0-9]{6}"} maxlength="6" autocomplete="one-time-code" required />
+              <div class="uji-actions">
+                <button class="install-link install-link--solid" type="submit">{copy.proveGo}</button>
+              </div>
+            </form>
           </div>
+          <p class="uji-result" id="set-prove-result" role="status" hidden></p>
         </div>
-        <p class="uji-result" id="set-link-result" role="status" hidden></p>
+        <div class="set-account-block" id="set-link-block">
+          <h2>{copy.linkTitle}</h2>
+          <p id="set-linked" hidden></p>
+          <div id="set-link-choose" hidden>
+            <p>{copy.linkLead}</p>
+            <ProviderButtons lang={lang} />
+          </div>
+          <div id="set-link-ask" hidden>
+            <p id="set-link-text"></p>
+            <div class="uji-actions">
+              <button class="install-link install-link--solid" type="button" id="set-link-yes">{copy.linkYes}</button>
+              <button class="install-link" type="button" id="set-link-no">{copy.linkNo}</button>
+            </div>
+          </div>
+          <p class="uji-result" id="set-link-result" role="status" hidden></p>
+        </div>
       </section>
 
       <section class="uji-card" id="set-pass-card" hidden>
@@ -360,18 +358,28 @@ const copy = {
     if (!audit.length) logRow(auditList, "", t("Belum ada aktivitas.", "No activity yet."));
   }
 
+  function accountCard() {
+    const prove = document.getElementById("set-prove-block");
+    const link = document.getElementById("set-link-block");
+    const card = document.getElementById("set-account-card");
+    if (!card || !prove || !link) return;
+    card.hidden = prove.hidden && link.hidden;
+  }
+
   function showProve(me) {
-    const card = document.getElementById("set-prove-card");
+    const block = document.getElementById("set-prove-block");
     const yes = document.getElementById("set-prove-yes");
     const ask = document.getElementById("set-prove-ask");
-    if (!card || !yes || !ask) return;
+    if (!block || !yes || !ask) return;
     // Owner has no site email to prove; everyone else sees the status.
-    card.hidden = isOwner(me) || !me.contact;
-    if (card.hidden) return;
-    const proven = !!me.proven;
-    yes.hidden = !proven;
-    ask.hidden = proven;
-    if (proven) document.getElementById("set-prove-result").hidden = true;
+    block.hidden = isOwner(me) || !me.contact;
+    if (!block.hidden) {
+      const proven = !!me.proven;
+      yes.hidden = !proven;
+      ask.hidden = proven;
+      if (proven) document.getElementById("set-prove-result").hidden = true;
+    }
+    accountCard();
   }
 
   function show(me) {
@@ -613,16 +621,17 @@ const copy = {
   let asking = false;
   function showLink(me) {
     // The owner signs in by the relay's own key and cannot hold a link.
-    linkPart("set-link-card").hidden = !me.canPassword || me.linked === undefined;
+    linkPart("set-link-block").hidden = !me.canPassword || me.linked === undefined;
     linkPart("set-linked").hidden = !me.linked;
     linkPart("set-link-choose").hidden = !!me.linked || asking;
     linkPart("set-link-ask").hidden = !!me.linked || !asking;
     if (me.linked) {
       linkPart("set-linked").textContent = t(
-        "Tertaut ke " + login.label(me.linked) + (me.hasPassword ? ". Kamu bisa masuk dengan akun itu atau dengan email." : ". Kamu masuk dengan akun itu. Buat kata sandi di bawah kalau ingin bisa masuk dengan email juga.") + " Salah akun? Tulis ke mail@ardeman.com.",
-        "Linked to " + login.label(me.linked) + (me.hasPassword ? ". You can sign in with that account or with your email." : ". You sign in with that account. Set a password below to sign in with your email too.") + " Wrong account? Write to mail@ardeman.com.",
+        "Tertaut ke " + login.label(me.linked) + (me.hasPassword ? ". Kamu bisa masuk dengan akun itu, atau dengan email dan kata sandi." : ". Kamu masuk dengan akun itu. Buat kata sandi di bawah kalau ingin masuk dengan email juga.") + " Salah akun? Tulis ke mail@ardeman.com.",
+        "Linked to " + login.label(me.linked) + (me.hasPassword ? ". You can sign in with that account, or with your email and password." : ". You sign in with that account. Set a password below if you also want to sign in with your email.") + " Wrong account? Write to mail@ardeman.com.",
       );
     }
+    accountCard();
   }
   login.buttons(linkPart("set-link-choose"), "settings", (text) => note("set-link-result", text, text));
   async function offerLink(me) {
@@ -657,10 +666,12 @@ const copy = {
     const button = event.currentTarget;
     button.disabled = true;
     try {
-      await login.post("testers/link", token(), { game: login.game() });
+      const linked = await login.post("testers/link", token(), { game: login.game() });
       const user = JSON.parse(sessionStorage.getItem("kridaMerchUser") || "{}");
       current.linked = { name: user.name || "", provider: user.provider || "google" };
+      if (linked.proven) current.proven = true;
       remember(current);
+      showProve(current);
       showLink(current);
       note("set-link-result", "Akun game tertaut.", "Game account linked.");
     } catch (e) {

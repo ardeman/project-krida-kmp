@@ -24,7 +24,7 @@ import { SEASON_FRAME, SEASON_TITLE } from "./season";
 import {
   ACHIEVEMENT_STARS, OPENED_ITEMS, OPENED_STARS, STARS_SCHEMA, type Credit, grantFor, readBook, settle, writeBook,
 } from "./stars";
-import { TESTER_FRAME, UJI_REDEEM_SCHEMA, issueLinkCode, testerGameUser } from "./uji-redeem";
+import { TESTER_FRAME, UJI_REDEEM_SCHEMA, issueLinkCode, noteGoogleEmail, testerGameUser } from "./uji-redeem";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const STATE_MS = 10 * 60_000;
@@ -263,7 +263,8 @@ async function googleStart(env: Env, db: D1Database, url: URL): Promise<Response
   to.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
   to.searchParams.set("redirect_uri", googleRedirect(url));
   to.searchParams.set("response_type", "code");
-  to.searchParams.set("scope", referral ? "openid profile email" : "openid profile");
+  // The site compares this email with the site account. The app does not ask for it.
+  to.searchParams.set("scope", (target || referral) ? "openid profile email" : "openid profile");
   to.searchParams.set("state", state);
   to.searchParams.set("prompt", "select_account");
   return Response.redirect(to.toString(), 302);
@@ -304,6 +305,8 @@ async function googleCallback(env: Env, db: D1Database, url: URL): Promise<Respo
   const partner = await ownerForCode(db, referral, claims.email);
   if (referral && !partner) return finish({ error: "invalid_partner" });
   const user = await upsertUser(db, "google", claims.sub, claims.given_name ?? claims.name, claims.picture, partner);
+  // Compared, then only a hash is kept for a few minutes. Never written onto the game account.
+  if (claims.email_verified === true) await noteGoogleEmail(db, user.id, claims.email);
   return finish({ code: await issueAppCode(db, pending.challenge.split(":").pop()!, user.id) });
 }
 

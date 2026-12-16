@@ -666,8 +666,10 @@ One sign-in for the site (`docs/decisions.md`). These three take the game sessio
 
 - `POST /v1/testers/social` swaps it for a tester session: `{linked: true, token, owner, contact}`,
   or `{linked: false, name, provider, played}` (`played: false` for an empty game account).
-- `POST /v1/testers/social/email` with `{contact}` mails a 6-digit code (10 minutes, 5 tries)
+- `POST /v1/testers/social/email` with `{contact, name?}` mails a 6-digit code (10 minutes, 5 tries)
   and answers the same whether or not the email has an account; `mail` (503) when not sent.
+  A Google sign-in whose verified address is that contact skips the letter and answers as
+  `social/verify`.
 - `POST /v1/testers/social/verify` with `{name, code}` makes or finds the email's account,
   links it and answers as `social` plus `passwordCleared`; `code` (401) when wrong or expired,
   `already_linked` (409) when the email has another game account.
@@ -676,9 +678,14 @@ One sign-in for the site (`docs/decisions.md`). These three take the game sessio
 `already_linked` or `account_taken` (409), `game_session` (401). `{code}` with a code from
 `POST /v1/uji-link/code` still works for app versions up to 1.0.14.
 `GET /v1/testers/me` adds `linked` (`{name, provider}` or null), `proven` (site email
-verified by a mailed code or a password reset) and `hasPassword`; without a
-password, `POST /v1/testers/password` needs no `current`. Linking Google or Apple does not
-set `proven`: the game provider email can differ from the site contact.
+verified by a mailed code, a password reset, or a Google sign-in whose verified address
+is the same) and `hasPassword`; without a password, `POST /v1/testers/password` needs no
+`current`. Linking Apple, or Google with a different address, does not set `proven`.
+Site Google sign-in asks for the email, compares it, and keeps only a hash for 15 minutes.
+`POST /v1/testers/link` adds optional `proven` when that match verifies the signed-in account
+and leaves its password and link in place. `POST /v1/testers/social/email` with a matching
+Google address skips the letter and answers as `social/verify` (a session, plus
+`passwordCleared`).
 `POST /v1/testers/email/send` (signed-in) mails a 6-digit code to the site email;
 `POST /v1/testers/email/verify` with `{code}` marks `proven` and keeps password, sessions
 and the game link. A password reset answers

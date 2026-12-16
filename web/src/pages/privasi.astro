@@ -165,7 +165,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         akun situs yang terpisah dari akun permainan: nama yang boleh tertulis di daftar penguji, email, kata sandi
         sebagai hash (bukan kata sandinya sendiri), jenis perangkat, teks temuan, gambar opsional, dan satu kode
         ajakan per email yang dibuat otomatis. Email itu mengumpulkan poin uji, bukan akun di dalam aplikasi.
-        Kalau kamu masuk di situs dengan Google atau Apple, kami mengirim kode ke email yang kamu isi dan menyimpan
+        Kalau kamu masuk di situs dengan Apple, atau dengan Google yang emailnya berbeda, kami mengirim kode ke email yang kamu isi dan menyimpan
         tautan antara akun situs dan akun permainanmu, sehingga keduanya bisa dipakai untuk masuk. Laporan yang lolos menambah
         1 poin uji dan menuliskan nama. Jika kamu pernah mengirim laporan
         sebelum Community Tester dimulai, nama yang tampil di daftar juga mendapat lencana Founding Tester. Poin laporan bisa ditukar dengan hadiah di dalam game, bukan uang. Sesi disimpan
@@ -191,7 +191,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         relay (Cloudflare D1): ID akun yang diberikan Apple atau Google untuk Krida, nama panggilanmu, avatar yang
         kamu pilih (bentuk dan warna yang digambar di aplikasi, atau foto profil Google-mu), dan waktu akun
         dibuat. Untuk akun Google kami juga menyimpan URL foto yang diberikan Google, supaya ponsel pemain lain bisa
-        memuat foto itu dari Google saat kamu memilihnya; kami tidak menyimpan filenya. Kami tidak menyimpan email, kata sandi, atau kontakmu di akun permainan. Ponselmu menyimpan token sesi supaya kamu tetap masuk.
+        memuat foto itu dari Google saat kamu memilihnya; kami tidak menyimpan filenya. Kami tidak menyimpan email, kata sandi, atau kontakmu di akun permainan. Saat masuk dengan Google di situs, jika Google menandai emailnya terverifikasi, kami membandingkannya dengan email akun situs. Yang disimpan hanya sidik email itu, paling lama 15 menit, bukan alamatnya. Ponselmu menyimpan token sesi supaya kamu tetap masuk.
       </p>
       <p>
         Akun yang sudah masuk mendapat kode teman. Saat kamu atau pemain lain menambahkan satu sama lain lewat kode

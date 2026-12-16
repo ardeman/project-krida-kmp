@@ -959,7 +959,13 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 }
 .uji-help-pop p { margin: 0 0 10px; }
 .uji-help-pop p:last-child { margin-bottom: 0; }
-.uji-card > p { margin: 0 0 10px; }
+.uji-card > p,
+.set-account-block > p:not(.uji-result) { margin: 0 0 10px; }
+.set-account-block:not([hidden]) ~ .set-account-block:not([hidden]) {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
 .uji-card > ul,
 .uji-card > ol { margin: 0; }
 /* Two short cards side by side on wide screens. */

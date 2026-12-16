@@ -8,7 +8,7 @@ import { build } from "esbuild";
 
 const bundle = (await build({
   stdin: {
-    contents: `export { handleAccounts } from "./accounts"; export { handleTesters } from "./testers";`,
+    contents: `export { handleAccounts } from "./accounts"; export { handleTesters } from "./testers"; export { noteGoogleEmail } from "./uji-redeem";`,
     resolveDir: fileURLToPath(new URL("../src", import.meta.url)), loader: "ts",
   },
   bundle: true, write: false, format: "esm", platform: "neutral", external: ["node:*", "cloudflare:*"],
@@ -58,7 +58,8 @@ async function site() {
   };
   const signUp = async (contact) => (await call("POST", "testers/promo", "", {
     name: "Sari", contact, password: "long-enough", password_confirm: "long-enough" })).token;
-  return { raw, call, game, mailed, signUp };
+  const noteGoogle = (userId, email) => worker.noteGoogleEmail(DB, userId, email);
+  return { raw, call, game, mailed, signUp, noteGoogle };
 }
 
 test("a Google account without a link proves an email once, then signs straight in", async () => {
@@ -307,4 +308,70 @@ test("only the owner makes admins, and only from a proven email", async () => {
   assert.equal((await pass(owner)).status, "verified");
   assert.equal((await role(owner, "new@example.org", "user")).status, 200);
   assert.equal((await call("POST", "testers/social", g)).owner, false);
+});
+
+test("a verified Google email that matches the site email is verified", async () => {
+  const { call, game, signUp, noteGoogle } = await site();
+  const token = await signUp("same@example.org");
+  const g = game("a");
+  await call("POST", "testers/link", token, { game: g });
+  assert.equal((await call("GET", "testers/me", token)).proven, false);
+  await noteGoogle("a", "other@example.org");
+  assert.equal((await call("GET", "testers/me", token)).proven, false, "a different address does not count");
+  await noteGoogle("a", "Same@Example.org");
+  const me = await call("GET", "testers/me", token);
+  assert.equal(me.proven, true);
+  assert.equal(me.hasPassword, true);
+  assert.equal(me.linked.name, "Game a");
+  assert.equal((await call("POST", "testers/login", "", { contact: "same@example.org", password: "long-enough" })).status, 200);
+
+  // Not linked yet: the same address signs in without a code and clears a squatter's password.
+  const squatter = await signUp("real@example.org");
+  const h = game("h");
+  await noteGoogle("h", "real@example.org");
+  const done = await call("POST", "testers/social/email", h, { contact: "real@example.org", name: "Real" });
+  assert.equal(done.passwordCleared, true);
+  assert.equal(done.linked, true);
+  const proved = await call("GET", "testers/me", done.token);
+  assert.equal(proved.proven, true);
+  assert.equal(proved.linked.name, "Game h");
+  assert.equal((await call("GET", "testers/me", squatter)).status, 401);
+
+  // A brand-new address is linked and verified, still without a letter.
+  const n = game("n");
+  await noteGoogle("n", "new@example.org");
+  const fresh = await call("POST", "testers/social/email", n, { contact: "new@example.org", name: "Sari" });
+  assert.equal(fresh.passwordCleared, false);
+  assert.equal((await call("GET", "testers/me", fresh.token)).proven, true);
+  assert.equal((await call("POST", "testers/social/email", n, { contact: "other@example.org", name: "S" })).status, 503);
+
+  // Already linked to someone else: Google does not take the email or mark it verified.
+  const held = await signUp("held@example.org");
+  const apple = game("b");
+  await call("POST", "testers/link", held, { game: apple });
+  const other = game("c");
+  await noteGoogle("c", "held@example.org");
+  assert.equal((await call("POST", "testers/social/email", other, { contact: "held@example.org", name: "H" })).error, "already_linked");
+  const still = await call("GET", "testers/me", held);
+  assert.equal(still.proven, false);
+  assert.equal(still.linked.name, "Game b");
+  assert.equal((await call("POST", "testers/login", "", { contact: "held@example.org", password: "long-enough" })).status, 200);
+
+  // Settings: linking the matching Google account verifies and keeps the password.
+  const siteToken = await signUp("site@example.org");
+  const s = game("s");
+  await noteGoogle("s", "site@example.org");
+  assert.equal((await call("POST", "testers/link", siteToken, { game: s })).proven, true);
+  const linked = await call("GET", "testers/me", siteToken);
+  assert.equal(linked.proven, true);
+  assert.equal(linked.hasPassword, true);
+  assert.equal((await call("POST", "testers/login", "", { contact: "site@example.org", password: "long-enough" })).status, 200);
+});
+
+test("site Google sign-in asks for the email and the app does not", async () => {
+  const { call } = await site();
+  const start = await call("GET", "auth/google/start?challenge=" + "c".repeat(43) + "&login=id");
+  assert.equal(new URL(start.location).searchParams.get("scope"), "openid profile email");
+  const app = await call("GET", "auth/google/start?challenge=" + "d".repeat(43));
+  assert.equal(new URL(app.location).searchParams.get("scope"), "openid profile");
 });
