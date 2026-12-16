@@ -1775,8 +1775,17 @@ private struct GameCardFace: View {
             .frame(minHeight: 34 * s)
             Group {
                 switch game {
-                // The real board, cropped to its left end; it takes whatever height the card has.
-                case .congklak: BoardPreview(onReady: onReady)
+                // Left end of the real board. A tall card stops once the store and the first
+                // holes fit, so the picture is not a zoom into the wooden curve.
+                case .congklak:
+                    GeometryReader { geo in
+                        let cap = geo.size.width / (4.4 * 0.42)
+                        let h = min(geo.size.height, cap)
+                        BoardPreview(onReady: onReady)
+                            .frame(width: geo.size.width, height: h, alignment: .top)
+                            .clipShape(RoundedRectangle(cornerRadius: 14 * s))
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 case .ularTangga: UlarTanggaPreview(onReady: onReady)
                 case .ludo: LudoPreview(onReady: onReady)
                 case .perangKapal: PerangKapalPreview(onReady: onReady)

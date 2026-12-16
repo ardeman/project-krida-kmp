@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
@@ -40,9 +41,13 @@ import com.ardeman.krida.ui.VoxelStage
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-/** How wide the rendered game view is, in card heights: the board then fills about the
- *  card's height and only its left end shows. Same as iOS. */
-private const val WIDTH_PER_HEIGHT = 4.4f
+/** How wide the rendered game view is, in card heights. A narrower card crops to the left
+ *  end; a wider card scales the same picture to cover the well. Same as iOS. */
+internal const val WIDTH_PER_HEIGHT = 4.4f
+
+/** Left-most fraction of that picture that must stay in frame. Tighter than this and a tall
+ *  card shows only the store's wooden curve, with no holes. */
+internal const val MIN_SHOWN = 0.42f
 
 /** Card pictures. The build ships one per game; a missing picture is still drawn on first launch. */
 internal object PreviewFiles {
@@ -107,9 +112,10 @@ private val cached = HashMap<String, Pair<IntSize, Bitmap>>()
 
 /**
  * The real voxel board as a still picture, for the menu's congklak card: the start position
- * from the near side, cropped to the left end (your store and the first holes). It is drawn
- * once with Filament on a [TextureView], snapshotted, and then shown as an image, so the menu
- * doesn't keep a second renderer running. [onReady] is called once the snapshot is shown.
+ * from the near side. A phone-width card shows the left end (your store and the first holes);
+ * a wider card scales that picture until the well is covered. Drawn once with Filament on a
+ * [TextureView], snapshotted, and then shown as an image, so the menu doesn't keep a second
+ * renderer running. [onReady] is called once the snapshot is shown.
  */
 @Composable
 fun BoardPreview(modifier: Modifier = Modifier, onReady: () -> Unit = {}) = VoxelPreview("congklak", WIDTH_PER_HEIGHT, modifier, onReady) { view ->
@@ -121,9 +127,9 @@ fun BoardPreview(modifier: Modifier = Modifier, onReady: () -> Unit = {}) = Voxe
 /**
  * A game's voxel scene as a still picture for the menu: [create] builds the renderer on a
  * [TextureView], which is drawn once, snapshotted (cached under [key]) and shown as an image.
- * With [widthPerHeight] the view is that many heights wide and cropped to its left end;
- * without, it fills the box. Pictures are cropped, never stretched: the ones shipped in the
- * build were made at one phone's card shape, so other cards keep the left end and trim the rest.
+ * With [widthPerHeight] the snapshot is that many heights wide. The picture then covers the
+ * card: a narrower well keeps the left end, a wider well scales it up and trims top and bottom.
+ * Pictures are cropped, never stretched.
  */
 @Composable
 fun VoxelPreview(
@@ -138,7 +144,9 @@ fun VoxelPreview(
         val size = IntSize(w, constraints.maxHeight)
         if (size.height <= 0 || size.width <= 0) return@BoxWithConstraints
         val widthDp = with(LocalDensity.current) { size.width.toDp() }
-        val fill = Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(widthDp).fillMaxHeight()
+        // The live view stays at the snapshot width. The still picture always covers the well,
+        // aligned to the left so a narrow card keeps the store end.
+        val stage = Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(widthDp).fillMaxHeight()
         val context = LocalContext.current
         // The picture made on the first launch. Later visits show it and never start a renderer.
         remember(key, size) {
@@ -152,16 +160,42 @@ fun VoxelPreview(
 
         if (hit != null) {
             LaunchedEffect(size) { onReady() }
-            Image(hit.asImageBitmap(), contentDescription = null, modifier = fill, contentScale = ContentScale.Crop, alignment = Alignment.CenterStart)
+            PreviewPicture(hit, widthPerHeight)
             return@BoxWithConstraints
         }
         Box(Modifier.fillMaxSize()) {
             key(key, size) {
-                Snapshot(key, size, fill, onReady, create) { shot -> hold = shot }
+                Snapshot(key, size, stage, widthPerHeight, onReady, create) { shot -> hold = shot }
             }
-            hold?.let { picture ->
-                Image(picture.asImageBitmap(), contentDescription = null, modifier = fill, contentScale = ContentScale.Crop, alignment = Alignment.CenterStart)
-            }
+            hold?.let { shot -> PreviewPicture(shot, widthPerHeight) }
+        }
+    }
+}
+
+/**
+ * The still board. [widthPerHeight] is the snapshot's aspect. A tall well must not zoom
+ * past [MIN_SHOWN] of that width, or the card shows the store's curve and no seeds.
+ */
+@Composable
+private fun PreviewPicture(bitmap: Bitmap, widthPerHeight: Float?) {
+    if (widthPerHeight == null) {
+        Image(bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.Center)
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wellAspect = if (maxHeight.value > 0f) maxWidth / maxHeight else widthPerHeight
+        val shownIfCover = wellAspect / widthPerHeight
+        if (shownIfCover >= MIN_SHOWN) {
+            Image(bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.CenterStart)
+        } else {
+            val imageW = maxWidth / MIN_SHOWN
+            val imageH = imageW / widthPerHeight
+            Image(
+                bitmap.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.align(Alignment.TopStart).width(imageW).height(imageH),
+                contentScale = ContentScale.Crop,
+            )
         }
     }
 }
@@ -172,6 +206,7 @@ private fun Snapshot(
     key: String,
     size: IntSize,
     fill: Modifier,
+    widthPerHeight: Float?,
     onReady: () -> Unit,
     create: (TextureView) -> VoxelStage,
     onShot: (Bitmap) -> Unit,
@@ -180,7 +215,7 @@ private fun Snapshot(
     val shown = image
     if (shown != null) {
         LaunchedEffect(Unit) { onReady() }
-        Image(shown.asImageBitmap(), contentDescription = null, modifier = fill, contentScale = ContentScale.Crop, alignment = Alignment.CenterStart)
+        PreviewPicture(shown, widthPerHeight)
         return
     }
 

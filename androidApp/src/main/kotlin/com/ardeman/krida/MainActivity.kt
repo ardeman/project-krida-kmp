@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.WindowInsets
@@ -138,6 +139,8 @@ import com.ardeman.krida.account.Invites
 import com.ardeman.krida.account.AccountScreen
 import com.ardeman.krida.congklak.CongklakSettings
 import com.ardeman.krida.congklak.BoardPreview
+import com.ardeman.krida.congklak.MIN_SHOWN
+import com.ardeman.krida.congklak.WIDTH_PER_HEIGHT
 import com.ardeman.krida.congklak.PreviewFiles
 import com.ardeman.krida.congklak.CongklakTable
 import com.ardeman.krida.congklak.HostTable
@@ -2023,8 +2026,16 @@ private fun GameCardFace(game: Game, onReady: () -> Unit, modifier: Modifier = M
             }
             val preview = Modifier.fillMaxWidth().weight(1f).heightIn(min = 80.dp).padding(end = 6.dp).clip(RoundedCornerShape(14.dp))
             when (game) {
-                // The real board, cropped to its left end; it takes whatever height the card has.
-                Game.CONGKLAK -> BoardPreview(preview, onReady = onReady)
+                // Left end of the real board. A tall card stops once the store and the first
+                // holes fit, so the picture is not a zoom into the wooden curve.
+                Game.CONGKLAK -> BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(end = 6.dp)) {
+                    val cap = maxWidth / (WIDTH_PER_HEIGHT * MIN_SHOWN)
+                    val h = if (maxHeight < cap) maxHeight else cap
+                    BoardPreview(
+                        Modifier.fillMaxWidth().height(h).align(Alignment.TopStart).clip(RoundedCornerShape(14.dp)),
+                        onReady = onReady,
+                    )
+                }
                 Game.ULAR_TANGGA -> VoxelPreview("ular_tangga", null, preview, onReady) { view ->
                     // Zoomed in on the first rows: ladder 4→25 and snake 27→5, both whole.
                     UlarTanggaRenderer(view).apply {
