@@ -2,7 +2,8 @@
 
 **Not posted yet.** The owner approved publishing on 2026-12-16. All five posts were scheduled in
 Metricool for 09:50 WIB and failed with "You have reached your Metricool account limit." Nothing
-went live; post again once the limit resets or the plan changes, or post by hand. The five failed
+went live; post again once the limit resets or the plan changes, or post by hand. The owner
+chose to post all five by hand on 2026-12-16. The five failed
 entries are still in the Metricool planner: reuse or delete them so nothing goes out twice.
 
 ## Before posting
@@ -50,29 +51,25 @@ Reply 2 (`partner-2.png`):
 > Daftar dan baca syarat lengkapnya di sini:
 > https://krida.ardeman.com/ajak/
 
-## Instagram
+## Instagram Reels
 
-Carousel `partner-1.png` to `partner-3.png`:
+Video `partner-tiktok.mp4` (owner, 2026-12-16: Reels instead of the image carousel):
 
-> Ajak teman main, dapat komisi. 🎲
+> Punya teman yang suka main game? Ajak ke Krida, dapat komisi. 🎲
 >
-> Sekarang kamu bisa jadi Partner Krida. Kamu dapat kode ajakan sendiri untuk mengajak teman main congklak, ludo, gaple, dan permainan tradisional lain di Krida.
->
-> Caranya:
 > 1. Daftar gratis di krida.ardeman.com/ajak, kodemu langsung jadi
 > 2. Ajak teman main. Mereka memasukkan kodemu sebelum pembelian pertama
 > 3. Dapat komisi saat mereka membeli Krida Plus atau Hapus Iklan
 >
-> Komisinya 20% dari pendapatan bersih pembelian pertama, plus 5% dari tiga perpanjangan pertama Plus bulanan. Temanmu tetap bisa main gratis.
+> Temanmu tetap bisa main gratis.
 >
-> Pendapatan bersih dihitung setelah potongan toko. Tiap transaksi ditahan 30 hari. Pencairan mulai Rp50.000, untuk usia 18 tahun ke atas. Tanpa pembelian, tidak ada komisi.
+> Komisinya 20% dari pendapatan bersih pembelian pertama, plus 5% dari tiga perpanjangan pertama Plus bulanan. Pendapatan bersih dihitung setelah potongan toko. Tiap transaksi ditahan 30 hari. Pencairan mulai Rp50.000, untuk usia 18 tahun ke atas. Tanpa pembelian, tidak ada komisi.
 >
 > #KridaGame #PermainanTradisional #GameIndonesia
 
-## Facebook
+## Facebook Reels
 
-Same three images and text as Instagram, with the address written as
-`https://krida.ardeman.com/ajak/` so it can be tapped.
+Same video and text as Instagram, with the address written as `https://krida.ardeman.com/ajak/`.
 
 ## TikTok
 
