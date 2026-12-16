@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,9 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -52,13 +49,15 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -106,7 +105,9 @@ import com.ardeman.krida.ui.finalePush
 import com.ardeman.krida.ui.rememberFinaleClock
 import com.ardeman.krida.ui.rememberGameLifetime
 import com.ardeman.krida.ulartangga.pawnColor
+import kotlin.math.roundToInt
 import kotlin.random.Random
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 private val GOLD = Color(0xFFF0B429)
@@ -146,6 +147,10 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
     var renderer by remember { mutableStateOf<BalokRenderer?>(null) }
     var selected by remember { mutableStateOf<Int?>(null) }
     var ghost by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var dragSlot by remember { mutableStateOf<Int?>(null) }
+    var dragPoint by remember { mutableStateOf<Offset?>(null) }
+    /** Last legal top-left under the finger. Release uses this; the up event can jump. */
+    var pending by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var showRules by remember { mutableStateOf(false) }
     var diceVisible by remember { mutableStateOf(false) }
     var auto by remember { mutableStateOf(false) }
@@ -185,6 +190,9 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
             state = next
             selected = null
             ghost = emptySet()
+            dragSlot = null
+            dragPoint = null
+            pending = null
         }
         onDispose { table.onUpdate = null }
     }
@@ -327,11 +335,51 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
         if (row !in 0 until BalokGame.SIZE || col !in 0 until BalokGame.SIZE) return null
         return row to col
     }
-    fun ghostAt(slot: Int, window: androidx.compose.ui.geometry.Offset) {
-        val at = cellAt(window) ?: run { ghost = emptySet(); return }
+    /** Legal cells when the piece is centered on the finger, or null when it does not fit. */
+    fun placement(slot: Int, window: Offset): Triple<Set<Int>, Int, Int>? {
+        val at = cellAt(window) ?: return null
         val piece = state.tray.getOrElse(slot) { -1 }
-        val cells = BalokGame.placed(piece, at.first, at.second)
-        ghost = if (cells != null && cells.all { state.board[it] < 0 }) cells.toSet() else emptySet()
+        val anchor = BalokGame.centered(piece, at.first, at.second) ?: return null
+        val row = anchor[0]
+        val col = anchor[1]
+        val cells = BalokGame.placed(piece, row, col) ?: return null
+        if (cells.any { state.board.getOrElse(it) { 0 } >= 0 }) return null
+        return Triple(cells.toSet(), row, col)
+    }
+    fun overBoard(window: Offset): Boolean {
+        val size = cellPx * BalokGame.SIZE
+        if (size <= 0f) return false
+        val pad = cellPx
+        return window.x in (boardOrigin.x - pad)..(boardOrigin.x + size + pad) &&
+            window.y in (boardOrigin.y - pad)..(boardOrigin.y + size + pad)
+    }
+    fun cancelDrag() {
+        dragSlot = null
+        dragPoint = null
+        ghost = emptySet()
+        pending = null
+    }
+    fun movePiece(slot: Int, window: Offset) {
+        if (dragSlot != slot) {
+            pending = null
+            ghost = emptySet()
+        }
+        dragSlot = slot
+        dragPoint = window
+        selected = slot
+        val place = placement(slot, window)
+        if (place != null) {
+            ghost = place.first
+            pending = place.second to place.third
+        } else if (!overBoard(window)) {
+            ghost = emptySet()
+            pending = null
+        }
+    }
+    fun dropPiece(slot: Int) {
+        val at = pending
+        cancelDrag()
+        if (at != null) tryPlace(slot, at.first, at.second)
     }
 
     val tall = LocalTallWindow.current
@@ -392,19 +440,32 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
             if (myTurn) {
                 Box(
                     Modifier.fillMaxSize().pointerInput(state.turn, selected) {
+                        val slop = viewConfiguration.touchSlop
                         awaitEachGesture {
                             val down = awaitFirstDown()
                             val slot = selected ?: return@awaitEachGesture
                             var moved = false
-                            while (true) {
-                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                if (!change.pressed) break
-                                if (change.positionChange() != androidx.compose.ui.geometry.Offset.Zero) moved = true
-                                ghostAt(slot, boardOrigin + change.position)
+                            try {
+                                while (true) {
+                                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!moved && (change.position - down.position).getDistance() >= slop) moved = true
+                                    if (moved) {
+                                        change.consume()
+                                        movePiece(slot, boardOrigin + change.position)
+                                    }
+                                    if (!change.pressed) break
+                                }
+                                if (!moved) {
+                                    cancelDrag()
+                                    val at = cellAt(boardOrigin + down.position)
+                                    if (at != null) tryPlace(slot, at.first, at.second)
+                                } else {
+                                    dropPiece(slot)
+                                }
+                            } catch (cancelled: CancellationException) {
+                                cancelDrag()
+                                throw cancelled
                             }
-                            val at = cellAt(boardOrigin + down.position)
-                            ghost = emptySet()
-                            if (!moved && at != null) tryPlace(slot, at.first, at.second)
                         }
                     },
                 )
@@ -413,47 +474,83 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
     }
 
     if (tall) {
-        Column(pad.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // The board takes the height left, so the tray stays on screen. A phone is
+        // width-bound. Scrolling here used to steal the drag on a tall tablet.
+        Column(pad, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Header()
             PortraitSeats(table, state, myTurn, turnSeconds, turnTotal, auto) { auto = false }
             StatusLine(table, state, burst != null, outSeat, myTurn, turnSeconds, turnTotal, auto, showTimer = false, covered = diceVisible) { auto = false }
-            Board()
-            Tray(state, selected, myTurn, onSelect = { selected = it }, onDrag = { slot, at ->
-                selected = slot
-                ghostAt(slot, at)
-            }, onDrop = { slot, at ->
-                ghost = emptySet()
-                val cell = cellAt(at)
-                if (cell != null) tryPlace(slot, cell.first, cell.second)
-            })
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val side = minOf(maxWidth, maxHeight)
+                Box(Modifier.size(side).align(Alignment.Center)) { Board() }
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val raw = (maxWidth - 20.dp) / BalokGame.TRAY
+                val slotW = if (raw < 120.dp) 108.dp else raw.coerceAtMost(180.dp)
+                val slotH = if (slotW <= 108.dp) 72.dp else (slotW * 72f / 108f).coerceAtMost(120.dp)
+                Tray(
+                    state, selected, dragSlot, myTurn,
+                    onSelect = { selected = it },
+                    onDrag = { slot, at -> movePiece(slot, at) },
+                    onDrop = { dropPiece(it) },
+                    onCancel = { cancelDrag() },
+                    slotWidth = slotW,
+                    slotHeight = slotH,
+                )
+            }
         }
     } else {
         Column(pad, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Header()
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.width(168.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ScoreColumn(table, state)
-                    Spacer(Modifier.weight(1f))
-                    StatusLine(table, state, burst != null, outSeat, myTurn, turnSeconds, turnTotal, auto, covered = diceVisible) { auto = false }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val gap = 12.dp
+                val phoneSide = 168.dp
+                // How big the board is with the phone's side columns. Taller than a phone,
+                // the columns grow and the pieces fill them instead of leaving a peach gap.
+                val boardAtPhoneSide = minOf(maxHeight, maxWidth - phoneSide * 2 - gap * 2)
+                val grown = boardAtPhoneSide >= 400.dp
+                val side = if (!grown) phoneSide else {
+                    val extra = (maxWidth - boardAtPhoneSide - phoneSide * 2 - gap * 2).coerceAtLeast(0.dp)
+                    (phoneSide + extra / 2).coerceAtMost(240.dp)
                 }
-                Box(Modifier.fillMaxHeight().aspectRatio(1f), contentAlignment = Alignment.Center) { Board() }
-                Tray(
-                    state, selected, myTurn,
-                    onSelect = { selected = it },
-                    onDrag = { slot, at ->
-                        selected = slot
-                        ghostAt(slot, at)
-                    },
-                    onDrop = { slot, at ->
-                        ghost = emptySet()
-                        val cell = cellAt(at)
-                        if (cell != null) tryPlace(slot, cell.first, cell.second)
-                    },
-                    modifier = Modifier.width(168.dp).fillMaxHeight(),
-                    stacked = true,
-                )
+                val board = minOf(maxHeight, maxWidth - side * 2 - gap * 2).coerceAtLeast(0.dp)
+                val slotH = if (!grown) 72.dp else ((board - 20.dp) / BalokGame.TRAY).coerceIn(72.dp, 180.dp)
+                val slotW = if (!grown) 108.dp else (side - 12.dp).coerceAtLeast(108.dp)
+                Row(
+                    Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(gap, if (grown) Alignment.CenterHorizontally else Alignment.Start),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.width(side).height(board)) {
+                        if (grown) {
+                            ScoreColumn(table, state, Modifier.weight(1f).fillMaxWidth(), spread = true)
+                        } else {
+                            ScoreColumn(table, state, Modifier.fillMaxWidth())
+                            Spacer(Modifier.weight(1f))
+                        }
+                        StatusLine(table, state, burst != null, outSeat, myTurn, turnSeconds, turnTotal, auto, covered = diceVisible) { auto = false }
+                    }
+                    Box(Modifier.size(board)) { Board() }
+                    Tray(
+                        state, selected, dragSlot, myTurn,
+                        onSelect = { selected = it },
+                        onDrag = { slot, at -> movePiece(slot, at) },
+                        onDrop = { dropPiece(it) },
+                        onCancel = { cancelDrag() },
+                        modifier = Modifier.width(side).height(board),
+                        stacked = true,
+                        slotWidth = slotW,
+                        slotHeight = slotH,
+                    )
+                }
             }
         }
+    }
+
+    val lifting = dragPoint
+    val liftingSlot = dragSlot
+    if (lifting != null && liftingSlot != null) {
+        DragLift(lifting, state.tray.getOrElse(liftingSlot) { -1 }, cellPx)
     }
 
     if (state.finished && burst == null) {
@@ -534,8 +631,11 @@ private fun SeatTile(table: BalokTable, state: BalokState, seat: Int, modifier: 
 }
 
 @Composable
-private fun ScoreColumn(table: BalokTable, state: BalokState) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun ScoreColumn(table: BalokTable, state: BalokState, modifier: Modifier = Modifier, spread: Boolean = false) {
+    Column(
+        modifier,
+        verticalArrangement = if (spread) Arrangement.SpaceEvenly else Arrangement.spacedBy(8.dp),
+    ) {
         for (seat in state.scores.indices) ScoreChip(table, state, seat, Modifier.fillMaxWidth())
     }
 }
@@ -590,16 +690,31 @@ private fun StatusLine(
 private fun Tray(
     state: BalokState,
     selected: Int?,
+    dragging: Int?,
     enabled: Boolean,
     onSelect: (Int) -> Unit,
-    onDrag: (Int, androidx.compose.ui.geometry.Offset) -> Unit,
-    onDrop: (Int, androidx.compose.ui.geometry.Offset) -> Unit,
+    onDrag: (Int, Offset) -> Unit,
+    onDrop: (Int) -> Unit,
+    onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     stacked: Boolean = false,
+    slotWidth: Dp = 108.dp,
+    slotHeight: Dp = 72.dp,
 ) {
     val slots = @Composable {
         for (slot in state.tray.indices) {
-            PieceSlot(state.tray[slot], slot == selected, enabled && state.tray[slot] >= 0, onSelect = { onSelect(slot) }, onDrag = { onDrag(slot, it) }, onDrop = { onDrop(slot, it) })
+            PieceSlot(
+                state.tray[slot],
+                slot == selected,
+                dragging == slot,
+                enabled && state.tray[slot] >= 0,
+                onSelect = { onSelect(slot) },
+                onDrag = { onDrag(slot, it) },
+                onDrop = { onDrop(slot) },
+                onCancel = onCancel,
+                width = slotWidth,
+                height = slotHeight,
+            )
         }
     }
     if (stacked) {
@@ -613,15 +728,19 @@ private fun Tray(
 private fun PieceSlot(
     piece: Int,
     selected: Boolean,
+    dragging: Boolean,
     enabled: Boolean,
     onSelect: () -> Unit,
-    onDrag: (androidx.compose.ui.geometry.Offset) -> Unit,
-    onDrop: (androidx.compose.ui.geometry.Offset) -> Unit,
+    onDrag: (Offset) -> Unit,
+    onDrop: () -> Unit,
+    onCancel: () -> Unit,
+    width: Dp = 108.dp,
+    height: Dp = 72.dp,
 ) {
     val shape = RoundedCornerShape(12.dp)
     val origin = remember { mutableStateOf(Offset.Zero) }
     Box(
-        Modifier.size(width = 108.dp, height = 72.dp)
+        Modifier.size(width = width, height = height)
             .onGloballyPositioned {
                 val p = it.positionInWindow()
                 origin.value = Offset(p.x, p.y)
@@ -629,48 +748,94 @@ private fun PieceSlot(
             .clip(shape)
             .background(Color(0xFF6B3F24))
             .border(if (selected) 2.dp else 1.5.dp, if (selected) Theme.accent else WOOD_EDGE, shape)
+            .alpha(if (dragging) 0.35f else 1f)
             .then(
                 if (!enabled) Modifier else Modifier.pointerInput(piece) {
+                    // Distance from the down point, not one frame. A 120 Hz tablet
+                    // moves only a few pixels per frame, so a per-frame threshold
+                    // never starts the drag.
+                    val slop = viewConfiguration.touchSlop
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         onSelect()
                         var window = origin.value + down.position
                         var moved = false
-                        while (true) {
-                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) break
-                            if (change.positionChange().getDistance() > 6f) moved = true
-                            window = origin.value + change.position
-                            if (moved) onDrag(window)
+                        try {
+                            while (true) {
+                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                window = origin.value + change.position
+                                if (!moved && (change.position - down.position).getDistance() >= slop) moved = true
+                                if (moved) {
+                                    change.consume()
+                                    onDrag(window)
+                                }
+                                if (!change.pressed) break
+                            }
+                            if (moved) onDrop()
+                        } catch (cancelled: CancellationException) {
+                            onCancel()
+                            throw cancelled
                         }
-                        if (moved) onDrop(window)
                     }
                 },
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (piece >= 0) WoodPiece(piece)
+        if (piece >= 0) WoodPiece(piece, minOf(width, height) / 5.15f)
     }
 }
 
 @Composable
-private fun WoodPiece(piece: Int) {
+private fun WoodPiece(piece: Int, unit: Dp = 14.dp, gap: Dp = 1.dp) {
     val cells = BalokGame.pieces.getOrElse(piece) { emptyList() }
     if (cells.isEmpty()) return
     val coords = cells.map { (it / BalokGame.SIZE) to (it % BalokGame.SIZE) }
     val rows = coords.maxOf { it.first } + 1
     val cols = coords.maxOf { it.second } + 1
-    val unit = 14.dp
+    val corner = maxOf(2.dp, unit * 0.12f)
     Column {
         for (row in 0 until rows) {
             Row {
                 for (col in 0 until cols) {
                     Box(
-                        Modifier.size(unit).padding(1.dp)
-                            .background(if (row to col in coords) WOOD else Color.Transparent, RoundedCornerShape(2.dp)),
+                        Modifier.size(unit).padding(gap)
+                            .background(if (row to col in coords) WOOD else Color.Transparent, RoundedCornerShape(corner)),
                     )
                 }
             }
+        }
+    }
+}
+
+/** The piece under the finger, at board-cell size. The ghost shows where a drop lands. */
+@Composable
+private fun DragLift(point: Offset, piece: Int, cellPx: Float) {
+    if (piece < 0 || cellPx <= 1f) return
+    val density = LocalDensity.current
+    val unit = with(density) { cellPx.toDp() }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    var placed by remember { mutableStateOf(false) }
+    Box(
+        Modifier.fillMaxSize().onGloballyPositioned {
+            val p = it.positionInWindow()
+            origin = Offset(p.x, p.y)
+            placed = true
+        },
+    ) {
+        if (!placed) return@Box
+        val cells = BalokGame.pieces.getOrElse(piece) { emptyList() }
+        if (cells.isEmpty()) return@Box
+        val rows = cells.maxOf { it / BalokGame.SIZE } + 1
+        val cols = cells.maxOf { it % BalokGame.SIZE } + 1
+        val local = point - origin
+        val width = with(density) { (unit * cols).toPx() }
+        val height = with(density) { (unit * rows).toPx() }
+        Box(
+            Modifier.offset {
+                IntOffset((local.x - width / 2f).roundToInt(), (local.y - height / 2f).roundToInt())
+            },
+        ) {
+            WoodPiece(piece, unit, gap = maxOf(1.dp, unit * 0.08f))
         }
     }
 }

@@ -89,6 +89,8 @@ struct BalokView: View {
     @State private var scene: BalokScene?
     @State private var loading = true
     @State private var knownOut: [Bool]
+    /// Portrait tray width, so a wide window can grow the three pieces. 0 until laid out.
+    @State private var contentWidth: CGFloat = 0
 
     init(table: BalokTable, onExit: @escaping () -> Void) {
         self.table = table
@@ -99,6 +101,15 @@ struct BalokView: View {
     }
 
     private var game: BalokGame { BalokGame.shared }
+
+    /// Portrait tray slot. A phone stays 108×72; a wide window grows the three pieces.
+    private var portraitSlot: CGSize {
+        guard contentWidth > 1 else { return CGSize(width: 108 * s, height: 72 * s) }
+        let raw = (contentWidth - 20 * s) / 3
+        let slotW = raw < 120 * s ? 108 * s : min(raw, 180 * s)
+        let slotH = slotW <= 108 * s + 0.5 ? 72 * s : min(slotW * 72 / 108, 120 * s)
+        return CGSize(width: slotW, height: slotH)
+    }
     private var myTurn: Bool {
         burst == nil && !state.finished && !state.opening && !diceCoverUp && table.isLocal(Int(state.turn))
     }
@@ -186,23 +197,44 @@ struct BalokView: View {
                         statusLine(timer: false)
                         board.aspectRatio(1, contentMode: .fit)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        tray(stacked: false)
+                        tray(stacked: false, piece: portraitSlot)
                     }
+                    .background {
+                        GeometryReader { geo in
+                            Color.clear.preference(key: BalokContentWidth.self, value: geo.size.width)
+                        }
+                    }
+                    .onPreferenceChange(BalokContentWidth.self) { contentWidth = $0 }
                 } else {
                     VStack(alignment: .leading, spacing: 8 * s) {
                         header
-                        HStack(spacing: 12 * s) {
-                            VStack(alignment: .leading, spacing: 8 * s) {
-                                // Duo cover: the corner camera reaches below the header
-                                // (screen padding, back button, spacing above this column).
-                                scoreColumn
-                                    .dropBelowPunchHole(hole, already: (14 + 44 + 8) * s)
-                                Spacer(minLength: 0)
-                                statusLine(timer: true)
+                        GeometryReader { geo in
+                            let gap = 12 * s
+                            let phoneSide = 168 * s
+                            let boardAtPhoneSide = min(geo.size.height, geo.size.width - phoneSide * 2 - gap * 2)
+                            let grown = boardAtPhoneSide >= 400 * s
+                            let side = grown
+                                ? min(240 * s, phoneSide + max(0, geo.size.width - boardAtPhoneSide - phoneSide * 2 - gap * 2) / 2)
+                                : phoneSide
+                            let boardSide = max(0, min(geo.size.height, geo.size.width - side * 2 - gap * 2))
+                            let slotH = grown ? min(180 * s, max(72 * s, (boardSide - 20 * s) / 3)) : 72 * s
+                            let slotW = grown ? max(108 * s, side - 12 * s) : 108 * s
+                            HStack(alignment: .center, spacing: gap) {
+                                VStack(alignment: .leading, spacing: 8 * s) {
+                                    // Duo cover: the corner camera reaches below the header
+                                    // (screen padding, back button, spacing above this column).
+                                    scoreColumn
+                                        .dropBelowPunchHole(hole, already: (14 + 44 + 8) * s)
+                                        .frame(maxWidth: .infinity, maxHeight: grown ? .infinity : nil, alignment: grown ? .center : .top)
+                                    if !grown { Spacer(minLength: 0) }
+                                    statusLine(timer: true)
+                                }
+                                .frame(width: side, height: boardSide, alignment: .top)
+                                board.frame(width: boardSide, height: boardSide)
+                                tray(stacked: true, piece: CGSize(width: slotW, height: slotH))
+                                    .frame(width: side, height: boardSide)
                             }
-                            .frame(width: 168 * s)
-                            board.aspectRatio(1, contentMode: .fit)
-                            tray(stacked: true).frame(width: 168 * s)
+                            .frame(width: geo.size.width, height: geo.size.height, alignment: grown ? .center : .leading)
                         }
                     }
                 }
@@ -592,25 +624,25 @@ struct BalokView: View {
         .allowsHitTesting(false)
     }
 
-    private func tray(stacked: Bool) -> some View {
+    private func tray(stacked: Bool, piece: CGSize) -> some View {
         let slots = balokInts(state.tray)
-        let row = HStack(spacing: 10 * s) { pieces(slots) }
-        let column = VStack(spacing: 10 * s) { pieces(slots) }
+        let row = HStack(spacing: 10 * s) { pieces(slots, piece) }
+        let column = VStack(spacing: 10 * s) { pieces(slots, piece) }
         return Group { if stacked { column } else { row.frame(maxWidth: .infinity) } }
     }
 
-    @ViewBuilder private func pieces(_ slots: [Int]) -> some View {
+    @ViewBuilder private func pieces(_ slots: [Int], _ size: CGSize) -> some View {
         ForEach(slots.indices, id: \.self) { slot in
-            pieceSlot(slots[slot], slot: slot)
+            pieceSlot(slots[slot], slot: slot, size: size)
         }
     }
 
-    @ViewBuilder private func pieceSlot(_ piece: Int, slot: Int) -> some View {
+    @ViewBuilder private func pieceSlot(_ piece: Int, slot: Int, size: CGSize) -> some View {
         let on = selected == slot
         let slotView = ZStack {
-            if piece >= 0 { BalokWoodPiece(piece: piece, unit: 14 * s) }
+            if piece >= 0 { BalokWoodPiece(piece: piece, unit: min(size.width, size.height) / 5.15) }
         }
-        .frame(width: 108 * s, height: 72 * s)
+        .frame(width: size.width, height: size.height)
         .background(Color(hex: 0x6B3F24), in: RoundedRectangle(cornerRadius: 12 * s))
         .overlay(RoundedRectangle(cornerRadius: 12 * s).stroke(on ? Theme.accent : Color(hex: 0x8F552A), lineWidth: on ? 2 : 1.5))
         .opacity(dragSlot == slot ? 0.35 : 1)
@@ -623,7 +655,7 @@ struct BalokView: View {
                     onMove: { point in movePiece(slot: slot, to: point) },
                     onDrop: { dropPiece(slot: slot) }
                 )
-                .frame(width: 108 * s, height: 72 * s)
+                .frame(width: size.width, height: size.height)
             }
         }
         slotView
@@ -631,6 +663,11 @@ struct BalokView: View {
 
     /// Finger and board are both in window coordinates, so a drop lands on the highlighted cells.
     private func movePiece(slot: Int, to point: CGPoint) {
+        if dragSlot != slot {
+            ghost = []
+            pendingRow = nil
+            pendingCol = nil
+        }
         selected = slot
         dragSlot = slot
         dragPoint = point
@@ -673,10 +710,9 @@ struct BalokView: View {
         let fingerCol = Int((at.x - frame.minX) / step)
         let fingerRow = Int((at.y - frame.minY) / step)
         guard let piece = balokInts(state.tray).indices.contains(slot) ? balokInts(state.tray)[slot] : nil else { return nil }
-        let shape = balokPiece(piece)
-        guard !shape.isEmpty else { return nil }
-        let row = fingerRow - ((shape.map(\.0).max() ?? 0) + 1) / 2
-        let col = fingerCol - ((shape.map(\.1).max() ?? 0) + 1) / 2
+        guard let anchor = game.centered(piece: Int32(piece), fingerRow: Int32(fingerRow), fingerCol: Int32(fingerCol)) else { return nil }
+        let row = Int(anchor.get(index: 0))
+        let col = Int(anchor.get(index: 1))
         guard let cells = game.placed(piece: Int32(piece), row: Int32(row), col: Int32(col))?.map(\.intValue) else { return nil }
         let board = balokInts(state.board)
         guard cells.allSatisfy({ board.indices.contains($0) && board[$0] < 0 }) else { return nil }
@@ -993,6 +1029,13 @@ private struct BalokStage: UIViewRepresentable {
             super.layoutSubviews()
             subviews.forEach { $0.frame = bounds }
         }
+    }
+}
+
+private struct BalokContentWidth: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
     }
 }
 

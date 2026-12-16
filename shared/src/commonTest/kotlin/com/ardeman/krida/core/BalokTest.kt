@@ -230,6 +230,24 @@ class BalokTest {
     }
 
     @Test
+    fun dragCentersThePieceOnTheFinger() {
+        val line = game.pieces.indexOfFirst { cells ->
+            cells.size == 5 && cells.all { it / game.SIZE == 0 }
+        }
+        assertTrue(line >= 0)
+        val anchor = game.centered(line, fingerRow = 4, fingerCol = 6)
+        assertNotNull(anchor)
+        assertEquals(4, anchor[0])
+        assertEquals(4, anchor[1])
+        val square = game.pieces.indexOfFirst { it.size == 9 }
+        val box = game.centered(square, 4, 4)
+        assertNotNull(box)
+        assertEquals(3, box!![0])
+        assertEquals(3, box[1])
+        assertNull(game.centered(-1, 0, 0))
+    }
+
+    @Test
     fun shatterIgnoresEmptyLines() {
         val shatter = BalokShatter()
         shatter.play(rows = emptyList(), cols = emptyList())

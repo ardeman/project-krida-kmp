@@ -76,7 +76,6 @@ import com.ardeman.krida.ui.LocalTallWindow
 import com.ardeman.krida.ui.frameSide
 import com.ardeman.krida.ui.gameInsets
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -852,7 +851,7 @@ class MainActivity : ComponentActivity() {
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(
-                        Modifier.sizeIn(maxWidth = 874.dp, maxHeight = 460.dp).fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp),
+                        Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
                         Column(Modifier.width(236.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {

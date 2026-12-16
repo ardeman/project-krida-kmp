@@ -14,6 +14,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -199,7 +200,6 @@ internal fun NearbyFrame(
         Box(Modifier.fillMaxSize().background(Theme.backdropBrush).windowInsetsPadding(gameInsets), contentAlignment = Alignment.Center) {
             Column(
                 Modifier
-                    .sizeIn(maxWidth = 874.dp, maxHeight = 460.dp)
                     .fillMaxSize()
                     .padding(start = side, end = side, top = 16.dp, bottom = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -297,29 +297,27 @@ fun RoomLobby(room: NearbyRoom, onLeave: () -> Unit) {
             // Landscape: share the row (code ~37%, seats the rest). Portrait: NearbyFrame stacks
             // these; weight → fillMaxWidth and we drop fillMaxHeight so cards wrap their content.
             val tall = LocalTallWindow.current
-            Box(
-                Modifier
-                    .weight(0.37f)
-                    .then(if (tall) Modifier else Modifier.widthIn(max = 290.dp).fillMaxHeight())
-                    .card(),
-            ) {
-                Column(
-                    // Bottom padding ≥ card corner radius so the hint isn't shaved by the clip.
-                    Modifier
-                        .then(if (tall) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
-                        .scrollFrameCard()
-                        .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 22.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
-                ) {
-                    if (room.isHost) {
-                        if (room.online) Text(
-                            stringResource(if (room.publicRoom) R.string.room_public else R.string.room_private) +
-                                if (room.ranked && room.players.none { it.bot }) " · " + stringResource(R.string.room_ranked) else "",
-                            style = Theme.font(13, FontWeight.ExtraBold, Theme.muted),
-                        )
-                        HostCode(room.code, room.online)
-                    } else JoinedNote(room, names)
+            // 37% of the row. On a phone that slot is about 290 wide, so the card stays there.
+            // On a larger stage the slot is wider than 290; the card then fills it.
+            Box(Modifier.weight(0.37f).then(if (tall) Modifier else Modifier.fillMaxHeight())) {
+                if (tall) {
+                    CodeColumn(room, names, qr = 120.dp)
+                } else {
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val wide = maxWidth > 330.dp
+                        // Phone cards are ~300 tall: the QR stays 120. A tablet card is taller,
+                        // so the code grows into the spare height.
+                        val spare = maxHeight - 280.dp
+                        val qr = if (!maxHeight.value.isFinite() || spare < 140.dp) 120.dp
+                            else spare.coerceIn(120.dp, 240.dp)
+                        Box(
+                            Modifier
+                                .then(if (wide) Modifier.fillMaxSize() else Modifier.width(290.dp).fillMaxHeight())
+                                .card(),
+                        ) {
+                            CodeColumn(room, names, qr)
+                        }
+                    }
                 }
             }
             Column(
@@ -353,7 +351,32 @@ fun RoomLobby(room: NearbyRoom, onLeave: () -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.HostCode(code: String, online: Boolean) {
+private fun CodeColumn(room: NearbyRoom, names: List<String>, qr: Dp) {
+    val tall = LocalTallWindow.current
+    Column(
+        // Bottom padding ≥ card corner radius so the hint isn't shaved by the clip.
+        Modifier
+            .then(if (tall) Modifier.fillMaxWidth().card() else Modifier.fillMaxSize())
+            .scrollFrameCard()
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+    ) {
+        if (room.isHost) {
+            if (room.online) Text(
+                stringResource(if (room.publicRoom) R.string.room_public else R.string.room_private) +
+                    if (room.ranked && room.players.none { it.bot }) " · " + stringResource(R.string.room_ranked) else "",
+                style = Theme.font(13, FontWeight.ExtraBold, Theme.muted),
+            )
+            HostCode(room.code, room.online, qr)
+        } else {
+            JoinedNote(room, names)
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.HostCode(code: String, online: Boolean, qr: Dp = 120.dp) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             stringResource(R.string.nearby_code).uppercase(),
@@ -373,7 +396,7 @@ private fun ColumnScope.HostCode(code: String, online: Boolean) {
             }
         }
     }
-    RoomQr(if (online) RoomCode.shareUrl(code) else RoomCode.joinUrl(code))
+    RoomQr(if (online) RoomCode.shareUrl(code) else RoomCode.joinUrl(code), qr)
     Text(
         stringResource(if (online) R.string.online_host_hint else R.string.nearby_host_hint),
         style = Theme.font(12, FontWeight.Bold, Theme.muted).copy(lineHeight = 18.sp),
@@ -414,13 +437,13 @@ internal fun subtitle(online: Boolean, lan: Boolean = false) = stringResource(
 
 /** The room link as a QR code: dark modules on white in both themes, so any camera reads it. */
 @Composable
-private fun RoomQr(link: String) {
+private fun RoomQr(link: String, edge: Dp = 120.dp) {
     val qr = remember(link) { QrCode.encode(link) }
     val label = stringResource(R.string.nearby_qr_label)
     val shape = RoundedCornerShape(12.dp)
-    // A touch under 132.dp so the host hint below still fits on short landscape cards.
+    // 120 on a phone so the host hint still fits. Wider stages pass a larger edge.
     Canvas(
-        Modifier.size(120.dp).clip(shape).background(Color.White).border(1.dp, Theme.line, shape).padding(10.dp)
+        Modifier.size(edge).clip(shape).background(Color.White).border(1.dp, Theme.line, shape).padding(10.dp)
             .semantics { contentDescription = label },
     ) {
         val cell = size.minDimension / qr.size

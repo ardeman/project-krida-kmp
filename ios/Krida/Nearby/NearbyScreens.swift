@@ -114,13 +114,34 @@ struct NearbyFrame<Content: View>: View {
         .padding(.horizontal, LandscapeStage<EmptyView>.frameSide(tall: false) * s)
         .padding(.top, 16 * s)
         .padding(.bottom, 18 * s)
-        .frame(
-            maxWidth: LandscapeStage<EmptyView>.designSize.width * s,
-            maxHeight: 460 * s,
-            alignment: .topLeading
-        )
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
+}
+
+/// Landscape code column: 290 × scale on a phone-sized stage. Once the stage is wider than
+/// the scaled phone design, the column takes 37% of the row, up to 420 × scale.
+private struct LobbyCodeWidth: ViewModifier {
+    let tall: Bool
+    let scale: CGFloat
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if tall {
+            content.frame(maxWidth: .infinity)
+        } else {
+            content
+                .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in
+                    let phone = LandscapeStage<EmptyView>.designSize.width * scale
+                    if width <= phone + 8 { return 290 * scale }
+                    return min(max(width * 0.37, 290 * scale), 420 * scale)
+                }
+                .frame(maxHeight: .infinity)
+        }
+    }
+}
+
+private struct CodeCardHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
 /// The line under a room screen's title: Bluetooth, Wi‑Fi nearby, or the internet.
@@ -173,6 +194,8 @@ struct RoomLobby: View {
     @State private var showRules = false
     @State private var inviting = false
     @State private var confirmingLeave = false
+    /// Laid-out height of the code card, so the QR can grow on a tall tablet card.
+    @State private var codeCardHeight: CGFloat = 0
     @ObservedObject private var account = Account.shared
 
     /// Invites need an account and an open seat.
@@ -217,6 +240,13 @@ struct RoomLobby: View {
         }
     }
 
+    /// Phone cards stay at 132. A taller tablet card grows the QR into the spare height.
+    private var qrSide: CGFloat {
+        let spare = codeCardHeight - 280 * s
+        if tall || codeCardHeight <= 0 || spare < 140 * s { return 132 * s }
+        return min(240 * s, max(132 * s, spare))
+    }
+
     /// Room code / QR (host) or joined note (guest).
     private var codeCard: some View {
         VStack(spacing: 10 * s) {
@@ -230,9 +260,13 @@ struct RoomLobby: View {
         }
         .padding(.horizontal, 16 * s)
         .padding(.vertical, 14 * s)
-        // Landscape: narrow column (capped); portrait: full width in NearbyFrame's stack.
-        .frame(maxWidth: tall ? .infinity : 290 * s)
-        .frame(maxHeight: tall ? nil : .infinity)
+        .modifier(LobbyCodeWidth(tall: tall, scale: s))
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: CodeCardHeightKey.self, value: proxy.size.height)
+            }
+        }
+        .onPreferenceChange(CodeCardHeightKey.self) { codeCardHeight = $0 }
         .nearbyCard(s)
     }
 
@@ -290,7 +324,10 @@ struct RoomLobby: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(room.code.map(String.init).joined(separator: " ")))
-            RoomQr(link: room.online ? RoomCode.shared.shareUrl(code: room.code) : RoomCode.shared.joinUrl(code: room.code))
+            RoomQr(
+                link: room.online ? RoomCode.shared.shareUrl(code: room.code) : RoomCode.shared.joinUrl(code: room.code),
+                side: qrSide
+            )
             Text(room.online
                 ? String(localized: "Your friend opens Online › Join,\nthen scans this QR or types the code", bundle: .app)
                 : String(localized: "Your friend opens Nearby › Join,\nthen scans this QR or types the code", bundle: .app))
@@ -569,9 +606,12 @@ struct RoomLobby: View {
 /// The room link as a QR code: dark modules on white in both themes, so any camera reads it.
 private struct RoomQr: View {
     let link: String
+    /// Drawn size. Nil keeps the phone size (132 × scale).
+    var side: CGFloat? = nil
     @Environment(\.uiScale) private var s
 
     var body: some View {
+        let edge = side ?? 132 * s
         let qr = QrCode.companion.encode(text: link)
         let n = Int(qr.size)
         Canvas { ctx, size in
@@ -586,7 +626,7 @@ private struct RoomQr: View {
             ctx.fill(path, with: .color(Theme.inkOnLight))
         }
         .padding(10 * s)
-        .frame(width: 132 * s, height: 132 * s)
+        .frame(width: edge, height: edge)
         .background(.white, in: RoundedRectangle(cornerRadius: 12 * s))
         .overlay(RoundedRectangle(cornerRadius: 12 * s).stroke(Theme.line, lineWidth: 1))
         .accessibilityElement()

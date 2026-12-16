@@ -184,6 +184,23 @@ object BalokGame : GameRules<BalokState, BalokMove> {
         return BalokBot(BalokBot.Level.EASY).chooseMove(state, seat, random)
     }
 
+    /**
+     * Top-left cell when the piece is centered on the finger's cell.
+     * A drag holds the block under the finger; a tap still uses the tapped cell as the top-left.
+     * Null when [piece] is not a real piece. `[0]` is the row, `[1]` the column.
+     */
+    fun centered(piece: Int, fingerRow: Int, fingerCol: Int): IntArray? {
+        val cells = pieces.getOrElse(piece) { return null }
+        if (cells.isEmpty()) return null
+        var rows = 1
+        var cols = 1
+        for (rel in cells) {
+            rows = maxOf(rows, rel / SIZE + 1)
+            cols = maxOf(cols, rel % SIZE + 1)
+        }
+        return intArrayOf(fingerRow - rows / 2, fingerCol - cols / 2)
+    }
+
     /** Cells a piece covers when its top-left lands on [row], [col], or null if it leaves the board. */
     fun placed(piece: Int, row: Int, col: Int): List<Int>? {
         if (piece !in pieces.indices || row !in 0 until SIZE || col !in 0 until SIZE) return null

@@ -612,15 +612,17 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 14 * s) {
                         landscapeHeader
                         GameCard(game: $game) { menuReady = true }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .onChange(of: game) { _, g in
                                 if g == .werewolf { nearbyLink = .wifi }
                             }
                         HStack { SoundToggles(opensUp: true, lobby: true); Spacer(minLength: 8 * s); LanguagePicker() }
                     }
                     .containerRelativeFrame(.horizontal) { width, _ in min(236 * s, width * 0.3) }
+                    .frame(maxHeight: .infinity, alignment: .top)
                     VStack(spacing: 10 * s) {
                         cupsStrip
-                        menuScroll
+                        menuScroll.frame(maxWidth: .infinity, maxHeight: .infinity)
                         if !ads.removed && ads.started {
                             // A narrow window (Duo cover) can't fit the 320pt banner, the
                             // button and the camera gap on one line. The hole sits in the
@@ -643,11 +645,12 @@ struct ContentView: View {
                             }
                         }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
                 .padding(.horizontal, 24 * s)
                 .padding(.top, 20 * s)
                 .padding(.bottom, max(14 * s, PortraitEars.windowSafeBottom))
-                .frame(maxWidth: LandscapeStage<EmptyView>.designSize.width * s, maxHeight: 460 * s)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

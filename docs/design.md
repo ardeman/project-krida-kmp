@@ -18,8 +18,9 @@ match across platforms: `RoomLobby`, `JoinScreen`, `ConnectingScreen` exist on b
 
 ## Layout
 
-- **Portrait optional on every shape.** Landscape baseline: **874 × 402 pt** (Android menus
-  also cap at **874 × 460 dp**). Tall windows (phone portrait, Duo / Fold **cover**) use the
+- **Portrait optional on every shape.** Landscape baseline: **874 × 402 pt**. Home and
+  room screens fill a larger stage; a status card stays about 480 wide. Tall windows
+  (phone portrait, Duo / Fold **cover**) use the
   stacked portrait layout (**402 × 874** phone, **320 × 700** cover). Wide or square windows
   (phone landscape, unfolded **Duo / Fold inner**, iPad) keep the two-column landscape layout,
   scaled. Pick by aspect ratio, not device name (`LocalTallWindow` on Android). Wide games
