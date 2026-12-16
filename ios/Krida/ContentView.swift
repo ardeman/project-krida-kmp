@@ -64,6 +64,10 @@ struct ContentView: View {
     @State private var menuReady = false
     /// The menu column can still scroll, so the "more below" chevron stays up.
     @State private var menuMoreBelow = false
+    /// How much of the 232 portrait game card to give the play column so Start clears the chevron.
+    @State private var playClearance: CGFloat = 0
+    @State private var menuViewport: CGFloat = 0
+    @State private var startBottom: CGFloat = 0
     @State private var startMinDone = false
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
@@ -569,7 +573,8 @@ struct ContentView: View {
                                 .clearPunchHole(hole, .topTrailing, already: side)
                             GameCard(game: $game) { menuReady = true }
                                 // Short enough that the rules hint sits above the more-below band.
-                                .frame(maxHeight: 232 * s)
+                                // Gives up height, down to 140, when Start would sit under the chevron.
+                                .frame(maxHeight: max(140 * s, 232 * s - playClearance))
                                 .padding(.horizontal, side)
                                 .onChange(of: game) { _, g in
                                     if g == .werewolf { nearbyLink = .wifi }
@@ -684,9 +689,25 @@ struct ContentView: View {
             .clipped()
             .padding([.horizontal, .top], -Self.clayBleed * s)
             .modifier(MenuMoreBelowModifier(moreBelow: $menuMoreBelow))
+            .coordinateSpace(name: "menuStart")
+            .background {
+                GeometryReader { geo in
+                    Color.clear.preference(key: MenuScrollHeightKey.self, value: geo.size.height)
+                }
+            }
             // Drawn over the list, so the card fades out and the circle sits in the fade.
             // The solid end is this column's bottom edge, just above the sound row.
             .overlay(alignment: .bottom) { moreBelowBand(proxy) }
+            .onPreferenceChange(MenuScrollHeightKey.self) { height in
+                menuViewport = height
+                liftStartIfCovered(bottom: startBottom, viewport: height)
+            }
+            .onPreferenceChange(MenuStartBottomKey.self) { bottom in
+                startBottom = bottom
+                liftStartIfCovered(bottom: bottom, viewport: menuViewport)
+            }
+            .onChange(of: game) { _, _ in playClearance = 0 }
+            .onChange(of: tall) { _, _ in playClearance = 0 }
         }
     }
 
@@ -701,6 +722,16 @@ struct ContentView: View {
                 )
             }
         }
+    }
+
+    /// Portrait home gives the play column this much of the game card when Start is under the chevron.
+    private func liftStartIfCovered(bottom: CGFloat, viewport: CGFloat) {
+        guard tall, viewport > 0, bottom > 0 else { return }
+        let band = 64 * s
+        let overflow = bottom - (viewport - band)
+        guard overflow > 8 else { return }
+        let next = min(playClearance + overflow, (232 - 140) * s)
+        if next > playClearance + 1 { playClearance = next }
     }
 
     /// The cards can end exactly at the column's bottom edge, so nothing tells a first-time
@@ -926,6 +957,14 @@ struct ContentView: View {
                             Text(nearby ? "Create room" : "Start").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(PrimaryButtonStyle())
+                        .background {
+                            GeometryReader { geo in
+                                Color.clear.preference(
+                                    key: MenuStartBottomKey.self,
+                                    value: geo.frame(in: .named("menuStart")).maxY
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1156,6 +1195,22 @@ struct ContentView: View {
 
 /// Bottom of the menu column in the scroll view's coordinates. iOS 17 only; it moves as you scroll.
 private struct MenuContentMaxYKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+/// Height of the menu scroll, in the same space as the more-below chevron.
+private struct MenuScrollHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+/// Bottom of Start in the menu scroll's coordinate space.
+private struct MenuStartBottomKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = max(value, nextValue())

@@ -69,7 +69,10 @@ import com.ardeman.krida.ui.Clay
 import com.ardeman.krida.ui.clay
 import com.ardeman.krida.ui.clayChip
 import com.ardeman.krida.ui.ClayMargin
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.foundation.BorderStroke
 import com.ardeman.krida.ui.LandscapeStage
 import com.ardeman.krida.ui.LocalTallWindow
@@ -109,6 +112,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -772,6 +776,14 @@ class MainActivity : ComponentActivity() {
         // link opens the app ready to join; the host's Welcome says which game it plays.
         var game by rememberSaveable { mutableStateOf(Game.CONGKLAK) }
         val tall = LocalTallWindow.current
+        // Portrait only: how much of the 232 game card to give the play column so Start
+        // sits above the more-below chevron. Reset when the column's height changes.
+        var playClearance by remember { mutableStateOf(0.dp) }
+        // The first frame measures from zero. Later game or orientation changes start over.
+        var playClearanceReady by remember { mutableStateOf(false) }
+        LaunchedEffect(game, tall) {
+            if (!playClearanceReady) playClearanceReady = true else playClearance = 0.dp
+        }
         // Landscape: 874×460 cap. Portrait: die + account in the peach cutout ears; brown game
         // card starts flush under that band (does not climb to the physical top).
         Box(Modifier.fillMaxSize().background(Theme.backdropBrush), contentAlignment = Alignment.Center) {
@@ -798,10 +810,18 @@ class MainActivity : ComponentActivity() {
                         GameCard(
                             game,
                             onGame = { game = it },
-                            Modifier.fillMaxWidth().heightIn(max = 232.dp).padding(horizontal = frameSide(true)),
+                            Modifier.fillMaxWidth()
+                                .heightIn(max = (232.dp - playClearance).coerceAtLeast(140.dp))
+                                .padding(horizontal = frameSide(true)),
                             onReady = { menuReady = true },
                         )
-                        MenuScroll(Modifier.weight(1f).padding(horizontal = frameSide(true))) {
+                        MenuScroll(
+                            Modifier.weight(1f).padding(horizontal = frameSide(true)),
+                            onStartCovered = { extra ->
+                                val next = (playClearance + extra).coerceAtMost(232.dp - 140.dp)
+                                if (next > playClearance + 1.dp) playClearance = next
+                            },
+                        ) {
                             LastRoom.current?.let { RejoinCard(it) }
                             PlayCard(game)
                         }
@@ -881,37 +901,58 @@ class MainActivity : ComponentActivity() {
      * The cards can end exactly at the column's bottom edge, so nothing tells a first-time
      * player there is more below. While the column can still scroll, the list stops short of
      * a chevron band so the circle does not cover the rules, and a tap scrolls to the end.
+     * [onStartCovered] receives how far Start still sits under that band, so portrait home
+     * can give the play column that much of the game card.
      */
     @Composable
-    private fun MenuScroll(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    private fun MenuScroll(
+        modifier: Modifier = Modifier,
+        onStartCovered: (Dp) -> Unit = {},
+        content: @Composable ColumnScope.() -> Unit,
+    ) {
         val scroll = rememberScrollState()
         val scope = rememberCoroutineScope()
         val more = stringResource(R.string.menu_more)
+        val density = LocalDensity.current
         // canScrollForward stays true for a leftover pixel once the column is already
         // at the end, which left the chevron up. A few dp still count as the bottom.
-        val slop = with(LocalDensity.current) { 8.dp.roundToPx() }
+        val slop = with(density) { 8.dp.roundToPx() }
         val moreBelow by remember(slop) {
             derivedStateOf { scroll.maxValue - scroll.value > slop }
         }
+        val fold = remember { MenuFold() }
+        fold.band = with(density) { MenuFold.Band.toPx() }
+        fold.slop = with(density) { 8.dp.toPx() }
+        fold.density = density
+        fold.onCovered = onStartCovered
         // Drawn over the list so the card fades out and the circle sits in the fade.
         // Hidden at the end, so the last buttons are not left under an orange band.
-        Box(modifier) {
-            // The scroll clips its top edge; the column reaches ClayMargin higher and pads the same
-            // inside, so the cards stay put and their clay glow isn't cut flat.
-            Column(
-                Modifier
-                    .layout { measurable, constraints ->
-                        val bleed = ClayMargin.roundToPx()
-                        val taller = if (constraints.hasBoundedHeight) constraints.maxHeight + bleed else constraints.maxHeight
-                        val placeable = measurable.measure(constraints.copy(minHeight = constraints.minHeight + bleed, maxHeight = taller))
-                        layout(placeable.width, placeable.height - bleed) { placeable.place(0, -bleed) }
-                    }
-                    .fillMaxSize()
-                    .verticalScroll(scroll)
-                    .padding(top = ClayMargin),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                content = content,
-            )
+        Box(
+            modifier.onGloballyPositioned {
+                fold.top = it.positionInWindow().y
+                fold.height = it.size.height
+                fold.placed = true
+                fold.report()
+            },
+        ) {
+            CompositionLocalProvider(LocalMenuStart provides fold::note) {
+                // The scroll clips its top edge; the column reaches ClayMargin higher and pads the same
+                // inside, so the cards stay put and their clay glow isn't cut flat.
+                Column(
+                    Modifier
+                        .layout { measurable, constraints ->
+                            val bleed = ClayMargin.roundToPx()
+                            val taller = if (constraints.hasBoundedHeight) constraints.maxHeight + bleed else constraints.maxHeight
+                            val placeable = measurable.measure(constraints.copy(minHeight = constraints.minHeight + bleed, maxHeight = taller))
+                            layout(placeable.width, placeable.height - bleed) { placeable.place(0, -bleed) }
+                        }
+                        .fillMaxSize()
+                        .verticalScroll(scroll)
+                        .padding(top = ClayMargin),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    content = content,
+                )
+            }
             androidx.compose.animation.AnimatedVisibility(
                 moreBelow,
                 Modifier.align(Alignment.BottomCenter),
@@ -919,7 +960,7 @@ class MainActivity : ComponentActivity() {
                 exit = fadeOut(),
             ) {
                 Box(
-                    Modifier.fillMaxWidth().height(64.dp)
+                    Modifier.fillMaxWidth().height(MenuFold.Band)
                         .background(
                             Brush.verticalGradient(
                                 0f to Theme.backdrop.copy(alpha = 0f),
@@ -939,6 +980,40 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+/** Start's place in the menu scroll. Null outside [MenuScroll]. */
+private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Unit)?> { null }
+
+    /**
+     * Where Start sits in the menu scroll, so a short portrait home can lift it clear of the
+     * chevron. Layout callbacks write the fields; [report] runs only after the viewport exists.
+     */
+    private class MenuFold {
+        var top = 0f
+        var height = 0
+        var bottom = 0f
+        var band = 0f
+        var slop = 0f
+        var placed = false
+        var density: androidx.compose.ui.unit.Density? = null
+        var onCovered: (Dp) -> Unit = {}
+
+        fun note(coords: LayoutCoordinates) {
+            bottom = coords.positionInWindow().y + coords.size.height - top
+            report()
+        }
+
+        fun report() {
+            val density = density ?: return
+            if (!placed || height <= 0 || bottom <= 0f) return
+            val overflow = bottom - (height - band)
+            if (overflow > slop) onCovered(with(density) { overflow.toDp() })
+        }
+
+        companion object {
+            val Band = 64.dp
         }
     }
 
@@ -1226,9 +1301,12 @@ class MainActivity : ComponentActivity() {
                                 tint = Theme.muted,
                             )
                         }
+                        val reportStart = LocalMenuStart.current
                         PrimaryButton(
                             stringResource(if (online) R.string.room_create else if (nearby) R.string.nearby_host else R.string.bot_start),
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).then(
+                                if (reportStart != null) Modifier.onGloballyPositioned(reportStart) else Modifier,
+                            ),
                             onClick = {
                                 when {
                                     online -> {

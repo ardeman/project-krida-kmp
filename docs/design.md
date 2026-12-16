@@ -46,7 +46,9 @@ match across platforms: `RoomLobby`, `JoinScreen`, `ConnectingScreen` exist on b
   (`Row`/`HStack` with 14 spacing). Tall windows stack the same cards. A single centred card
   is fine for status screens.
 - **No scrolling to reach the main action.** Primary button visible without scrolling on
-  874 × 402 landscape and on the agreed portrait / cover sizes once mocked.
+  874 × 402 landscape and on the agreed portrait / cover sizes once mocked. On a shorter
+  portrait home the game card shrinks (down to 140) so Start stays above the more-below
+  chevron.
 
 ## Tokens
 
