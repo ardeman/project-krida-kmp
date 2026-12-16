@@ -42,7 +42,7 @@ Reply 1 (`partner-3.png`):
 
 Reply 2 (`partner-2.png`):
 
-> Biar jelas dari awal: ini bukan cara cepat dapat uang. Tanpa pembelian, tidak ada komisi.
+> Perlu kamu tahu, ini bukan cara cepat dapat uang. Tanpa pembelian, tidak ada komisi.
 >
 > Daftar dan baca syarat lengkapnya di sini:
 > https://krida.ardeman.com/ajak/
