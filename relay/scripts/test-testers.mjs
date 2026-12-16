@@ -384,3 +384,89 @@ test("limits count by fingerprint only, and old counters are dropped", async () 
   assert.deepEqual(keys(), ["rename:now"]);
   raw.close();
 });
+
+test("a report keeps up to four pictures, and an older table learns how many", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const raw = new DatabaseSync(":memory:");
+  const worker = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}#shots`);
+  const DB = {
+    prepare(sql) {
+      const bind = (...args) => ({
+        first: () => raw.prepare(sql).get(...args),
+        all: () => ({ results: raw.prepare(sql).all(...args) }),
+        run: () => ({ meta: raw.prepare(sql).run(...args) }),
+      });
+      return { ...bind(), bind };
+    },
+    batch: (statements) => statements.map((stmt) => stmt.run()),
+  };
+  const ADMIN = "admin-token-for-shots";
+  const env = { DB, ADMIN_TOKEN: ADMIN };
+  raw.exec(`CREATE TABLE uji_reports (
+    id TEXT PRIMARY KEY, person_id TEXT NOT NULL, device TEXT NOT NULL,
+    summary TEXT NOT NULL, detail TEXT NOT NULL, image_type TEXT,
+    status TEXT NOT NULL, created_at TEXT NOT NULL)`);
+  raw.prepare(`INSERT INTO uji_reports (id, person_id, device, summary, detail, image_type, status, created_at)
+    VALUES ('AAAAAAAA', 'old', 'android', 't', 'd', 'image/png', 'pending', 'now')`).run();
+  raw.prepare(`INSERT INTO uji_reports (id, person_id, device, summary, detail, image_type, status, created_at)
+    VALUES ('BBBBBBBB', 'old', 'android', 't', 'd', NULL, 'pending', 'now')`).run();
+
+  const wake = new URL("https://example.org/v1/testers");
+  assert.equal((await worker.handleTesters(new Request(wake), env, wake)).status, 200);
+  assert.equal(raw.prepare("SELECT image_count FROM uji_reports WHERE id = 'AAAAAAAA'").get().image_count, 1);
+  assert.equal(raw.prepare("SELECT image_count FROM uji_reports WHERE id = 'BBBBBBBB'").get().image_count, 0);
+
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]);
+  const pngFile = (name) => new File([png], name, { type: "image/png" });
+  const post = async (files, contact = "sari@example.org") => {
+    const form = new FormData();
+    const fields = {
+      name: "Sari", contact, device: "android", phone_brand: "Pixel", phone_model: "9a",
+      summary: "Board freezes", detail: "After the third move", password: "long-enough", password_confirm: "long-enough",
+    };
+    for (const [key, value] of Object.entries(fields)) form.set(key, value);
+    for (const file of files) form.append("shot", file);
+    const url = new URL("https://example.org/v1/testers/reports");
+    const res = await worker.handleTesters(new Request(url, {
+      method: "POST", headers: { "cf-connecting-ip": "203.0.113.40" }, body: form,
+    }), env, url);
+    return { http: res.status, ...(await res.json()) };
+  };
+
+  const sent = await post([pngFile("a.png"), new File([jpeg], "b.jpg", { type: "image/jpeg" })]);
+  assert.equal(sent.http, 200);
+  const row = raw.prepare("SELECT image_type, image_count FROM uji_reports WHERE id = ?").get(sent.id);
+  assert.equal(row.image_type, "image/png");
+  assert.equal(row.image_count, 2);
+  assert.equal(raw.prepare("SELECT mime FROM uji_shots WHERE report_id = ?").get(sent.id).mime, "image/png");
+  assert.equal(raw.prepare("SELECT n, mime FROM uji_shot_extra WHERE report_id = ?").get(sent.id).mime, "image/jpeg");
+
+  const shot = async (n) => {
+    const url = new URL("https://example.org/v1/testers/shot?id=" + sent.id + (n == null ? "" : "&n=" + n));
+    return worker.handleTesters(new Request(url, { headers: { authorization: "Bearer " + ADMIN } }), env, url);
+  };
+  const first = await shot();
+  assert.equal(first.headers.get("content-type"), "image/png");
+  assert.equal(new Uint8Array(await first.arrayBuffer())[0], 0x89);
+  const second = await shot(1);
+  assert.equal(second.headers.get("content-type"), "image/jpeg");
+  assert.equal(new Uint8Array(await second.arrayBuffer())[0], 0xff);
+  assert.equal((await shot(2)).status, 404);
+  assert.equal((await shot("nope")).status, 400);
+  const hidden = new URL("https://example.org/v1/testers/shot?id=" + sent.id);
+  assert.equal((await worker.handleTesters(new Request(hidden), env, hidden)).status, 401);
+
+  assert.equal((await post(Array.from({ length: 5 }, (_, i) => pngFile(i + ".png")), "lima@example.org")).error, "shot_count");
+  assert.equal((await post([new File(["hello"], "a.txt", { type: "text/plain" })], "teks@example.org")).error, "shot_type");
+  const big = new Uint8Array(1_500_001);
+  big[0] = 0x89; big[1] = 0x50; big[2] = 0x4e; big[3] = 0x47;
+  assert.equal((await post([new File([big], "big.png", { type: "image/png" })], "besar@example.org")).error, "shot_large");
+  const half = new Uint8Array(800_000);
+  half.set(png.subarray(0, 8), 0);
+  assert.equal((await post([
+    new File([half], "one.png", { type: "image/png" }),
+    new File([half], "two.png", { type: "image/png" }),
+  ], "penuh@example.org")).error, "shot_large");
+  raw.close();
+});

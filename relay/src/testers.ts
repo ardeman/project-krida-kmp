@@ -48,6 +48,9 @@ const DAY = 24 * HOUR;
 const SIGNUPS_PER_IP = 10;
 const MAX_PENDING = 10;
 const SHOTS_PER_DAY = 300;
+/** One report can carry several pictures. Together they stay inside the 1.5 MB row the site already used for one. */
+const MAX_SHOTS = 4;
+const MAX_SHOT_BYTES = 1_500_000;
 const REPORT_MAILS_PER_HOUR = 10;
 const RENAMES_PER_DAY = 3;
 const SITE = "https://krida.ardeman.com";
@@ -472,6 +475,7 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
           `CREATE TABLE IF NOT EXISTS uji_reports (
              id TEXT PRIMARY KEY, person_id TEXT NOT NULL, device TEXT NOT NULL,
              summary TEXT NOT NULL, detail TEXT NOT NULL, image_type TEXT,
+             image_count INTEGER NOT NULL DEFAULT 0,
              status TEXT NOT NULL, created_at TEXT NOT NULL)`,
         ),
         env.DB!.prepare(
@@ -482,6 +486,12 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
         env.DB!.prepare(
           `CREATE TABLE IF NOT EXISTS uji_shots (
              report_id TEXT PRIMARY KEY, mime TEXT NOT NULL, bytes BLOB NOT NULL)`,
+        ),
+        // Pictures after the first. `n` starts at 1; the first stays in uji_shots so older pages still load it.
+        env.DB!.prepare(
+          `CREATE TABLE IF NOT EXISTS uji_shot_extra (
+             report_id TEXT NOT NULL, n INTEGER NOT NULL, mime TEXT NOT NULL, bytes BLOB NOT NULL,
+             PRIMARY KEY (report_id, n))`,
         ),
         env.DB!.prepare(
           `CREATE TABLE IF NOT EXISTS uji_credits (
@@ -539,6 +549,13 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
       }
       if (!cols.has("phone_model")) {
         await env.DB!.prepare("ALTER TABLE uji_reports ADD COLUMN phone_model TEXT NOT NULL DEFAULT ''").run();
+      }
+      if (!cols.has("image_count")) {
+        await env.DB!.prepare("ALTER TABLE uji_reports ADD COLUMN image_count INTEGER NOT NULL DEFAULT 0").run();
+        await env.DB!.prepare(
+          `UPDATE uji_reports SET image_count = 1
+           WHERE image_count = 0 AND image_type IS NOT NULL AND image_type != ''`,
+        ).run();
       }
     })().catch((err) => {
       schemaReady = undefined;
@@ -684,11 +701,18 @@ type Fields = {
   confirm: unknown;
 };
 
-async function readFields(request: Request): Promise<{ error: string } | { fields: Fields; shot: File | null }> {
+function shotFiles(form: FormData): File[] {
+  const shots: File[] = [];
+  for (const item of form.getAll("shot")) {
+    if (item instanceof File && item.size > 0) shots.push(item);
+  }
+  return shots;
+}
+
+async function readFields(request: Request): Promise<{ error: string } | { fields: Fields; shots: File[] }> {
   const type = request.headers.get("content-type") || "";
   if (type.includes("multipart/form-data")) {
     const form = await request.formData();
-    const shot = form.get("shot");
     return {
       fields: {
         name: cleanName(form.get("name")),
@@ -701,7 +725,7 @@ async function readFields(request: Request): Promise<{ error: string } | { field
         password: cleanPassword(form.get("password")),
         confirm: form.get("password_confirm"),
       },
-      shot: shot instanceof File && shot.size > 0 ? shot : null,
+      shots: shotFiles(form),
     };
   }
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -718,7 +742,7 @@ async function readFields(request: Request): Promise<{ error: string } | { field
       password: cleanPassword(body.password),
       confirm: body.password_confirm,
     },
-    shot: null,
+    shots: [],
   };
 }
 
@@ -733,13 +757,22 @@ function sniffImage(bytes: Uint8Array): string {
   return "";
 }
 
-async function readShot(shot: File | null): Promise<{ error: string } | { bytes: Uint8Array | null; type: string | null }> {
-  if (!shot) return { bytes: null, type: null };
-  if (shot.size > 1_500_000) return { error: "shot_large" };
-  const bytes = new Uint8Array(await shot.arrayBuffer());
-  const type = sniffImage(bytes);
-  if (!type) return { error: "shot_type" };
-  return { bytes, type };
+async function readShots(
+  shots: File[],
+): Promise<{ error: string } | { pictures: { bytes: Uint8Array; type: string }[] }> {
+  if (shots.length > MAX_SHOTS) return { error: "shot_count" };
+  const pictures: { bytes: Uint8Array; type: string }[] = [];
+  let total = 0;
+  for (const shot of shots) {
+    if (shot.size > MAX_SHOT_BYTES) return { error: "shot_large" };
+    const bytes = new Uint8Array(await shot.arrayBuffer());
+    total += bytes.byteLength;
+    if (total > MAX_SHOT_BYTES) return { error: "shot_large" };
+    const type = sniffImage(bytes);
+    if (!type) return { error: "shot_type" };
+    pictures.push({ bytes, type });
+  }
+  return { pictures };
 }
 
 /** Tester routes. Returns null when the path is not one of them. */
@@ -881,11 +914,11 @@ async function getMe(request: Request, env: TesterEnv): Promise<Response> {
   // Reads run together: one after another, each would wait for the database in turn.
   if (isStaff(actor)) {
     const owner = "owner" in actor && actor.owner;
-    const fields = `id, person_id, device, phone_brand, phone_model, summary, detail, status, created_at, image_type`;
+    const fields = `id, person_id, device, phone_brand, phone_model, summary, detail, status, created_at, image_type, image_count`;
     const [reports, mail, admins, promos, audit, counts, payouts, partnerOrders, merchOrders, links] = await Promise.all([
       // Two pages, waiting reports first, so each can stop early on its index.
       db.prepare(
-        `SELECT r.id, r.device, r.phone_brand, r.phone_model, r.summary, r.detail, r.status, r.created_at, r.image_type,
+        `SELECT r.id, r.device, r.phone_brand, r.phone_model, r.summary, r.detail, r.status, r.created_at, r.image_type, r.image_count,
                 p.name, p.contact
          FROM (
            SELECT * FROM (SELECT ${fields} FROM uji_reports WHERE status = 'pending' ORDER BY created_at DESC LIMIT 80)
@@ -991,14 +1024,16 @@ async function postReport(request: Request, env: TesterEnv): Promise<Response> {
   if (await limited(env, clientIp(request), "report", 20, 10 * 60 * 1000)) return json({ error: "slow_down" }, 429);
   const read = await readFields(request);
   if ("error" in read) return json({ error: read.error }, 400);
-  const { fields, shot } = read;
+  const { fields, shots } = read;
   if (!fields.name || !fields.contact || !fields.summary || !fields.detail) return json({ error: "incomplete" }, 400);
   if (fields.device !== "android" && fields.device !== "iphone" && fields.device !== "other") {
     return json({ error: "device" }, 400);
   }
   if (ownerEmail(env) && fields.contact === ownerEmail(env)) return json({ error: "account" }, 403);
-  const image = await readShot(shot);
+  const image = await readShots(shots);
   if ("error" in image) return json({ error: image.error }, 400);
+  const pictures = image.pictures;
+  const first = pictures[0];
 
   const logged = await sessionActor(request, env);
   let person = "";
@@ -1045,21 +1080,27 @@ async function postReport(request: Request, env: TesterEnv): Promise<Response> {
     .first<{ n: number }>();
   if (Number(waiting?.n ?? 0) >= MAX_PENDING) return json({ error: "too_many_pending", token: token || undefined }, 429);
   // Pictures live in D1; a daily budget keeps a flood from filling the database.
-  if (image.bytes && await limited(env, "all", "shots", SHOTS_PER_DAY, DAY)) {
+  if (pictures.length && await limited(env, "all", "shots", SHOTS_PER_DAY, DAY)) {
     return json({ error: "shot_busy", token: token || undefined }, 429);
   }
   await renameIfChanged(env, person, fields.name);
   const id = noteId(8);
   await env.DB!.prepare(
-    `INSERT INTO uji_reports (id, person_id, device, phone_brand, phone_model, summary, detail, image_type, status, created_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'pending', datetime('now'))`,
+    `INSERT INTO uji_reports (id, person_id, device, phone_brand, phone_model, summary, detail, image_type, image_count, status, created_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'pending', datetime('now'))`,
   )
-    .bind(id, person, fields.device, fields.brand, fields.model, fields.summary, fields.detail, image.type)
+    .bind(id, person, fields.device, fields.brand, fields.model, fields.summary, fields.detail, first?.type ?? null, pictures.length)
     .run();
-  if (image.bytes && image.type) {
+  if (first) {
     await env.DB!.prepare(`INSERT INTO uji_shots (report_id, mime, bytes) VALUES (?1, ?2, ?3)`)
-      .bind(id, image.type, image.bytes)
+      .bind(id, first.type, first.bytes)
       .run();
+    if (pictures.length > 1) {
+      await env.DB!.batch(pictures.slice(1).map((picture, index) =>
+        env.DB!.prepare(`INSERT INTO uji_shot_extra (report_id, n, mime, bytes) VALUES (?1, ?2, ?3, ?4)`)
+          .bind(id, index + 1, picture.type, picture.bytes),
+      ));
+    }
   }
   // One mail per report until the hourly budget runs out; the queue on /uji/ has the rest.
   if (!(await limited(env, "owner", "report-mail", REPORT_MAILS_PER_HOUR, HOUR))) await notifyOwner(
@@ -1672,9 +1713,16 @@ async function getShot(request: Request, env: TesterEnv, url: URL): Promise<Resp
   if (!(await staff(request, env))) return json({ error: "unauthorized" }, 401);
   const id = String(url.searchParams.get("id") || "");
   if (!/^[A-Z2-9]{8}$/.test(id)) return json({ error: "id" }, 400);
-  const shot = await env.DB!.prepare(`SELECT mime, bytes FROM uji_shots WHERE report_id = ?1`)
-    .bind(id)
-    .first<{ mime: string; bytes: ArrayBuffer | number[] }>();
+  const rawN = url.searchParams.get("n");
+  const n = rawN == null || rawN === "" ? 0 : Number(rawN);
+  if (!Number.isInteger(n) || n < 0 || n >= MAX_SHOTS) return json({ error: "shot" }, 400);
+  const shot = n === 0
+    ? await env.DB!.prepare(`SELECT mime, bytes FROM uji_shots WHERE report_id = ?1`)
+      .bind(id)
+      .first<{ mime: string; bytes: ArrayBuffer | number[] }>()
+    : await env.DB!.prepare(`SELECT mime, bytes FROM uji_shot_extra WHERE report_id = ?1 AND n = ?2`)
+      .bind(id, n)
+      .first<{ mime: string; bytes: ArrayBuffer | number[] }>();
   if (!shot) return json({ error: "missing" }, 404);
   // D1 can hand a BLOB back as an array of numbers; a Response would send that as
   // the text "137,80,…" instead of the picture's bytes.

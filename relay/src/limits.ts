@@ -20,7 +20,8 @@ const DEFAULT_BODY = 64 * KB;
 const BODY: Record<string, number> = {
   "/v1/plus/apple": 256 * KB,
   "/v1/plus/play-rtdn": 256 * KB,
-  // A picture of 1.5 MB plus the form around it.
+  // Up to four shrunk pictures plus the form. The site keeps them inside this cap;
+  // one unshrunk picture is still at most 1.5 MB, and the pictures together are too.
   "/v1/testers/reports": 1_700_000,
   // A transfer proof of 750 KB, as base64 in JSON.
   "/v1/testers/payout": 1_100_000,

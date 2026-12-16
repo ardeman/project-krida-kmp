@@ -39,8 +39,8 @@ const copy = {
     ],
     mine: "Laporanmu",
     report: "Laporkan temuan",
-    reportLead: "Email mengumpulkan poinmu, bukan akun permainan. Gambar opsional, paling besar 1,5 MB.",
-    reportLeadIn: "Laporan masuk ke akun penguji yang sedang masuk. Gambar opsional, paling besar 1,5 MB.",
+    reportLead: "Email mengumpulkan poinmu, bukan akun permainan. Gambar opsional, sampai 4, dan yang besar diperkecil otomatis.",
+    reportLeadIn: "Laporan masuk ke akun penguji yang sedang masuk. Gambar opsional, sampai 4, dan yang besar diperkecil otomatis.",
     name: "Nama untuk daftar",
     email: "Email",
     password: "Kata sandi (min. 8)",
@@ -58,6 +58,7 @@ const copy = {
     summary: "Judul temuan",
     detail: "Apa yang terjadi",
     shot: "Tangkapan layar",
+    shotHint: "Seret gambar ke sini atau pilih. Sampai 4, gambar besar diperkecil otomatis.",
     send: "Kirim laporan",
     names: "Daftar penguji",
     namesLead: "Nama penguji yang laporannya lolos tampil di sini. Kirim laporan, dan begitu lolos, namamu ikut tercantum.",
@@ -91,8 +92,8 @@ const copy = {
     ],
     mine: "Your reports",
     report: "Report a finding",
-    reportLead: "The email collects your points. It is not a game account. A picture is optional, 1.5 MB at most.",
-    reportLeadIn: "Reports go to the signed-in tester account. A picture is optional, 1.5 MB at most.",
+    reportLead: "The email collects your points. It is not a game account. Pictures are optional, up to 4, and large ones are shrunk automatically.",
+    reportLeadIn: "Reports go to the signed-in tester account. Pictures are optional, up to 4, and large ones are shrunk automatically.",
     name: "Name for the list",
     email: "Email",
     password: "Password (8 or more)",
@@ -110,6 +111,7 @@ const copy = {
     summary: "Title",
     detail: "What happened",
     shot: "Screenshot",
+    shotHint: "Drop pictures here or choose them. Up to 4. Large pictures are shrunk automatically.",
     send: "Send the report",
     names: "Tester list",
     namesLead: "Testers whose reports passed are listed here. Send a report, and once it passes, your name joins them.",
@@ -249,7 +251,14 @@ const copy = {
             </div>
             <div class="uji-span">
               <label for="uji-shot">{copy.shot}</label>
-              <input class="uji-field" id="uji-shot" name="shot" type="file" accept="image/png,image/jpeg,image/webp" />
+              <div class="uji-file" id="uji-drop">
+                <input class="uji-drop__input" id="uji-shot" name="shot" type="file" accept="image/png,image/jpeg,image/webp,image/*" multiple data-compress aria-describedby="uji-shot-hint" />
+                <div class="uji-file__face">
+                  <p class="uji-drop__hint" id="uji-shot-hint">{copy.shotHint}</p>
+                  <ul class="uji-previews" id="uji-previews"></ul>
+                </div>
+              </div>
+              <p class="uji-field-err" id="uji-shot-err" hidden></p>
             </div>
           </div>
           <div class="uji-actions">
@@ -277,8 +286,17 @@ const copy = {
     <DocFooter lang={lang} />
   </main>
 <script is:inline src={`${root}/uji-stepup.js`} is:inline></script>
+<script is:inline src={`${root}/uji-shots.js`}></script>
 <script is:inline>
   const form = document.getElementById("uji-form");
+  if (window.UjiShots) {
+    window.UjiShots.bind({
+      input: document.getElementById("uji-shot"),
+      drop: document.getElementById("uji-drop"),
+      list: document.getElementById("uji-previews"),
+      err: document.getElementById("uji-shot-err"),
+    });
+  }
   const lang = (form && form.dataset.lang) || "id";
   const relay = (form && form.dataset.relay) || "";
   const en = lang === "en";
@@ -319,6 +337,7 @@ const copy = {
       incomplete: ["Lengkapi nama, email, perangkat, merek dan tipe HP, OS, judul, dan cerita.", "Fill in the name, email, device, phone brand and model, OS, title and what happened."],
       shot_large: ["Gambarnya lebih dari 1,5 MB.", "The picture is larger than 1.5 MB."],
       shot_type: ["Gambar harus PNG, JPEG, atau WebP.", "The picture must be PNG, JPEG or WebP."],
+      shot_count: ["Paling banyak 4 gambar.", "At most 4 pictures."],
       account: ["Email ini bukan akun yang sedang masuk.", "That email is not the signed-in account."],
       step_up: ["Konfirmasi admin belum selesai.", "Admin confirmation was not finished."],
       reset_needed: ["Akun ini belum punya kata sandi. Masuk dengan Google atau Apple di halaman Masuk, atau buat kata sandi lewat Lupa kata sandi.", "This account has no password yet. Use Google or Apple on the Sign in page, or set a password with Forgot the password."],
@@ -451,7 +470,13 @@ const copy = {
             button.addEventListener("click", onClick);
             actions.appendChild(button);
           };
-          if (row.image_type) addButton(t("Lihat gambar", "View picture"), "", (event) => openShot(row.id, event.currentTarget));
+          if (row.image_type) {
+            const count = Math.min(4, Number(row.image_count) || 1);
+            const label = count > 1
+              ? t("Lihat " + count + " gambar", "View " + count + " pictures")
+              : t("Lihat gambar", "View picture");
+            addButton(label, "", (event) => openShots(row.id, count, event.currentTarget));
+          }
           // The relay refuses handling your own report: the owner or another admin does it.
           const own = !boss && row.contact === me.contact;
           if (own && row.status === "pending") {
@@ -836,27 +861,40 @@ const copy = {
     rows.forEach((row) => { row.open = open; });
     labelToggleAll();
   });
-  function openShot(id, button) {
+  function openShots(id, count, button) {
     button.disabled = true;
     button.textContent = t("Memuat…", "Loading…");
-    fetch(relay + "/v1/testers/shot?id=" + encodeURIComponent(id), { headers: headers() })
-      .then((res) => (res.ok ? res.blob() : null))
-      .then((blob) => {
-        if (!blob || !blob.type.startsWith("image/")) throw new Error("shot");
-        const url = URL.createObjectURL(blob);
-        const frame = document.createElement("button");
-        frame.type = "button";
-        frame.className = "uji-shot";
-        frame.title = t("Buka gambar", "Open picture");
-        frame.setAttribute("aria-label", t("Buka gambar", "Open picture"));
-        frame.style.height = frame.style.width = button.offsetHeight + "px";
-        const img = document.createElement("img");
-        img.src = url;
-        img.alt = "";
-        frame.appendChild(img);
-        frame.addEventListener("click", () => showLightbox(url));
-        button.replaceWith(frame);
-        frame.focus();
+    const loads = [];
+    for (let n = 0; n < count; n++) {
+      const query = "id=" + encodeURIComponent(id) + (n ? "&n=" + n : "");
+      loads.push(fetch(relay + "/v1/testers/shot?" + query, { headers: headers() }).then((res) => (res.ok ? res.blob() : null)));
+    }
+    Promise.all(loads)
+      .then((blobs) => {
+        if (blobs.some((blob) => !blob || !blob.type.startsWith("image/"))) throw new Error("shot");
+        const row = document.createElement("div");
+        row.className = "uji-shots";
+        const size = Math.max(button.offsetHeight, 36);
+        blobs.forEach((blob, index) => {
+          const url = URL.createObjectURL(blob);
+          const frame = document.createElement("button");
+          frame.type = "button";
+          frame.className = "uji-shot";
+          const label = count > 1
+            ? t("Buka gambar " + (index + 1), "Open picture " + (index + 1))
+            : t("Buka gambar", "Open picture");
+          frame.title = label;
+          frame.setAttribute("aria-label", label);
+          frame.style.height = frame.style.width = size + "px";
+          const img = document.createElement("img");
+          img.src = url;
+          img.alt = "";
+          frame.appendChild(img);
+          frame.addEventListener("click", () => showLightbox(url));
+          row.appendChild(frame);
+        });
+        button.replaceWith(row);
+        row.querySelector("button").focus();
       })
       .catch(() => {
         button.disabled = false;
@@ -902,7 +940,15 @@ const copy = {
 
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (window.UjiShots && window.UjiShots.busy()) {
+      say("Gambar masih diperkecil. Tunggu sebentar.", "Pictures are still shrinking. Wait a moment.");
+      return;
+    }
     const data = new FormData(form);
+    if (window.UjiShots) {
+      data.delete("shot");
+      window.UjiShots.files().forEach((file) => data.append("shot", file, file.name));
+    }
     // The relay keeps brand and model optional for older pages; the form requires them.
     if (!String(data.get("phone_brand") || "").trim() || !String(data.get("phone_model") || "").trim()) {
       fail("incomplete");
@@ -938,6 +984,7 @@ const copy = {
           const field = form.elements.namedItem(name);
           if (field) field.value = "";
         });
+        if (window.UjiShots) window.UjiShots.clear();
         loadMe();
       })
       .catch(() => {

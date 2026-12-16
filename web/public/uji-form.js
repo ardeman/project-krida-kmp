@@ -50,11 +50,23 @@
   function problem(input) {
     if (barred(input)) return "";
     if (input.type === "file") {
-      var file = input.files && input.files[0];
-      if (!file) return "";
-      if (file.size > 1500000) return say("Gambar paling besar 1,5 MB.", "Images must be 1.5 MB or smaller.");
-      if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
-        return say("Gambar harus PNG, JPEG, atau WebP.", "Use a PNG, JPEG, or WebP picture.");
+      var files = input.files ? Array.prototype.slice.call(input.files) : [];
+      var compress = input.hasAttribute("data-compress");
+      var max = compress ? 4 : 1;
+      if (files.length > max) return say("Paling banyak " + max + " gambar.", "At most " + max + " pictures.");
+      for (var f = 0; f < files.length; f++) {
+        var file = files[f];
+        if (compress) {
+          if (file.size > 20000000) return say("Gambar itu terlalu besar untuk diperkecil.", "That picture is too large to shrink.");
+          if (file.type && file.type.indexOf("image/") !== 0) {
+            return say("Gambar harus PNG, JPEG, atau WebP.", "Use a PNG, JPEG, or WebP picture.");
+          }
+        } else {
+          if (file.size > 1500000) return say("Gambar paling besar 1,5 MB.", "Images must be 1.5 MB or smaller.");
+          if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+            return say("Gambar harus PNG, JPEG, atau WebP.", "Use a PNG, JPEG, or WebP picture.");
+          }
+        }
       }
       return "";
     }
