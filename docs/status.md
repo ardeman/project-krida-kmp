@@ -16,8 +16,8 @@ file in the same commit when an item is done or a new one comes up. Last updated
   and tax review waits until Krida starts earning ([decisions.md](decisions.md)).
 
 - **Partner campaign (owner, 2026-12-15):** images, video and captions are ready in
-  [brand/social/partner.md](brand/social/partner.md), not posted. Publish on the owner's word once
-  Apple approves 1.0.15; the checks to do first are in that file.
+  [brand/social/partner.md](brand/social/partner.md), posted on Instagram, Facebook and
+  YouTube on 2026-12-16. Open: TikTok, Threads, and one real purchase with an invite code.
 
 - **Stars for inviting friends (2026-12-16):** built in the relay and on `/ajak/`
   ([mockups/invite-stars.md](mockups/invite-stars.md)), checked with tests only. Open: a real

@@ -1,10 +1,14 @@
 # Krida Partner campaign
 
-**Not posted yet.** The owner approved publishing on 2026-12-16. All five posts were scheduled in
-Metricool for 09:50 WIB and failed with "You have reached your Metricool account limit." Nothing
-went live; post again once the limit resets or the plan changes, or post by hand. The owner
-chose to post all five by hand on 2026-12-16. The five failed
-entries are still in the Metricool planner: reuse or delete them so nothing goes out twice.
+**Partly posted on 2026-12-16** by hand, with the owner's word:
+
+- Instagram: https://www.instagram.com/reel/Dg_lkAiPJCX/
+- Facebook: https://www.facebook.com/reel/2473702830052265
+- YouTube: https://youtube.com/shorts/AzqTSaFzJrE
+- TikTok and Threads: not posted yet, they wait for the owner to sign in.
+
+Metricool failed first ("You have reached your Metricool account limit."). Its five failed entries
+are still in the planner: delete them so nothing goes out twice.
 
 ## Before posting
 
