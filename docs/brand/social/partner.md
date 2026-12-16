@@ -1,6 +1,9 @@
 # Krida Partner campaign
 
-Ready since 2026-12-15, **not posted**. The owner publishes it once Apple approves 1.0.15.
+**Not posted yet.** The owner approved publishing on 2026-12-16. All five posts were scheduled in
+Metricool for 09:50 WIB and failed with "You have reached your Metricool account limit." Nothing
+went live; post again once the limit resets or the plan changes, or post by hand. The five failed
+entries are still in the Metricool planner: reuse or delete them so nothing goes out twice.
 
 ## Before posting
 
