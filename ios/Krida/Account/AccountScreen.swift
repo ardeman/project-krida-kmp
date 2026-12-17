@@ -77,10 +77,13 @@ struct AccountScreen: View {
                 .nearbyCard(s)
                 FriendsCard()
             } else {
+                // Hug the fields. A flexible frame outside the card lets the keyboard lift the
+                // code field and the sign-in buttons out of the clay, leaving only the title.
                 card
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 480 * s)
                     .nearbyCard(s)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: tall ? nil : .infinity, alignment: tall ? .top : .center)
             }
         }
         .task(id: account.user?.id) {

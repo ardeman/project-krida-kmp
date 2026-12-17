@@ -122,12 +122,21 @@ fun AccountScreen(onBack: () -> Unit) {
             AccountEdit(user, onDone = { editing = false })
             return@NearbyFrame
         }
-        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+        val hug = !withFriends && LocalTallWindow.current
+        // Portrait already scrolls the page. Filling that height centres the card in an
+        // unbounded scroll and the keyboard covers the code field and the sign-in button.
+        Box(
+            if (hug) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxHeight(),
+            contentAlignment = if (hug) Alignment.TopCenter else Alignment.Center,
+        ) {
             Column(
                 (if (withFriends) Modifier.fillMaxSize().card().scrollFrameCard() else Modifier.fillMaxWidth().widthIn(max = 480.dp).card())
                     .padding(horizontal = 20.dp, vertical = if (withFriends) 16.dp else 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (withFriends) 8.dp else 12.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(
+                    if (withFriends) 8.dp else 12.dp,
+                    if (hug) Alignment.Top else Alignment.CenterVertically,
+                ),
             ) {
                 val avatar = if (withFriends) 48.dp else 64.dp
                 Box(Modifier.fillMaxWidth()) {

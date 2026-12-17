@@ -28,6 +28,9 @@ struct NearbyFrame<Content: View>: View {
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
     @Environment(\.tallWindow) private var tall
+    /// How far the keyboard covers the window. The stage ignores the keyboard safe area, so the
+    /// frame keeps this height free itself or a focused field slides under the keys.
+    @State private var keyboard: CGFloat = 0
 
     var body: some View {
         Group {
@@ -40,7 +43,21 @@ struct NearbyFrame<Content: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.backdropGradient)
         .foregroundStyle(Theme.ink)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            let next = Self.keyboardCover(note)
+            if next != keyboard { keyboard = next }
+        }
         .edgeSwipeBack(interactive: swipePeek, onBack)
+    }
+
+    /// Height of [note]'s keyboard that overlaps the key window. Zero when it is hidden or floating clear of the bottom.
+    private static func keyboardCover(_ note: Notification) -> CGFloat {
+        guard let raw = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return 0 }
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? scenes.first?.windows.first
+        guard let window else { return 0 }
+        let frame = window.convert(raw, from: nil)
+        return max(0, window.bounds.maxY - frame.minY)
     }
 
     /// Portrait: back + title + place line on one ear row (same level as home die / Krida / crown).
@@ -82,12 +99,19 @@ struct NearbyFrame<Content: View>: View {
                         .padding([.horizontal, .bottom], Clay.cardRoom * s)
                         .padding(.top, 10 * s + cameraGap)
                 }
+                .scrollDismissesKeyboard(.interactively)
+                // The stage already ignores the keyboard. A second avoidance pass pulls a
+                // focused field out of its card and leaves the peach showing.
+                .ignoresSafeArea(.keyboard)
                 .padding([.horizontal, .bottom], -Clay.cardRoom * s)
                 .padding(.top, -10 * s)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if keyboard > 0 {
+                    Color.clear.frame(height: keyboard)
+                }
             }
             .padding(.horizontal, side)
-            .padding(.bottom, max(18 * s, bottom))
+            .padding(.bottom, keyboard > 0 ? 0 : max(18 * s, bottom))
             .frame(width: outer.size.width, height: outer.size.height, alignment: .top)
         }
         .ignoresSafeArea(.container, edges: [.top, .bottom])
@@ -113,7 +137,7 @@ struct NearbyFrame<Content: View>: View {
         }
         .padding(.horizontal, LandscapeStage<EmptyView>.frameSide(tall: false) * s)
         .padding(.top, 16 * s)
-        .padding(.bottom, 18 * s)
+        .padding(.bottom, keyboard > 0 ? keyboard : 18 * s)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
