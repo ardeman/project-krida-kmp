@@ -101,10 +101,11 @@
     <string name="whats_new_title">What\'s New</string>
     <string name="whats_new_got_it">Got it</string>
     <string-array name="whats_new_bullets">
-        <item>Home and room screens now fill a larger tablet.</item>
-        <item>Dragging a Balok piece now follows your finger.</item>
-        <item>Start stays on screen on a short portrait home.</item>
-        <item>The Congklak card shows the board and its seeds.</item>
+        <item>The sign-in code and button stay visible when the keyboard is open.</item>
+        <item>The waiting die stays in front of the board, and Gaple tiles accept a tap.</item>
+        <item>In Ludo, a start square holds only its colour, and a stack of two or more stops opponents.</item>
+        <item>A dropped Balok piece keeps the player\'s colour.</item>
+        <item>Start, Join, and Create room sit on the game preview.</item>
     </string-array>
     <string name="menu_more">More options below</string>
     <string name="hint">Hint (watch an ad)</string>

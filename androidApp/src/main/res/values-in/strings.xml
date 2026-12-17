@@ -96,10 +96,11 @@
     <string name="whats_new_title">Yang Baru</string>
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">
-        <item>Layar beranda dan ruang kini memenuhi tablet yang lebih besar.</item>
-        <item>Menyeret keping Balok kini mengikuti jarimu.</item>
-        <item>Tombol Mulai tetap terlihat di beranda potret yang pendek.</item>
-        <item>Kartu Congklak menampilkan papan beserta bijinya.</item>
+        <item>Kolom kode dan tombol masuk tetap terlihat saat keyboard terbuka.</item>
+        <item>Dadu yang menunggu tampil di depan papan, dan ubin Gaple bisa diketuk.</item>
+        <item>Di Ludo, kotak mulai hanya untuk warnanya, dan menara dua atau lebih menghentikan lawan.</item>
+        <item>Keping Balok yang jatuh tetap berwarna pemainnya.</item>
+        <item>Tombol Mulai, Gabung, dan Buat ruang ada di pratinjau permainan.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
     <string name="hint">Petunjuk (tonton iklan)</string>

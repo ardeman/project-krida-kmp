@@ -22,6 +22,12 @@ file in the same commit when an item is done or a new one comes up. Last updated
   on that sheet: a new code from the live page, and a check that the posted rates
   still match the decisions.
 
+- **Tester and referral posts, second round (2026-12-17):** the 16 Dec posts were one
+  explainer on every network. Captions are in [brand/social/uji.md](brand/social/uji.md)
+  and [brand/social/ajak-loker.md](brand/social/ajak-loker.md). The videos are screen
+  recordings of the game, not slideshows. Not posted. Post the tester set first, then
+  the job-notice referral a few days later.
+
 - **Stars for inviting friends (2026-12-16):** built in the relay and on `/ajak/`
   ([mockups/invite-stars.md](mockups/invite-stars.md)), checked with tests only. Open: a real
   friend in production, the 13+ promotion, and later an in-app message and share button.
@@ -287,12 +293,14 @@ Real users will try online play first; don't push for these, ask whether feedbac
 
 ## Release setup
 
-- **Current release: 1.0.16** (2026-12-16). Tablet home and rooms fill the stage, Balok drag
-  follows the finger, portrait Start stays visible, and the Congklak card shows the board
-  and its seeds. Play: versionCode 17 to production at 100%. App Store: build 19 submitted
-  for review. 1.0.15 (Play 16 / iOS 18, 2026-12-15) is the previous public version: relay star
-  balance, smaller download, "tickets" and "invite code". 1.0.14 never came out on iPhone
-  (rejected twice for 3.1.2 and 2.3.10, then build 17 withdrawn). Not checked on a real phone.
+- **Current release: 1.0.17** (2026-12-17). Sign-in stays visible with the keyboard open,
+  the waiting die stays in front of the board, Gaple tiles accept a tap, Ludo start squares
+  and stacks block correctly, a dropped Balok piece keeps its colour, and Start, Join, and
+  Create room sit on the game preview. Play: versionCode 18 to production at 100%. App Store:
+  build 20 submitted for review. 1.0.16 (Play 17 / iOS 19, 2026-12-16) is the previous public
+  version: tablet layouts, Balok drag, portrait Start, and the Congklak card. 1.0.14 never
+  came out on iPhone (rejected twice for 3.1.2 and 2.3.10, then build 17 withdrawn). Not
+  checked on a real phone.
   Notes for every version are in [changelog.md](changelog.md).
 - **Path (owner, 2026-11-13):** both stores go straight to production (no TestFlight goal;
   Play closed testing ended with production access, 2026-12-14). Public pages:

@@ -1,6 +1,91 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "The sign-in code and button stay visible when the keyboard is open.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sign-in code and button stay visible when the keyboard is open."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolom kode dan tombol masuk tetap terlihat saat keyboard terbuka."
+          }
+        }
+      }
+    },
+    "The waiting die stays in front of the board, and Gaple tiles accept a tap.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The waiting die stays in front of the board, and Gaple tiles accept a tap."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dadu yang menunggu tampil di depan papan, dan ubin Gaple bisa diketuk."
+          }
+        }
+      }
+    },
+    "In Ludo, a start square holds only its colour, and a stack of two or more stops opponents.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Ludo, a start square holds only its colour, and a stack of two or more stops opponents."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di Ludo, kotak mulai hanya untuk warnanya, dan menara dua atau lebih menghentikan lawan."
+          }
+        }
+      }
+    },
+    "A dropped Balok piece keeps the player's colour.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A dropped Balok piece keeps the player's colour."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keping Balok yang jatuh tetap berwarna pemainnya."
+          }
+        }
+      }
+    },
+    "Start, Join, and Create room sit on the game preview.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start, Join, and Create room sit on the game preview."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tombol Mulai, Gabung, dan Buat ruang ada di pratinjau permainan."
+          }
+        }
+      }
+    },
     "Home and room screens now fill a larger tablet.": {
       "extractionState": "manual",
       "localizations": {

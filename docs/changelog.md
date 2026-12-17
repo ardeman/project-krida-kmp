@@ -11,6 +11,24 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.17 (Android build 18 / iOS build 20) — 2026-12-17
+
+### id
+
+- Kolom kode dan tombol masuk tetap terlihat saat keyboard terbuka.
+- Dadu yang menunggu tampil di depan papan, dan ubin Gaple bisa diketuk.
+- Di Ludo, kotak mulai hanya untuk warnanya, dan menara dua atau lebih menghentikan lawan.
+- Keping Balok yang jatuh tetap berwarna pemainnya.
+- Tombol Mulai, Gabung, dan Buat ruang ada di pratinjau permainan.
+
+### en-US
+
+- The sign-in code and button stay visible when the keyboard is open.
+- The waiting die stays in front of the board, and Gaple tiles accept a tap.
+- In Ludo, a start square holds only its colour, and a stack of two or more stops opponents.
+- A dropped Balok piece keeps the player's colour.
+- Start, Join, and Create room sit on the game preview.
+
 ## 1.0.16 (Android build 17 / iOS build 19) — 2026-12-16
 
 ### id

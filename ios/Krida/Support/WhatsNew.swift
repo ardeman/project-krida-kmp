@@ -35,10 +35,11 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "Home and room screens now fill a larger tablet.",
-        "Dragging a Balok piece now follows your finger.",
-        "Start stays on screen on a short portrait home.",
-        "The Congklak card shows the board and its seeds.",
+        "The sign-in code and button stay visible when the keyboard is open.",
+        "The waiting die stays in front of the board, and Gaple tiles accept a tap.",
+        "In Ludo, a start square holds only its colour, and a stack of two or more stops opponents.",
+        "A dropped Balok piece keeps the player's colour.",
+        "Start, Join, and Create room sit on the game preview.",
     ]
 }
 
