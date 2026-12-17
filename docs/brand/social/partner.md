@@ -16,9 +16,10 @@ are still in the planner: delete them so nothing goes out twice.
 - [x] Images, video and captions use the new names: the page is "Ajak Teman", the code "kode
       ajakan"; "Partner" is only the person (see [decisions.md](../../decisions.md)).
 - [x] 1.0.15 is live on the App Store (older iPhone versions have no partner code field). Checked 2026-12-16.
-- [ ] One real purchase made with a partner code shows up in the order queue on `/merch/`, then
+- [x] One real purchase made with a partner code shows up in the order queue on `/ajak/`, then
       refund it and check that it is reversed. Store test accounts don't count as a purchase.
-      Not done: production had 0 invites and 0 orders on 2026-12-16.
+      Done 2026-12-17: the production Apple Krida Plus monthly order (purchased 2026-12-16
+      03:18:44 UTC) is `reversed` (reviewed 2026-12-17 00:39:12 UTC). That Plus row is `refunded`.
 - [ ] `https://krida.ardeman.com/ajak/` opens and makes a code.
 - [ ] The rates below still match [decisions.md](../../decisions.md) and the Partner page.
 

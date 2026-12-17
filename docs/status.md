@@ -1,7 +1,7 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-12-16.
+file in the same commit when an item is done or a new one comes up. Last updated 2026-12-17.
 
 ## Next
 
@@ -9,15 +9,18 @@ file in the same commit when an item is done or a new one comes up. Last updated
   renewals of an initial monthly plan. Relay with Partner and manual withdrawals is
   deployed (2026-12-14). `PARTNER_PAYOUT_KEY` is set in the relay (2026-12-14); the
   owner keeps it in a password manager. Replacing the key without migrating encrypted
-  data makes outstanding destinations and receipts unreadable. Open: confirm owner
-  email step-up in production, production order reconciliation and refund
-  notifications; verify the renewal sequence against store records after a real
-  purchase. The owner enters net IDR in the Partner order queue after 30 days. Legal
+  data makes outstanding destinations and receipts unreadable. One production Apple
+  Plus monthly order was recorded and its refund notification reversed it
+  (2026-12-17). Open: confirm owner email step-up in production, and verify the
+  renewal sequence against store records after a real renewal. The owner enters net
+  IDR in the Partner order queue after 30 days. Legal
   and tax review waits until Krida starts earning ([decisions.md](decisions.md)).
 
 - **Partner campaign (owner, 2026-12-15):** images, video and captions are ready in
   [brand/social/partner.md](brand/social/partner.md), posted on all five networks on
-  2026-12-16. Open: one real purchase with an invite code.
+  2026-12-16. The real purchase and its refund are reversed (2026-12-17). Still open
+  on that sheet: a new code from the live page, and a check that the posted rates
+  still match the decisions.
 
 - **Stars for inviting friends (2026-12-16):** built in the relay and on `/ajak/`
   ([mockups/invite-stars.md](mockups/invite-stars.md)), checked with tests only. Open: a real
