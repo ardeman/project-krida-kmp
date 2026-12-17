@@ -190,6 +190,20 @@ class BalokTest {
     }
 
     @Test
+    fun coloredBlockKeepsTheSeatHue() {
+        val red = BalokBoard.SEAT_RGB[0]
+        val colors = BalokBoard.blockMesh(red).colorArray()
+        var maxR = 0f
+        var maxG = 0f
+        for (v in 0 until colors.size / 3) {
+            maxR = maxOf(maxR, colors[v * 3])
+            maxG = maxOf(maxG, colors[v * 3 + 1])
+        }
+        assertTrue(maxR > 0.85f, "red block peaked at $maxR")
+        assertTrue(maxR > maxG + 0.4f, "red block looks uncolored (g=$maxG r=$maxR)")
+    }
+
+    @Test
     fun roundedBlockIsClosedAndFitsItsCell() {
         val mesh = BalokBoard.blockMesh()
         val idx = mesh.indexArray()

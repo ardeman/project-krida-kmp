@@ -20,8 +20,17 @@ object BalokBoard {
     private val WELL = rgb(0x6B3F24)
     private val HOLE = rgb(0x5A3824)
 
-    /** Seat colours: red, blue, green, yellow. The pawn hues, softened to sit calmly on the wood. */
-    val SEAT_RGB: List<FloatArray> = listOf(rgb(0xCF6159), rgb(0x5788C7), rgb(0x4EA65D), rgb(0xDFAD49))
+    /**
+     * Seat colours: red, blue, green, yellow. The same hues as the seat chips
+     * ([com.ardeman.krida.core.games.UlarTanggaBoard.pieceColor]), so a placed block matches
+     * the player instead of reading as plain wood.
+     */
+    val SEAT_RGB: List<FloatArray> = listOf(
+        floatArrayOf(0.90f, 0.27f, 0.24f),
+        floatArrayOf(0.24f, 0.50f, 0.90f),
+        floatArrayOf(0.26f, 0.70f, 0.34f),
+        floatArrayOf(0.98f, 0.78f, 0.18f),
+    )
 
     private val half = BalokGame.SIZE * CELL / 2f
 
@@ -50,20 +59,20 @@ object BalokBoard {
     }
 
     /**
-     * One white block, its base on the origin. The renderer tints it with the seat colour, so
-     * one mesh covers every seat instead of a copy per colour.
+     * One soft rounded cube, its base on the origin, in [base] (sRGB). Android ships one mesh
+     * per seat colour so the block cannot fall back to the uncolored cube. iOS tints the white
+     * mesh ([blockMesh]) with the same colours.
      */
-    /**
-     * One white block, a soft rounded cube (smooth like the other pieces); platforms tint it
-     * with the seat colour.
-     */
-    fun blockMesh(): VoxelMesh {
+    fun blockMesh(base: FloatArray): VoxelMesh {
         val h = CELL / 2f - GAP
         return Solid.roundedBox(
-            floatArrayOf(-h, 0f, -h), floatArrayOf(h, BLOCK, h), BLOCK_ROUND, rgb(0xFFFFFF),
+            floatArrayOf(-h, 0f, -h), floatArrayOf(h, BLOCK, h), BLOCK_ROUND, base,
             segments = 3, highlight = SmoothShape.FRONT_HIGHLIGHT, shine = 0.35f,
         )
     }
+
+    /** White cube. iOS multiplies it by the seat colour; shatter shards start from this too. */
+    fun blockMesh(): VoxelMesh = blockMesh(floatArrayOf(1f, 1f, 1f))
 
     private const val BLOCK_ROUND = 0.12f
 
