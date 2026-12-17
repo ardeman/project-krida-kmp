@@ -294,30 +294,28 @@ ${site}?ref=(write your code)`,
   const pass2Field = document.getElementById("ajak-pass2-field");
   const guestTabs = document.querySelectorAll("[data-guest-tab]");
   const signedTabs = document.querySelectorAll("[data-signed-tab]");
+  // The owner's invite card has two tabs. Remember the choice across a reload after approve.
+  let staffTab = "";
+  const openPartners = new Set();
 
-  /** One muted line of invite counts for the staff list (not the four-tile grid). */
+  /** One muted line of invite counts. Zeros stay off the line. */
   function promoSummary(row) {
     const n = (v) => Number(v) || 0;
-    const joined = n(row.joined);
-    const purchases = n(row.purchases);
-    const renewals = n(row.renewals);
-    const pending = n(row.pending);
-    const reversed = n(row.reversed);
+    const bit = (count, id, one, many) => count
+      ? t(count + " " + id, count + " " + (count === 1 ? one : many))
+      : "";
+    const parts = [
+      bit(n(row.joined), "bergabung", "joined", "joined"),
+      bit(n(row.purchases), "beli", "purchase", "purchases"),
+      bit(n(row.renewals), "perpanjangan", "renewal", "renewals"),
+      bit(n(row.pending), "menunggu", "waiting", "waiting"),
+      bit(n(row.reversed), "dibatalkan", "reversed", "reversed"),
+    ].filter(Boolean);
     const approved = n(row.approved);
     const active = n(row.active);
-    if (!joined && !purchases && !renewals && !pending && !reversed && !approved && !active) {
-      return t("Belum ada aktivitas", "No activity yet");
-    }
-    const parts = [
-      t(joined + " bergabung", joined + " joined"),
-      t(purchases + " beli", purchases + (purchases === 1 ? " purchase" : " purchases")),
-      t(renewals + " Plus", renewals + " Plus"),
-      t(pending + " menunggu", pending + " waiting"),
-    ];
-    if (reversed) parts.push(t(reversed + " dibatalkan", reversed + " reversed"));
     if (approved) parts.push(t("disetujui " + money(approved), "approved " + money(approved)));
     if (active) parts.push(t(active + " aktif, " + n(row.stars) + " bintang", active + " active, " + n(row.stars) + " stars"));
-    return parts.join(" · ");
+    return parts.length ? parts.join(" · ") : t("Belum ada aktivitas", "No activity yet");
   }
 
   /** Staff: stops or resumes a code's invite stars; its commission stays as it is. */
@@ -403,20 +401,54 @@ ${site}?ref=(write your code)`,
     return el;
   }
 
-  function reviewOrder(row, parent) {
+  function productName(id) {
+    if (id === "krida_plus_monthly") return t("Krida Plus bulanan", "Krida Plus monthly");
+    if (id === "krida_plus_yearly") return t("Krida Plus tahunan", "Krida Plus yearly");
+    if (id === "hapus_iklan") return t("Hapus Iklan", "Remove Ads");
+    return id || t("Pesanan", "Order");
+  }
+
+  function storeName(store) {
+    if (store === "apple") return "App Store";
+    if (store === "play") return "Play";
+    return store || "";
+  }
+
+  function orderChip(state) {
+    const chip = document.createElement("span");
+    const kind = state === "approved" ? "verified" : state === "reversed" ? "rejected" : "pending";
+    chip.className = "uji-chip uji-chip--" + kind;
+    chip.textContent = state === "approved"
+      ? t("Disetujui", "Approved")
+      : state === "reversed" ? t("Dibatalkan", "Reversed") : t("Menunggu", "Waiting");
+    return chip;
+  }
+
+  function when(ms) {
+    const n = Number(ms);
+    if (!Number.isFinite(n)) return "";
+    return new Date(n).toLocaleString(en ? "en-US" : "id-ID", { dateStyle: "medium", timeStyle: "short" });
+  }
+
+  /** `who` is the partner line on the orders tab. A partner's own list leaves it blank. */
+  function reviewOrder(row, parent, who) {
     const card = document.createElement("div");
     card.className = "uji-report";
     parent.appendChild(card);
-    lineIn(card, [row.code, row.store, row.product, row.order_id].join(" · "));
+    const head = document.createElement("div");
+    head.className = "uji-row-head";
+    const title = document.createElement("p");
+    title.className = "uji-row-title";
+    title.textContent = productName(row.product);
+    head.append(title, orderChip(row.state));
+    card.appendChild(head);
     const rate = row.rate ?? 20;
     const preview = value => money(Math.floor(value / (rate === 5 ? 20 : 5)));
-    const label = row.renewal ? t("Perpanjangan ke-", "Renewal #") + row.renewal : t("Pembelian pertama", "First purchase");
-    lineIn(card, label + " · " + rate + "%");
-    const date = new Date(row.readyAt).toLocaleString(en ? "en-US" : "id-ID");
-    if (row.state === "reversed") {
-      lineIn(card, t("Dibatalkan", "Reversed"));
-      return;
-    }
+    const kind = row.renewal ? t("Perpanjangan ke-", "Renewal #") + row.renewal : t("Pembelian pertama", "First purchase");
+    lineIn(card, kind + " · " + rate + "%");
+    const meta = [who, storeName(row.store), when(row.purchased), row.order_id].filter(Boolean);
+    if (meta.length) lineIn(card, meta.join(" · ")).className = "uji-muted";
+    if (row.state === "reversed") return;
     const net = document.createElement("input");
     net.type = "number";
     net.min = "1";
@@ -457,9 +489,120 @@ ${site}?ref=(write your code)`,
       card.appendChild(label);
       net.oninput = () => note.textContent = net.valueAsNumber > 0 ? rate + "% · " + preview(net.valueAsNumber) : "";
       action("approve", t("Setujui komisi", "Approve commission"));
-    } else lineIn(card, t("Tinjau mulai ", "Review from ") + date);
+    } else lineIn(card, t("Tinjau mulai ", "Review from ") + when(row.readyAt));
     action("reverse", t("Batalkan komisi", "Reverse commission"));
     card.appendChild(note);
+  }
+
+  /** Owner invite list: orders and partners are two tabs, same control as the settings log. */
+  function showStaff(me) {
+    const out = document.getElementById("ajak-staff-out");
+    const staff = document.getElementById("ajak-staff");
+    if (!out || !staff) return;
+    staff.hidden = false;
+    const orders = me.partnerOrders || [];
+    const promos = me.promos || [];
+    if (!staffTab) staffTab = orders.length ? "orders" : "partners";
+    out.replaceChildren();
+
+    const tabs = document.createElement("div");
+    tabs.className = "uji-tabs";
+    tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-label", t("Semua ajakan", "All invites"));
+    const ordersPanel = document.createElement("div");
+    ordersPanel.id = "ajak-orders";
+    ordersPanel.setAttribute("role", "tabpanel");
+    const partnersPanel = document.createElement("div");
+    partnersPanel.id = "ajak-partners";
+    partnersPanel.setAttribute("role", "tabpanel");
+    const tabButtons = [];
+    const addTab = (id, label, panel, key) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = id;
+      button.setAttribute("role", "tab");
+      button.setAttribute("aria-controls", panel.id);
+      button.textContent = label;
+      panel.setAttribute("aria-labelledby", id);
+      button.addEventListener("click", () => pick(key));
+      tabs.appendChild(button);
+      tabButtons.push({ key, button, panel });
+    };
+    addTab("ajak-tab-orders", t("Pesanan", "Orders"), ordersPanel, "orders");
+    addTab("ajak-tab-partners", t("Partner", "Partners"), partnersPanel, "partners");
+    function pick(key) {
+      staffTab = key;
+      tabButtons.forEach((tab) => {
+        const on = tab.key === key;
+        tab.button.setAttribute("aria-selected", String(on));
+        tab.button.tabIndex = on ? 0 : -1;
+        tab.panel.hidden = !on;
+      });
+    }
+    tabs.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const next = staffTab === "orders" ? "partners" : "orders";
+      pick(next);
+      tabButtons.find((tab) => tab.key === next).button.focus();
+    });
+
+    const nameFor = (code) => {
+      const row = promos.find((person) => person.code === code);
+      if (!row) return code || "";
+      return row.name ? row.name + " · " + code : code;
+    };
+    const orderList = document.createElement("div");
+    orderList.className = "uji-rows";
+    if (orders.length) orders.forEach((row) => reviewOrder(row, orderList, nameFor(row.code)));
+    else lineIn(orderList, t("Belum ada pesanan.", "No orders yet.")).className = "uji-muted";
+    ordersPanel.appendChild(orderList);
+    // The relay sends at most 100, orders still waiting first (PARTNER_ROWS).
+    if (orders.length >= 100) lineIn(ordersPanel, t("Hanya 100 pesanan yang tampil. Yang menunggu didahulukan.", "Only 100 orders are shown, waiting ones first.")).className = "uji-muted";
+
+    const people = document.createElement("div");
+    people.className = "uji-rows";
+    if (!promos.length) lineIn(people, t("Belum ada kode.", "No codes yet.")).className = "uji-muted";
+    promos.forEach((row) => {
+      const item = document.createElement("details");
+      item.className = "uji-report";
+      item.open = openPartners.has(row.code);
+      item.addEventListener("toggle", () => {
+        if (item.open) openPartners.add(row.code);
+        else openPartners.delete(row.code);
+      });
+      const summary = document.createElement("summary");
+      summary.className = "uji-row-head";
+      const person = document.createElement("div");
+      person.className = "uji-person";
+      const title = document.createElement("p");
+      title.className = "uji-row-title";
+      if (row.name) {
+        title.append(row.name + " ");
+        const mail = document.createElement("span");
+        mail.className = "uji-row-mail";
+        mail.textContent = "(" + row.contact + ")";
+        title.appendChild(mail);
+      } else title.textContent = row.contact || "";
+      person.appendChild(title);
+      lineIn(person, promoSummary(row)).className = "uji-muted uji-row-sub";
+      const code = document.createElement("span");
+      code.className = "uji-code ajak-row-code";
+      code.textContent = row.code;
+      summary.append(person, code);
+      item.appendChild(summary);
+      const theirs = document.createElement("div");
+      theirs.className = "uji-rows";
+      const matched = orders.filter((order) => order.code === row.code);
+      if (matched.length) matched.forEach((order) => reviewOrder(order, theirs));
+      else lineIn(theirs, t("Belum ada pesanan.", "No orders yet.")).className = "uji-muted";
+      item.appendChild(theirs);
+      if (row.active || row.stopped) starsSwitch(item, row);
+      people.appendChild(item);
+    });
+    partnersPanel.appendChild(people);
+    out.append(tabs, ordersPanel, partnersPanel);
+    pick(staffTab === "partners" ? "partners" : "orders");
   }
 
   function showSignedIn(me) {
@@ -489,54 +632,7 @@ ${site}?ref=(write your code)`,
 
     if (mine && mineTitle && mineOut) {
       // An admin sees every invite and their own code; the owner has no code.
-      if (me.owner) {
-        const mineOut = document.getElementById("ajak-staff-out");
-        document.getElementById("ajak-staff").hidden = false;
-        mineOut.replaceChildren();
-        if (me.partnerOrders?.length) {
-          lineIn(mineOut, t("Tinjauan komisi", "Commission review"));
-          const reviews = document.createElement("div");
-          reviews.className = "uji-rows";
-          mineOut.appendChild(reviews);
-          me.partnerOrders.forEach((row) => reviewOrder(row, reviews));
-          // The relay sends at most 100, orders still waiting first (PARTNER_ROWS).
-          if (me.partnerOrders.length >= 100) lineIn(mineOut, t("Hanya 100 pesanan yang tampil. Yang menunggu didahulukan.", "Only 100 orders are shown, waiting ones first."));
-        }
-        const rows = document.createElement("div");
-        rows.className = "uji-rows uji-rows--people";
-        (me.promos || []).forEach((row) => {
-          const card = document.createElement("div");
-          card.className = "uji-report uji-row-head";
-          const person = document.createElement("div");
-          person.className = "uji-person";
-          const title = document.createElement("p");
-          title.className = "uji-row-title";
-          if (row.name) {
-            title.append(row.name + " ");
-            const mail = document.createElement("span");
-            mail.className = "uji-row-mail";
-            mail.textContent = "(" + row.contact + ")";
-            title.appendChild(mail);
-          } else {
-            title.textContent = row.contact || "";
-          }
-          person.appendChild(title);
-          lineIn(person, promoSummary(row)).className = "uji-muted uji-row-sub";
-          const code = document.createElement("span");
-          code.className = "uji-code ajak-row-code";
-          code.textContent = row.code;
-          if (row.active || row.stopped) starsSwitch(person, row);
-          card.append(person, code);
-          rows.appendChild(card);
-        });
-        mineOut.appendChild(rows);
-        if (!(me.promos || []).length) {
-          const empty = document.createElement("p");
-          empty.className = "uji-muted";
-          empty.textContent = t("Belum ada kode.", "No codes yet.");
-          mineOut.appendChild(empty);
-        }
-      }
+      if (me.owner) showStaff(me);
       if (me.code) {
         mine.hidden = false;
         mineTitle.textContent = t("Hasil ajakan", "Invite results");
