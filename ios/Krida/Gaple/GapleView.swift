@@ -220,7 +220,15 @@ final class GapleGameModel: ObservableObject {
     // MARK: Playing
 
     func play(_ tile: GapleTile) {
-        guard myTurn, playable.contains(tile) else { return }
+        let legal = myTurn && playable.contains(tile)
+        // Autopilot ignores the hand until the phone's own turn. A tap on your tile leaves
+        // it immediately, including while someone else is playing, so the next turn is yours.
+        if auto && !legal {
+            resumeManual()
+            sounds.play(.tap)
+            return
+        }
+        guard legal else { return }
         auto = false
         // Opening tile, or a tile that fits only one end: play straight away.
         if state.line.isEmpty {

@@ -5684,6 +5684,22 @@
         }
       }
     },
+    "Only that colour can stop on a coloured start square; others may pass over it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only that colour can stop on a coloured start square; others may pass over it."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kotak start berwarna hanya bisa ditempati warnanya; warna lain boleh lewat."
+          }
+        }
+      }
+    },
     "Two of your tokens on one square are safe; others cannot land there.": {
       "localizations": {
         "en": {
@@ -8796,13 +8812,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tower blocks: opponents cannot pass a tower of two or more tokens."
+            "value": "Tower blocks: a tower of two or more stops every opponent. A bigger tower cannot pass, and one token cannot pass just because another tower sits behind it."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Menara menghalangi: lawan tidak bisa melewati menara dua bidak atau lebih."
+            "value": "Menara menghalangi: menara dua bidak atau lebih menghentikan semua lawan. Menara yang lebih besar tidak bisa lewat, dan satu bidak tidak bisa lewat hanya karena ada menara di belakangnya."
           }
         }
       }
@@ -8828,13 +8844,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opponents cannot pass a tower; your own tokens can."
+            "value": "No opponent can pass a tower of two or more, not even a bigger tower. Your own tokens can."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lawan tidak bisa melewati menara; bidakmu sendiri boleh."
+            "value": "Lawan tidak bisa melewati menara dua bidak atau lebih, termasuk menara yang lebih besar. Bidakmu sendiri boleh."
           }
         }
       }

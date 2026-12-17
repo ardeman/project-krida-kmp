@@ -76,6 +76,8 @@ struct ContentView: View {
     @ObservedObject private var lastRoom = LastRoom.shared
     @ObservedObject private var push = Push.shared
     @ObservedObject private var account = Account.shared
+    /// Start / Join / Create room clicks, drawn on the game card's board preview.
+    @State private var playActions = PlayActionBar()
 
     /// Board or room (lobby / connecting): keep the screen awake between turns and while waiting.
     private var keepAwake: Bool {
@@ -571,7 +573,7 @@ struct ContentView: View {
                             cupsStrip
                                 .padding(.horizontal, side)
                                 .clearPunchHole(hole, .topTrailing, already: side)
-                            GameCard(game: $game) { menuReady = true }
+                            GameCard(game: $game, actions: playActions, joinKey: playJoinKey, startKey: playStartKey) { menuReady = true }
                                 // Short enough that the rules hint sits above the more-below band.
                                 // Gives up height, down to 140, when Start would sit under the chevron.
                                 .frame(maxHeight: max(140 * s, 232 * s - playClearance))
@@ -616,7 +618,7 @@ struct ContentView: View {
                 HStack(alignment: .top, spacing: 24 * s) {
                     VStack(alignment: .leading, spacing: 14 * s) {
                         landscapeHeader
-                        GameCard(game: $game) { menuReady = true }
+                        GameCard(game: $game, actions: playActions, joinKey: playJoinKey, startKey: playStartKey) { menuReady = true }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .onChange(of: game) { _, g in
                                 if g == .werewolf { nearbyLink = .wifi }
@@ -833,6 +835,14 @@ struct ContentView: View {
         let computerColors = Set(seats.indices.compactMap { i -> Int? in
             i < seatColors.count && seatColors[i] >= 0 && seats[i] == .computer ? seatColors[i] : nil
         })
+        playActions.onJoin = {
+            if joinOnline != online || joinLan != lan { roomCode = "" }
+            joinOnline = online
+            joinLan = lan
+            quickMatchGame = gameId(game)
+            joining = true
+        }
+        playActions.onStart = start
         let places: [(Place, LocalizedStringKey, String?)] = [
             (.phone, "This phone", "person.2"), (.nearby, "Nearby", "antenna.radiowaves.left.and.right"),
             (.online, "Online", "globe"),
@@ -898,8 +908,8 @@ struct ContentView: View {
             if !nearby, colorCount > 0, people == 1, computers > 0 {
                 LocalColorRow(mine: myColor, computerColors: computerColors, count: colorCount) { personColor = $0 }
             }
-            // The description above equally sized Join/Create buttons, as on Android. Online
-            // rules move to the Create room screen.
+            // What this choice means. The buttons that start a game sit on the board preview.
+            // Online rules move to the Create room screen.
             SettingRow(label: !multi && !gaple && !werewolf && !nearby && computers > 0 ? "Level" : nil) {
                 VStack(alignment: .leading, spacing: 8 * s) {
                     if online {
@@ -940,32 +950,6 @@ struct ContentView: View {
                     } else {
                         detail("Pass the phone round; computers roll on their own.")
                     }
-                    HStack(spacing: 10 * s) {
-                        if nearby {
-                            Button {
-                                if joinOnline != online || joinLan != lan { roomCode = "" }
-                                joinOnline = online
-                                joinLan = lan
-                                quickMatchGame = gameId(game)
-                                joining = true
-                            } label: {
-                                Text(online ? "Join a room" : "Join").frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
-                        }
-                        Button(action: start) {
-                            Text(nearby ? "Create room" : "Start").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(PrimaryButtonStyle())
-                        .background {
-                            GeometryReader { geo in
-                                Color.clear.preference(
-                                    key: MenuStartBottomKey.self,
-                                    value: geo.frame(in: .named("menuStart")).maxY
-                                )
-                            }
-                        }
-                    }
                 }
             }
             if !online { GameRoomOptions(rules: rules(for: game), onPhone: !nearby) }
@@ -975,6 +959,20 @@ struct ContentView: View {
         .padding(.vertical, 14 * s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .clay(RoundedRectangle(cornerRadius: 20 * s))
+    }
+
+    /// Words on the preview buttons. Passed into the game card in the same update as
+    /// "Play on", so Nearby and Online change the buttons immediately.
+    private var playJoinKey: String? {
+        switch place {
+        case .phone: nil
+        case .online: "Join a room"
+        case .nearby: "Join"
+        }
+    }
+
+    private var playStartKey: String {
+        place == .phone ? "Start" : "Create room"
     }
 
     private func detail(_ text: LocalizedStringKey) -> some View {
@@ -1619,10 +1617,25 @@ enum MenuGame: CaseIterable {
     }
 }
 
+/// Clicks for the preview buttons. The words themselves are passed into the card.
+private struct ActionWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 800
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+final class PlayActionBar {
+    var onJoin: () -> Void = {}
+    var onStart: () -> Void = {}
+}
+
 /// The game tile on the home screen, with a picture of the real board; the arrows (or a
-/// swipe) switch to the other game, and the play card on the right follows.
+/// swipe) switch to the other game, and the play card on the right follows. The buttons
+/// that start a game sit on this card's preview and follow the play card's choice.
 private struct GameCard: View {
     @Binding var game: MenuGame
+    var actions: PlayActionBar
+    var joinKey: String?
+    var startKey: String
     /// Called once the first board snapshot is on screen.
     let onReady: () -> Void
     @Environment(\.uiScale) private var s
@@ -1651,12 +1664,18 @@ private struct GameCard: View {
                 // it, which must not happen in the middle of the animation.
                 ZStack {
                     if let baking {
-                        GameCardFace(game: baking, onReady: { baked(baking) })
+                        GameCardFace(game: baking, actions: nil, joinKey: nil, startKey: "Start", onReady: { baked(baking) })
                             .frame(width: geo.size.width, height: geo.size.height)
                     } else {
                         ForEach(pos - 1...pos + 1, id: \.self) { p in
                             let t = min(abs(CGFloat(p - pos) + drag / stride), 1)
-                            GameCardFace(game: Self.game(at: p), onReady: {})
+                            GameCardFace(
+                                game: Self.game(at: p),
+                                actions: Self.game(at: p) == game ? actions : nil,
+                                joinKey: Self.game(at: p) == game ? joinKey : nil,
+                                startKey: startKey,
+                                onReady: {}
+                            )
                                 .frame(width: geo.size.width, height: geo.size.height)
                                 // Neighbours ease smaller and fade a little, as on Android.
                                 .scaleEffect(1 - 0.06 * t)
@@ -1759,6 +1778,9 @@ private struct GameCard: View {
 
 private struct GameCardFace: View {
     let game: MenuGame
+    let actions: PlayActionBar?
+    let joinKey: String?
+    let startKey: String
     let onReady: () -> Void
     @Environment(\.uiScale) private var s
     @ObservedObject private var online = PlayersOnline.shared
@@ -1796,6 +1818,7 @@ private struct GameCardFace: View {
             }
             .frame(maxWidth: .infinity, minHeight: 80 * s, maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: 14 * s))
+            .overlay(alignment: .bottom) { previewActions }
             HStack(alignment: .lastTextBaseline, spacing: 10 * s) {
                 Text(game.tagline)
                     .font(Theme.font(13 * s, .semibold))
@@ -1817,6 +1840,52 @@ private struct GameCardFace: View {
             RoundedRectangle(cornerRadius: 22 * s).fill(game.edge)
                 .overlay(RoundedRectangle(cornerRadius: 22 * s).fill(game.face).padding(.bottom, 6 * s))
         )
+    }
+
+    /// Width of the button row; a narrow landscape card stacks Join above Create room.
+    @State private var actionWidth: CGFloat = 800
+
+    @ViewBuilder
+    private var previewActions: some View {
+        if let actions {
+            // The landscape game card is about 236 pt wide, too narrow for Join and
+            // Create room side by side. A wide portrait card keeps them on one row.
+            let stack = joinKey != nil && actionWidth < 280 * s
+            Group {
+                if stack {
+                    VStack(spacing: 8 * s) { previewActionButtons(actions) }
+                } else {
+                    HStack(spacing: 10 * s) { previewActionButtons(actions) }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .background {
+                GeometryReader { geo in
+                    Color.clear.preference(key: ActionWidthKey.self, value: geo.size.width)
+                }
+            }
+            .onPreferenceChange(ActionWidthKey.self) { actionWidth = $0 }
+            .padding(.horizontal, 8 * s)
+            .padding(.bottom, 8 * s)
+        }
+    }
+
+    @ViewBuilder
+    private func previewActionButtons(_ actions: PlayActionBar) -> some View {
+        if let join = joinKey {
+            Button {
+                actions.onJoin()
+            } label: {
+                Text(LocalizedStringKey(join)).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
+        }
+        Button {
+            actions.onStart()
+        } label: {
+            Text(LocalizedStringKey(startKey)).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PrimaryButtonStyle())
     }
 
     private var playersLine: Text {
@@ -1980,7 +2049,7 @@ private struct LudoOptionChips: View {
     @AppStorage(LudoSettings.sixRollsAgainKey) private var sixRollsAgain = true
     @AppStorage(LudoSettings.captureRollsAgainKey) private var captureRollsAgain = true
     @AppStorage(LudoSettings.firstFinishEndsKey) private var firstFinishEnds = false
-    @AppStorage(LudoSettings.blocksStopPassingKey) private var blocksStopPassing = false
+    @AppStorage(LudoSettings.blocksStopPassingKey) private var blocksStopPassing = true
     /// The chip tapped last; its meaning shows under the chips. Same as Android.
     @State private var last: Int?
     @Environment(\.uiScale) private var s

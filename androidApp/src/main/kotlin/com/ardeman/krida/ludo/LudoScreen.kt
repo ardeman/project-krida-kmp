@@ -898,6 +898,7 @@ private fun RulesSheet(options: LudoOptions, onDismiss: () -> Unit) {
                 listOf(
                     if (options.sixToEnter) R.string.ludo_rule_six_enter else R.string.ludo_rule_any_enter,
                     R.string.ludo_rule_path,
+                    R.string.ludo_rule_start,
                     R.string.ludo_rule_exact,
                     R.string.ludo_rule_capture,
                     R.string.ludo_rule_block,

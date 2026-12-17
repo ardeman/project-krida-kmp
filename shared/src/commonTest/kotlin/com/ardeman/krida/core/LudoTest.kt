@@ -121,17 +121,39 @@ class LudoTest {
     }
 
     @Test
-    fun startSquareIsSafe() {
+    fun colourStartOnlyHoldsThatColour() {
+        // Blue relative 38 + 1 would stop on red's start (absolute 0). Only red may stop there.
         val s = at(
             listOf(0, -1, -1, -1),
             listOf(38, -1, -1, -1),
             colors = listOf(0, 1),
         )
-        val play = game.movePawn(s.copy(roll = 1), 1, 0, 1)
-        assertTrue(play.captures.isEmpty())
-        assertEquals(0, play.state.tokens[0][0])
-        assertEquals(39, play.state.tokens[1][0])
-        assertEquals(0, game.absolute(play.state, 1, 39))
+        assertEquals(51, game.absolute(s, 1, 38))
+        assertEquals(0, game.absolute(s, 1, 39))
+        assertNull(game.destination(s, 1, 0, 1))
+        // A longer roll passes over the start. One token there is not a tower, so it does not block.
+        assertEquals(40, game.destination(s, 1, 0, 2))
+        val passing = game.movePawn(s.copy(roll = 2), 1, 0, 2)
+        assertTrue(passing.captures.isEmpty())
+        assertEquals(0, passing.state.tokens[0][0])
+        assertEquals(40, passing.state.tokens[1][0])
+        val blocking = s.copy(options = LudoOptions(blocksStopPassing = true))
+        assertNull(game.destination(blocking, 1, 0, 1))
+        assertEquals(40, game.destination(blocking, 1, 0, 2))
+        // Empty start is still closed to other colours. Your own colour still enters on it.
+        val empty = at(listOf(-1, -1, -1, -1), listOf(38, -1, -1, -1), colors = listOf(0, 1))
+        assertNull(game.destination(empty, 1, 0, 1))
+        assertEquals(0, game.destination(empty, 0, 0, 6))
+        // Seat colour, not seat index: red must not stop on yellow's start (absolute 26).
+        val swapped = at(
+            listOf(-1, -1, -1, -1),
+            listOf(25, -1, -1, -1),
+            colors = listOf(3, 0),
+        )
+        assertEquals(26, game.absolute(swapped, 1, 26))
+        assertNull(game.destination(swapped, 1, 0, 1))
+        assertEquals(27, game.destination(swapped, 1, 0, 2))
+        assertEquals(0, game.destination(swapped, 0, 0, 6))
     }
 
     @Test
@@ -263,8 +285,8 @@ class LudoTest {
         }
         // Yard tokens keep their slots.
         assertTrue(LudoBoard.tokenAnchor(0, 1, -1).contentEquals(LudoBoard.tokenSpot(at(listOf(5, -1, -1, -1), empty), 0, 1)))
-        // Two colours on one safe square (seat 1's start, 13 = seat 0's 13th step) sit apart.
-        val shared = at(listOf(13, -1, -1, -1), listOf(0, -1, -1, -1))
+        // Two colours on one starred safe square (absolute 8) sit apart.
+        val shared = at(listOf(8, -1, -1, -1), listOf(47, -1, -1, -1))
         val a = LudoBoard.tokenSpot(shared, 0, 0)
         val b = LudoBoard.tokenSpot(shared, 1, 0)
         assertEquals(2 * LudoBoard.SHARE_OFFSET, b[0] - a[0], 1e-4f)
@@ -287,5 +309,19 @@ class LudoTest {
         // A lone opponent token can still be passed.
         val lone = at(listOf(12, -1, -1, -1), listOf(2, -1, -1, -1), options = LudoOptions(blocksStopPassing = true))
         assertEquals(listOf(0), game.legalPawns(lone, 0, 5))
+        // A tower of three does not escort one of its tokens through, and neither does a tower behind.
+        val triple = at(
+            listOf(12, 10, 10, 10),
+            listOf(2, 2, -1, -1),
+            options = LudoOptions(blocksStopPassing = true),
+        )
+        assertFalse(0 in game.legalPawns(triple, 0, 5))
+        assertNull(game.destination(triple, 0, 1, 6))
+        val behind = at(
+            listOf(12, 8, 8, -1),
+            listOf(2, 2, -1, -1),
+            options = LudoOptions(blocksStopPassing = true),
+        )
+        assertFalse(0 in game.legalPawns(behind, 0, 5))
     }
 }

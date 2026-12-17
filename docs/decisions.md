@@ -81,8 +81,9 @@ in the same commit as the code.
   install shows them without drawing each board. Every other loading indicator
   reuses that same animated cube/K logo at a compact size, on both platforms.
 - **Menu:** left card switches games (arrows and swipe); right is one **play card** with a
-  "Play on: This phone | Nearby friends" picker, seat tiles, rule options and one Start button.
-  "Join with code" only shows for nearby play.
+  "Play on: This phone | Nearby friends" picker, seat tiles and rule options. The buttons
+  that start a game (Start, Join, Create room) sit on that game's board preview and follow
+  the play card's choice (owner, 2026-12-17). "Join with code" only shows for nearby play.
 - **Seat tiles:** tapping cycles person → computer → empty; at least 2 seats filled and at least
   1 person. Congklak: seat 1 is always a person.
 - **Rule chips explain themselves:** a hint line under the options says what the chosen or last
@@ -277,7 +278,8 @@ in the same commit as the code.
 - Default rules match common Indonesian/app Ludo: a 6 leaves the yard onto the colour’s
   start square; a 6 rolls again; three 6s in a row burn that third roll and end the turn;
   landing exactly on the home stretch finish is required; capturing a lone opponent token
-  sends it to the yard and grants another roll. Colour start squares, the four starred
+  sends it to the yard and grants another roll. A colour's start square only holds that
+  colour: others may pass over it but cannot stop there (owner, 2026-12-17). The four starred
   safe squares (eight steps past each start) and the home stretch are safe; two or more of
   the same colour on one square form a block (safe, and others cannot land there). A block
   shows as a tower: same-colour tokens stack on one another (lowest pawn at the bottom), and
@@ -288,10 +290,13 @@ in the same commit as the code.
   Ludo board. Non-play yard colour and inner cream are continuous slabs (not gapped
   tiles); only the four yard slot pads keep spacing, with cream padding between them.
 - Host options (same idea as ular tangga): no-6-to-enter, no extra roll on 6, no extra roll
-  on capture, first to finish ends the game, and "Tower blocks" (`blocksStopPassing`, off by
-  default; owner, 2026-11-12): opponents cannot pass a block, your own tokens can. Off is
-  the casual rule where a block is only safe from landing; rules vary by region, so it is a
-  choice. Quick match will use the defaults
+  on capture, first to finish ends the game, and "Tower blocks" (`blocksStopPassing`).
+  On is now the normal rule (owner, 2026-12-17): a tower of two or more stops every
+  opponent, including a bigger tower. One token cannot pass just because another tower
+  sits behind it, because a roll moves a single token. Your own tokens can still pass.
+  Off remains the casual rule where a tower is only safe from landing. The wire default
+  stays off so an omitted field still means jumping; quick match and a one-time settings
+  migration send it on. Quick match will use the defaults
   (`StandardRules.ludo`).
 - Pawn colours are the same four as ular tangga (red, blue, green, yellow), picked in room
   lobbies and when a lone person plays computers on this phone (switch with a computer).

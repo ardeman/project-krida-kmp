@@ -9,8 +9,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
@@ -36,6 +36,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ardeman.krida.R
@@ -177,39 +179,54 @@ private fun EmoteBubble(name: String, id: String) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EmotePicker(onPick: (String) -> Unit) {
-    // Fixed width so the right-hand HUD column (≈148 dp) end-aligns it and the panel
-    // opens left onto the board instead of spilling off the screen.
-    FlowRow(
+    val pack = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
+        com.ardeman.krida.core.progress.Cosmetics.Slot.EMOTES,
+    )
+    val items = Emotes.forPack(pack)
+    // Equal thirds. A flow row let a long label ("Semangat!") set its own width, then
+    // forced three into the panel so the chips overlapped.
+    Column(
         Modifier
-            .requiredWidth(220.dp)
+            .requiredWidth(252.dp)
             .clay(RoundedCornerShape(16.dp), size = Clay.Control)
             .padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
-        maxItemsInEachRow = 3,
     ) {
-        val pack = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
-            com.ardeman.krida.core.progress.Cosmetics.Slot.EMOTES,
-        )
-        Emotes.forPack(pack).forEach { item ->
-            Column(
-                Modifier
-                    .widthIn(min = 60.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Theme.chip)
-                    .clickable(role = Role.Button) {
-                        Sounds.play(Sounds.Effect.Tap)
-                        onPick(item.id)
-                    }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(item.glyph, fontSize = 22.sp)
-                Text(emoteLabel(item.id), style = Theme.font(11, FontWeight.Bold, Theme.ink), maxLines = 1)
+        items.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { item -> EmoteChoice(item, Modifier.weight(1f), onPick) }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+@Composable
+private fun EmoteChoice(
+    item: Emotes.Item,
+    modifier: Modifier,
+    onPick: (String) -> Unit,
+) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Theme.chip)
+            .clickable(role = Role.Button) {
+                Sounds.play(Sounds.Effect.Tap)
+                onPick(item.id)
+            }
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(item.glyph, fontSize = 22.sp)
+        Text(
+            emoteLabel(item.id),
+            style = Theme.font(11, FontWeight.Bold, Theme.ink),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
     }
 }

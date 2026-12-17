@@ -956,12 +956,13 @@ struct LudoRulesSheet: View {
                 ? "A 6 leaves the yard onto your colour's start square."
                 : "Any roll can leave the yard and walk that many steps.",
             "Tokens walk clockwise around the board, then up your home stretch.",
+            "Only that colour can stop on a coloured start square; others may pass over it.",
             "You must finish exactly; a roll that goes past stays put.",
             "Landing on a lone opponent sends it to the yard.",
             "Two of your tokens on one square are safe; others cannot land there.",
             "Three 6s in a row burn the third roll and end the turn.",
         ]
-        if options.blocksStopPassing { lines.insert("Opponents cannot pass a tower; your own tokens can.", at: 5) }
+        if options.blocksStopPassing { lines.insert("Opponents cannot pass a tower; your own tokens can.", at: 6) }
         if options.sixRollsAgain { lines.append("A 6 rolls again.") }
         if options.captureRollsAgain { lines.append("A capture rolls again.") }
         lines.append(options.firstFinishEnds

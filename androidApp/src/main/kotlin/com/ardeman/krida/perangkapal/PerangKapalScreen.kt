@@ -163,10 +163,11 @@ fun PerangKapalPreview(modifier: Modifier = Modifier, onReady: () -> Unit = {}) 
                 PerangKapalState(placing = true, fleets = listOf(fleet, emptyList()), ready = listOf(false, false)),
                 mySeat = 0,
             )
-            // Zoomed in on the middle of the grid: rows 3–6, columns 2–7.
-            val x = 3 * PerangKapalBoard.CELL
-            val z = 2 * PerangKapalBoard.CELL
-            focus = listOf(PerangKapalBoard.TOP, PerangKapalBoard.TOP + PerangKapalBoard.SHIP_H).flatMap { y ->
+            // The three centre ships occupy ±3 by ±2 cells. Pad past their bows and masts so the
+            // card keeps a rim of water instead of clipping the hulls.
+            val x = 4.6f * PerangKapalBoard.CELL
+            val z = 3.4f * PerangKapalBoard.CELL
+            focus = listOf(PerangKapalBoard.TOP, PerangKapalBoard.TOP + 0.8f).flatMap { y ->
                 listOf(floatArrayOf(-x, y, -z), floatArrayOf(x, y, -z), floatArrayOf(-x, y, z), floatArrayOf(x, y, z))
             }
             resume()

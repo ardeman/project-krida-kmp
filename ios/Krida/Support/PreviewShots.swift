@@ -89,8 +89,8 @@ enum PreviewShots {
 /// picture is still drawn once on first launch and kept in the cache.
 enum PreviewStore {
     static let cardNames = ["congklak", "ular", "ludo", "perang", "gaple", "balok", "werewolf"]
-    /// Bump to drop pictures already cached on devices (2: ular shot too small on wide cards).
-    private static let revision = 2
+    /// Bump to drop pictures already cached on devices (3: perang kapal ships were clipped).
+    private static let revision = 3
 
     /// True when every board card was generated into this build.
     static var cardsReady: Bool {

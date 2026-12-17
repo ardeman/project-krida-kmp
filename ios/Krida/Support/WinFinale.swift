@@ -80,13 +80,29 @@ struct WinFinaleGate<Card: View>: View {
     }
 }
 
+/// Display-link target. The link retains its target, so this stays weak to the driver.
+private final class FinalePump: NSObject {
+    weak var driver: FinaleDriver?
+    @objc func tick(_ link: CADisplayLink) {
+        let stamp = link.timestamp
+        MainActor.assumeIsolated { driver?.tick(stamp) }
+    }
+}
+
 /// Runs one finale: the shared model, the cube scene and the cues. Main thread only.
+/// The clock is a display link, not the cube view's scene updates: a player leaving rebuilds
+/// the board, and those updates then stop, which left the trophy on screen with no way on.
 @MainActor
 private final class FinaleDriver: ObservableObject {
     let finale: WinFinale
     let scene: FinaleScene
     @Published private(set) var time: Float = 0
-    private var watch: Cancellable?
+    private var pump: FinalePump?
+    private var link: CADisplayLink?
+    private var onDone: (() -> Void)?
+    private var clock: FinaleClock?
+    private var mine = false
+    private var lastStamp: CFTimeInterval = 0
     private var cues = [false, false, false]
     private var finished = false
 
@@ -96,49 +112,79 @@ private final class FinaleDriver: ObservableObject {
     }
 
     func start(clock: FinaleClock, reduceMotion: Bool, mine: Bool, onDone: @escaping () -> Void) {
-        guard watch == nil, !finished else { return }
+        guard link == nil, !finished else { return }
+        self.clock = clock
+        self.mine = mine
+        self.onDone = onDone
         if reduceMotion {
             finale.seek(t: F.shared.BUILD_END)
             time = F.shared.BUILD_END
             clock.time = time
             scene.sync()
             Sounds.shared.play(.flourish)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { [weak self] in self?.finish(onDone) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { [weak self] in
+                MainActor.assumeIsolated { self?.finish() }
+            }
             return
         }
         clock.time = 0
         haptic(strong: mine)
-        watch = scene.view.scene.subscribe(to: SceneEvents.Update.self) { [weak self] event in
-            guard let self else { return }
-            var t = min(self.time + Float(min(event.deltaTime, 0.05)), F.shared.DURATION)
-            #if DEBUG
-            if let hold = FinaleDemo.hold { t = hold }
-            #endif
-            self.time = t
-            clock.time = t
-            self.finale.seek(t: t)
-            self.scene.sync()
-            self.cue(0, at: F.shared.PUSH_END) { Sounds.shared.play(.gong); self.haptic(strong: true) }
-            self.cue(1, at: F.shared.SLAM_END) { Sounds.shared.play(.kendang); Sounds.shared.play(.shatter) }
-            self.cue(2, at: F.shared.BUILD_END - 0.15) { Sounds.shared.play(.flourish); self.haptic(strong: mine) }
-            if t >= F.shared.DURATION { self.finish(onDone) }
+        let pump = FinalePump()
+        pump.driver = self
+        self.pump = pump
+        let link = CADisplayLink(target: pump, selector: #selector(FinalePump.tick(_:)))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+        // Frames can pause while a seat drops. Still reach the result card.
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(Int((F.shared.DURATION + 0.5) * 1000))) { [weak self] in
+            MainActor.assumeIsolated {
+                #if DEBUG
+                if FinaleDemo.hold != nil { return }
+                #endif
+                self?.finish()
+            }
         }
+    }
+
+    func tick(_ stamp: CFTimeInterval) {
+        guard !finished else { return }
+        let dt = lastStamp == 0 ? Float(1.0 / 60) : Float(min(max(stamp - lastStamp, 0), 0.05))
+        lastStamp = stamp
+        var t = min(time + dt, F.shared.DURATION)
+        #if DEBUG
+        if let hold = FinaleDemo.hold { t = hold }
+        #endif
+        time = t
+        clock?.time = t
+        finale.seek(t: t)
+        scene.sync()
+        cue(0, at: F.shared.PUSH_END) { Sounds.shared.play(.gong); self.haptic(strong: true) }
+        cue(1, at: F.shared.SLAM_END) { Sounds.shared.play(.kendang); Sounds.shared.play(.shatter) }
+        cue(2, at: F.shared.BUILD_END - 0.15) { Sounds.shared.play(.flourish); self.haptic(strong: self.mine) }
+        if t >= F.shared.DURATION { finish() }
     }
 
     private func cue(_ i: Int, at: Float, _ play: () -> Void) {
         if !cues[i], time >= at { cues[i] = true; play() }
     }
 
-    func finish(_ onDone: () -> Void) {
+    func finish() {
         guard !finished else { return }
         finished = true
+        let done = onDone
         stop()
-        onDone()
+        done?()
     }
 
     func stop() {
-        watch = nil
+        link?.invalidate()
+        link = nil
+        pump = nil
         scene.destroy()
+    }
+
+    deinit {
+        link?.invalidate()
     }
 
     private func haptic(strong: Bool) {
@@ -181,6 +227,7 @@ private struct WinFinaleOverlay: View {
                 let rays = reduceMotion ? 1 : min(max((t - c.BREAK_END + 0.2) / 0.5, 0), 1)
                 if rays > 0 { Rays(t: t, alpha: rays) }
                 FinaleStage(view: driver.scene.view)
+                    .allowsHitTesting(false)
                 if !reduceMotion {
                     flash(t)
                     shockwave(t, size: geo.size)
@@ -194,11 +241,10 @@ private struct WinFinaleOverlay: View {
         .ignoresSafeArea()
         .scaleEffect(insidePush ? 1 / pushScale(observed.time) : 1)
         .contentShape(Rectangle())
-        .onTapGesture { driver.finish(onDone) }
+        .onTapGesture { driver.finish() }
         .onAppear {
             driver.start(clock: clock, reduceMotion: reduceMotion, mine: entries[0].me, onDone: onDone)
         }
-        .onDisappear { driver.stop() }
     }
 
     @ViewBuilder

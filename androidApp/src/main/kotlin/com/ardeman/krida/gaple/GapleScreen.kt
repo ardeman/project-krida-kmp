@@ -16,7 +16,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -310,7 +312,15 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
     }
 
     fun play(tile: GapleTile) {
-        if (!myTurn || tile !in playable) return
+        val legal = myTurn && tile in playable
+        // Autopilot ignores the hand until the phone's own turn. A tap on your tile leaves
+        // it immediately, including while someone else is playing, so the next turn is yours.
+        if (auto && !legal) {
+            resumeManual()
+            Sounds.play(Sounds.Effect.Tap)
+            return
+        }
+        if (!legal) return
         auto = false
         // Opening tile, or a tile that fits only one end: play straight away.
         if (state.line.isEmpty()) {
@@ -420,6 +430,8 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
     }
 
     var viewOrigin by remember { mutableStateOf(floatArrayOf(0f, 0f)) }
+    // Layout listener updates this in place so a tap reads the latest origin, not a stale copy.
+    val liveOrigin = remember { floatArrayOf(0f, 0f) }
 
     val finale = rememberFinaleClock()
     Box(Modifier.fillMaxSize().background(Theme.backdropBrush).finalePush(finale)) {
@@ -431,7 +443,9 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
                         view.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
                             val loc = IntArray(2)
                             v.getLocationInWindow(loc)
-                            viewOrigin = floatArrayOf(loc[0].toFloat(), loc[1].toFloat())
+                            liveOrigin[0] = loc[0].toFloat()
+                            liveOrigin[1] = loc[1].toFloat()
+                            viewOrigin = floatArrayOf(liveOrigin[0], liveOrigin[1])
                         }
                         renderer = GapleRenderer(view).apply {
                             this.onFirstFrame = onFirstFrame
@@ -548,7 +562,7 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
 
         // On top of the board, inset past the side columns so chrome stays tappable. Full
         // height covers the near-rim hand (often below the old centre strip).
-        var tapOrigin by remember { mutableStateOf(floatArrayOf(0f, 0f)) }
+        var tapWindow by remember { mutableStateOf(floatArrayOf(0f, 0f)) }
         Box(
             Modifier
                 .fillMaxSize()
@@ -556,7 +570,7 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
                 .padding(start = sidePad + leftW, end = sidePad + rightW)
                 .onGloballyPositioned {
                     val p = it.positionInWindow()
-                    tapOrigin = floatArrayOf(p.x - viewOrigin[0], p.y - viewOrigin[1])
+                    tapWindow = floatArrayOf(p.x, p.y)
                 }
                 .semantics {
                     if (picking != null) {
@@ -566,17 +580,23 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
                         )
                     }
                 }
-                .pointerInput(renderer, picking, playable, tapOrigin[0], tapOrigin[1]) {
-                    detectTapGestures { tap ->
-                        val r = renderer ?: return@detectTapGestures
-                        val x = tap.x + tapOrigin[0]
-                        val y = tap.y + tapOrigin[1]
+                .pointerInput(renderer, picking, playable, tapWindow[0], tapWindow[1]) {
+                    // A finger on a tablet slides a little; the default tap slop treats that as a drag.
+                    val slop = 48.dp.toPx()
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+                        val moved = up.position - down.position
+                        if (moved.x * moved.x + moved.y * moved.y > slop * slop) return@awaitEachGesture
+                        val r = renderer ?: return@awaitEachGesture
+                        val x = up.position.x + tapWindow[0] - liveOrigin[0]
+                        val y = up.position.y + tapWindow[1] - liveOrigin[1]
                         if (picking != null) {
                             val hit = (0..1).mapNotNull { end -> r.endOnScreen(end)?.let { end to it } }
                                 .minByOrNull { (_, xy) -> hypot(xy[0] - x, xy[1] - y) }
                             if (hit != null && hypot(hit.second[0] - x, hit.second[1] - y) <= reach) {
                                 playEnd(hit.first)
-                                return@detectTapGestures
+                                return@awaitEachGesture
                             }
                         }
                         r.handTileAt(x, y, reach)?.let(::play)

@@ -19,6 +19,8 @@ object LudoSettings {
     private const val KEY_CAPTURE_AGAIN = "ludo.captureRollsAgain"
     private const val KEY_FIRST_ENDS = "ludo.firstFinishEnds"
     private const val KEY_BLOCK_PASS = "ludo.blocksStopPassing"
+    /** One-shot: tower blocks became the normal rule (2026-12-17). */
+    private const val KEY_TOWER_DEFAULT = "ludo.towerBlocksDefaultOn"
 
     private lateinit var app: Context
 
@@ -34,12 +36,15 @@ object LudoSettings {
         app = context.applicationContext
         val p = prefs
         seats = LocalSeats.decode(p.getString(KEY_SEATS, null), SEATS, defaultSeats(2))
+        if (!p.getBoolean(KEY_TOWER_DEFAULT, false)) {
+            p.edit().putBoolean(KEY_BLOCK_PASS, true).putBoolean(KEY_TOWER_DEFAULT, true).apply()
+        }
         options = LudoOptions(
             sixToEnter = p.getBoolean(KEY_SIX_ENTER, true),
             sixRollsAgain = p.getBoolean(KEY_SIX_AGAIN, true),
             captureRollsAgain = p.getBoolean(KEY_CAPTURE_AGAIN, true),
             firstFinishEnds = p.getBoolean(KEY_FIRST_ENDS, false),
-            blocksStopPassing = p.getBoolean(KEY_BLOCK_PASS, false),
+            blocksStopPassing = p.getBoolean(KEY_BLOCK_PASS, true),
         )
     }
 

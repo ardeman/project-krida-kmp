@@ -9,6 +9,10 @@ struct KridaApp: App {
     @ObservedObject private var language = Language.shared
     @ObservedObject private var orientation = OrientationGate.shared
 
+    init() {
+        LudoSettings.migrateTowerDefault()
+    }
+
     var body: some Scene {
         WindowGroup {
             // Every screen inside the stage: it sets `uiScale`, `tallWindow` and `punchHole`.

@@ -334,9 +334,35 @@ final class PerangKapalScene {
     }
 
     /// In battle the camera looks at the radar.
+    /// Menu-card only: the fit's view slide, baked into the camera so the picture can sit at the origin.
+    private var previewPan: SIMD3<Float> = .zero
+
     private var lookX: Float { battle ? board.RADAR_OFFSET_X : 0 }
-    private func eyePosition() -> SIMD3<Float> { Self.vec(board.cameraEye) + SIMD3(lookX, 0, 0) }
-    private func target() -> SIMD3<Float> { Self.vec(board.cameraTarget) + SIMD3(lookX, 0, 0) }
+    private func eyePosition() -> SIMD3<Float> { Self.vec(board.cameraEye) + SIMD3(lookX, 0, 0) + previewPan }
+    private func target() -> SIMD3<Float> { Self.vec(board.cameraTarget) + SIMD3(lookX, 0, 0) + previewPan }
+
+    /// Pulls the fitted picture into the view. A card that also slides the view by `viewFrame`
+    /// clips whatever that slide pushes past the edge.
+    func bakeFrameOrigin() {
+        let sx = Float(viewFrame.minX)
+        let sy = Float(viewFrame.minY)
+        guard screen.width > 1, screen.height > 1, abs(sx) > 0.5 || abs(sy) > 0.5 else {
+            viewFrame.origin = .zero
+            return
+        }
+        let eye = eyePosition()
+        let at = target()
+        let fwd = simd_normalize(at - eye)
+        let right = simd_normalize(simd_cross(fwd, SIMD3<Float>(0, 1, 0)))
+        let up = simd_cross(right, fwd)
+        let depth = simd_length(at - eye)
+        let aspect = Float(screen.width / screen.height)
+        let panR = -sx / Float(screen.width / 2) * depth * tanHalf * aspect
+        let panU = sy / Float(screen.height / 2) * depth * tanHalf
+        previewPan += right * panR + up * panU
+        viewFrame.origin = .zero
+        applyCamera()
+    }
 
     private func applyCamera() {
         camera.look(at: target(), from: eyePosition(), relativeTo: nil)

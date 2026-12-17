@@ -746,10 +746,16 @@ final class UlarTanggaScene {
         let nx = Float(spot.center.x) * 2 / w - 1
         let ny = 1 - Float(spot.center.y) * 2 / h
         // A narrower (zoomed-in) FOV would need the die farther away, past the board; keep the
-        // normal-view depth and shrink the die instead.
+        // normal-view depth and shrink the die instead. A large screen does the same the other
+        // way: the HUD die is a small fraction of the view, so the size-matching depth lands
+        // behind the tiles (the turn-order die vanishes; a throw onto the pad still shows).
         homeScale = min(1, tanHalf / tan(board.CAMERA_VERTICAL_FOV_DEGREES * .pi / 360))
-        let depth = board.DIE * (h / 2) / (tanV * Float(spot.size)) * homeScale
-        home = eye + (fwd + right * nx * tanH + up * ny * tanV) * depth
+        let dir = fwd + right * nx * tanH + up * ny * tanV
+        let wanted = board.DIE * (h / 2) / (tanV * Float(spot.size)) * homeScale
+        let limit = dir.y < -1e-3 ? (board.TOP - eye.y) / dir.y - board.DIE : wanted
+        let depth = max(1, min(wanted, limit))
+        if depth < wanted { homeScale *= depth / wanted }
+        home = eye + dir * depth
         if dieMode == .home {
             shown = diePosition(idleOrigin)
             applyDie()

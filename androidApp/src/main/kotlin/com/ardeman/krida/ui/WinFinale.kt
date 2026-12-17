@@ -47,6 +47,8 @@ import com.ardeman.krida.congklak.GlbWriter
 import com.ardeman.krida.core.games.WinFinale
 import com.google.android.filament.Camera
 import com.google.android.filament.MaterialInstance
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.cos
@@ -123,6 +125,15 @@ private fun WinFinaleOverlay(clock: FinaleClock, banner: String, entries: List<F
     }
     val mine = entries.first().me
 
+    // Frames can pause while a seat drops (the board is rebuilt). The timeout still opens the
+    // result card, which has the way out. Shared by the first tap listener, which outlives
+    // recomposition.
+    val ended = remember { booleanArrayOf(false) }
+    fun finish() {
+        if (ended[0]) return
+        ended[0] = true
+        onDone()
+    }
     LaunchedEffect(Unit) {
         if (reduceMotion) {
             finale.seek(WinFinale.BUILD_END)
@@ -130,7 +141,7 @@ private fun WinFinaleOverlay(clock: FinaleClock, banner: String, entries: List<F
             renderer?.sync()
             Sounds.play(Sounds.Effect.Flourish)
             kotlinx.coroutines.delay(1800)
-            onDone()
+            finish()
             return@LaunchedEffect
         }
         val cues = BooleanArray(4)
@@ -141,19 +152,24 @@ private fun WinFinaleOverlay(clock: FinaleClock, banner: String, entries: List<F
         var t = 0f
         clock.time = 0f
         haptic(view, strong = mine)
-        while (t < WinFinale.DURATION) {
-            androidx.compose.runtime.withFrameNanos { now ->
-                if (last != 0L) t += ((now - last) / 1e9f).coerceAtMost(0.05f)
-                last = now
+        try {
+            withTimeout((WinFinale.DURATION * 1000f).toLong() + 500L) {
+                while (t < WinFinale.DURATION) {
+                    androidx.compose.runtime.withFrameNanos { now ->
+                        if (last != 0L) t += ((now - last) / 1e9f).coerceAtMost(0.05f)
+                        last = now
+                    }
+                    finale.seek(t)
+                    clock.time = t
+                    renderer?.sync()
+                    cue(0, WinFinale.PUSH_END, t) { Sounds.play(Sounds.Effect.Gong); haptic(view, strong = true) }
+                    cue(1, WinFinale.SLAM_END, t) { Sounds.play(Sounds.Effect.Kendang); Sounds.play(Sounds.Effect.Shatter) }
+                    cue(2, WinFinale.BUILD_END - 0.15f, t) { Sounds.play(Sounds.Effect.Flourish); haptic(view, strong = mine) }
+                }
             }
-            finale.seek(t)
-            clock.time = t
-            renderer?.sync()
-            cue(0, WinFinale.PUSH_END, t) { Sounds.play(Sounds.Effect.Gong); haptic(view, strong = true) }
-            cue(1, WinFinale.SLAM_END, t) { Sounds.play(Sounds.Effect.Kendang); Sounds.play(Sounds.Effect.Shatter) }
-            cue(2, WinFinale.BUILD_END - 0.15f, t) { Sounds.play(Sounds.Effect.Flourish); haptic(view, strong = mine) }
+        } catch (_: TimeoutCancellationException) {
         }
-        onDone()
+        finish()
     }
 
     val t = clock.time.coerceAtLeast(0f)
@@ -161,7 +177,7 @@ private fun WinFinaleOverlay(clock: FinaleClock, banner: String, entries: List<F
     BoxWithConstraints(
         Modifier.fillMaxSize()
             .graphicsLayer { scaleX = counter; scaleY = counter }
-            .pointerInput(Unit) { detectTapGestures { onDone() } },
+            .pointerInput(Unit) { detectTapGestures { finish() } },
     ) {
         val wPx = constraints.maxWidth.toFloat()
         val hPx = constraints.maxHeight.toFloat()

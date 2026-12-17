@@ -23,7 +23,12 @@ data class LudoOptions(
     val captureRollsAgain: Boolean = true,
     /** The game ends when the first player has all four tokens home. */
     val firstFinishEnds: Boolean = false,
-    /** An opponent's block (tower) cannot be passed, only your own. Off: it can be jumped. */
+    /**
+     * An opponent's block (tower of two or more) cannot be passed, only your own.
+     * A bigger tower does not get through, and a single token is not escorted by a tower
+     * behind it. Off: the tower can be jumped. Stays false here so an omitted wire field
+     * still means jumping; the app and quick match turn it on.
+     */
     val blocksStopPassing: Boolean = false,
 ) {
     /** For Swift, which does not see Kotlin default arguments. */
@@ -101,8 +106,10 @@ data class LudoPlay(
  * - A 6 leaves the yard onto the colour start; that 6 does not walk further.
  * - Tokens walk clockwise around a 52-square ring, then up a 6-step home stretch; the
  *   finish must be exact.
- * - Colour starts, the starred safe squares and the home stretch are safe; two of the same
- *   colour on one ring square form a block (safe, and others cannot land there).
+ * - A colour's start square only holds that colour: others may pass over it but cannot stop
+ *   there. The starred safe squares and the home stretch are safe; two of the same colour
+ *   on one ring square form a block (safe, and others cannot land there). With tower blocks
+ *   on, no opponent can pass that block either.
  * - Capturing a lone opponent sends it to the yard and rolls again; a 6 also rolls again.
  * - Three 6s in a row burn the third roll and end the turn.
  * - Play continues until one player is left unfinished, unless [LudoOptions.firstFinishEnds].
@@ -239,7 +246,7 @@ object LudoGame : GameRules<LudoState, LudoMove>, SeatColorRules<LudoState> {
 
     /**
      * Where [pawn] lands after [roll], or null when the move is illegal (overshoot, blocked
-     * by an opponent stack, or cannot leave the yard).
+     * by an opponent stack, stopping on another colour's start square, or cannot leave the yard).
      */
     fun destination(state: LudoState, seat: Int, pawn: Int, roll: Int): Int? {
         require(roll in 1..6)
@@ -257,7 +264,16 @@ object LudoGame : GameRules<LudoState, LudoMove>, SeatColorRules<LudoState> {
     }
 
     // An opponent block of two or more stops landing; a single token may be captured.
-    private fun landingOk(state: LudoState, seat: Int, pawn: Int, to: Int): Boolean = !opponentBlock(state, seat, to)
+    // A coloured start square only holds that colour (others may still pass over it).
+    private fun landingOk(state: LudoState, seat: Int, pawn: Int, to: Int): Boolean =
+        !opponentBlock(state, seat, to) && !foreignStart(state, seat, to)
+
+    /** [pos] is another colour's start square, which only that colour may occupy. */
+    private fun foreignStart(state: LudoState, seat: Int, pos: Int): Boolean {
+        val square = absolute(state, seat, pos) ?: return false
+        val owner = STARTS.indexOfFirst { it == square }
+        return owner >= 0 && owner != state.color(seat)
+    }
 
     /** Another seat has two or more tokens on [seat]'s relative ring square [pos]. */
     private fun opponentBlock(state: LudoState, seat: Int, pos: Int): Boolean {

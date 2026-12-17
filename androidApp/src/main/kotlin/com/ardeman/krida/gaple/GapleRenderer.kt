@@ -180,7 +180,7 @@ class GapleRenderer(textureView: TextureView) : VoxelStage(textureView, GapleGlb
             val m = GapleScene.handMatrix(mySide, i, mine.size, lift, GapleScene.HAND_SCALE)
             setTransform(tiles[index], m)
             shown[index] = true
-            handCenters.add(tile to floatArrayOf(m[12], m[13], m[14]))
+            handCenters.add(tile to m)
         }
         handAt = handCenters
         handViewer = viewer
@@ -232,31 +232,71 @@ class GapleRenderer(textureView: TextureView) : VoxelStage(textureView, GapleGlb
 
     private fun placeHandRings() {
         var r = 0
-        for ((tile, c) in handAt) {
+        for ((tile, m) in handAt) {
             if (tile !in playableHand && tile != pickingHand) continue
             if (r >= handRings.size) break
             val s = GapleScene.HAND_SCALE * if (tile == pickingHand) 1.15f else 1f
-            setTransform(handRings[r], scaled(floatArrayOf(c[0], 0f, c[2]), s))
+            setTransform(handRings[r], scaled(floatArrayOf(m[12], 0f, m[14]), s))
             show(handRings[r], true)
             r++
         }
         for (i in r until handRings.size) show(handRings[i], false)
     }
 
-    /** Nearest hand tile under ([x], [y]) within [reach] px, or null. */
+    /** Nearest hand tile under ([x], [y]). A tap on the face hits; [reach] px still catches a near miss. */
     fun handTileAt(x: Float, y: Float, reach: Float): GapleTile? {
         if (width <= 1 || handAt.isEmpty()) return null
         var best: GapleTile? = null
         var bestD = reach
-        for ((tile, c) in handAt) {
-            val p = project(c[0], c[1], c[2])
-            val d = hypot(p[0] + shiftX - x, p[1] + shiftY - y)
+        for ((tile, m) in handAt) {
+            val d = distToFace(m, x, y)
             if (d < bestD) {
                 bestD = d
                 best = tile
             }
         }
         return best
+    }
+
+    /** 0 when ([x], [y]) is on the tile's top face, else the distance to that face's centre. */
+    private fun distToFace(m: FloatArray, x: Float, y: Float): Float {
+        val h = GapleScene.TILE_H
+        val local = floatArrayOf(-1f, h, -0.5f, 1f, h, -0.5f, 1f, h, 0.5f, -1f, h, 0.5f)
+        val pts = Array(4) { i ->
+            val lx = local[i * 3]
+            val ly = local[i * 3 + 1]
+            val lz = local[i * 3 + 2]
+            val p = project(
+                m[0] * lx + m[4] * ly + m[8] * lz + m[12],
+                m[1] * lx + m[5] * ly + m[9] * lz + m[13],
+                m[2] * lx + m[6] * ly + m[10] * lz + m[14],
+            )
+            floatArrayOf(p[0] + shiftX, p[1] + shiftY)
+        }
+        if (pointInQuad(x, y, pts)) return 0f
+        var cx = 0f
+        var cy = 0f
+        for (p in pts) {
+            cx += p[0]
+            cy += p[1]
+        }
+        return hypot(cx / 4f - x, cy / 4f - y)
+    }
+
+    private fun pointInQuad(x: Float, y: Float, p: Array<FloatArray>): Boolean {
+        var inside = false
+        var j = 3
+        for (i in 0..3) {
+            val yi = p[i][1]
+            val yj = p[j][1]
+            if ((yi > y) != (yj > y)) {
+                val xi = p[i][0]
+                val xj = p[j][0]
+                if (x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside
+            }
+            j = i
+        }
+        return inside
     }
 
     /**

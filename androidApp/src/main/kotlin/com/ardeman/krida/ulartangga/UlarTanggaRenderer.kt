@@ -517,10 +517,18 @@ class UlarTanggaRenderer(textureView: TextureView) : VoxelStage(textureView, Ula
         val nx = (spot[0] * 2f / width - 1f - shiftX.toFloat())
         val ny = (1f - spot[1] * 2f / height - shiftY.toFloat())
         // A narrower (zoomed-in) FOV would need the die farther away, past the board; keep the
-        // normal-view depth and shrink the die instead.
+        // normal-view depth and shrink the die instead. A large screen does the same the other
+        // way: the HUD die is a small fraction of the view, so the size-matching depth lands
+        // behind the tiles (the turn-order die vanishes; a throw onto the pad still shows).
         val refTan = maxOf(tanV, tan(UlarTanggaBoard.CAMERA_VERTICAL_FOV_DEGREES * PI.toFloat() / 360f))
-        homeScale = tanV / refTan
-        val depth = UlarTanggaBoard.DIE * (height / 2f) / (refTan * spot[2])
+        val wanted = UlarTanggaBoard.DIE * (height / 2f) / (refTan * spot[2])
+        val dirY = fwd[1] + up[1] * ny * tanV
+        val depth = if (dirY < -1e-3f) {
+            min(wanted, (UlarTanggaBoard.TOP - eye[1]) / dirY - UlarTanggaBoard.DIE).coerceAtLeast(1f)
+        } else {
+            wanted
+        }
+        homeScale = (tanV / refTan) * (depth / wanted)
         for (i in 0..2) home[i] = eye[i] + (fwd[i] + right[i] * nx * tanH + up[i] * ny * tanV) * depth
         if (dieMode == DieMode.Home) {
             diePosition(idleOrigin).copyInto(shown)

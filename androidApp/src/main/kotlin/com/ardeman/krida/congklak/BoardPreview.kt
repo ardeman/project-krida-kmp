@@ -51,7 +51,8 @@ internal const val MIN_SHOWN = 0.42f
 
 /** Card pictures. The build ships one per game; a missing picture is still drawn on first launch. */
 internal object PreviewFiles {
-    private const val REVISION = 1
+    /** Bump to drop pictures already cached on devices (2: perang kapal ships were clipped). */
+    private const val REVISION = 2
     private val cards = listOf("congklak", "ular", "ludo", "perang", "gaple", "balok")
 
     /** True when every board card was generated into this build. */

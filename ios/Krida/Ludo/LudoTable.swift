@@ -258,18 +258,29 @@ enum LudoSettings {
     static let captureRollsAgainKey = "ludo.captureRollsAgain"
     static let firstFinishEndsKey = "ludo.firstFinishEnds"
     static let blocksStopPassingKey = "ludo.blocksStopPassing"
+    /// One-shot: tower blocks became the normal rule (2026-12-17).
+    private static let towerDefaultKey = "ludo.towerBlocksDefaultOn"
+
+    /// Turns tower blocks on once, including phones that saved the old off default.
+    static func migrateTowerDefault() {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: towerDefaultKey) == nil else { return }
+        defaults.set(true, forKey: blocksStopPassingKey)
+        defaults.set(true, forKey: towerDefaultKey)
+    }
 
     private static func flag(_ key: String, _ fallback: Bool) -> Bool {
         UserDefaults.standard.object(forKey: key) as? Bool ?? fallback
     }
 
     static var options: LudoOptions {
-        LudoOptions(
+        migrateTowerDefault()
+        return LudoOptions(
             sixToEnter: flag(sixToEnterKey, true),
             sixRollsAgain: flag(sixRollsAgainKey, true),
             captureRollsAgain: flag(captureRollsAgainKey, true),
             firstFinishEnds: flag(firstFinishEndsKey, false),
-            blocksStopPassing: flag(blocksStopPassingKey, false)
+            blocksStopPassing: flag(blocksStopPassingKey, true)
         )
     }
 

@@ -21,15 +21,13 @@ struct PerangKapalPreview: View {
 
     var body: some View {
         GeometryReader { geo in
-            ZStack(alignment: .topLeading) {
+            ZStack {
                 if let image {
                     Image(uiImage: image).resizable()
-                        .frame(width: frame.width, height: frame.height)
-                        .offset(x: frame.minX, y: frame.minY)
+                        .frame(width: geo.size.width, height: geo.size.height)
                 } else if let scene {
                     RealityBoardHost(view: scene.view)
-                        .frame(width: frame.width, height: frame.height)
-                        .offset(x: frame.minX, y: frame.minY)
+                        .frame(width: geo.size.width, height: geo.size.height)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
@@ -70,14 +68,18 @@ struct PerangKapalPreview: View {
             opening: false, openingRolls: [], order: [], hitPlaysAgain: false
         )
         board.apply(state, mySeat: 0)
-        // Zoomed in on the middle of the grid: rows 3–6, columns 2–7.
+        // The three centre ships occupy ±3 by ±2 cells. Pad past their bows and masts so the
+        // card keeps a rim of water instead of clipping the hulls.
         let cell = PerangKapalBoard.shared.CELL
-        let x = 3 * cell, z = 2 * cell
-        board.focus = [PerangKapalBoard.shared.TOP, PerangKapalBoard.shared.TOP + PerangKapalBoard.shared.SHIP_H].flatMap { y in
+        let x = cell * 4.6
+        let z = cell * 3.4
+        board.focus = [PerangKapalBoard.shared.TOP, PerangKapalBoard.shared.TOP + 0.8].flatMap { y in
             [SIMD3(-x, 0, -z), SIMD3(x, 0, -z), SIMD3(-x, 0, z), SIMD3(x, 0, z)].map { $0 + SIMD3(0, y, 0) }
         }
-        frame = board.layout(size: size, room: CGRect(origin: .zero, size: size))
-        board.view.frame = CGRect(origin: .zero, size: frame.size)
+        _ = board.layout(size: size, room: CGRect(origin: .zero, size: size))
+        board.bakeFrameOrigin()
+        frame = CGRect(origin: .zero, size: size)
+        board.view.frame = frame
         scene = board
         let token = shots.bump()
         let framed = frame

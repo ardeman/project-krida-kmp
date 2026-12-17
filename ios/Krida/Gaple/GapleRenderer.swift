@@ -32,7 +32,8 @@ final class GapleRenderer {
     private var activeEnds: Set<Int> = []
     private var pulseTime: Float = 0
     /// Your hand tiles on the near rim: tile + world centre, for taps.
-    private var handAt: [(GapleTile, SIMD3<Float>)] = []
+    /// Your hand tiles and the matrix that draws each one, for taps on the face.
+    private var handAt: [(GapleTile, simd_float4x4)] = []
     private var playableHand: [GapleTile] = []
     private var pickingHand: GapleTile?
     private var handViewer = 0
@@ -216,7 +217,7 @@ final class GapleRenderer {
         var b = 0
         let mine = state.hands.indices.contains(viewer) ? state.hands[viewer] : []
         let mySide = scene.side(seat: Int32(viewer), viewer: Int32(viewer), players: Int32(players))
-        var centers: [(GapleTile, SIMD3<Float>)] = []
+        var centers: [(GapleTile, simd_float4x4)] = []
         for (i, tile) in mine.enumerated() {
             guard let index = set.firstIndex(of: tile), !shown[index] else { continue }
             let lift: Float
@@ -230,7 +231,7 @@ final class GapleRenderer {
             let m = Self.matrix(scene.handMatrix(side: mySide, index: Int32(i), count: Int32(mine.count), lift: lift, scale: scene.HAND_SCALE))
             tiles[index].transform = Transform(matrix: m)
             shown[index] = true
-            centers.append((tile, SIMD3(m.columns.3.x, m.columns.3.y, m.columns.3.z)))
+            centers.append((tile, m))
         }
         handAt = centers
         handViewer = viewer
@@ -275,10 +276,11 @@ final class GapleRenderer {
 
     private func placeHandRings() {
         var r = 0
-        for (tile, c) in handAt {
+        for (tile, m) in handAt {
             let on = tile == pickingHand || playableHand.contains(where: { $0 == tile })
             guard on, r < handRings.count else { continue }
             let s = scene.HAND_SCALE * (tile == pickingHand ? 1.15 : 1)
+            let c = m.columns.3
             handRings[r].transform = Self.ring(SIMD3(c.x, 0, c.z), scale: s)
             handRings[r].isEnabled = true
             r += 1
@@ -286,21 +288,48 @@ final class GapleRenderer {
         for i in r..<handRings.count { handRings[i].isEnabled = false }
     }
 
-    /// Nearest hand tile under `point` within `reach` pt, or nil.
+    /// Nearest hand tile under `point`. A tap on the face hits; `reach` pt still catches a near miss.
     func handTileAt(_ point: CGPoint, reach: CGFloat) -> GapleTile? {
         guard screen.width > 0, !handAt.isEmpty else { return nil }
         var best: GapleTile?
         var bestD = reach
-        for (tile, c) in handAt {
-            let p = project(c, tanV: tanHalf)
-            let s = CGPoint(x: p.x + viewFrame.minX, y: p.y + viewFrame.minY)
-            let d = hypot(s.x - point.x, s.y - point.y)
+        let h = scene.TILE_H
+        let local: [SIMD3<Float>] = [
+            SIMD3(-1, h, -0.5), SIMD3(1, h, -0.5), SIMD3(1, h, 0.5), SIMD3(-1, h, 0.5),
+        ]
+        for (tile, m) in handAt {
+            let pts = local.map { v -> CGPoint in
+                let w = m * SIMD4<Float>(v, 1)
+                let p = project(SIMD3(w.x, w.y, w.z), tanV: tanHalf)
+                return CGPoint(x: p.x + viewFrame.minX, y: p.y + viewFrame.minY)
+            }
+            let d: CGFloat
+            if Self.pointInQuad(point, pts) {
+                d = 0
+            } else {
+                let c = CGPoint(x: pts.map(\.x).reduce(0, +) / 4, y: pts.map(\.y).reduce(0, +) / 4)
+                d = hypot(c.x - point.x, c.y - point.y)
+            }
             if d < bestD {
                 bestD = d
                 best = tile
             }
         }
         return best
+    }
+
+    private static func pointInQuad(_ point: CGPoint, _ p: [CGPoint]) -> Bool {
+        var inside = false
+        var j = 3
+        for i in 0..<4 {
+            let yi = p[i].y, yj = p[j].y
+            if (yi > point.y) != (yj > point.y) {
+                let xi = p[i].x, xj = p[j].x
+                if point.x < (xj - xi) * (point.y - yi) / (yj - yi) + xi { inside.toggle() }
+            }
+            j = i
+        }
+        return inside
     }
 
     /// Shows and pulses only the given end rings (0 left, 1 right) so a picked tile's legal

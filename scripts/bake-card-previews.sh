@@ -16,7 +16,7 @@ fi
 xcrun simctl terminate "$udid" com.ardeman.krida >/dev/null 2>&1 || true
 xcrun simctl launch "$udid" com.ardeman.krida >/dev/null
 data=$(xcrun simctl get_app_container "$udid" com.ardeman.krida data)
-cache="$data/Library/Caches/card-previews-2"
+cache="$data/Library/Caches/card-previews-3"
 
 for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
   n=0

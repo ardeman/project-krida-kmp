@@ -778,6 +778,7 @@ class MainActivity : ComponentActivity() {
         // Until the game list exists, the left card switches between the games. A room
         // link opens the app ready to join; the host's Welcome says which game it plays.
         var game by rememberSaveable { mutableStateOf(Game.CONGKLAK) }
+        val playActions = remember { PlayActionBar() }
         val tall = LocalTallWindow.current
         // Portrait only: how much of the 232 game card to give the play column so Start
         // sits above the more-below chevron. Reset when the column's height changes.
@@ -817,6 +818,7 @@ class MainActivity : ComponentActivity() {
                                 .heightIn(max = (232.dp - playClearance).coerceAtLeast(140.dp))
                                 .padding(horizontal = frameSide(true)),
                             onReady = { menuReady = true },
+                            actions = playActions,
                         )
                         MenuScroll(
                             Modifier.weight(1f).padding(horizontal = frameSide(true)),
@@ -826,7 +828,7 @@ class MainActivity : ComponentActivity() {
                             },
                         ) {
                             LastRoom.current?.let { RejoinCard(it) }
-                            PlayCard(game)
+                            PlayCard(game, playActions)
                         }
                         Row(
                             Modifier.padding(horizontal = frameSide(true)),
@@ -879,7 +881,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Column(Modifier.width(236.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             LandscapeHeader()
-                            GameCard(game, onGame = { game = it }, Modifier.weight(1f), onReady = { menuReady = true })
+                            GameCard(game, onGame = { game = it }, Modifier.weight(1f), onReady = { menuReady = true }, actions = playActions)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 SoundToggles(opensUp = true, lobby = true)
                                 Spacer(Modifier.weight(1f))
@@ -890,7 +892,7 @@ class MainActivity : ComponentActivity() {
                             HomeCupsStrip()
                             MenuScroll(Modifier.weight(1f)) {
                                 LastRoom.current?.let { RejoinCard(it) }
-                                PlayCard(game)
+                                PlayCard(game, playActions)
                             }
                             Ads.Banner(trailing = { RemoveAdsButton() })
                         }
@@ -1049,11 +1051,6 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
         }
     }
 
-    /**
-     * One card for every way to play: on this phone (seat tiles for people and computers) or
-     * with friends nearby over Bluetooth; right below it what that means (or the computer's
-     * level) with Mulai, and "Gabung pakai kode" for "Teman dekat"; then the game's rules.
-     */
     /** A running game this device left as a guest: go back to the same seat, or forget it. */
     @Composable
     private fun RejoinCard(saved: SavedRoom) {
@@ -1083,8 +1080,12 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
         }
     }
 
+    /**
+     * One card for every way to play: this phone, nearby, or online, with seats, the
+     * computer's level, and the rules. Start, Join, and Create room sit on the board preview.
+     */
     @Composable
-    private fun PlayCard(game: Game) {
+    private fun PlayCard(game: Game, actions: PlayActionBar) {
         var place by rememberSaveable { mutableStateOf(Place.PHONE) }
         var nearbyLink by rememberSaveable { mutableStateOf(NearbyLink.BLUETOOTH) }
         val ular = game == Game.ULAR_TANGGA
@@ -1238,13 +1239,115 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                     onPick = { personColor = it },
                 )
             }
-            // The action row: what this choice means (or the computer's level), then the
-            // buttons, right under the choice that changes them. "Gabung pakai kode" (only for
-            // "Teman dekat") turns the row into the code field.
+            // What this choice means (or the computer's level). The buttons that start a game
+            // sit on the board preview; this only keeps their labels and clicks in step.
+            val joinLabel = if (!nearby) 0 else if (online) R.string.room_join else R.string.nearby_join_with_code
+            val startLabel = if (online) R.string.room_create else if (nearby) R.string.nearby_host else R.string.bot_start
+            val gameId = when {
+                ular -> UlarTanggaGame.id
+                ludo -> LudoGame.id
+                kapal -> PerangKapalGame.id
+                gaple -> GapleGame.id
+                werewolf -> WerewolfGame.id
+                balok -> BalokGame.id
+                else -> CongklakGame.id
+            }
+            SideEffect {
+                actions.joinLabel = joinLabel
+                actions.startLabel = startLabel
+                actions.onJoin = {
+                    if (joinOnline != online || joinLan != lan) roomCode = ""
+                    joinOnline = online
+                    joinLan = lan
+                    quickMatchGame = gameId
+                    joining = true
+                }
+                actions.onStart = {
+                    when {
+                        online -> {
+                            quickMatchGame = gameId
+                            creatingOnlineRoom = true
+                        }
+                        nearby -> {
+                            val startHost = {
+                                room = NearbyRoom.host(
+                                    this@MainActivity, myName,
+                                    when {
+                                        ular -> NearbyRoom.Game.ULAR_TANGGA
+                                        ludo -> NearbyRoom.Game.LUDO
+                                        kapal -> NearbyRoom.Game.PERANG_KAPAL
+                                        gaple -> NearbyRoom.Game.GAPLE
+                                        werewolf -> NearbyRoom.Game.WEREWOLF
+                                        balok -> NearbyRoom.Game.BALOK
+                                        else -> NearbyRoom.Game.CONGKLAK
+                                    },
+                                    lan = werewolf || lan,
+                                    seats = WerewolfSettings.targetSeats.takeIf { werewolf },
+                                    avatar = myAvatar,
+                                )
+                            }
+                            if (werewolf || lan) startHost() else withBlePermissions { startHost() }
+                        }
+                        balok -> {
+                            val botNames = BotNames.pick(computers, listOf(you))
+                            balokTable = BalokHostTable.onPhone(
+                                BalokSettings.seats,
+                                personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
+                                computerName = { n -> botNames[n - 1] },
+                                level = BalokSettings.botLevel,
+                                colors = seatColors,
+                            )
+                        }
+                        werewolf -> {
+                            val botNames = BotNames.pick(WerewolfSettings.targetSeats - 1, listOf(you))
+                            werewolfTable = WerewolfHostTable.vsComputer(you, WerewolfSettings.targetSeats) { n ->
+                                botNames[n - 1]
+                            }
+                        }
+                        gaple -> {
+                            val botNames = BotNames.pick(computers, listOf(you))
+                            gapleTable = GapleHostTable.onPhone(
+                                seats,
+                                personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
+                                computerName = { n -> botNames[n - 1] },
+                                colors = seatColors,
+                            )
+                        }
+                        kapal -> perangKapalTable = if (computers > 0) {
+                            PerangKapalHostTable.vsComputer(
+                                you, BotNames.next(listOf(you)), kapalLevel, kapalLevelName, seatColors,
+                            )
+                        } else {
+                            PerangKapalHostTable.passAndPlay(names, seatColors)
+                        }
+                        multi -> {
+                            val botNames = BotNames.pick(computers, listOf(you) + colorNames)
+                            var nextComputer = 0
+                            val players = seats.mapIndexedNotNull { i, kind ->
+                                val color = seatColors[i].takeIf { it >= 0 } ?: return@mapIndexedNotNull null
+                                when (kind) {
+                                    LocalSeat.EMPTY -> null
+                                    LocalSeat.COMPUTER -> LocalPlayer(botNames[nextComputer++], computer = true, color = color)
+                                    LocalSeat.PERSON -> LocalPlayer(
+                                        if (people == 1) you else colorNames[color],
+                                        computer = false,
+                                        color = color,
+                                    )
+                                }
+                            }
+                            if (ludo) ludoTable = LudoHostTable.local(players)
+                            else ularTable = UlarTanggaHostTable.local(players)
+                        }
+                        computers > 0 -> passAndPlay = HostTable.vsComputer(
+                            you, BotNames.next(listOf(you)), level, levelName, seatColors,
+                        )
+                        else -> passAndPlay = HostTable.passAndPlay(names, seatColors)
+                    }
+                }
+            }
             SettingRow(if (!nearby && !werewolf && !multi && !gaple && computers > 0) stringResource(R.string.play_level) else "") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.fillMaxWidth()) {
-                        when {
+                Box(Modifier.fillMaxWidth()) {
+                    when {
                             online -> Detail(stringResource(when {
                                 ular -> R.string.ular_detail_online
                                 ludo -> R.string.ludo_detail_online
@@ -1281,129 +1384,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                             else -> Detail(stringResource(if (ludo) R.string.ludo_detail_mixed else R.string.ular_detail_mixed))
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (nearby) {
-                            SecondaryButton(
-                                stringResource(if (online) R.string.room_join else R.string.nearby_join_with_code),
-                                onClick = {
-                                    if (joinOnline != online || joinLan != lan) roomCode = ""
-                                    joinOnline = online
-                                    joinLan = lan
-                                    quickMatchGame = when {
-                                        ular -> UlarTanggaGame.id
-                                        ludo -> LudoGame.id
-                                        kapal -> PerangKapalGame.id
-                                        gaple -> GapleGame.id
-                                        werewolf -> WerewolfGame.id
-                                        balok -> BalokGame.id
-                                        else -> CongklakGame.id
-                                    }
-                                    joining = true
-                                },
-                                modifier = Modifier.weight(1f),
-                                tint = Theme.muted,
-                            )
-                        }
-                        val reportStart = LocalMenuStart.current
-                        PrimaryButton(
-                            stringResource(if (online) R.string.room_create else if (nearby) R.string.nearby_host else R.string.bot_start),
-                            modifier = Modifier.weight(1f).then(
-                                if (reportStart != null) Modifier.onGloballyPositioned(reportStart) else Modifier,
-                            ),
-                            onClick = {
-                                when {
-                                    online -> {
-                                        quickMatchGame = when {
-                                            ular -> UlarTanggaGame.id
-                                            ludo -> LudoGame.id
-                                            kapal -> PerangKapalGame.id
-                                            gaple -> GapleGame.id
-                                            werewolf -> WerewolfGame.id
-                                            balok -> BalokGame.id
-                                            else -> CongklakGame.id
-                                        }
-                                        creatingOnlineRoom = true
-                                    }
-                                    nearby -> {
-                                        val startHost = {
-                                            room = NearbyRoom.host(
-                                                this@MainActivity, myName,
-                                                when {
-                                                    ular -> NearbyRoom.Game.ULAR_TANGGA
-                                                    ludo -> NearbyRoom.Game.LUDO
-                                                    kapal -> NearbyRoom.Game.PERANG_KAPAL
-                                                    gaple -> NearbyRoom.Game.GAPLE
-                                                    werewolf -> NearbyRoom.Game.WEREWOLF
-                                                    balok -> NearbyRoom.Game.BALOK
-                                                    else -> NearbyRoom.Game.CONGKLAK
-                                                },
-                                                lan = werewolf || lan,
-                                                seats = WerewolfSettings.targetSeats.takeIf { werewolf },
-                                                avatar = myAvatar,
-                                            )
-                                        }
-                                        if (werewolf || lan) startHost() else withBlePermissions { startHost() }
-                                    }
-                                    balok -> {
-                                        val botNames = BotNames.pick(computers, listOf(you))
-                                        balokTable = BalokHostTable.onPhone(
-                                            BalokSettings.seats,
-                                            personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
-                                            computerName = { n -> botNames[n - 1] },
-                                            level = BalokSettings.botLevel,
-                                            colors = seatColors,
-                                        )
-                                    }
-                                    werewolf -> {
-                                        val botNames = BotNames.pick(WerewolfSettings.targetSeats - 1, listOf(you))
-                                        werewolfTable = WerewolfHostTable.vsComputer(you, WerewolfSettings.targetSeats) { n ->
-                                            botNames[n - 1]
-                                        }
-                                    }
-                                    gaple -> {
-                                        val botNames = BotNames.pick(computers, listOf(you))
-                                        gapleTable = GapleHostTable.onPhone(
-                                            seats,
-                                            personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
-                                            computerName = { n -> botNames[n - 1] },
-                                            colors = seatColors,
-                                        )
-                                    }
-                                    kapal -> perangKapalTable = if (computers > 0) {
-                                        PerangKapalHostTable.vsComputer(
-                                            you, BotNames.next(listOf(you)), kapalLevel, kapalLevelName, seatColors,
-                                        )
-                                    } else {
-                                        PerangKapalHostTable.passAndPlay(names, seatColors)
-                                    }
-                                    multi -> {
-                                        val botNames = BotNames.pick(computers, listOf(you) + colorNames)
-                                        var nextComputer = 0
-                                        val players = seats.mapIndexedNotNull { i, kind ->
-                                            val color = seatColors[i].takeIf { it >= 0 } ?: return@mapIndexedNotNull null
-                                            when (kind) {
-                                                LocalSeat.EMPTY -> null
-                                                LocalSeat.COMPUTER -> LocalPlayer(botNames[nextComputer++], computer = true, color = color)
-                                                LocalSeat.PERSON -> LocalPlayer(
-                                                    if (people == 1) you else colorNames[color],
-                                                    computer = false,
-                                                    color = color,
-                                                )
-                                            }
-                                        }
-                                        if (ludo) ludoTable = LudoHostTable.local(players)
-                                        else ularTable = UlarTanggaHostTable.local(players)
-                                    }
-                                    computers > 0 -> passAndPlay = HostTable.vsComputer(
-                                        you, BotNames.next(listOf(you)), level, levelName, seatColors,
-                                    )
-                                    else -> passAndPlay = HostTable.passAndPlay(names, seatColors)
-                                }
-                            },
-                        )
-                    }
                 }
-            }
             if (!online) GameRoomOptions(game, onPhone = !nearby)
             if (permissionDenied && !online && !lan) {
                 Text(stringResource(R.string.nearby_permission_denied), style = Theme.font(14, FontWeight.Bold, Theme.error))
@@ -1921,11 +1902,53 @@ private fun LevelPicker(level: PerangKapalBot.Level, onChange: (PerangKapalBot.L
 )
 
 /**
+ * Start / Join / Create room, drawn on the current game's board preview.
+ * Labels are state so the card recomposes only when the words change; the clicks are
+ * plain vars updated every frame from the play card.
+ */
+private class PlayActionBar {
+    var joinLabel by mutableStateOf(0)
+    var startLabel by mutableStateOf(R.string.bot_start)
+    var onJoin: () -> Unit = {}
+    var onStart: () -> Unit = {}
+}
+
+@Composable
+private fun PlayActionButtons(actions: PlayActionBar, modifier: Modifier = Modifier) {
+    val join = actions.joinLabel
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // The landscape game card is about 236 dp wide, too narrow for "Gabung" and
+        // "Buat room" side by side. A wide portrait card keeps them on one row.
+        val stack = join != 0 && maxWidth < 280.dp
+        if (stack) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton(stringResource(join), actions.onJoin, Modifier.fillMaxWidth(), tint = Theme.muted)
+                PrimaryButton(stringResource(actions.startLabel), actions.onStart, Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (join != 0) {
+                    SecondaryButton(stringResource(join), actions.onJoin, Modifier.weight(1f), tint = Theme.muted)
+                }
+                PrimaryButton(stringResource(actions.startLabel), actions.onStart, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/**
  * The game tile on the home screen, with a snapshot of the real board; the arrows or a swipe
- * slide to the next game (the play card on the right follows).
+ * slide to the next game (the play card on the right follows). The buttons that start a game
+ * sit on this card's preview and follow the play card's choice.
  */
 @Composable
-private fun GameCard(game: Game, onGame: (Game) -> Unit, modifier: Modifier, onReady: () -> Unit) {
+private fun GameCard(
+    game: Game,
+    onGame: (Game) -> Unit,
+    modifier: Modifier,
+    onReady: () -> Unit,
+    actions: PlayActionBar,
+) {
     val games = Game.entries
     val n = games.size
     // A looping carousel: the pages repeat the games, starting far from both ends, so a swipe or
@@ -1987,14 +2010,15 @@ private fun GameCard(game: Game, onGame: (Game) -> Unit, modifier: Modifier, onR
             key = { it },
         ) { page ->
             val offset = ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue
-            GameCardFace(games[page % n], {}, Modifier.graphicsLayer {
+            val pageGame = games[page % n]
+            GameCardFace(pageGame, {}, Modifier.graphicsLayer {
                 // Neighbours ease smaller and fade a little while the finger drags.
                 val t = offset.coerceIn(0f, 1f)
                 alpha = lerp(1f, 0.72f, t)
                 val scale = lerp(1f, 0.94f, t)
                 scaleX = scale
                 scaleY = scale
-            })
+            }, actions = if (pageGame == game) actions else null)
         }
         // The arrows stay put above the sliding cards, so they're always in the same spot.
         Row(Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2005,7 +2029,12 @@ private fun GameCard(game: Game, onGame: (Game) -> Unit, modifier: Modifier, onR
 }
 
 @Composable
-private fun GameCardFace(game: Game, onReady: () -> Unit, modifier: Modifier = Modifier) {
+private fun GameCardFace(
+    game: Game,
+    onReady: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: PlayActionBar? = null,
+) {
     val shape = RoundedCornerShape(22.dp)
     val cream = Color(0xFFF3DDBE)
     Box(modifier.fillMaxSize().background(game.edge, shape)) {
@@ -2024,31 +2053,39 @@ private fun GameCardFace(game: Game, onReady: () -> Unit, modifier: Modifier = M
                     maxLines = 1,
                 )
             }
-            val preview = Modifier.fillMaxWidth().weight(1f).heightIn(min = 80.dp).padding(end = 6.dp).clip(RoundedCornerShape(14.dp))
-            when (game) {
-                // Left end of the real board. A tall card stops once the store and the first
-                // holes fit, so the picture is not a zoom into the wooden curve.
-                Game.CONGKLAK -> BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(end = 6.dp)) {
-                    val cap = maxWidth / (WIDTH_PER_HEIGHT * MIN_SHOWN)
-                    val h = if (maxHeight < cap) maxHeight else cap
-                    BoardPreview(
-                        Modifier.fillMaxWidth().height(h).align(Alignment.TopStart).clip(RoundedCornerShape(14.dp)),
-                        onReady = onReady,
+            Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = 80.dp).padding(end = 6.dp)) {
+                val preview = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
+                when (game) {
+                    // Left end of the real board. A tall card stops once the store and the first
+                    // holes fit, so the picture is not a zoom into the wooden curve.
+                    Game.CONGKLAK -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val cap = maxWidth / (WIDTH_PER_HEIGHT * MIN_SHOWN)
+                        val h = if (maxHeight < cap) maxHeight else cap
+                        BoardPreview(
+                            Modifier.fillMaxWidth().height(h).align(Alignment.TopStart).clip(RoundedCornerShape(14.dp)),
+                            onReady = onReady,
+                        )
+                    }
+                    Game.ULAR_TANGGA -> VoxelPreview("ular_tangga", null, preview, onReady) { view ->
+                        // Zoomed in on the first rows: ladder 4→25 and snake 27→5, both whole.
+                        UlarTanggaRenderer(view).apply {
+                            val pawns = (0 until UlarTanggaBoard.PIECES).map { UlarTanggaBoard.pieceSpot(0, it, true) }
+                            pawns.forEachIndexed { seat, spot -> place(seat, spot) }
+                            frame(listOf(4, 5, 25, 27).map { UlarTanggaBoard.squareAnchor(it) })
+                        }
+                    }
+                    Game.LUDO -> LudoPreview(preview, onReady = onReady)
+                    Game.PERANG_KAPAL -> PerangKapalPreview(preview, onReady = onReady)
+                    Game.GAPLE -> GaplePreview(preview, onReady = onReady)
+                    Game.WEREWOLF -> WerewolfPreview(preview, onReady = onReady)
+                    Game.BALOK -> BalokPreview(preview, onReady = onReady)
+                }
+                if (actions != null) {
+                    PlayActionButtons(
+                        actions,
+                        Modifier.align(Alignment.BottomCenter).padding(horizontal = 8.dp, vertical = 8.dp),
                     )
                 }
-                Game.ULAR_TANGGA -> VoxelPreview("ular_tangga", null, preview, onReady) { view ->
-                    // Zoomed in on the first rows: ladder 4→25 and snake 27→5, both whole.
-                    UlarTanggaRenderer(view).apply {
-                        val pawns = (0 until UlarTanggaBoard.PIECES).map { UlarTanggaBoard.pieceSpot(0, it, true) }
-                        pawns.forEachIndexed { seat, spot -> place(seat, spot) }
-                        frame(listOf(4, 5, 25, 27).map { UlarTanggaBoard.squareAnchor(it) })
-                    }
-                }
-                Game.LUDO -> LudoPreview(preview, onReady = onReady)
-                Game.PERANG_KAPAL -> PerangKapalPreview(preview, onReady = onReady)
-                Game.GAPLE -> GaplePreview(preview, onReady = onReady)
-                Game.WEREWOLF -> WerewolfPreview(preview, onReady = onReady)
-                Game.BALOK -> BalokPreview(preview, onReady = onReady)
             }
             Row(Modifier.padding(end = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
                 Text(stringResource(game.tagline), style = Theme.font(13, FontWeight.SemiBold, cream), modifier = Modifier.weight(1f))
