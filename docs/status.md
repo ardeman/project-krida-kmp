@@ -24,9 +24,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 - **Tester and referral posts, second round (2026-12-17):** the 16 Dec posts were one
   explainer on every network. Captions are in [brand/social/uji.md](brand/social/uji.md)
-  and [brand/social/ajak-loker.md](brand/social/ajak-loker.md). The videos are screen
-  recordings of the game, not slideshows. Not posted. Post the tester set first, then
-  the job-notice referral a few days later.
+  and [brand/social/ajak-loker.md](brand/social/ajak-loker.md). The videos are simulator
+  recordings of the game playing, not slideshows, and they have no sound. Not posted.
+  Post the tester set first, then the job-notice referral a few days later.
 
 - **Stars for inviting friends (2026-12-16):** built in the relay and on `/ajak/`
   ([mockups/invite-stars.md](mockups/invite-stars.md)), checked with tests only. Open: a real

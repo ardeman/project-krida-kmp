@@ -1,6 +1,9 @@
 # Krida Partner campaign
 
-**Posted on 2026-12-16** by hand, with the owner's word:
+**Posted on 2026-12-16** by hand, with the owner's word.
+
+The next referral round does not reuse this video. It is the job-notice set in
+[ajak-loker.md](ajak-loker.md). Leave the posts below as they are.
 
 - Instagram: https://www.instagram.com/reel/Dg_lkAiPJCX/
 - Facebook: https://www.facebook.com/reel/2473702830052265
