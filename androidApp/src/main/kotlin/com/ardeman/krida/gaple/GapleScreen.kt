@@ -305,17 +305,27 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
     // Bumped when leaving autopilot so the turn timer restarts a normal countdown.
     var autoResume by remember { mutableIntStateOf(0) }
 
+    // The hand's pointerInput job keeps the composition that started it. A tap during
+    // your turn was still calling that old play(), which saw myTurn false and dropped
+    // the tile. Read the live turn, hand and board instead.
+    val myTurnNow = rememberUpdatedState(myTurn)
+    val playableNow = rememberUpdatedState(playable)
+    val autoNow = rememberUpdatedState(auto)
+    val pickingNow = rememberUpdatedState(picking)
+    val stateNow = rememberUpdatedState(state)
+
     fun resumeManual() {
-        if (!auto) return
+        if (!autoNow.value) return
         auto = false
         autoResume += 1
     }
 
     fun play(tile: GapleTile) {
-        val legal = myTurn && tile in playable
+        val current = stateNow.value
+        val legal = myTurnNow.value && tile in playableNow.value
         // Autopilot ignores the hand until the phone's own turn. A tap on your tile leaves
         // it immediately, including while someone else is playing, so the next turn is yours.
-        if (auto && !legal) {
+        if (autoNow.value && !legal) {
             resumeManual()
             Sounds.play(Sounds.Effect.Tap)
             return
@@ -323,26 +333,27 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
         if (!legal) return
         auto = false
         // Opening tile, or a tile that fits only one end: play straight away.
-        if (state.line.isEmpty()) {
+        if (current.line.isEmpty()) {
             picking = null
             table.play(tile, null)
             return
         }
         // Fits one end, or both ends show the same number: no choice to make.
-        GapleGame.autoEnd(state, tile)?.let { end ->
+        GapleGame.autoEnd(current, tile)?.let { end ->
             picking = null
             Sounds.play(Sounds.Effect.Tap)
             table.play(tile, end)
             return
         }
         // Fits two different ends: pick / unpick, then tap the lit ring.
-        picking = if (picking == tile) null else tile
-        if (picking != null) Sounds.play(Sounds.Effect.Tap)
+        val next = if (pickingNow.value == tile) null else tile
+        picking = next
+        if (next != null) Sounds.play(Sounds.Effect.Tap)
     }
 
     fun playEnd(end: Int) {
-        val tile = picking ?: return
-        if (end !in GapleGame.endsFor(state, tile)) return
+        val tile = pickingNow.value ?: return
+        if (end !in GapleGame.endsFor(stateNow.value, tile)) return
         picking = null
         table.play(tile, end)
     }
@@ -350,7 +361,6 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
     // Turn timer: at 0 the phone plays what the easy computer would (GapleGame.timeoutMove).
     val turnTotal = (Krida.PLAY_TURN_MS / 1000L).toInt()
     var turnSeconds by remember { mutableIntStateOf(0) }
-    val myTurnNow by rememberUpdatedState(myTurn)
     LaunchedEffect(myTurn, state.turn, state.line.size, state.round, autoResume) {
         if (!myTurn) {
             turnSeconds = 0
@@ -363,12 +373,12 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
             turnSeconds = turnTotal
             while (turnSeconds > 0) {
                 delay(1000L)
-                if (!myTurnNow) return@LaunchedEffect
+                if (!myTurnNow.value) return@LaunchedEffect
                 turnSeconds -= 1
             }
             auto = true
         }
-        if (!myTurnNow || !auto) return@LaunchedEffect
+        if (!myTurnNow.value || !auto) return@LaunchedEffect
         picking = null
         GapleGame.timeoutMove(state, me, Random.Default)?.let { table.play(it.tile!!, it.end) }
     }
@@ -563,6 +573,7 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
         // On top of the board, inset past the side columns so chrome stays tappable. Full
         // height covers the near-rim hand (often below the old centre strip).
         var tapWindow by remember { mutableStateOf(floatArrayOf(0f, 0f)) }
+        val tapWindowNow = rememberUpdatedState(tapWindow)
         Box(
             Modifier
                 .fillMaxSize()
@@ -580,7 +591,7 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
                         )
                     }
                 }
-                .pointerInput(renderer, picking, playable, tapWindow[0], tapWindow[1]) {
+                .pointerInput(renderer) {
                     // A finger on a tablet slides a little; the default tap slop treats that as a drag.
                     val slop = 48.dp.toPx()
                     awaitEachGesture {
@@ -589,9 +600,10 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
                         val moved = up.position - down.position
                         if (moved.x * moved.x + moved.y * moved.y > slop * slop) return@awaitEachGesture
                         val r = renderer ?: return@awaitEachGesture
-                        val x = up.position.x + tapWindow[0] - liveOrigin[0]
-                        val y = up.position.y + tapWindow[1] - liveOrigin[1]
-                        if (picking != null) {
+                        val win = tapWindowNow.value
+                        val x = up.position.x + win[0] - liveOrigin[0]
+                        val y = up.position.y + win[1] - liveOrigin[1]
+                        if (pickingNow.value != null) {
                             val hit = (0..1).mapNotNull { end -> r.endOnScreen(end)?.let { end to it } }
                                 .minByOrNull { (_, xy) -> hypot(xy[0] - x, xy[1] - y) }
                             if (hit != null && hypot(hit.second[0] - x, hit.second[1] - y) <= reach) {

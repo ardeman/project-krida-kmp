@@ -1,7 +1,7 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-12-17.
+file in the same commit when an item is done or a new one comes up. Last updated 2026-12-18.
 
 ## Next
 
@@ -204,6 +204,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
   empty seats, 2–4 seat online rooms, partners, quick match); builds, not played on a device
   yet. Next: phone checks (vs computer, then nearby/online iPhone ↔ Pixel). The "Pas!" voice line plays when a seat passes (recorded 2026-11-12).
   End rings light on a dual-fit pick; no camera zoom (2026-11-14).
+  Android hand tap (2026-12-18): a tap on a playable tile was ignored because the
+  hand handler kept the turn from before it was yours. Fixed; Pixel_XL emulator
+  played the tapped tile. Still check on a real phone.
 - **Gaple pass-and-play** (owner, 2026-11-19; asked for by a TesBareng tester): built
   2026-11-22 on Android and iOS. On this phone seats 2–4 now cycle person → computer → empty
   (any mix, at least two seats), people are "Player 1…4", and a "Pass the phone to …" cover
