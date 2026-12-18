@@ -1266,7 +1266,7 @@ details.uji-report > .install-link.uji-unlink { margin-top: 12px; }
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
   gap: 8px;
-  margin: 12px 0 0;
+  margin: 8px 0 0;
 }
 .uji-tiles dt,
 .uji-tiles dd { margin: 0; font-size: 14px; }
@@ -1298,7 +1298,39 @@ details.uji-report > .install-link.uji-unlink { margin-top: 12px; }
 .uji-game-track { display: block; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .uji-game-track i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
 .uji-game-meter--week .uji-game-track i { background: color-mix(in srgb, var(--accent) 62%, var(--surface)); }
-.uji-usage-note { margin: 14px 0 0; font-size: 14px; }
+.uji-usage-tip { position: relative; display: flex; justify-content: flex-end; margin: -4px 0 0; }
+.uji-usage-tip-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.uji-usage-tip-text {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(280px, calc(100vw - 64px));
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  box-shadow: var(--clay-shadow);
+}
+.uji-usage-tip:hover .uji-usage-tip-text,
+.uji-usage-tip:focus-within .uji-usage-tip-text,
+.uji-usage-tip.is-open .uji-usage-tip-text { display: block; }
 /* Owner review: the tester's words set apart, actions in one row, bulk reject last. */
 .uji-report .uji-detail {
   margin: 10px 0 0;
