@@ -181,7 +181,7 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.17`, Android `versionCode` `18` / iOS build `20` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.17`, Android `versionCode` `20` / iOS build `20` (see [changelog.md](changelog.md)). Android build 20 (2026-12-18) is the same 1.0.17 with the Gaple hand-tap fix; iPhone stayed on build 20.
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.

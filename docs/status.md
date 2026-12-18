@@ -206,7 +206,8 @@ file in the same commit when an item is done or a new one comes up. Last updated
   End rings light on a dual-fit pick; no camera zoom (2026-11-14).
   Android hand tap (2026-12-18): a tap on a playable tile was ignored because the
   hand handler kept the turn from before it was yours. Fixed; Pixel_XL emulator
-  played the tapped tile. Still check on a real phone.
+  played the tapped tile. Shipped on Play as 1.0.17 versionCode 20. iPhone was not
+  released again. Still check on a real phone.
 - **Gaple pass-and-play** (owner, 2026-11-19; asked for by a TesBareng tester): built
   2026-11-22 on Android and iOS. On this phone seats 2–4 now cycle person → computer → empty
   (any mix, at least two seats), people are "Player 1…4", and a "Pass the phone to …" cover
@@ -296,14 +297,16 @@ Real users will try online play first; don't push for these, ask whether feedbac
 
 ## Release setup
 
-- **Current release: 1.0.17** (2026-12-17). Sign-in stays visible with the keyboard open,
-  the waiting die stays in front of the board, Gaple tiles accept a tap, Ludo start squares
-  and stacks block correctly, a dropped Balok piece keeps its colour, and Start, Join, and
-  Create room sit on the game preview. Play: versionCode 18 to production at 100%. App Store:
-  build 20 submitted for review. 1.0.16 (Play 17 / iOS 19, 2026-12-16) is the previous public
+- **Current release: 1.0.17** (2026-12-17; Android build 20 on 2026-12-18). Sign-in stays
+  visible with the keyboard open, the waiting die stays in front of the board, Gaple tiles
+  accept a tap, Ludo start squares and stacks block correctly, a dropped Balok piece keeps
+  its colour, and Start, Join, and Create room sit on the game preview. Android build 20
+  (same 1.0.17) adds the Gaple hand-tap fix: a tap on a tile that fits now plays it. Play:
+  versionCode 20 to production at 100%. App Store: 1.0.17, build 20, ready for sale; iPhone
+  was not released again. 1.0.16 (Play 17 / iOS 19, 2026-12-16) is the previous public
   version: tablet layouts, Balok drag, portrait Start, and the Congklak card. 1.0.14 never
-  came out on iPhone (rejected twice for 3.1.2 and 2.3.10, then build 17 withdrawn). Not
-  checked on a real phone.
+  came out on iPhone (rejected twice for 3.1.2 and 2.3.10, then build 17 withdrawn). The
+  tap fix is not checked on a real phone.
   Notes for every version are in [changelog.md](changelog.md).
 - **Path (owner, 2026-11-13):** both stores go straight to production (no TestFlight goal;
   Play closed testing ended with production access, 2026-12-14). Public pages:

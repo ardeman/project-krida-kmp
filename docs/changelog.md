@@ -11,7 +11,9 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
-## 1.0.17 (Android build 18 / iOS build 20) — 2026-12-17
+## 1.0.17 (Android build 18, then 20 / iOS build 20) — 2026-12-17
+
+Android build 20 (2026-12-18) is the same version: in Gaple, tapping a tile that fits now plays it. iPhone stayed on build 20.
 
 ### id
 
