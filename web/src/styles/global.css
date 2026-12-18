@@ -1302,8 +1302,13 @@ details.uji-report > .install-link.uji-unlink { margin-top: 12px; }
 .uji-game-meter { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) 2.4em; gap: 8px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
 .uji-game-meter > span:last-child { text-align: end; }
 .uji-game-track { display: block; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
-.uji-game-track i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
-.uji-game-meter--week .uji-game-track i { background: color-mix(in srgb, var(--accent) 62%, var(--surface)); }
+.uji-game-track i { display: block; height: 100%; border-radius: 99px; background: var(--game-accent, var(--accent)); }
+.uji-game-meter--week .uji-game-track i { background: color-mix(in srgb, var(--game-accent, var(--accent)) 62%, var(--surface)); }
+@media (prefers-color-scheme: dark) {
+  /* Card accents such as Werewolf are too dark on the night stats card. */
+  .uji-game-track i { background: color-mix(in srgb, var(--game-accent, var(--accent)) 68%, #f6eadc); }
+  .uji-game-meter--week .uji-game-track i { background: color-mix(in srgb, var(--game-accent, var(--accent)) 52%, #f6eadc); }
+}
 .stats-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .stats-title h1 { margin-bottom: 0; }
 /* Owner review: the tester's words set apart, actions in one row, bulk reject last. */

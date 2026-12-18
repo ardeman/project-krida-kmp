@@ -166,10 +166,16 @@ const copy = {
         congklak: "Congklak", ular_tangga: t("Ular Tangga", "Snakes and Ladders"), ludo: "Ludo",
         perang_kapal: t("Perang Kapal", "Battleship"), gaple: "Gaple", werewolf: "Werewolf", balok: "Balok",
       };
+      // Same card accents as the homepage game list.
+      const colors = {
+        congklak: "#8a5a2e", ular_tangga: "#4f8a3b", ludo: "#3d6eb5",
+        perang_kapal: "#1b4f72", gaple: "#7b2d3b", werewolf: "#1a2332", balok: "#8a5a2e",
+      };
       const week = days.slice(-7);
       const ids = Object.keys({ ...games.played, ...games.online }).sort((a, b) => (games.played[b] || 0) - (games.played[a] || 0));
       const rows = ids.map((id) => ({
         name: names[id] || id,
+        color: colors[id],
         total: games.played[id] || 0,
         week: games.since ? sum(week.map((day) => (byDay.get(day) || {})[id] || 0)) : null,
         online: games.online[id] || 0,
@@ -179,7 +185,9 @@ const copy = {
       caption.appendChild(usageEl("strong", "", t("Permainan", "Games")));
       const list = usageEl("div", "uji-game-rows");
       list.setAttribute("role", "list");
-      const top = Math.max(1, ...rows.flatMap((row) => [row.total, row.week || 0]));
+      // Each row uses its own scale, so a growing total does not shrink the 7-day bar.
+      const totalTop = Math.max(1, ...rows.map((row) => row.total));
+      const weekTop = Math.max(1, ...rows.map((row) => row.week || 0));
       const meter = (value, top) => {
         const track = usageEl("span", "uji-game-track");
         const fill = usageEl("i");
@@ -190,14 +198,15 @@ const copy = {
       rows.forEach((row) => {
         const item = usageEl("div", "uji-game-row");
         item.setAttribute("role", "listitem");
+        if (row.color) item.style.setProperty("--game-accent", row.color);
         item.setAttribute("aria-label", row.name + ": Total " + num(row.total) + ", " + t("7 hari", "7 days") + " " + (row.week === null ? "-" : num(row.week)) + ", Online " + num(row.online));
         const title = usageEl("div", "uji-game-head");
         title.appendChild(usageEl("span", "", row.name));
         if (row.online) title.appendChild(usageEl("span", "uji-muted", num(row.online) + " Online"));
         const totalLine = usageEl("div", "uji-game-meter");
-        totalLine.append(usageEl("span", "uji-muted", "Total"), meter(row.total, top), usageEl("span", "", num(row.total)));
+        totalLine.append(usageEl("span", "uji-muted", "Total"), meter(row.total, totalTop), usageEl("span", "", num(row.total)));
         const weekLine = usageEl("div", "uji-game-meter uji-game-meter--week");
-        weekLine.append(usageEl("span", "uji-muted", t("7 hari", "7 days")), row.week === null ? usageEl("span", "uji-game-track") : meter(row.week, top), usageEl("span", "", row.week === null ? "-" : num(row.week)));
+        weekLine.append(usageEl("span", "uji-muted", t("7 hari", "7 days")), row.week === null ? usageEl("span", "uji-game-track") : meter(row.week, weekTop), usageEl("span", "", row.week === null ? "-" : num(row.week)));
         item.append(title, totalLine, weekLine);
         list.appendChild(item);
       });
