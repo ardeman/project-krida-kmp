@@ -187,16 +187,13 @@ const copy = {
       <section class="uji-card" id="set-admin-card" hidden>
         <div class="uji-card-title">
           <h2>{copy.adminTitle}</h2>
-          <button
-            type="button"
-            class="uji-help-icon"
-            popovertarget="set-admin-help"
-            aria-label={copy.adminHelp}
-          >i</button>
-        </div>
-        <div id="set-admin-help" popover class="uji-help-pop">
-          <p>{copy.adminLead}</p>
-          <p class="uji-muted">{copy.peopleProof}</p>
+          <span class="uji-tip">
+            <button type="button" class="uji-tip-btn" aria-label={copy.adminHelp} aria-expanded="false" aria-controls="set-admin-help">?</button>
+            <span id="set-admin-help" class="uji-tip-text" role="tooltip">
+              <p>{copy.adminLead}</p>
+              <p class="uji-muted">{copy.peopleProof}</p>
+            </span>
+          </span>
         </div>
         <div class="set-people-tools">
           <input class="uji-field" id="set-people-search" type="search" placeholder={copy.peopleSearch} aria-label={copy.peopleSearch} maxlength="80" autocomplete="off" />
@@ -240,6 +237,7 @@ const copy = {
 </style>
 <script is:inline src={`${root}/uji-stepup.js`} is:inline></script>
 <script is:inline src={`${root}/krida-login.js`}></script>
+<script is:inline src={`${root}/uji-tip.js`}></script>
 <script is:inline>
   const rootEl = document.getElementById("set-root");
   const lang = rootEl.dataset.lang || "id";

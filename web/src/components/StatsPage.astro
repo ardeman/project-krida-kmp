@@ -17,8 +17,16 @@ const login = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
 const alternates = { id: "statistik/", en: "en/stats/" };
 const relay = "https://krida-relay.ardeman.com";
 const copy = {
-  id: { title: "Statistik — Krida", h1: "Statistik", loading: "Memuat…" },
-  en: { title: "Stats — Krida", h1: "Stats", loading: "Loading…" },
+  id: {
+    title: "Statistik — Krida", h1: "Statistik", loading: "Memuat…",
+    help: "Tentang angka ini",
+    note: "Hari memakai WIB. Permainan offline masuk pada hari ponsel kembali online. Akun aktif hanya mencakup pemain yang masuk akun.",
+  },
+  en: {
+    title: "Stats — Krida", h1: "Stats", loading: "Loading…",
+    help: "About these numbers",
+    note: "Days use Jakarta time. Offline games count on the day the phone is back online. Active accounts cover signed-in players only.",
+  },
 }[lang];
 ---
 
@@ -30,7 +38,13 @@ const copy = {
       <LangSwitch lang={lang} alternates={alternates} />
     </header>
     <article class="doc doc-wide" id="stats-root" data-lang={lang} data-relay={relay} data-login={login} data-uji={uji}>
-      <h1>{copy.h1}</h1>
+      <div class="stats-title">
+        <h1>{copy.h1}</h1>
+        <span class="uji-tip">
+          <button type="button" class="uji-tip-btn" aria-label={copy.help} aria-expanded="false" aria-controls="stats-help">?</button>
+          <span id="stats-help" class="uji-tip-text" role="tooltip"><span id="stats-help-text">{copy.note}</span></span>
+        </span>
+      </div>
       <section class="uji-card" id="uji-usage" aria-live="polite">
         <p class="uji-muted">{copy.loading}</p>
       </section>
@@ -193,25 +207,11 @@ const copy = {
     const since = !games ? "" : games.since
       ? t("Permainan per hari dicatat sejak " + dayName(games.since) + ". ", "Games per day are counted since " + dayName(games.since) + ". ")
       : t("Permainan per hari mulai dicatat dari permainan berikutnya. ", "Games per day are counted from the next game on. ");
-    const note = since + t(
+    document.getElementById("stats-help-text").textContent = since + t(
       "Hari memakai WIB. Permainan offline masuk pada hari ponsel kembali online. Akun aktif hanya mencakup pemain yang masuk akun.",
       "Days use Jakarta time. Offline games count on the day the phone is back online. Active accounts cover signed-in players only.");
-    const tip = usageEl("div", "uji-usage-tip");
-    const tipBtn = usageEl("button", "uji-usage-tip-btn", "?");
-    tipBtn.type = "button";
-    tipBtn.setAttribute("aria-label", t("Tentang angka ini", "About these numbers"));
-    tipBtn.setAttribute("aria-expanded", "false");
-    tipBtn.setAttribute("aria-controls", "uji-usage-note");
-    const tipText = usageEl("p", "uji-usage-tip-text", note);
-    tipText.id = "uji-usage-note";
-    tipText.setAttribute("role", "tooltip");
-    tipBtn.addEventListener("click", () => {
-      const open = !tip.classList.contains("is-open");
-      tip.classList.toggle("is-open", open);
-      tipBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    });
-    tip.append(tipBtn, tipText);
-    usageCard(tip, ...parts);
+    usageCard(...parts);
   }
 </script>
+<script is:inline src={`${root}/uji-tip.js`}></script>
 </Base>
