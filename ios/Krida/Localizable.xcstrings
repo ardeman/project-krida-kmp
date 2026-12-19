@@ -1,6 +1,40 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "In Gaple, leftover pips add up to 250. The previous hand's winner opens the next hand. You can turn the match off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Gaple, leftover pips add up to 250. The previous hand's winner opens the next hand. You can turn the match off."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di Gaple, poin sisa dijumlah sampai 250. Pemenang ronde sebelumnya membuka ronde berikutnya. Pertandingan ini bisa dimatikan."
+          }
+        }
+      }
+    },
+    "Computers wait a moment before they move.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Computers wait a moment before they move."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komputer menunggu sebentar sebelum jalan."
+          }
+        }
+      }
+    },
     "The sign-in code and button stay visible when the keyboard is open.": {
       "extractionState": "manual",
       "localizations": {

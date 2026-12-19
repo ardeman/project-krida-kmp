@@ -35,11 +35,8 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "The sign-in code and button stay visible when the keyboard is open.",
-        "The waiting die stays in front of the board, and Gaple tiles accept a tap.",
-        "In Ludo, a start square holds only its colour, and a stack of two or more stops opponents.",
-        "A dropped Balok piece keeps the player's colour.",
-        "Start, Join, and Create room sit on the game preview.",
+        "In Gaple, leftover pips add up to 250. The previous hand's winner opens the next hand. You can turn the match off.",
+        "Computers wait a moment before they move.",
     ]
 }
 

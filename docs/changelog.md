@@ -11,6 +11,18 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.18 (Android build 21 / iOS build 22) — 2026-12-19
+
+### id
+
+- Di Gaple, poin sisa dijumlah sampai 250. Pemenang ronde sebelumnya membuka ronde berikutnya. Pertandingan ini bisa dimatikan.
+- Komputer menunggu sebentar sebelum jalan.
+
+### en-US
+
+- In Gaple, leftover pips add up to 250. The previous hand's winner opens the next hand. You can turn the match off.
+- Computers wait a moment before they move.
+
 ## 1.0.17 (Android build 18, then 20 / iOS build 20) — 2026-12-17
 
 Android build 20 (2026-12-18) is the same version: in Gaple, tapping a tile that fits now plays it. iPhone stayed on build 20.

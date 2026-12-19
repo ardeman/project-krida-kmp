@@ -181,31 +181,25 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.17`, Android `versionCode` `20` / iOS build `20` (see [changelog.md](changelog.md)). Android build 20 (2026-12-18) is the same 1.0.17 with the Gaple hand-tap fix; iPhone stayed on build 20.
+**Version:** marketing `1.0.18`, Android `versionCode` `21` / iOS build `22` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
 
-### What’s New — 1.0.17 (id)
+### What’s New — 1.0.18 (id)
 
-> Kolom kode dan tombol masuk tetap terlihat saat keyboard terbuka.
-> Dadu yang menunggu tampil di depan papan, dan ubin Gaple bisa diketuk.
-> Di Ludo, kotak mulai hanya untuk warnanya, dan menara dua atau lebih menghentikan lawan.
-> Keping Balok yang jatuh tetap berwarna pemainnya.
-> Tombol Mulai, Gabung, dan Buat ruang ada di pratinjau permainan.
+> Di Gaple, poin sisa dijumlah sampai 250. Pemenang ronde sebelumnya membuka ronde berikutnya. Pertandingan ini bisa dimatikan.
+> Komputer menunggu sebentar sebelum jalan.
 
-### What’s New — 1.0.17 (en-US)
+### What’s New — 1.0.18 (en-US)
 
-> The sign-in code and button stay visible when the keyboard is open.
-> The waiting die stays in front of the board, and Gaple tiles accept a tap.
-> In Ludo, a start square holds only its colour, and a stack of two or more stops opponents.
-> A dropped Balok piece keeps the player's colour.
-> Start, Join, and Create room sit on the game preview.
+> In Gaple, leftover pips add up to 250. The previous hand's winner opens the next hand. You can turn the match off.
+> Computers wait a moment before they move.
 
 ### App Store “What’s New”
 
 The App Store text and the in-app What's New card on iOS (`WhatsNew.swift`) must not mention
-Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). The 1.0.17 lines
+Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). The 1.0.18 lines
 above name no platform, so both stores use them as they are.
 
 **Graphics:** shipping files in `docs/brand/store/` (Play icon 512×512, feature graphic

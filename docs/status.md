@@ -7,7 +7,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 - **Gaple match to 250 (2026-12-19):** optional, default on ([decisions.md](decisions.md)).
   Each hand scores leftover pips; first to 250 wins; the previous winner opens the next hand.
-  Off keeps one hand. Built on Android and iOS; not yet played on a phone.
+  Off keeps one hand. Shipping in 1.0.18. Not yet played on a phone.
 
 - **Owner dashboard (2026-12-19):** `/dashboard/` is the owner dashboard: usage, verified store orders, tax and proceeds when the store sends them, and Partner share. `/statistik/` redirects there. Remove ads is counted after the app reports the receipt. The relay and the dashboard page are deployed; this URL change is not. The iPhone debug build is installed; the Pixel was not connected. Open: site deploy, then a signed-in look, and the next app so a phone reports Remove ads.
 
@@ -308,16 +308,10 @@ Real users will try online play first; don't push for these, ask whether feedbac
 
 ## Release setup
 
-- **Current release: 1.0.17** (2026-12-17; Android build 20 on 2026-12-18). Sign-in stays
-  visible with the keyboard open, the waiting die stays in front of the board, Gaple tiles
-  accept a tap, Ludo start squares and stacks block correctly, a dropped Balok piece keeps
-  its colour, and Start, Join, and Create room sit on the game preview. Android build 20
-  (same 1.0.17) adds the Gaple hand-tap fix: a tap on a tile that fits now plays it. Play:
-  versionCode 20 to production at 100%. App Store: 1.0.17, build 20, ready for sale; iPhone
-  was not released again. 1.0.16 (Play 17 / iOS 19, 2026-12-16) is the previous public
-  version: tablet layouts, Balok drag, portrait Start, and the Congklak card. 1.0.14 never
-  came out on iPhone (rejected twice for 3.1.2 and 2.3.10, then build 17 withdrawn). The
-  tap fix is not checked on a real phone.
+- **Current release: 1.0.18** (2026-12-19). Gaple match to 250 is on by default, and computers
+  wait a moment before they move. Play: versionCode 21. App Store: build 22 (build 21 was
+  uploaded on 2026-12-18 and never submitted). 1.0.17 (Play 20 / iOS 20) is the previous
+  public version. Not checked on a real phone.
   Notes for every version are in [changelog.md](changelog.md).
 - **Path (owner, 2026-11-13):** both stores go straight to production (no TestFlight goal;
   Play closed testing ended with production access, 2026-12-14). Public pages:
