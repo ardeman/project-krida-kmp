@@ -12,7 +12,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 - **Gaple double on both ends (2026-12-19):** going out with a tile that fits both open
   ends doubles the leftover pips ([decisions.md](decisions.md)). A gaple does not double.
-  Target stays 250. Not in 1.0.18. Not yet played on a phone.
+  Target stays 250. Shipping in 1.0.19. Not yet played on a phone.
 
 - **Owner dashboard (2026-12-19):** `/dashboard/` is the owner dashboard: usage, verified store orders, tax and proceeds when the store sends them, and Partner share. `/statistik/` redirects there. Remove ads is counted after the app reports the receipt. The relay and the dashboard page are deployed; this URL change is not. The iPhone debug build is installed; the Pixel was not connected. Open: site deploy, then a signed-in look, and the next app so a phone reports Remove ads.
 
@@ -313,11 +313,11 @@ Real users will try online play first; don't push for these, ask whether feedbac
 
 ## Release setup
 
-- **Current release: 1.0.18** (2026-12-19). Gaple match to 250 is on by default, and computers
-  wait a moment before they move. Play: versionCode 21, production completed. App Store:
-  build 22 submitted, waiting for review (release after approval). Build 21 was uploaded
-  on 2026-12-18 and never submitted. 1.0.17 (Play 20 / iOS 20) stays public on the App Store
-  until approval. Not checked on a real phone.
+- **Current release: 1.0.19** (2026-12-19). Gaple match to 250, and going out on a tile
+  that fits both ends doubles the leftover pips. Play: versionCode 22. App Store: build 23.
+  App Store 1.0.18 (build 22) was withdrawn while waiting for review, so the App Store
+  goes from 1.0.17 to 1.0.19. Play 1.0.18 (versionCode 21) was already public. Not checked
+  on a real phone.
   Notes for every version are in [changelog.md](changelog.md).
 - **Path (owner, 2026-11-13):** both stores go straight to production (no TestFlight goal;
   Play closed testing ended with production access, 2026-12-14). Public pages:

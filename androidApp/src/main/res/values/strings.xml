@@ -102,6 +102,7 @@
     <string name="whats_new_got_it">Got it</string>
     <string-array name="whats_new_bullets">
         <item>In Gaple, leftover pips add up to 250. The previous hand\'s winner opens the next hand. You can turn the match off.</item>
+        <item>If the last Gaple tile fits both ends, those points are doubled.</item>
         <item>Computers wait a moment before they move.</item>
     </string-array>
     <string name="menu_more">More options below</string>

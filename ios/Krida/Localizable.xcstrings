@@ -18,6 +18,23 @@
         }
       }
     },
+    "If the last Gaple tile fits both ends, those points are doubled.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the last Gaple tile fits both ends, those points are doubled."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalau kartu Gaple terakhir cocok di kedua ujung, poinnya dikali 2."
+          }
+        }
+      }
+    },
     "Computers wait a moment before they move.": {
       "extractionState": "manual",
       "localizations": {

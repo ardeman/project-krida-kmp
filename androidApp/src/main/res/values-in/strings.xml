@@ -97,6 +97,7 @@
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">
         <item>Di Gaple, poin sisa dijumlah sampai 250. Pemenang ronde sebelumnya membuka ronde berikutnya. Pertandingan ini bisa dimatikan.</item>
+        <item>Kalau kartu Gaple terakhir cocok di kedua ujung, poinnya dikali 2.</item>
         <item>Komputer menunggu sebentar sebelum jalan.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>

@@ -36,6 +36,7 @@ enum WhatsNew {
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
         "In Gaple, leftover pips add up to 250. The previous hand's winner opens the next hand. You can turn the match off.",
+        "If the last Gaple tile fits both ends, those points are doubled.",
         "Computers wait a moment before they move.",
     ]
 }
