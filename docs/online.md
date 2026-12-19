@@ -242,7 +242,7 @@ tighter limits on top (logins, friend codes, invites, games played).
 | What | Limit |
 |---|---|
 | Requests per address | 600 a minute |
-| Sign-in (`/v1/auth/*`), purchase checks (`/v1/plus/verify`, `/v1/partner/remove-ads`) per address | 60 a minute |
+| Sign-in (`/v1/auth/*`), purchase checks (`/v1/plus/verify`, `/v1/partner/remove-ads`, `/v1/remove-ads`) per address | 60 a minute |
 | Body | 64 KB; store notices 256 KB, tester report with picture 1.7 MB, payout proof 1.1 MB |
 | Messages in a quick match search, per socket | 30 in ten seconds, then close code `4029` |
 | Messages in a room, per socket | 64 KB each, bursts of 50, 20 a second |

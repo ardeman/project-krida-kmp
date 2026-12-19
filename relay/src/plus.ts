@@ -4,6 +4,7 @@
  * App Store Server Notifications keep the row fresh. A store receipt alone never
  * means the Shop card says "You're on Plus".
  */
+import { moneyFromApple, moneyFromPlayOrder, recordOrder, reverseOrder, type OrderMoney } from "./orders";
 import { recordSale, reverseSale, type Sale } from "./partner";
 import type { Env } from "./index";
 import { logError, logFailure } from "./log";
@@ -53,6 +54,7 @@ type Verified = {
   starsPeriod: string | null;
   purchaseStart?: number;
   sale?: Sale;
+  money?: OrderMoney | null;
 };
 
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -122,7 +124,7 @@ async function verifyPlus(
     return fail(status, code);
   }
   if (!isPlus(verified.productId)) return fail(400, "bad_product");
-  const row = await applyVerified(db, user.id, verified);
+  const row = await applyVerified(env, db, user.id, verified);
   return json(publicPlus(row));
 }
 
@@ -154,6 +156,7 @@ async function playRtdn(
   const voided = payload.voidedPurchaseNotification?.orderId;
   if (voided && payload.packageName === (env.PLAY_PACKAGE_NAME ?? "com.ardeman.krida")) {
     await reverseSale(db, "play", voided);
+    await reverseOrder(db, "play", voided);
     return new Response(null, { status: 204 });
   }
   const token = payload.subscriptionNotification?.purchaseToken;
@@ -174,7 +177,8 @@ async function playRtdn(
     .prepare("SELECT user_id FROM plus WHERE store = ? AND original_id = ?")
     .bind("play", await sha256(token))
     .first<{ user_id: string }>();
-  if (row) await applyVerified(db, row.user_id, verified);
+  if (row) await applyVerified(env, db, row.user_id, verified);
+  else if (verified.sale) await rememberSale(env, db, verified.sale, verified.money);
   return new Response(null, { status: 204 });
 }
 
@@ -187,6 +191,7 @@ async function appleNotify(
   if (!signed) return fail(400, "bad_request");
   let original: string;
   let notifiedSale: Sale | undefined;
+  let notifiedMoney: OrderMoney | null = null;
   let environment: "Production" | "Sandbox";
   try {
     const notification = await verifyAppleJws<{
@@ -206,9 +211,16 @@ async function appleNotify(
     if (tx.environment === "Production" && tx.transactionId &&
         (notification.notificationType === "REFUND" || notification.notificationType === "REVOKE")) {
       await reverseSale(db, "apple", tx.transactionId);
+      await reverseOrder(db, "apple", tx.transactionId);
+      if (tx.originalTransactionId && tx.originalTransactionId !== tx.transactionId) {
+        await reverseOrder(db, "apple", tx.originalTransactionId);
+      }
     }
     if (!isPlus(tx.productId) || !tx.originalTransactionId) return new Response(null, { status: 204 });
-    if (notification.notificationType === "DID_RENEW") notifiedSale = appleSale(tx);
+    if (notification.notificationType === "DID_RENEW") {
+      notifiedSale = appleSale(tx);
+      notifiedMoney = moneyFromApple(tx.price, tx.currency);
+    }
     original = tx.originalTransactionId;
     environment = data.environment;
   } catch {
@@ -228,13 +240,18 @@ async function appleNotify(
     .first<{ user_id: string }>();
   if (row) {
     // A delayed notification can describe an earlier month than the latest status.
-    if (notifiedSale) await recordSale(db, row.user_id, notifiedSale);
-    await applyVerified(db, row.user_id, verified);
+    if (notifiedSale) {
+      await recordSale(db, row.user_id, notifiedSale);
+      await rememberSale(env, db, notifiedSale, notifiedMoney);
+    }
+    await applyVerified(env, db, row.user_id, verified);
+  } else if (notifiedSale) {
+    await rememberSale(env, db, notifiedSale, notifiedMoney);
   }
   return new Response(null, { status: 204 });
 }
 
-async function applyVerified(db: D1Database, userId: string, v: Verified): Promise<PlusRow | null> {
+async function applyVerified(env: Env, db: D1Database, userId: string, v: Verified): Promise<PlusRow | null> {
   const now = Date.now();
   const prev = await loadPlus(db, userId);
   let starsPeriod = prev?.stars_period ?? null;
@@ -286,6 +303,8 @@ async function applyVerified(db: D1Database, userId: string, v: Verified): Promi
     await revokePlusCosmetics(db, userId);
   }
   if (v.sale && v.status === "active") await recordSale(db, userId, v.sale);
+  if (v.sale) await rememberSale(env, db, v.sale, v.money);
+  if (v.sale && v.status === "refunded") await reverseOrder(db, v.sale.store, v.sale.order);
   return loadPlus(db, userId);
 }
 
@@ -480,8 +499,9 @@ async function playRenewal(pkg: string, access: string, order: string): Promise<
 
 type AppleTransaction = {
   productId?: string; originalTransactionId?: string; environment?: string;
-  transactionId?: string; price?: number; purchaseDate?: number; expiresDate?: number;
+  transactionId?: string; price?: number; currency?: string; purchaseDate?: number; expiresDate?: number;
   transactionReason?: string; revocationDate?: number; bundleId?: string;
+  inAppOwnershipType?: string;
 };
 
 function appleSale(tx: AppleTransaction): Sale | undefined {
@@ -544,6 +564,7 @@ async function verifyPlay(env: Env, purchaseToken: string): Promise<Verified> {
     status,
     store: "play",
     sale,
+    money: sale ? await playOrderMoney(env, sale.order) : null,
     purchaseStart: body.startTime ? Date.parse(body.startTime) : undefined,
     originalId: await sha256(purchaseToken),
     productId,
@@ -593,6 +614,7 @@ async function verifyApple(
     status,
     store: "apple",
     sale: appleSale(tx),
+    money: moneyFromApple(tx.price, tx.currency),
     purchaseStart: tx.purchaseDate,
     originalId: tx.originalTransactionId ?? originalTransactionId,
     productId,
@@ -601,40 +623,123 @@ async function verifyApple(
   };
 }
 
-/** Remove Ads ownership stays native. Only the store response can create a commission candidate. */
-export async function verifyRemoveAds(env: Env, db: D1Database, buyer: string, input: Record<string, unknown>) {
+/** Remove Ads ownership stays native. The store response is what the dashboard counts. */
+export async function verifyRemoveAds(env: Env, db: D1Database, buyer: string | null, input: Record<string, unknown>) {
+  const receipt = input.receipt;
+  if ((input.store !== "play" && input.store !== "apple") || typeof receipt !== "string" || !receipt || receipt.length > 2000) {
+    return fail(400, "bad_request");
+  }
+  const sale = await readRemoveAds(env, input);
+  if (!sale) return fail(400, "invalid_purchase");
+  await rememberSale(env, db, sale.sale, sale.money);
+  if (buyer && await db.prepare("SELECT 1 FROM partner_refs WHERE buyer=?").bind(buyer).first()) {
+    await recordSale(db, buyer, sale.sale);
+  }
+  return json({ ok: true });
+}
+
+async function readRemoveAds(env: Env, input: Record<string, unknown>): Promise<{ sale: Sale; money: OrderMoney | null } | null> {
   const { store, receipt } = input;
-  if (typeof receipt !== "string" || !receipt || receipt.length > 2000) return fail(400, "bad_request");
-  if (!await db.prepare("SELECT 1 FROM partner_refs WHERE buyer=?").bind(buyer).first()) return json({ ok: true });
+  if (typeof receipt !== "string" || !receipt || receipt.length > 2000) return null;
   const product = "hapus_iklan";
-  let sale: Sale | undefined;
   if (store === "play") {
     const pkg = env.PLAY_PACKAGE_NAME ?? "com.ardeman.krida";
     const url = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(pkg)}` +
       `/purchases/products/${product}/tokens/${encodeURIComponent(receipt)}`;
     const res = await fetch(url, { headers: { Authorization: "Bearer " + await playAccessToken(env) } });
-    if (!res.ok) return fail(400, "invalid_purchase");
+    if (!res.ok) return null;
     const tx = await res.json<{ orderId?: string; purchaseTimeMillis?: string; purchaseState?: number; purchaseType?: number }>();
-    if (tx.orderId && tx.purchaseState === 0 && tx.purchaseType == null) {
-      sale = { store, product, order: tx.orderId, purchased: Number(tx.purchaseTimeMillis) };
-    }
-  } else if (store === "apple" && /^\d{1,30}$/.test(receipt)) {
+    if (!tx.orderId || tx.purchaseState !== 0 || tx.purchaseType != null) return null;
+    const sale = { store, product, order: tx.orderId, purchased: Number(tx.purchaseTimeMillis) } as Sale;
+    return { sale, money: await playOrderMoney(env, sale.order) };
+  }
+  if (store === "apple" && /^\d{1,30}$/.test(receipt)) {
     const res = await fetch(`${APPLE_PROD}/inApps/v1/transactions/${receipt}`, {
       headers: { Authorization: "Bearer " + await appleApiToken(env) },
     });
-    if (!res.ok) return fail(400, "invalid_purchase");
+    if (!res.ok) return null;
     const info = await res.json<{ signedTransactionInfo?: string }>();
-    if (!info.signedTransactionInfo) return fail(400, "invalid_purchase");
-    const tx = decodeJwtPayload(info.signedTransactionInfo);
+    if (!info.signedTransactionInfo) return null;
+    const tx = decodeJwtPayload(info.signedTransactionInfo) as AppleTransaction;
     if (tx.bundleId === env.APPLE_BUNDLE_ID && tx.environment === "Production" &&
         tx.productId === product && tx.transactionId === receipt && !tx.revocationDate &&
-        tx.inAppOwnershipType === "PURCHASED" && tx.price !== 0) {
-      sale = { store, product, order: receipt, purchased: Number(tx.purchaseDate) };
+        tx.inAppOwnershipType === "PURCHASED" && tx.price !== 0 && tx.purchaseDate) {
+      return {
+        sale: { store, product, order: receipt, purchased: Number(tx.purchaseDate) },
+        money: moneyFromApple(tx.price, tx.currency),
+      };
     }
   }
-  if (!sale) return fail(400, "invalid_purchase");
-  await recordSale(db, buyer, sale);
-  return json({ ok: true });
+  return null;
+}
+
+async function rememberSale(env: Env, db: D1Database, sale: Sale, money?: OrderMoney | null) {
+  const amounts = money ?? (sale.store === "play" ? await playOrderMoney(env, sale.order) : null);
+  await recordOrder(db, { store: sale.store, order: sale.order, product: sale.product, purchased: sale.purchased, money: amounts });
+}
+
+async function playOrderMoney(env: Env, order: string): Promise<OrderMoney | null> {
+  try {
+    const pkg = env.PLAY_PACKAGE_NAME ?? "com.ardeman.krida";
+    const url = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" +
+      `${encodeURIComponent(pkg)}/orders/${encodeURIComponent(order)}`;
+    const res = await fetch(url, { headers: { Authorization: "Bearer " + await playAccessToken(env) } });
+    if (!res.ok) return null;
+    return moneyFromPlayOrder(await res.json());
+  } catch (e) {
+    logError("play order money", e);
+    return null;
+  }
+}
+
+/** Partner rows already store the Play order id, so the dashboard can fill those amounts. */
+export async function backfillPlayOrders(env: Env, db: D1Database) {
+  if (!env.PLAY_SERVICE_ACCOUNT_JSON) return;
+  const rows = await db.prepare(
+    `SELECT order_id AS id, product, purchased, state FROM partner_orders
+     WHERE store = 'play' AND order_id NOT IN (SELECT order_id FROM store_orders WHERE store = 'play')
+     LIMIT 20`,
+  ).all<{ id: string; product: string; purchased: number; state: string }>();
+  for (const row of rows.results) {
+    try {
+      const money = await playOrderMoney(env, row.id);
+      if (!money) continue;
+      await recordOrder(db, { store: "play", order: row.id, product: row.product, purchased: row.purchased, money });
+      if (row.state === "reversed") await reverseOrder(db, "play", row.id);
+    } catch (e) {
+      logError("play order backfill", e);
+    }
+  }
+}
+
+/** Existing Apple Plus rows already store the transaction id, so the dashboard can fill their amounts. */
+export async function backfillAppleOrders(env: Env, db: D1Database) {
+  if (!appleIapConfigured(env)) return;
+  const rows = await db.prepare(
+    `SELECT original_id AS id, product_id AS product FROM plus WHERE store = 'apple'
+     AND original_id NOT IN (SELECT order_id FROM store_orders WHERE store = 'apple')`,
+  ).all<{ id: string; product: string }>();
+  for (const row of rows.results.slice(0, 20)) {
+    try {
+      const res = await fetch(`${APPLE_PROD}/inApps/v1/transactions/${encodeURIComponent(row.id)}`, {
+        headers: { Authorization: "Bearer " + await appleApiToken(env) },
+      });
+      if (!res.ok) continue;
+      const info = await res.json<{ signedTransactionInfo?: string }>();
+      if (!info.signedTransactionInfo) continue;
+      const tx = decodeJwtPayload(info.signedTransactionInfo) as AppleTransaction;
+      if (tx.environment !== "Production" || tx.productId !== row.product || !tx.purchaseDate) continue;
+      // A renewal's amount belongs to the renewal notification, not this first-purchase row.
+      if (tx.transactionReason === "RENEWAL") continue;
+      await recordOrder(db, {
+        store: "apple", order: row.id, product: row.product, purchased: tx.purchaseDate,
+        money: moneyFromApple(tx.price, tx.currency),
+      });
+      if (tx.revocationDate) await reverseOrder(db, "apple", row.id);
+    } catch (e) {
+      logError("apple order backfill", e);
+    }
+  }
 }
 
 async function playAccessToken(env: Env): Promise<string> {

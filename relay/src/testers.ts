@@ -8,6 +8,8 @@ import { closeOrder, merchQueue } from "./merch";
 import {
   UJI_REDEEM_SCHEMA, cleanLinkCode, gameUser, googleEmailMatches, linkAccounts, redeem, redeemLinkCode, type GameUser, rewardsView, staffLinks, unlink,
 } from "./uji-redeem";
+import { backfillAppleOrders, backfillPlayOrders } from "./plus";
+import { ensureOrders } from "./orders";
 import { usageReport, type GameUsage } from "./usage";
 /**
  * Tester ledger for the marketing site (`/uji/`, `/ajak/`, and the EN paths).
@@ -37,6 +39,12 @@ export interface TesterEnv {
   /** Public site origin used in the password-reset letter. */
   SITE_ORIGIN?: string;
   EMAIL?: { send(message: unknown): Promise<unknown> };
+  PLAY_PACKAGE_NAME?: string;
+  PLAY_SERVICE_ACCOUNT_JSON?: string;
+  APPLE_BUNDLE_ID?: string;
+  APPLE_IAP_ISSUER_ID?: string;
+  APPLE_IAP_KEY_ID?: string;
+  APPLE_IAP_PRIVATE_KEY?: string;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -851,6 +859,13 @@ async function getUsage(request: Request, env: TesterEnv): Promise<Response> {
   const actor = await sessionActor(request, env);
   if (!actor) return json({ error: "login" }, 401);
   if (!("owner" in actor)) return json({ error: "owner_required" }, 403);
+  try {
+    await ensureOrders(env.DB!);
+    await backfillAppleOrders(env as Parameters<typeof backfillAppleOrders>[0], env.DB!);
+    await backfillPlayOrders(env as Parameters<typeof backfillPlayOrders>[0], env.DB!);
+  } catch (e) {
+    logError("usage.backfill", e);
+  }
   return json(await usageReport(env.DB!, async () => {
     const stats = env.STATS!;
     const answer = await stats.get(stats.idFromName("global")).fetch(new Request("https://internal/usage"));

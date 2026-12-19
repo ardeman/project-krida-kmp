@@ -1276,13 +1276,29 @@ details.uji-report > .install-link.uji-unlink { margin-top: 12px; }
 /* App usage, for the owner (StatsPage.astro). */
 .uji-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
   gap: 8px;
   margin: 12px 0 0;
 }
 .uji-tiles dt,
 .uji-tiles dd { margin: 0; font-size: 14px; }
 .uji-tiles .uji-tile-num { margin: 4px 0; font-size: 28px; font-weight: 800; line-height: 1.1; }
+.uji-tiles--money { grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); }
+.uji-tiles--money .uji-tile-num { font-size: 24px; overflow-wrap: anywhere; }
+.dash-split { display: grid; gap: 8px; margin: 10px 0 0; }
+.dash-split-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 14%, var(--surface));
+  font-size: 14px;
+}
+.dash-split-row strong { font-variant-numeric: tabular-nums; font-weight: 800; }
+.dash-split-row span:last-child { min-width: 5.5em; text-align: end; }
 .uji-rows:has(> .uji-chart) { gap: 8px; margin-top: 8px; }
 .uji-chart {
   min-width: 0;
@@ -1317,6 +1333,10 @@ details.uji-report > .install-link.uji-unlink { margin-top: 12px; }
 }
 .stats-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .stats-title h1 { margin-bottom: 0; }
+.dash-title { margin: 18px 0 0; font-size: 15px; font-weight: 800; letter-spacing: 0.01em; }
+.dash-title:first-child { margin-top: 0; }
+.dash-note { margin: 10px 0 0; font-size: 13px; line-height: 1.45; }
+.uji-tiles .uji-tile-num { font-variant-numeric: tabular-nums; }
 /* Owner review: the tester's words set apart, actions in one row, bulk reject last. */
 .uji-report .uji-detail {
   margin: 10px 0 0;

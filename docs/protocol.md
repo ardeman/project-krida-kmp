@@ -710,12 +710,18 @@ For the owner (not admins), `GET /v1/testers/me` adds `merchOrders`: pending mer
 with shipping details, account age in days, prize balance and the weekly cups that paid
 merch points (`{cup, place, points, field, sharedIp}`). `POST /v1/testers/merch` with
 `{id, status: "shipped" | "cancelled"}` (owner, step-up) closes one; a cancel refunds.
-`GET /v1/testers/usage` (owner only; other staff get `owner_required`, 403) returns app usage
-as totals, with no player data: `{today, days, accounts: {total, active7, active30,
+`GET /v1/testers/usage` (owner only; other staff get `owner_required`, 403) returns the
+owner dashboard as totals, with no player data: `{today, days, accounts: {total, active7, active30,
 created: [{day, count}]}, plus: {play, apple}, games: {online, played, days: [{day, games}],
-since}}`. Daily lists cover the last `days` (30) days in Jakarta time and leave out empty
+since}, sales, partner}`. Daily lists cover the last `days` (30) days in Jakarta time and leave out empty
 days; `since` is the first day with a daily game count. Active accounts are those whose
 session was used in the last 7 or 30 days. A part that cannot be read is null.
+`sales` is `{removeAds: {play, apple}, refunded, missingMoney, money: [{currency, gross, tax,
+proceeds, orders, taxed, proceeded}], products: [{product, currency, gross, orders}]}`. Amounts are thousandths of the currency unit.
+`tax` or `proceeds` is null unless every counted order in that currency has that amount.
+Refunded orders stay out of the money totals. `partner` is `{pending, approved, reversed,
+commission, net, paid, held}` in whole rupiah. `POST /v1/remove-ads` takes `{store, receipt}`
+and needs no account: the relay checks the store, records the order, and ignores a test purchase.
 Lists in `GET /v1/testers/me` are capped, with what still waits first: 80 reports for staff
 (`pending` is the full count), 50 of a tester's own, and 100 `partnerOrders` and payouts.
 `POST /v1/merch` answers `contact_taken` (409) when the phone or address already belongs to
@@ -765,8 +771,9 @@ An existing account can still take a code before its first purchase.
 partner order and no Plus row. `POST /v1/partner/claim` takes the game Bearer session
 and `{partner}`; it answers `{ok:true}`, 400 `invalid_partner` (unknown code, or the
 partner's own tester-linked account) or 409 `already_attributed` / `already_purchased`.
-The relay cannot see Remove Ads bought without a partner, so the apps hide the field
-once it is owned; orders purchased before `joined` never count.
+The apps hide the partner field once Remove ads is owned. A Remove ads receipt is also
+posted to `/v1/remove-ads`, with or without an account, so the owner dashboard can count it.
+Orders purchased before `joined` never count for commission.
 
 `POST /v1/partner/remove-ads` takes the game Bearer session and `{store,receipt}`
 (Play purchase token or Apple original transaction ID). The relay checks store data

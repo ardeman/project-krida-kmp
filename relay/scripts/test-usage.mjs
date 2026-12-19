@@ -77,6 +77,33 @@ test("accounts and Plus are counted once, and a broken part does not hide the re
   });
 });
 
+test("sales totals skip refunds and leave tax empty when a store did not send it", async () => {
+  const { salesReport, partnerMoney, recordOrder, reverseOrder } = await load("orders");
+  const raw = new DatabaseSync(":memory:");
+  const db = d1(raw);
+  const { ensureOrders } = await load("orders");
+  await ensureOrders(db);
+  await recordOrder(db, { store: "play", order: "GPA.1", product: "hapus_iklan", purchased: NOW, money: { currency: "IDR", gross: 16650000, tax: 1650000, proceeds: 12750000 } });
+  await recordOrder(db, { store: "apple", order: "2", product: "krida_plus_yearly", purchased: NOW, money: { currency: "IDR", gross: 149000000, tax: null, proceeds: null } });
+  await recordOrder(db, { store: "play", order: "GPA.2", product: "hapus_iklan", purchased: NOW, money: { currency: "IDR", gross: 16650000, tax: 1650000, proceeds: 12750000 } });
+  await reverseOrder(db, "play", "GPA.2");
+  const sales = await salesReport(db);
+  assert.deepEqual(sales.removeAds, { play: 1, apple: 0 });
+  assert.equal(sales.refunded, 1);
+  assert.equal(sales.money[0].gross, 165650000);
+  assert.equal(sales.money[0].tax, null);
+  assert.equal(sales.money[0].proceeds, null);
+  assert.deepEqual(sales.products, [
+    { product: "krida_plus_yearly", currency: "IDR", gross: 149000000, orders: 1 },
+    { product: "hapus_iklan", currency: "IDR", gross: 16650000, orders: 1 },
+  ]);
+  raw.exec(`CREATE TABLE partner_orders (state TEXT, commission INTEGER, net INTEGER);
+    CREATE TABLE partner_payouts (status TEXT, amount INTEGER);
+    INSERT INTO partner_orders VALUES ('pending', NULL, NULL), ('approved', 2000, 10000), ('reversed', NULL, NULL);
+    INSERT INTO partner_payouts VALUES ('paid', 50000), ('pending', 50000)`);
+  assert.deepEqual(await partnerMoney(db), { pending: 1, approved: 1, reversed: 1, commission: 2000, net: 10000, paid: 50000, held: 50000 });
+});
+
 test("played games add to the total and the day; the public answer has no days", async () => {
   const today = wibDay(Date.now());
   const store = storage(new Map([["played:ludo", 10], ["day:2020-01-01", { ludo: 10 }]]));

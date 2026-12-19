@@ -357,8 +357,10 @@ object Account {
     }
 
     internal fun reportRemoveAds(purchaseToken: String) {
-        val session = token ?: return
         val payload = buildJsonObject { put("store", "play"); put("receipt", purchaseToken) }.toString()
+        send(Request.Builder().url("$API/v1/remove-ads")
+            .post(payload.toRequestBody(JSON_TYPE)).build()) { _, _ -> }
+        val session = token ?: return
         send(Request.Builder().url("$API/v1/partner/remove-ads")
             .header("Authorization", "Bearer $session").post(payload.toRequestBody(JSON_TYPE)).build()) { _, _ -> }
     }

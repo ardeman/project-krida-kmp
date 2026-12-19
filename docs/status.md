@@ -5,6 +5,8 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 ## Next
 
+- **Owner dashboard (2026-12-19):** `/statistik/` is the owner dashboard: usage, verified store orders, tax and proceeds when the store sends them, and Partner share. Remove ads is counted after the app reports the receipt. Not deployed. The iPhone debug build is installed; the Pixel was not connected. Open: relay and site deploy, then a signed-in look, and the next app so a phone reports Remove ads.
+
 - **Bot thinking pause (2026-12-19):** computers wait about 1.2 s before a move
   ([decisions.md](decisions.md)), on Android and iOS. Builds; not yet watched on a phone.
   Open: a this-phone game against a computer, both platforms.

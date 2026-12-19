@@ -19,6 +19,7 @@ import { PUSH_SCHEMA, pushInvite, savePushToken } from "./push";
 import { INVITE_STARS_SCHEMA, settleFriend } from "./invite-stars";
 import { merch, MERCH_SCHEMA } from "./merch";
 import { CUPS_SCHEMA, TITLE_CUP, prizePointsBalance, routeCups, weeklyCup } from "./cups";
+import { ORDER_SCHEMA } from "./orders";
 import { verifyRemoveAds, PLUS_ITEMS, PLUS_SCHEMA, routePlus, syncAnnualBonus } from "./plus";
 import { RANKED_SCHEMA, routeRanked } from "./ranked";
 import { SEASON_FRAME, SEASON_TITLE } from "./season";
@@ -92,6 +93,7 @@ const SCHEMA = [
   ...RANKED_SCHEMA,
   ...PARTNER_SCHEMA,
   ...PLUS_SCHEMA,
+  ...ORDER_SCHEMA,
   ...CUPS_SCHEMA,
   ...MERCH_SCHEMA,
   ...UJI_REDEEM_SCHEMA,
@@ -124,7 +126,7 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   const ranked = path === "/v1/ranked" || path.startsWith("/v1/ranked/");
   const plus = path === "/v1/plus" || path.startsWith("/v1/plus/");
   const cups = path === "/v1/cups" || path.startsWith("/v1/cups/");
-  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked && !plus && !cups && path !== "/v1/merch" && path !== "/v1/partner/remove-ads" && path !== "/v1/partner/claim" && path !== "/v1/uji-link/code") return null;
+  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked && !plus && !cups && path !== "/v1/merch" && path !== "/v1/partner/remove-ads" && path !== "/v1/remove-ads" && path !== "/v1/partner/claim" && path !== "/v1/uji-link/code") return null;
   const db = env.DB;
   if (!db) return fail(503, "accounts_unavailable");
   try {
@@ -156,6 +158,9 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     const user = await authed(db, request);
     if (!user) return fail(401, "unauthorized");
     return verifyRemoveAds(env, db, user.id, await body(request));
+  }
+  if (path === "/v1/remove-ads" && method === "POST") {
+    return verifyRemoveAds(env, db, null, await body(request));
   }
   if (path === "/v1/partner/claim" && method === "POST") {
     const user = await authed(db, request);

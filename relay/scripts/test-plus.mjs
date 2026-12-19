@@ -20,7 +20,8 @@ async function moduleUrl(name, transform = (source) => source) {
 
 const authUrl = await moduleUrl("webhook-auth");
 const { verifyAppleJws, verifyGooglePush } = await import(authUrl);
-const plus = await import(await moduleUrl("plus", (source) => source.replace('"./partner"', JSON.stringify(partnerUrl)).replace('"./webhook-auth"', JSON.stringify(authUrl))));
+const ordersUrl = await moduleUrl("orders");
+const plus = await import(await moduleUrl("plus", (source) => source.replace('"./partner"', JSON.stringify(partnerUrl)).replace('"./webhook-auth"', JSON.stringify(authUrl)).replace('"./orders"', JSON.stringify(ordersUrl))));
 
 test("plus constants", () => {
   assert.equal(plus.PLUS_PRODUCT_ID, "krida_plus_monthly");
@@ -208,6 +209,7 @@ test("Partner recognizes production monthly renewals and excludes trials, tests 
   const module = await import(await moduleUrl("plus", source => source
     .replace('"./partner"', JSON.stringify(partnerUrl))
     .replace('"./webhook-auth"', JSON.stringify(authUrl))
+    .replace('"./orders"', JSON.stringify(ordersUrl))
     .replace("async function verifyPlay(", "export async function verifyPlay(")
     .replace("async function verifyApple(", "export async function verifyApple(")
     .replace("await playAccessToken(env)", '"mock"')

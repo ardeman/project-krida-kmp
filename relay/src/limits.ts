@@ -28,7 +28,7 @@ const BODY: Record<string, number> = {
 };
 
 const isCostly = (path: string) =>
-  path.startsWith("/v1/auth/") || path === "/v1/plus/verify" || path === "/v1/partner/remove-ads";
+  path.startsWith("/v1/auth/") || path === "/v1/plus/verify" || path === "/v1/partner/remove-ads" || path === "/v1/remove-ads";
 
 /** The caller's address; for IPv6 its /64, since one phone or home holds that whole block. */
 export function addressKey(ip: string): string {

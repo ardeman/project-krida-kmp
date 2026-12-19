@@ -45,9 +45,12 @@ final class Store {
             guard case .verified(let t) = result, t.revocationDate == nil else { continue }
             if t.productID == AdIds.removeAds {
                 owned = true
-                if let token = Account.shared.sessionToken {
-                    let receipt = String(t.originalID)
-                    Task {
+                let receipt = String(t.originalID)
+                let token = Account.shared.sessionToken
+                Task {
+                    _ = await Account.shared.send("POST", "/v1/remove-ads",
+                                                  body: ["store": "apple", "receipt": receipt])
+                    if let token {
                         _ = await Account.shared.send("POST", "/v1/partner/remove-ads", token: token,
                                                       body: ["store": "apple", "receipt": receipt])
                     }

@@ -18,14 +18,14 @@ const alternates = { id: "statistik/", en: "en/stats/" };
 const relay = "https://krida-relay.ardeman.com";
 const copy = {
   id: {
-    title: "Statistik — Krida", h1: "Statistik", loading: "Memuat…",
+    title: "Dashboard — Krida", h1: "Dashboard", loading: "Memuat…",
     help: "Tentang angka ini",
-    note: "Hari memakai WIB. Permainan offline masuk pada hari ponsel kembali online. Akun aktif hanya mencakup pemain yang masuk akun.",
+    note: "Hari memakai WIB. Uang hanya dari pesanan yang sudah dicek ke toko. Pajak dan hasil toko tampil kalau toko mengirim angkanya.",
   },
   en: {
-    title: "Stats — Krida", h1: "Stats", loading: "Loading…",
+    title: "Dashboard — Krida", h1: "Dashboard", loading: "Loading…",
     help: "About these numbers",
-    note: "Days use Jakarta time. Offline games count on the day the phone is back online. Active accounts cover signed-in players only.",
+    note: "Days use Jakarta time. Money comes only from orders already checked with the store. Tax and store proceeds show when the store sends them.",
   },
 }[lang];
 ---
@@ -90,7 +90,16 @@ const copy = {
     const num = (n) => (typeof n === "number" ? n.toLocaleString(en ? "en" : "id") : "-");
     const sum = (list) => list.reduce((all, n) => all + (n || 0), 0);
     const dayName = (day) => new Date(day + "T00:00:00Z").toLocaleDateString(en ? "en" : "id", { day: "numeric", month: "short", timeZone: "UTC" });
-    const { accounts, plus, games } = data;
+    const { accounts, plus, games, sales, partner } = data;
+    const moneyText = (milli, currency) => {
+      if (typeof milli !== "number" || !currency) return "—";
+      return new Intl.NumberFormat(en ? "en" : "id", {
+        style: "currency", currency, maximumFractionDigits: currency === "IDR" ? 0 : 2,
+      }).format(milli / 1000);
+    };
+    const rupiah = (amount) => typeof amount === "number"
+      ? new Intl.NumberFormat(en ? "en" : "id", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount)
+      : "—";
     // Every day in the window, oldest first; null marks a day from before counting started.
     const days = Array.from({ length: data.days }, (_, i) =>
       new Date(Date.parse(data.today + "T00:00:00Z") - (data.days - 1 - i) * 86400000).toISOString().slice(0, 10));
@@ -98,17 +107,54 @@ const copy = {
     const byDay = new Map(((games && games.days) || []).map((row) => [row.day, row.games]));
     const played = days.map((day) => games && games.since && day >= games.since ? sum(Object.values(byDay.get(day) || {})) : null);
 
-    const tiles = usageEl("dl", "uji-tiles");
+    const tiles = usageEl("dl", "uji-tiles uji-tiles--money");
     const tile = (label, value, note) => {
       const box = usageEl("div", "uji-report");
       box.append(usageEl("dt", "uji-muted", label), usageEl("dd", "uji-tile-num", value));
       if (note) box.append(usageEl("dd", "uji-muted", note));
       tiles.appendChild(box);
     };
-    tile(t("Akun", "Accounts"), num(accounts && accounts.total), accounts ? t("+" + num(sum(created)) + " dalam 30 hari", "+" + num(sum(created)) + " in 30 days") : "");
-    tile(t("Akun aktif 7 hari", "Accounts active, 7 days"), num(accounts && accounts.active7), accounts ? t(num(accounts.active30) + " dalam 30 hari", num(accounts.active30) + " in 30 days") : "");
-    tile(t("Pelanggan Plus", "Plus subscribers"), num(plus && plus.play + plus.apple), plus ? "Play " + num(plus.play) + " · App Store " + num(plus.apple) : "");
-    tile(t("Permainan dimulai", "Games started"), num(games && sum(Object.values(games.played))), games ? t(num(sum(Object.values(games.online))) + " pemain online sekarang", num(sum(Object.values(games.online))) + " players online now") : "");
+    const section = (title) => usageEl("h2", "dash-title", title);
+    const books = sales && sales.money && sales.money[0];
+    const extraMoney = sales && sales.money ? sales.money.slice(1) : [];
+    const gapNote = (have, total) => have === total
+      ? t(num(total) + " pesanan", num(total) + " orders")
+      : t(num(have) + " dari " + num(total) + " lengkap", num(have) + " of " + num(total) + " complete");
+    tile(t("Dibayar pembeli", "Paid by buyers"), books ? moneyText(books.gross, books.currency) : "—", books ? t(num(books.orders) + " pesanan", num(books.orders) + " orders") : t("Belum ada pesanan tercatat", "No recorded orders yet"));
+    tile(t("Pajak", "Tax"), books && books.tax != null ? moneyText(books.tax, books.currency) : "—", books ? gapNote(books.taxed, books.orders) : "");
+    tile(t("Hasil toko", "Store proceeds"), books && books.proceeds != null ? moneyText(books.proceeds, books.currency) : "—", books ? gapNote(books.proceeded, books.orders) : "");
+    tile(t("Bagi hasil", "Partner share"), partner ? rupiah(partner.commission) : "—", partner ? t(rupiah(partner.paid) + " sudah cair", rupiah(partner.paid) + " paid out") : "");
+    const salesTiles = tiles;
+    const names = {
+      hapus_iklan: t("Hapus iklan", "Remove ads"),
+      krida_plus_monthly: t("Plus bulanan", "Plus monthly"),
+      krida_plus_yearly: t("Plus tahunan", "Plus yearly"),
+    };
+    const split = usageEl("div", "dash-split");
+    if (sales && sales.products && sales.products.length) {
+      sales.products.forEach((row) => {
+        const line = usageEl("div", "dash-split-row");
+        line.append(
+          usageEl("span", "", names[row.product] || row.product),
+          usageEl("strong", "", moneyText(row.gross, row.currency)),
+          usageEl("span", "uji-muted", t(num(row.orders) + " pesanan", num(row.orders) + " orders")),
+        );
+        split.appendChild(line);
+      });
+    }
+    const useTiles = usageEl("dl", "uji-tiles");
+    const tileUse = (label, value, note) => {
+      const box = usageEl("div", "uji-report");
+      box.append(usageEl("dt", "uji-muted", label), usageEl("dd", "uji-tile-num", value));
+      if (note) box.append(usageEl("dd", "uji-muted", note));
+      useTiles.appendChild(box);
+    };
+    tileUse(t("Pelanggan Plus", "Plus subscribers"), num(plus && plus.play + plus.apple), plus ? "Play " + num(plus.play) + " · App Store " + num(plus.apple) : "");
+    tileUse(t("Hapus iklan", "Remove ads"), num(sales && sales.removeAds.play + sales.removeAds.apple), sales ? "Play " + num(sales.removeAds.play) + " · App Store " + num(sales.removeAds.apple) : "");
+    tileUse(t("Akun", "Accounts"), num(accounts && accounts.total), accounts ? t("+" + num(sum(created)) + " dalam 30 hari", "+" + num(sum(created)) + " in 30 days") : "");
+    tileUse(t("Akun aktif 7 hari", "Accounts active, 7 days"), num(accounts && accounts.active7), accounts ? t(num(accounts.active30) + " dalam 30 hari", num(accounts.active30) + " in 30 days") : "");
+    tileUse(t("Permainan dimulai", "Games started"), num(games && sum(Object.values(games.played))), games ? t(num(sum(Object.values(games.online))) + " online sekarang", num(sum(Object.values(games.online))) + " online now") : "");
+    tileUse(t("Dikembalikan", "Refunded"), num(sales && sales.refunded), sales && sales.missingMoney ? t(num(sales.missingMoney) + " tanpa nominal", num(sales.missingMoney) + " without an amount") : t("Dibatalkan toko", "Reversed by the store"));
 
     const chart = (title, values) => {
       const box = usageEl("figure", "uji-chart");
@@ -160,9 +206,24 @@ const copy = {
     if (games) charts.appendChild(chart(t("Permainan per hari", "Games per day"), played));
     if (accounts) charts.appendChild(chart(t("Akun baru per hari", "New accounts per day"), created));
 
-    const parts = [tiles, charts];
+    const share = usageEl("p", "uji-muted dash-note");
+    if (partner) {
+      share.textContent = t(
+        "Pesanan Partner menunggu " + num(partner.pending) + " · bersih " + rupiah(partner.net) + " · ditahan " + rupiah(partner.held) + " · sudah cair " + rupiah(partner.paid) + ".",
+        "Partner orders waiting " + num(partner.pending) + " · net " + rupiah(partner.net) + " · held " + rupiah(partner.held) + " · paid " + rupiah(partner.paid) + ".",
+      );
+    }
+    const other = usageEl("p", "uji-muted dash-note");
+    if (extraMoney.length) {
+      other.textContent = extraMoney.map((row) => moneyText(row.gross, row.currency) + t(" dari " + num(row.orders) + " pesanan", " from " + num(row.orders) + " orders")).join(" · ");
+    }
+    const parts = [
+      section(t("Uang", "Money")), salesTiles, split, share, other,
+      section(t("Penjualan dan pemakaian", "Sales and usage")), useTiles,
+      charts,
+    ].filter((node) => node && (node !== share || share.textContent) && (node !== other || other.textContent) && (node !== split || split.childNodes.length));
     if (games) {
-      const names = {
+      const gameNames = {
         congklak: "Congklak", ular_tangga: t("Ular Tangga", "Snakes and Ladders"), ludo: "Ludo",
         perang_kapal: t("Perang Kapal", "Battleship"), gaple: "Gaple", werewolf: "Werewolf", balok: "Balok",
       };
@@ -174,7 +235,7 @@ const copy = {
       const week = days.slice(-7);
       const ids = Object.keys({ ...games.played, ...games.online }).sort((a, b) => (games.played[b] || 0) - (games.played[a] || 0));
       const rows = ids.map((id) => ({
-        name: names[id] || id,
+        name: gameNames[id] || id,
         color: colors[id],
         total: games.played[id] || 0,
         week: games.since ? sum(week.map((day) => (byDay.get(day) || {})[id] || 0)) : null,
@@ -217,8 +278,8 @@ const copy = {
       ? t("Permainan per hari dicatat sejak " + dayName(games.since) + ". ", "Games per day are counted since " + dayName(games.since) + ". ")
       : t("Permainan per hari mulai dicatat dari permainan berikutnya. ", "Games per day are counted from the next game on. ");
     document.getElementById("stats-help-text").textContent = since + t(
-      "Hari memakai WIB. Permainan offline masuk pada hari ponsel kembali online. Akun aktif hanya mencakup pemain yang masuk akun.",
-      "Days use Jakarta time. Offline games count on the day the phone is back online. Active accounts cover signed-in players only.");
+      "Hari memakai WIB. Permainan offline masuk pada hari ponsel kembali online. Akun aktif hanya mencakup pemain yang masuk akun. Dibayar pembeli, pajak, dan hasil toko datang dari pesanan yang sudah dicek. Apple tidak mengirim pajak terpisah, jadi pajak bisa kosong. Bagi hasil adalah komisi Partner yang sudah disetujui, dalam rupiah.",
+      "Days use Jakarta time. Offline games count on the day the phone is back online. Active accounts cover signed-in players only. Buyer payments, tax, and store proceeds come from orders already checked. Apple does not send tax separately, so tax can be empty. Partner share is approved commission, in rupiah.");
     usageCard(...parts);
   }
 </script>

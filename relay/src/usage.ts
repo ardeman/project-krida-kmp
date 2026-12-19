@@ -3,6 +3,7 @@
  * only, read from data the relay already keeps; no names, emails or account ids.
  */
 import { logError } from "./log";
+import { partnerMoney, salesReport } from "./orders";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Days in the daily lists, today included. */
@@ -57,10 +58,12 @@ export async function usageReport(db: D1Database, games: () => Promise<GameUsage
       return null;
     }
   };
-  const [accounts, plus, play] = await Promise.all([
+  const [accounts, plus, play, sales, partner] = await Promise.all([
     part("accounts", () => accountUsage(db, now)),
     part("plus", () => plusUsage(db, now)),
     part("games", games),
+    part("sales", () => salesReport(db)),
+    part("partner", () => partnerMoney(db)),
   ]);
-  return { today: wibDay(now), days: USAGE_DAYS, accounts, plus, games: play };
+  return { today: wibDay(now), days: USAGE_DAYS, accounts, plus, games: play, sales, partner };
 }

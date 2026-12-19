@@ -250,7 +250,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
   const lang = (rootEl && rootEl.dataset.lang) || "id";
   const relay = (rootEl && rootEl.dataset.relay) || "";
   const next = (rootEl && rootEl.dataset.next) || "/";
-  // Admins start on Stats; that page sends admins who are not the owner on to the tester page.
+  // Admins start on the dashboard; that page sends admins who are not the owner on to the tester page.
   const adminNext = (rootEl && rootEl.dataset.adminNext) || next;
   const mode = (rootEl && rootEl.dataset.mode) || "login";
   const en = lang === "en";
