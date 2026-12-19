@@ -245,11 +245,11 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
 
     LaunchedEffect(state, table.players, lifetime.active) {
         if (WerewolfGame.isFinished(state) || !lifetime.active) return@LaunchedEffect
-        delay(400L)
+        delay(1_200L)
         var guard = 0
         while (lifetime.active && guard++ < 48) {
             if (!table.stepBot()) break
-            delay(350L)
+            delay(1_200L)
         }
     }
 

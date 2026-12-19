@@ -115,7 +115,7 @@ import kotlinx.coroutines.launch
 
 private const val ROLL_WAIT_MS = 4000L
 private const val HOP_MS = 200L
-private const val BOT_PAUSE_MS = 700L
+private const val BOT_PAUSE_MS = 1_200L
 private const val ROOM = "room"
 
 @Composable

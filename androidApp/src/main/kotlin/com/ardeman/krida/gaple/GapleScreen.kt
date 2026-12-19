@@ -124,7 +124,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private const val BOT_PAUSE_MS = 650L
+private const val BOT_PAUSE_MS = 1_200L
 private const val SETTLE_MS = 250L
 /** How long "Pas!" and the round-end lines run, so the next line waits for them. */
 private const val PASS_LINE_MS = 900L

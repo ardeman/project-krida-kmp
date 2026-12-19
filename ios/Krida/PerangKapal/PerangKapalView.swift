@@ -45,9 +45,9 @@ final class PerangKapalGameModel: ObservableObject {
     /// taps the autopilot button in the timer slot.
     @Published private(set) var autoSeats = Set<Int>()
 
-    /// Placement stays snappy; battle waits for shot VO to finish.
-    private static let botPlaceFirst: Double = 0.32
-    private static let botPlaceNext: Double = 0.26
+    /// Placement uses the same thinking pause as the other games; battle waits for shot VO to finish.
+    private static let botPlaceFirst: Double = 1.2
+    private static let botPlaceNext: Double = 1.2
     private static let botBattleFirst: Double = 1.6
     private static let botBattleNext: Double = 1.4
     /// How long the result of a shot stays up before the phone is passed on.
@@ -306,7 +306,7 @@ final class PerangKapalGameModel: ObservableObject {
     }
 
     /// Computers place and fire a moment after each change, one step at a time.
-    /// Battle waits for shot VO; placement stays snappy. A dice-off throw waits so everyone sees it.
+    /// Battle waits for shot VO; placement uses the thinking pause. A dice-off throw waits so everyone sees it.
     func scheduleBot() {
         guard lifetime.active, !state.finished else { return lifetime.cancel("bot") }
         if diceCoverUp && !state.opening { return lifetime.cancel("bot") }

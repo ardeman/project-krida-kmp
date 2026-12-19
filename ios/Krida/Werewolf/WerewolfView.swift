@@ -44,7 +44,7 @@ final class WerewolfGameModel: ObservableObject {
     private var roleShown = false
     @Published private(set) var selectedTarget: Int?
 
-    private static let botPause: Double = 0.5
+    private static let botPause: Double = 1.2
 
     private func makeMove(target: Int? = nil, witchHeal: Bool? = nil, done: Bool = false, advance: Bool = false) -> WerewolfMove {
         WerewolfMove(

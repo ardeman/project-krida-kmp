@@ -251,7 +251,7 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
         if (loading || !lifetime.active || state.finished || burst != null) return@LaunchedEffect
         if (diceVisible && !state.opening) return@LaunchedEffect
         if (state.turn !in table.botSeats) return@LaunchedEffect
-        delay(if (state.opening) 1_500L else 420L)
+        delay(if (state.opening) 1_500L else 1_200L)
         if (lifetime.active && burst == null && !(diceVisible && !state.opening)) table.stepBot()
     }
 

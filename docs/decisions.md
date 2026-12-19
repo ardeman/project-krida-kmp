@@ -471,6 +471,10 @@ in the same commit as the code.
 
 ## Game lineup
 
+- **Bot thinking pause (owner, 2026-12-19):** before a computer moves, the board waits
+  about 1.2 s so the turn reads as thinking, with the existing “thinking…” status. Board
+  animations stay at their current speed. Perang kapal battle stays longer (1.6 s, then
+  1.4 s) so shot voice lines can finish. Dice-off openings stay at 1.5 s.
 - Dam-daman and macanan are dropped from the web page and the plan (owner, 2026-11-12).
   Add either one only if users ask for it. The web page lists only games that exist.
 - **Balok** (owner, 2026-12-06): 8×8 block puzzle, game id `balok`, 2–4 players. One shared

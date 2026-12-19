@@ -122,7 +122,7 @@ import kotlinx.coroutines.launch
 private const val PICKUP_MS = 260L
 private const val SOW_MS = 170L
 private const val SETTLE_MS = 320L
-private const val BOT_PAUSE_MS = 600L
+private const val BOT_PAUSE_MS = 1_200L
 
 private val rimShadow = Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 2f), 2f)
 

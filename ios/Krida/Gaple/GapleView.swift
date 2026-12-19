@@ -32,7 +32,7 @@ final class GapleGameModel: ObservableObject {
     /// Set once this round end deals (button or countdown), so an ad never shows twice.
     @Published private(set) var dealing = false
 
-    private static let botPause: Double = 0.65
+    private static let botPause: Double = 1.2
     private static let settle: Double = 0.25
     /// How long "Pas!" and the round-end lines run, so the next line waits for them.
     private static let passLineMs = 900

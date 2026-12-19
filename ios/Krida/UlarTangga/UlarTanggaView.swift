@@ -40,7 +40,7 @@ final class UlarTanggaGameModel: ObservableObject {
     private static let hop: Double = 0.23
     private static let jumpUnitsPerSecond: Float = 9
     private static let settle: Double = 0.18
-    private static let botPause: Double = 0.7
+    private static let botPause: Double = 1.2
 
     init(table: UlarTanggaTable) {
         self.table = table

@@ -37,7 +37,7 @@ final class CongklakGameModel: ObservableObject {
     private static let pickUpDelay: UInt64 = 260_000_000
     private static let sowDelay: UInt64 = 170_000_000
     private static let settleDelay: UInt64 = 320_000_000
-    private static let botPause: UInt64 = 600_000_000
+    private static let botPause: UInt64 = 1_200_000_000
 
     init(table: CongklakTable) {
         self.table = table

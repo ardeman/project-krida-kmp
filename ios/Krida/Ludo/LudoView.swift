@@ -36,7 +36,7 @@ final class LudoGameModel: ObservableObject {
     private var version = 0
 
     private static let hop: Double = 0.2
-    private static let botPause: Double = 0.7
+    private static let botPause: Double = 1.2
 
     init(table: LudoTable) {
         self.table = table

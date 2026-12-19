@@ -1,9 +1,13 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-12-18.
+file in the same commit when an item is done or a new one comes up. Last updated 2026-12-19.
 
 ## Next
+
+- **Bot thinking pause (2026-12-19):** computers wait about 1.2 s before a move
+  ([decisions.md](decisions.md)), on Android and iOS. Builds; not yet watched on a phone.
+  Open: a this-phone game against a computer, both platforms.
 
 - **Krida Partner (2026-12-14):** 20% on the first purchase and 5% on up to three
   renewals of an initial monthly plan. Relay with Partner and manual withdrawals is

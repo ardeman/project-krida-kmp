@@ -122,7 +122,7 @@ private const val ROLL_WAIT_MS = 4000L
 private const val HOP_MS = 230L
 private const val JUMP_UNITS_PER_SECOND = 9f
 private const val SETTLE_MS = 180L
-private const val BOT_PAUSE_MS = 700L
+private const val BOT_PAUSE_MS = 1_200L
 
 /** Pawn color [color] (0..3), for the HUD. */
 fun pawnColor(color: Int): Color = UlarTanggaBoard.pieceColor(color).let { Color(it[0], it[1], it[2]) }

@@ -227,8 +227,8 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
         renderer?.applyState(PerangKapalGame.viewFor(state, viewer), viewer)
     }
 
-    // Bot steps after each update while a bot may act. Battle waits for shot VO to finish;
-    // placement stays snappy.
+    // Bot steps after each update while a bot may act. Battle waits for shot VO to finish.
+    // Placement uses the same thinking pause as the other games.
     LaunchedEffect(state, table.players, lifetime.active, diceVisible) {
         if (state.finished || !lifetime.active) return@LaunchedEffect
         if (state.opening) {
@@ -238,11 +238,11 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
         }
         if (diceVisible) return@LaunchedEffect
         val battle = !state.placing
-        delay(if (battle) 1_600L else 320L)
+        delay(if (battle) 1_600L else 1_200L)
         var guard = 0
         while (lifetime.active && table.botToMove() && guard++ < 40) {
             table.stepBot()
-            delay(if (battle) 1_400L else 260L)
+            delay(if (battle) 1_400L else 1_200L)
         }
     }
 

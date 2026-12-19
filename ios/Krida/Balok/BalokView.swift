@@ -405,7 +405,7 @@ struct BalokView: View {
         if ProcessInfo.processInfo.arguments.contains("-demoBalokShatter") { return }
         guard !loading, !state.finished, burst == nil, table.botSeats.contains(Int(state.turn)) else { return }
         if diceCoverUp && !state.opening { return }
-        try? await Task.sleep(for: .milliseconds(state.opening ? 1500 : 420))
+        try? await Task.sleep(for: .milliseconds(state.opening ? 1500 : 1200))
         guard !Task.isCancelled, burst == nil, !(diceCoverUp && !state.opening) else { return }
         table.stepBot()
     }
