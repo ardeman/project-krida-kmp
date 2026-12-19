@@ -9,6 +9,10 @@ const base = process.env.BASE_PATH || "/";
 export default defineConfig({
   site: "https://krida.ardeman.com",
   base,
+  redirects: {
+    "/statistik": "/dashboard",
+    "/en/stats": "/en/dashboard",
+  },
   output: "static",
   trailingSlash: "ignore",
   compressHTML: true,

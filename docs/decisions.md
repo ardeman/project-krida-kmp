@@ -739,7 +739,7 @@ Admin, Partner or Player. Beside it stands what the page is about: tester points
 
 ### App usage for the owner (owner, 2026-12-15)
 
-A page of its own (`/statistik/`, `/en/stats/`), named Dashboard, shows the owner, not other admins, app usage and store money: accounts, active accounts, Plus
+A page of its own (`/dashboard/`, `/en/dashboard/`), named Dashboard, shows the owner, not other admins, app usage and store money: accounts, active accounts, Plus
 subscribers, Remove ads, games started, buyer payments, tax, store proceeds, and Partner share. It uses data the relay already has,
 verified store orders, and one daily total per game. Amounts stay empty when the store did not send them. Phones still send no identifier with game counts, so players
 without an account are not counted as people. Admin sign-in lands on the dashboard and its tab comes

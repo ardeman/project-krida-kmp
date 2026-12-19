@@ -14,7 +14,7 @@ const { lang, mode } = Astro.props;
 const root = import.meta.env.BASE_URL.replace(/\/$/, "");
 const home = lang === "en" ? `${root}/en/` : `${root}/`;
 const uji = lang === "en" ? `${root}/en/test/` : `${root}/uji/`;
-const stats = lang === "en" ? `${root}/en/stats/` : `${root}/statistik/`;
+const stats = lang === "en" ? `${root}/en/dashboard/` : `${root}/dashboard/`;
 const ajak = lang === "en" ? `${root}/en/invite/` : `${root}/ajak/`;
 const login = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
 const reset = lang === "en" ? `${root}/en/login/password/` : `${root}/masuk/sandi/`;
