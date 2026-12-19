@@ -27,6 +27,7 @@ import {
   ACHIEVEMENT_STARS, OPENED_ITEMS, OPENED_STARS, STARS_SCHEMA, type Credit, grantFor, readBook, settle, writeBook,
 } from "./stars";
 import { TESTER_FRAME, UJI_REDEEM_SCHEMA, issueLinkCode, noteGoogleEmail, testerGameUser } from "./uji-redeem";
+import { tellOwner } from "./testers";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const STATE_MS = 10 * 60_000;
@@ -187,7 +188,17 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
       }
     }
     if (!user) return fail(401, "unauthorized");
-    return merch(db, user.id, env.MERCH_ENABLED === "true", method, method === "POST" ? await body(request) : {});
+    const input = method === "POST" ? await body(request) : {};
+    const response = await merch(db, user.id, env.MERCH_ENABLED === "true", method, input);
+    if (method === "POST" && input.action === "redeem" && response.ok) {
+      const site = String(env.SITE_ORIGIN || "https://krida.ardeman.com").replace(/\/$/, "");
+      try {
+        await tellOwner(env, "Pesanan merch baru", user.name + " · " + String(input.sku || "") + "\n\n" + site + "/merch/");
+      } catch (e) {
+        logError("merch.mail", e);
+      }
+    }
+    return response;
   }
   if (friends) {
     const user = await authed(db, request);

@@ -753,3 +753,11 @@ subscribers, Remove ads, games started, buyer payments, tax, store proceeds, and
 verified store orders, and one daily total per game. Amounts stay empty when the store did not send them. Phones still send no identifier with game counts, so players
 without an account are not counted as people. Admin sign-in lands on the dashboard and its tab comes
 first; admins who are not the owner go on to the tester page.
+
+### Owner mail (owner, 2026-12-19)
+
+The owner is not mailed for each new invite code or tester report. Once a day the relay
+sends one digest, and only when something is new since the previous digest. A day with
+nothing new sends no mail. A partner withdrawal request and a new merch order still mail
+at once: each waits on the owner's confirmation. Admin step-up codes and the relay watch
+are unchanged.

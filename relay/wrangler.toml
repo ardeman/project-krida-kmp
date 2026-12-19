@@ -79,7 +79,8 @@ new_sqlite_classes = ["Stats"]
 binding = "DB"
 database_name = "krida"
 
-# Daily account cleanup (cleanUpAccounts in src/accounts.ts).
+# Daily account cleanup (cleanUpAccounts in src/accounts.ts) and the owner digest
+# (sendOwnerReport in src/testers.ts), which sends nothing when the day is quiet.
 [triggers]
 crons = ["17 3 * * *"]
 

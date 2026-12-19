@@ -7,8 +7,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 - **Owner mail (2026-12-19):** no mail per invite code or tester report. A daily digest
   goes out only when something is new; a withdrawal request or merch order still mails at
-  once ([decisions.md](decisions.md)). Built in the relay; not deployed until the next
-  push to `main`.
+  once ([decisions.md](decisions.md)). Relay deploy follows the push to `main`.
 
 - **Gaple match to 250 (2026-12-19):** optional, default on ([decisions.md](decisions.md)).
   Each hand scores leftover pips; first to 250 wins; the previous winner opens the next hand.

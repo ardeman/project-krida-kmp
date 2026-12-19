@@ -470,3 +470,54 @@ test("a report keeps up to four pictures, and an older table learns how many", a
   ], "penuh@example.org")).error, "shot_large");
   raw.close();
 });
+
+test("the owner digest is sent only when something is new", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const raw = new DatabaseSync(":memory:");
+  const worker = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}#digest`);
+  const DB = {
+    prepare(sql) {
+      const bind = (...args) => ({
+        first: () => raw.prepare(sql).get(...args) ?? null,
+        all: () => ({ results: raw.prepare(sql).all(...args) }),
+        run: () => ({ meta: raw.prepare(sql).run(...args) }),
+      });
+      return { ...bind(), bind };
+    },
+    batch: statements => statements.map(stmt => stmt.run()),
+  };
+  const sent = [];
+  const env = {
+    DB, OWNER_EMAIL: "owner@example.org", EMAIL_FROM: "uji@example.org",
+    EMAIL: { send: async (message) => { sent.push(message); } },
+  };
+  const credits = new URL("https://example.org/v1/testers");
+  assert.equal((await worker.handleTesters(new Request(credits), env, credits)).status, 200);
+
+  const quiet = Date.now();
+  await worker.sendOwnerReport(env, quiet);
+  assert.equal(sent.length, 0);
+  assert.equal(raw.prepare("SELECT at_ms FROM uji_owner_report WHERE id = 1").get().at_ms, quiet);
+
+  raw.exec(`INSERT INTO uji_people (id,name,contact,created_at) VALUES ('a','Sari','sari@example.org','now')`);
+  const later = quiet + 2000;
+  const stamp = new Date(later).toISOString().slice(0, 19).replace("T", " ");
+  raw.prepare(`INSERT INTO uji_promos (code, person_id, created_at) VALUES ('KR-ABC234', 'a', ?)`).run(stamp);
+  await worker.sendOwnerReport(env, later + 1000);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].subject, "Laporan harian Krida");
+  assert.match(sent[0].text, /KR-ABC234/);
+  assert.match(sent[0].text, /sari@example.org/);
+
+  await worker.sendOwnerReport(env, later + 2000);
+  assert.equal(sent.length, 1);
+
+  raw.prepare(`INSERT INTO uji_reports (id, person_id, device, summary, detail, status, created_at)
+    VALUES ('r1', 'a', 'android', 'Papan macet', 'Setelah langkah ketiga', 'pending', ?)`).run(
+    new Date(later + 3000).toISOString().slice(0, 19).replace("T", " "),
+  );
+  await worker.sendOwnerReport(env, later + 4000);
+  assert.equal(sent.length, 2);
+  assert.match(sent[1].text, /Papan macet/);
+  raw.close();
+});

@@ -1,5 +1,5 @@
 import {
-  PARTNER_SCHEMA, partnerCode, partnerSummary, reviewPartner, reviewQueue, staffPromos, MIN_PAYOUT,
+  PARTNER_SCHEMA, partnerCode, partnerSummary, reviewPartner, reviewQueue, staffPromos, MIN_PAYOUT, HOLD_MS,
   payoutBalance, payoutHistory, validWithdrawal, requestPayout, cancelPayout, startPayout, closePayout,
 } from "./partner";
 import { INVITE_STARS_SCHEMA, inviteStarsView, payInviter, stopInviteStars } from "./invite-stars";
@@ -59,8 +59,8 @@ const SHOTS_PER_DAY = 300;
 /** One report can carry several pictures. Together they stay inside the 1.5 MB row the site already used for one. */
 const MAX_SHOTS = 4;
 const MAX_SHOT_BYTES = 1_500_000;
-const REPORT_MAILS_PER_HOUR = 10;
 const RENAMES_PER_DAY = 3;
+const REPORT_LINES = 12;
 const SITE = "https://krida.ardeman.com";
 const OTP_MINUTES = 10;
 const STEP_UP_MINUTES = 15;
@@ -166,6 +166,11 @@ export async function cleanUpTesters(env: TesterEnv): Promise<void> {
   await env.DB.prepare(`DELETE FROM uji_rate_limits WHERE window_start < ?1`).bind(Date.now() - DAY).run();
   // sessionActor already refuses these.
   await env.DB.prepare(`DELETE FROM uji_sessions WHERE created_at < datetime('now', '-30 days')`).run();
+  try {
+    await sendOwnerReport(env);
+  } catch (e) {
+    logError("owner.report", e);
+  }
 }
 
 /** Fixed-window rate limit in D1 (survives isolate restarts; shared across edges). */
@@ -517,6 +522,11 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
           `CREATE TABLE IF NOT EXISTS uji_mail (
              id TEXT PRIMARY KEY, subject TEXT NOT NULL, ok INTEGER NOT NULL, created_at TEXT NOT NULL)`,
         ),
+        // Last owner digest. A quiet day sends nothing and still moves this mark.
+        env.DB!.prepare(
+          `CREATE TABLE IF NOT EXISTS uji_owner_report (
+             id INTEGER PRIMARY KEY CHECK (id = 1), at_ms INTEGER NOT NULL, at_text TEXT NOT NULL)`,
+        ),
         ...PARTNER_SCHEMA.map(sql => env.DB!.prepare(sql)),
         ...UJI_REDEEM_SCHEMA.map(sql => env.DB!.prepare(sql)),
         ...INVITE_STARS_SCHEMA.map(sql => env.DB!.prepare(sql)),
@@ -639,9 +649,19 @@ async function deliverMail(env: TesterEnv, to: string, subject: string, text: st
   const from = String(env.EMAIL_FROM || "").trim();
   if (!from || !to || !env.EMAIL) return false;
   try {
-    const { EmailMessage } = await import("cloudflare:email");
-    const raw = mailMime(from, to, subject, text);
-    await env.EMAIL.send(new EmailMessage(from, to, raw));
+    let EmailMessage: (new (from: string, to: string, raw: string) => unknown) | undefined;
+    try {
+      ({ EmailMessage } = await import("cloudflare:email"));
+    } catch {
+      // Node tests have no Workers mail class; the fake binding records the letter.
+      EmailMessage = undefined;
+    }
+    if (EmailMessage) {
+      const raw = mailMime(from, to, subject, text);
+      await env.EMAIL.send(new EmailMessage(from, to, raw));
+    } else {
+      await env.EMAIL.send({ from, to, subject, text });
+    }
     return true;
   } catch (err) {
     logError("mail", err);
@@ -679,6 +699,155 @@ async function logMail(env: TesterEnv, subject: string, ok: boolean): Promise<vo
 async function notifyOwner(env: TesterEnv, subject: string, text: string): Promise<void> {
   const ok = await deliverMail(env, ownerEmail(env), subject, text);
   await logMail(env, subject, ok);
+}
+
+/** Immediate owner mail for something that waits on the owner's confirmation. */
+export async function tellOwner(env: TesterEnv, subject: string, text: string): Promise<void> {
+  if (!env.DB || !ownerEmail(env)) return;
+  await ensureSchema(env);
+  await notifyOwner(env, subject, text);
+}
+
+function sqlTime(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+}
+
+function wib(ms: number): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short",
+  }).format(ms);
+}
+
+async function listed<T>(db: D1Database, sql: string, bind: unknown[]): Promise<T[]> {
+  try {
+    const out = await db.prepare(sql).bind(...bind).all<T>();
+    return out.results ?? [];
+  } catch {
+    return [];
+  }
+}
+
+function section(title: string, lines: string[]): string[] {
+  if (!lines.length) return [];
+  const shown = lines.slice(0, REPORT_LINES);
+  if (lines.length > REPORT_LINES) shown.push("dan " + (lines.length - REPORT_LINES) + " lainnya");
+  return [title, ...shown, ""];
+}
+
+/**
+ * Owner digest for (since, until]. Null when that window has nothing new.
+ * The first run looks back one day, so an old ledger is not mailed in full.
+ */
+export async function ownerDailyReport(
+  env: TesterEnv,
+  now = Date.now(),
+): Promise<{ subject: string; text: string; untilMs: number; untilText: string } | null> {
+  const db = env.DB!;
+  const untilMs = now;
+  const untilText = sqlTime(untilMs);
+  const mark = await db.prepare(`SELECT at_ms, at_text FROM uji_owner_report WHERE id = 1`)
+    .first<{ at_ms: number; at_text: string }>();
+  const sinceMs = mark ? Number(mark.at_ms) : untilMs - DAY;
+  const sinceText = mark ? mark.at_text : sqlTime(sinceMs);
+  const site = siteOrigin(env);
+
+  const codes = await listed<{ name: string; contact: string; code: string }>(db,
+    `SELECT p.name, p.contact, c.code FROM uji_promos c JOIN uji_people p ON p.id = c.person_id
+     WHERE c.created_at > ?1 AND c.created_at <= ?2 ORDER BY c.created_at`,
+    [sinceText, untilText]);
+  const reports = await listed<{ name: string; contact: string; summary: string }>(db,
+    `SELECT p.name, p.contact, r.summary FROM uji_reports r JOIN uji_people p ON p.id = r.person_id
+     WHERE r.created_at > ?1 AND r.created_at <= ?2 ORDER BY r.created_at`,
+    [sinceText, untilText]);
+  const buys = await listed<{ product: string; state: string }>(db,
+    `SELECT product, state FROM partner_orders WHERE purchased > ?1 AND purchased <= ?2 ORDER BY purchased`,
+    [sinceMs, untilMs]);
+  const refunds = await listed<{ product: string }>(db,
+    `SELECT product FROM partner_orders WHERE state = 'reversed' AND reviewed > ?1 AND reviewed <= ?2`,
+    [sinceMs, untilMs]);
+  const ready = await listed<{ product: string; code: string }>(db,
+    `SELECT o.product, c.code FROM partner_orders o
+     JOIN partner_refs r ON r.buyer = o.buyer JOIN uji_promos c ON c.person_id = r.partner
+     WHERE o.state = 'pending' AND o.purchased + ?1 > ?2 AND o.purchased + ?1 <= ?3
+     ORDER BY o.purchased`,
+    [HOLD_MS, sinceMs, untilMs]);
+  const payouts = await listed<{ name: string; amount: number; method: string; last4: string }>(db,
+    `SELECT u.name, p.amount, p.method, p.last4 FROM partner_payouts p
+     JOIN uji_people u ON u.id = p.partner
+     WHERE p.created > ?1 AND p.created <= ?2 AND p.status IN ('pending', 'processing')
+     ORDER BY p.created`,
+    [sinceMs, untilMs]);
+  const merch = await listed<{ sku: string }>(db,
+    `SELECT sku FROM merch_orders WHERE created > ?1 AND created <= ?2 AND status = 'pending' ORDER BY created`,
+    [sinceMs, untilMs]);
+  const store = await listed<{ n: number }>(db,
+    `SELECT COUNT(*) AS n FROM store_orders WHERE purchased > ?1 AND purchased <= ?2`,
+    [sinceMs, untilMs]);
+  const storeNew = Number(store[0]?.n ?? 0);
+
+  if (!codes.length && !reports.length && !buys.length && !refunds.length && !ready.length
+    && !payouts.length && !merch.length && !storeNew) return null;
+
+  const pendingReports = await listed<{ n: number }>(db,
+    `SELECT COUNT(*) AS n FROM uji_reports WHERE status = 'pending'`, []);
+  const waitingPay = await listed<{ n: number }>(db,
+    `SELECT COUNT(*) AS n FROM partner_payouts WHERE status IN ('pending', 'processing')`, []);
+  const waitingReady = await listed<{ n: number }>(db,
+    `SELECT COUNT(*) AS n FROM partner_orders WHERE state = 'pending' AND purchased + ?1 <= ?2`,
+    [HOLD_MS, untilMs]);
+  const waitingMerch = await listed<{ n: number }>(db,
+    `SELECT COUNT(*) AS n FROM merch_orders WHERE status = 'pending'`, []);
+
+  const lines = [
+    "Krida",
+    "",
+    "Yang baru sejak " + wib(sinceMs) + " WIB.",
+    "",
+    ...section("Kode ajakan baru (" + codes.length + ")", codes.map((row) => row.name + " (" + row.contact + ") · " + row.code)),
+    ...section("Laporan uji baru (" + reports.length + ")", reports.map((row) => row.name + " (" + row.contact + ") · " + row.summary)),
+    ...section("Pembelian partner baru (" + buys.length + ")", buys.map((row) => row.product + (row.state === "reversed" ? " · dikembalikan" : ""))),
+    ...section("Pengembalian partner (" + refunds.length + ")", refunds.map((row) => row.product)),
+    ...section("Pesanan partner siap ditinjau (" + ready.length + ")", ready.map((row) => row.code + " · " + row.product)),
+    ...section("Penarikan komisi baru (" + payouts.length + ")", payouts.map((row) =>
+      row.name + " · Rp" + row.amount.toLocaleString("id-ID") + " · " + row.method + " · ****" + row.last4)),
+    ...section("Pesanan merch baru (" + merch.length + ")", merch.map((row) => row.sku)),
+  ];
+  if (storeNew) lines.push("Pesanan toko baru: " + storeNew, "");
+
+  const waiting = [
+    Number(pendingReports[0]?.n ?? 0) ? Number(pendingReports[0]!.n) + " laporan uji" : "",
+    Number(waitingReady[0]?.n ?? 0) ? Number(waitingReady[0]!.n) + " pesanan partner" : "",
+    Number(waitingPay[0]?.n ?? 0) ? Number(waitingPay[0]!.n) + " penarikan" : "",
+    Number(waitingMerch[0]?.n ?? 0) ? Number(waitingMerch[0]!.n) + " pesanan merch" : "",
+  ].filter(Boolean);
+  if (waiting.length) lines.push("Masih menunggu: " + waiting.join(", ") + ".", "");
+
+  lines.push(site + "/uji/", site + "/ajak/", site + "/dashboard/");
+  if (merch.length || Number(waitingMerch[0]?.n ?? 0)) lines.push(site + "/merch/");
+
+  return { subject: "Laporan harian Krida", text: lines.join("\n"), untilMs, untilText };
+}
+
+async function rememberReport(db: D1Database, atMs: number, atText: string): Promise<void> {
+  await db.prepare(
+    `INSERT INTO uji_owner_report (id, at_ms, at_text) VALUES (1, ?1, ?2)
+     ON CONFLICT(id) DO UPDATE SET at_ms = ?1, at_text = ?2`,
+  ).bind(atMs, atText).run();
+}
+
+/** Sends the daily digest when something is new. A failed send keeps the old mark. */
+export async function sendOwnerReport(env: TesterEnv, now = Date.now()): Promise<void> {
+  if (!env.DB) return;
+  await ensureSchema(env);
+  const report = await ownerDailyReport(env, now);
+  if (!report) {
+    await rememberReport(env.DB, now, sqlTime(now));
+    return;
+  }
+  if (!ownerEmail(env)) return;
+  const ok = await deliverMail(env, ownerEmail(env), report.subject, report.text);
+  await logMail(env, report.subject, ok);
+  if (ok) await rememberReport(env.DB, report.untilMs, report.untilText);
 }
 
 function resetLetter(link: string): string {
@@ -1117,12 +1286,6 @@ async function postReport(request: Request, env: TesterEnv): Promise<Response> {
       ));
     }
   }
-  // One mail per report until the hourly budget runs out; the queue on /uji/ has the rest.
-  if (!(await limited(env, "owner", "report-mail", REPORT_MAILS_PER_HOUR, HOUR))) await notifyOwner(
-    env,
-    "Laporan baru: " + fields.summary,
-    fields.name + " (" + fields.contact + ") · " + [fields.device, fields.brand, fields.model].filter(Boolean).join(" ") + "\n" + fields.summary + "\n\n" + fields.detail.slice(0, 500),
-  );
   return json({ id, status: "pending", token: token || undefined }, 200);
 }
 
@@ -1175,8 +1338,6 @@ async function postPromo(request: Request, env: TesterEnv): Promise<Response> {
   }
   await renameIfChanged(env, person, name);
   const { code, created } = await inviteCode(env, person);
-  if (!created) return json({ code, points_added: 0, token: token || undefined }, 200);
-  await notifyOwner(env, "Kode ajakan baru: " + code, name + " (" + contact + ")\n" + code + "\n\n" + SITE + "/ajak/");
   return json({ code, points_added: 0, token: token || undefined }, 200);
 }
 
@@ -1796,7 +1957,15 @@ async function payout(request: Request, env: TesterEnv): Promise<Response> {
       return json({ error: "password" }, 403);
     }
     const destination = await payoutCipher(secret, "destination:" + id, JSON.stringify({ holder: v.holder, number: v.number }));
-    return await requestPayout(db, actor.id, v, destination) ? ok() : conflict();
+    if (!await requestPayout(db, actor.id, v, destination)) return conflict();
+    try {
+      await tellOwner(env, "Penarikan komisi: Rp" + v.amount.toLocaleString("id-ID"),
+        actor.name + "\nRp" + v.amount.toLocaleString("id-ID") + " · " + v.method + " · ****" + v.number.slice(-4)
+        + "\n\n" + siteOrigin(env) + "/ajak/");
+    } catch (e) {
+      logError("payout.mail", e);
+    }
+    return ok();
   }
   if (action === "proof" && !owner) {
     const row = await db.prepare("SELECT proof FROM partner_payouts WHERE id=? AND partner=? AND status='paid'")

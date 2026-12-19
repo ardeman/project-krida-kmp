@@ -671,7 +671,12 @@ Public launch guards: a legacy account with no password answers `reset_needed` o
 report and invite forms (the reset mail, or a session from Google or Apple, sets its first password). New accounts are
 capped per IP per hour, logins per IP and per email, reports per IP and per person, and one
 person may have 10 reports waiting (`too_many_pending`). Pictures share a daily budget
-(`shot_busy`) and owner mail stops after 10 reports an hour.
+(`shot_busy`). New invite codes and tester reports do not mail the owner one by one.
+The daily cron mails a digest only when something is new since the last digest: invite
+codes, reports, partner purchases, refunds, orders that reached the 30-day review,
+withdrawals, merch orders, or store orders. A quiet day sends nothing. A withdrawal
+request and a new merch order mail the owner at once, because those wait on a transfer
+or a shipment.
 `POST /v1/testers/review` takes the optional `name` the reviewer saw; a pass answers
 `renamed` (409) when the tester changed it since. With `{id, status: "rejected", all: true}`
 it rejects every waiting report from that report's sender and answers `{count}`.
