@@ -134,7 +134,7 @@ const copy = {
             </div>
             <form class="uji-form" id="set-prove" novalidate hidden>
               <label for="set-prove-code">{copy.proveCode}</label>
-              <input class="uji-field" id="set-prove-code" name="code" inputmode="numeric" pattern={"[0-9]{6}"} maxlength="6" autocomplete="one-time-code" required />
+              <input class="uji-field" id="set-prove-code" name="code" data-digits inputmode="numeric" pattern={"[0-9]{6}"} maxlength="6" autocomplete="one-time-code" required />
               <div class="uji-actions">
                 <button class="install-link install-link--solid" type="submit">{copy.proveGo}</button>
               </div>
@@ -235,6 +235,7 @@ const copy = {
   #set-people :global(.set-person > div) { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
   #set-people :global(.install-link) { margin: 0; }
 </style>
+<script is:inline src={`${root}/uji-digits.js`}></script>
 <script is:inline src={`${root}/uji-stepup.js`} is:inline></script>
 <script is:inline src={`${root}/krida-login.js`}></script>
 <script is:inline src={`${root}/uji-tip.js`}></script>

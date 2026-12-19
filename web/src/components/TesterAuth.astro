@@ -119,7 +119,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
             </form>
             <form class="uji-form" id="auth-step-code" novalidate hidden>
               <label for="step-code">{copy.stepCode}</label>
-              <input class="uji-field" id="step-code" name="code" required inputmode="numeric" maxlength="7" autocomplete="one-time-code" />
+              <input class="uji-field" id="step-code" name="code" data-digits required inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
               <div class="uji-actions">
                 <button class="install-link install-link--solid" type="submit">{copy.stepDone}</button>
               </div>
@@ -245,6 +245,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
   #auth-social :global(.provider) { flex-basis: 100%; max-width: none; }
 </style>
 <script is:inline src={`${root}/krida-login.js`}></script>
+<script is:inline src={`${root}/uji-digits.js`}></script>
 <script is:inline>
   const rootEl = document.getElementById("uji-auth");
   const lang = (rootEl && rootEl.dataset.lang) || "id";

@@ -5,6 +5,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 ## Next
 
+- **6-digit code boxes (2026-12-19):** email codes on the site (Settings verify, Google/Apple
+  email step, admin confirmation) use six separate boxes. Built; site deploy follows a push
+  to `main`.
+
 - **Owner mail (2026-12-19):** no mail per invite code or tester report. A daily digest
   goes out only when something is new; a withdrawal request or merch order still mails at
   once ([decisions.md](decisions.md)). Relay deploy follows the push to `main`.

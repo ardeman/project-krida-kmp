@@ -761,7 +761,8 @@ html[data-auth="wait"] .uji-auth-hint {
   border: none;
   border-radius: var(--radius);
   padding: 0;
-  max-width: min(22rem, calc(100vw - 2rem));
+  width: min(24rem, calc(100vw - 2rem));
+  max-width: min(24rem, calc(100vw - 2rem));
   background: transparent;
 }
 .uji-stepup::backdrop {
@@ -802,14 +803,15 @@ html[data-auth="wait"] .uji-auth-hint {
   line-height: 1;
   cursor: pointer;
 }
-.uji-stepup__panel { position: relative; }
+.uji-stepup__panel { position: relative; width: 100%; box-sizing: border-box; }
 .uji-stepup__row {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
 }
-.uji-stepup__row .uji-field { flex: 1 1 8rem; margin: 0; }
+.uji-stepup__row .uji-digits { flex: 1 1 100%; margin: 0; }
+.uji-stepup__row .install-link { margin: 0; }
 .uji-stepup__timer {
   margin: 8px 0 0;
   font-size: 14px;
@@ -1029,6 +1031,43 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 .uji-field:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+.uji-digits {
+  display: flex;
+  gap: 8px;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 12px;
+}
+.uji-digits__box {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 0;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--accent);
+}
+.uji-digits .uji-digits__src {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 380px) {
+  .uji-digits { gap: 6px; }
+  .uji-digits__box { height: 44px; font-size: 20px; }
 }
 .uji-field.is-bad { border-color: #c45c3e; }
 .uji-field-err {

@@ -92,7 +92,7 @@
       '<p class="uji-stepup__lead" data-step-lead></p>' +
       '<label for="uji-stepup-code"></label>' +
       '<div class="uji-stepup__row">' +
-      '<input class="uji-field" id="uji-stepup-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required pattern="\\d{6}" />' +
+      '<input class="uji-field" id="uji-stepup-code" name="code" data-digits inputmode="numeric" autocomplete="one-time-code" maxlength="6" required pattern="\\d{6}" />' +
       '<button class="install-link" type="submit" data-step-ok></button>' +
       "</div>" +
       '<p class="uji-stepup__timer" data-step-timer aria-live="polite" hidden></p>' +
@@ -102,6 +102,7 @@
       "</div>" +
       "</form>";
     document.body.appendChild(dialog);
+    if (global.UjiDigits) global.UjiDigits.bind(dialog.querySelector("#uji-stepup-code"));
     dialog.querySelector("[data-step-close]").addEventListener("click", function () {
       failOpen();
     });

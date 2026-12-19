@@ -216,6 +216,7 @@ const items = [
   @media (prefers-reduced-motion: reduce) { .item { transition: none; } .item:hover:not(:disabled) { transform: none; } }
 </style>
 <script is:inline src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/krida-login.js`}></script>
+<script is:inline src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/uji-digits.js`}></script>
 <script is:inline src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/uji-stepup.js`}></script>
 <script define:vars={{lang, open}}>
   const t = (id, en) => lang === "id" ? id : en;
