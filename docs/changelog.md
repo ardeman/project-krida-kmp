@@ -13,7 +13,7 @@ marketing versions aligned on both stores.
 
 ## 1.0.20 (Android build 23 / iOS build 24) — 2026-12-19
 
-Prepared for upload. App Store 1.0.19 was still waiting for review when this version was written; Play 1.0.19 was already public.
+App Store 1.0.19 was still waiting for review, so that submission was withdrawn. The App Store goes from 1.0.17 to 1.0.20. Play 1.0.19 was already public.
 
 ### id
 
