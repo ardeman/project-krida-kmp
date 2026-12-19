@@ -633,37 +633,38 @@ private fun SeatNameplate(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {
-        Box(contentAlignment = Alignment.TopEnd) {
-            Box(contentAlignment = Alignment.BottomEnd) {
-                when {
-                    bot -> BotFace(avatar, 22.dp)
-                    avatar != null -> SeatAvatar(avatar, if (lookAlive) tint else Theme.border, 22.dp)
-                    else -> Box(
-                        Modifier
-                            .size(22.dp)
-                            .clip(CircleShape)
-                            .background(if (lookAlive) tint else Theme.border),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            number,
-                            style = Theme.font(11, FontWeight.Black, Color(0xFFFFF6E8).copy(alpha = if (lookAlive) 1f else 0.5f)),
-                        )
-                    }
-                }
-                if (bot || avatar != null) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            when {
+                bot -> BotFace(avatar, 22.dp)
+                avatar != null -> SeatAvatar(avatar, if (lookAlive) tint else Theme.border, 22.dp)
+                else -> Box(
+                    Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(if (lookAlive) tint else Theme.border),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Text(
                         number,
-                        style = Theme.font(8, FontWeight.Black, Color.White),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(tint)
-                            .padding(horizontal = 2.dp),
+                        style = Theme.font(11, FontWeight.Black, Color(0xFFFFF6E8).copy(alpha = if (lookAlive) 1f else 0.5f)),
                     )
                 }
             }
+            if (bot || avatar != null) {
+                Text(
+                    number,
+                    style = Theme.font(8, FontWeight.Black, Color.White),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(tint)
+                        .padding(horizontal = 2.dp),
+                )
+            }
             if (sheriff && lookAlive) {
-                Text("★", style = Theme.font(9, FontWeight.Black, Theme.gold), modifier = Modifier.align(Alignment.TopEnd))
+                Text("★", style = Theme.font(9, FontWeight.Black, Theme.gold))
             }
         }
         Text(

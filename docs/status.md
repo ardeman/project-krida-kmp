@@ -5,6 +5,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 ## Next
 
+- **Seat avatars uncovered (2026-12-19):** score, square, ships, and werewolf seat marks
+  sit beside the avatar instead of on its face, on Android and iOS. The iPhone debug build
+  is installed; the Pixel was not connected. Open: look at the seat cards in a game.
+
 - **6-digit code boxes (2026-12-19):** email codes on the site (Settings verify, Google/Apple
   email step, admin confirmation) use six separate boxes. Built; site deploy follows a push
   to `main`.

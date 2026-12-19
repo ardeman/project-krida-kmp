@@ -131,7 +131,7 @@ same amount, or the shadow is cut off. Android cards: `Modifier.card()` (in
 | Loading | `LoadingIndicator` / `LoadingScreen` (`ui/Loading.kt`) | `LoadingIndicator` / `LoadingScreen` (`Support/Loading.swift`) |
 | Countdown | `CountdownRing` / `CountdownNotice` (`ui/CountdownRing.kt`) | `CountdownRing` / `CountdownNotice` (`Support/CountdownRing.swift`) |
 | Players in a 2-player game (congklak): opponent pill on top, your pill below the board | `PillTopBar`, `OpponentPill`, `PlayerPill` (`ui/SeatPills.kt`) | same names (`Support/SeatPills.swift`) |
-| Players in ular tangga, ludo, gaple, perang kapal, and balok: one card, two a row. Avatar in the pawn colour, a corner mark (square, score, or ships), optional detail line. The live seat is outlined in its colour | `PlayerSeat` (`ui/PlayerSeat.kt`) | `PlayerSeat` (`Support/PlayerSeat.swift`) |
+| Players in ular tangga, ludo, gaple, perang kapal, and balok: one card, two a row. The avatar stays fully visible in the pawn colour; a mark (square, score, or ships) sits in the tile corner above it. Optional detail line. The live seat is outlined in its colour | `PlayerSeat` (`ui/PlayerSeat.kt`) | `PlayerSeat` (`Support/PlayerSeat.swift`) |
 | Quiet 4-dot link cue under seat tiles / in congklak pills (Nearby / Online only) | `LinkDots` (`ui/LinkDots.kt`); filled from `HostSession` / `GuestSession` ping RTT | `LinkDots` (`Support/LinkDots.swift`) |
 | Tap sound | built into the buttons | `.tapSound(...)` (built into the button styles) |
 

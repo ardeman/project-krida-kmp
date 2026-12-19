@@ -732,35 +732,32 @@ private struct WerewolfBoardView: View {
         let number = "\(seat + 1)"
         let rim = selected || selectable || voted || (acting && lookAlive)
         return VStack(spacing: 1 * s) {
-            ZStack(alignment: .topTrailing) {
-                ZStack(alignment: .bottomTrailing) {
-                    if bot {
-                        BotFace(avatar: avatar, size: 22)
-                            .opacity(lookAlive ? 1 : 0.35)
-                    } else if let avatar {
-                        AvatarBadge(avatar: avatar, size: 22)
-                            .opacity(lookAlive ? 1 : 0.35)
-                    } else {
-                        Text(number)
-                            .font(Theme.font(11 * s, .black))
-                            .foregroundStyle(Color(hex: 0xFFF6E8).opacity(lookAlive ? 1 : 0.5))
-                            .frame(width: 22 * s, height: 22 * s)
-                            .background(seatTint(seat).opacity(lookAlive ? 1 : 0.45), in: Circle())
-                            .overlay(Circle().stroke(boardLine, lineWidth: 1))
-                    }
-                    if bot || avatar != nil {
-                        Text(number)
-                            .font(Theme.font(8 * s, .black))
-                            .foregroundStyle(Color.white)
-                            .padding(.horizontal, 2 * s)
-                            .background(seatTint(seat), in: Capsule())
-                    }
+            HStack(spacing: 3 * s) {
+                if bot {
+                    BotFace(avatar: avatar, size: 22)
+                        .opacity(lookAlive ? 1 : 0.35)
+                } else if let avatar {
+                    AvatarBadge(avatar: avatar, size: 22)
+                        .opacity(lookAlive ? 1 : 0.35)
+                } else {
+                    Text(number)
+                        .font(Theme.font(11 * s, .black))
+                        .foregroundStyle(Color(hex: 0xFFF6E8).opacity(lookAlive ? 1 : 0.5))
+                        .frame(width: 22 * s, height: 22 * s)
+                        .background(seatTint(seat).opacity(lookAlive ? 1 : 0.45), in: Circle())
+                        .overlay(Circle().stroke(boardLine, lineWidth: 1))
+                }
+                if bot || avatar != nil {
+                    Text(number)
+                        .font(Theme.font(8 * s, .black))
+                        .foregroundStyle(Color.white)
+                        .padding(.horizontal, 2 * s)
+                        .background(seatTint(seat), in: Capsule())
                 }
                 if sheriff && lookAlive {
                     Image(systemName: "star.fill")
                         .font(.system(size: 9 * s))
                         .foregroundStyle(Theme.gold)
-                        .offset(x: 3 * s, y: -3 * s)
                 }
             }
             Text(seatName(seat))
