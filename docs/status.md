@@ -7,7 +7,8 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 - **Gaple match to 250 (2026-12-19):** optional, default on ([decisions.md](decisions.md)).
   Each hand scores leftover pips; first to 250 wins; the previous winner opens the next hand.
-  Off keeps one hand. Shipping in 1.0.18. Not yet played on a phone.
+  Off keeps one hand. Play 1.0.18 is published. App Store 1.0.18 is waiting for review.
+  Not yet played on a phone.
 
 - **Owner dashboard (2026-12-19):** `/dashboard/` is the owner dashboard: usage, verified store orders, tax and proceeds when the store sends them, and Partner share. `/statistik/` redirects there. Remove ads is counted after the app reports the receipt. The relay and the dashboard page are deployed; this URL change is not. The iPhone debug build is installed; the Pixel was not connected. Open: site deploy, then a signed-in look, and the next app so a phone reports Remove ads.
 
@@ -309,9 +310,10 @@ Real users will try online play first; don't push for these, ask whether feedbac
 ## Release setup
 
 - **Current release: 1.0.18** (2026-12-19). Gaple match to 250 is on by default, and computers
-  wait a moment before they move. Play: versionCode 21. App Store: build 22 (build 21 was
-  uploaded on 2026-12-18 and never submitted). 1.0.17 (Play 20 / iOS 20) is the previous
-  public version. Not checked on a real phone.
+  wait a moment before they move. Play: versionCode 21, production completed. App Store:
+  build 22 submitted, waiting for review (release after approval). Build 21 was uploaded
+  on 2026-12-18 and never submitted. 1.0.17 (Play 20 / iOS 20) stays public on the App Store
+  until approval. Not checked on a real phone.
   Notes for every version are in [changelog.md](changelog.md).
 - **Path (owner, 2026-11-13):** both stores go straight to production (no TestFlight goal;
   Play closed testing ended with production access, 2026-12-14). Public pages:
