@@ -453,7 +453,7 @@ private struct GapleBoardView: View {
         .onChange(of: size) { _, _ in relayout() }
         .onChange(of: loading) { _, now in model.loading = now }
         .onChange(of: table.players.filter(\.bot).count) { _, _ in model.botsChanged() }
-        .sheet(isPresented: $showRules) { GapleRulesSheet(partners: state.partners, drawing: drawing) }
+        .sheet(isPresented: $showRules) { GapleRulesSheet(partners: state.partners, drawing: drawing, match: state.options.match) }
     }
 
     /// The table fills the strip between the side columns. Your hand is voxels on the rim.
@@ -517,6 +517,12 @@ private struct GapleBoardView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .clearPunchHole(hole, .topLeading, already: 24 * s)
+                if state.options.match {
+                    Text(String(format: String(localized: "Round %1$lld · to %2$lld", bundle: .app), Int64(state.round), Int64(GapleGame.shared.MATCH)))
+                        .font(Theme.font(12 * s, .bold))
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                }
                 if drawing {
                     Text("\(Int(GapleGame.shared.asideCount(state: state))) face down")
                         .font(Theme.font(12 * s, .bold))
@@ -864,19 +870,24 @@ private struct GapleFrameReader: ViewModifier {
 struct GapleRulesSheet: View {
     let partners: Bool
     let drawing: Bool
+    var match = false
     @Environment(\.dismiss) private var dismiss
 
     private var lines: [LocalizedStringKey] {
         var list: [LocalizedStringKey] = [
             "A double-six set of 28 tiles. Everyone gets 7; with 2 or 3 players the rest stay face down.",
             "The game opens with balak enam [6|6], or the highest double if nobody holds it.",
-            "A tile must match an open end. Tap one that fits only one end to play it; if it fits both, the matching ends light up — tap the one you want.",
-            drawing
-                ? "No tile fits? You draw from the face-down tiles until one fits, and pass only when none are left."
-                : "No tile fits? You pass. There is no drawing.",
-            "The game ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins.",
-            "The winner scores the pips left in the other hands.",
         ]
+        if match { list.append("After the first hand, the winner of the previous hand opens the next hand with any tile.") }
+        list.append("A tile must match an open end. Tap one that fits only one end to play it; if it fits both, the matching ends light up — tap the one you want.")
+        list.append(drawing
+            ? "No tile fits? You draw from the face-down tiles until one fits, and pass only when none are left."
+            : "No tile fits? You pass. There is no drawing.")
+        list.append(match
+            ? "A hand ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins that hand."
+            : "The game ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins.")
+        list.append("The winner scores the pips left in the other hands.")
+        if match { list.append("Scores add up. The first to 250 wins.") }
         if partners { list.append("Partners: seats across play as a team and share one score.") }
         list.append("15 seconds a turn: when time runs out the phone plays your heaviest fitting tile.")
         return list

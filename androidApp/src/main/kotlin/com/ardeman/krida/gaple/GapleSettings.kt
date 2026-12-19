@@ -19,6 +19,7 @@ object GapleSettings {
     private const val KEY_SEATS = "gaple.seats"
     private const val KEY_PARTNERS = "gaple.partners"
     private const val KEY_DRAW = "gaple.draw"
+    private const val KEY_MATCH = "gaple.match"
     const val SEATS = 4
 
     private val DEFAULT = listOf(LocalSeat.PERSON, LocalSeat.COMPUTER, LocalSeat.COMPUTER, LocalSeat.COMPUTER)
@@ -28,7 +29,7 @@ object GapleSettings {
     var seats by mutableStateOf(DEFAULT)
         private set
 
-    var options by mutableStateOf(GapleOptions())
+    var options by mutableStateOf(GapleOptions(match = true))
         private set
 
     private val prefs get() = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -37,7 +38,11 @@ object GapleSettings {
         app = context.applicationContext
         val p = prefs
         seats = sanitize(LocalSeats.decode(p.getString(KEY_SEATS, null), SEATS, DEFAULT))
-        options = GapleOptions(partners = p.getBoolean(KEY_PARTNERS, false), draw = p.getBoolean(KEY_DRAW, false))
+        options = GapleOptions(
+            partners = p.getBoolean(KEY_PARTNERS, false),
+            draw = p.getBoolean(KEY_DRAW, false),
+            match = p.getBoolean(KEY_MATCH, true),
+        )
     }
 
     /** Seats 1–3 cycle person → computer → empty; at least two seats stay filled. */
@@ -57,6 +62,11 @@ object GapleSettings {
     fun chooseDraw(on: Boolean) {
         options = options.copy(draw = on)
         prefs.edit().putBoolean(KEY_DRAW, on).apply()
+    }
+
+    fun chooseMatch(on: Boolean) {
+        options = options.copy(match = on)
+        prefs.edit().putBoolean(KEY_MATCH, on).apply()
     }
 
     /** Players at the table on this phone (people plus computers). */

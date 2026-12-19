@@ -286,6 +286,7 @@ enum GapleSettings {
     static let seatsKey = "gaple.seats"
     static let partnersKey = "gaple.partners"
     static let drawKey = "gaple.draw"
+    static let matchKey = "gaple.match"
     static let size = 4
 
     private static let fallback: [LocalSeat] = [.person, .computer, .computer, .computer]
@@ -306,7 +307,12 @@ enum GapleSettings {
     static var seats: [LocalSeat] { seats(UserDefaults.standard.string(forKey: seatsKey)) }
 
     static var options: GapleOptions {
-        GapleOptions(partners: UserDefaults.standard.bool(forKey: partnersKey), draw: UserDefaults.standard.bool(forKey: drawKey))
+        let defaults = UserDefaults.standard
+        return GapleOptions(
+            partners: defaults.bool(forKey: partnersKey),
+            draw: defaults.bool(forKey: drawKey),
+            match: defaults.object(forKey: matchKey) as? Bool ?? true
+        )
     }
 
     static var rules: GapleRules { GapleRules(options: options) }

@@ -38,6 +38,7 @@ final class NearbyRoom: ObservableObject {
     @Published private(set) var ludoOptions: LudoOptions?
     @Published private(set) var balokOptions: BalokOptions?
     @Published private(set) var perangKapalOptions: PerangKapalOptions?
+    @Published private(set) var gapleOptions: GapleOptions?
     /// Pawn colours to pick from in the lobby (ular tangga); 0 when the game has none.
     @Published private(set) var colorCount = 0
     /// The host can fill empty seats with computers (ular tangga and ludo).
@@ -199,6 +200,7 @@ final class NearbyRoom: ObservableObject {
                 self.ludoOptions = self.game == LudoGame.shared.id ? LobbyOptions.shared.ludo(options: session.lobbyOptions) : nil
                 self.balokOptions = self.game == BalokGame.shared.id ? LobbyOptions.shared.balok(options: session.lobbyOptions) : nil
                 self.perangKapalOptions = self.game == PerangKapalGame.shared.id ? LobbyOptions.shared.perangKapal(options: session.lobbyOptions) : nil
+                self.gapleOptions = self.game == GapleGame.shared.id ? LobbyOptions.shared.gaple(options: session.lobbyOptions) : nil
             }
             self.players = list
             self.mySeat = session?.seat.map { $0.intValue }

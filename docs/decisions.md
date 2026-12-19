@@ -164,8 +164,8 @@ in the same commit as the code.
   that order. Congklak, perang kapal and balok use the die only to set the order.
   Congklak no longer has a Me / Opponent / Random chip. Perang kapal no longer picks
   the first shooter at random; the first seat of the order shoots first, after both
-  fleets are placed. Gaple stays highest-double, then the winner of a round leads the
-  next. Werewolf stays by role at night.
+  fleets are placed. Gaple opens the first hand with the highest double; with match to 250
+  on, the winner of a hand leads the next (owner, 2026-12-19). Werewolf stays by role at night.
 
 ## Ular tangga
 
@@ -389,6 +389,11 @@ in the same commit as the code.
 - **One hand (owner, 2026-12-06):** a game is one deal, like the other games. Whoever empties
   their hand wins; if nobody can play, the lowest pips win. Their score is the pips left in
   the other hands. There is no match to 100. Play again starts a new game.
+- **Match to 250 (owner, 2026-12-19):** optional, default on. Each hand still scores the
+  leftover pips; scores add up and the first to 250 wins. After the first hand the previous
+  winner opens the next hand with any tile, so it need not be balak 6. Off keeps the one-hand
+  game. The wire default stays off so an omitted field still means one hand; the apps and
+  quick match send it on.
 - **Ad between rounds (owner, 2026-11-12; every finish 2026-11-14):** against computers only,
   Play again opens with the shared interstitial (`Ads.afterGame`) when one is ready; none
   in rooms, none after "Remove ads".

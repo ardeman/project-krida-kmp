@@ -1680,7 +1680,16 @@ private fun GameRoomOptions(game: Any, onPhone: Boolean = false) {
                     fill = true,
                 )
             }
-            Hint(stringResource(R.string.gaple_hint))
+            SettingRow(stringResource(R.string.gaple_match)) {
+                Segmented(
+                    options = listOf(false to stringResource(R.string.gaple_match_off), true to stringResource(R.string.gaple_match_on)),
+                    current = GapleSettings.options.match,
+                    label = stringResource(R.string.gaple_match),
+                    onChange = GapleSettings::chooseMatch,
+                    fill = true,
+                )
+            }
+            Hint(stringResource(if (GapleSettings.options.match) R.string.gaple_hint_match else R.string.gaple_hint))
         }
         ular -> SettingRow(stringResource(R.string.play_rules)) { UlarTanggaOptionChips() }
         ludo -> SettingRow(stringResource(R.string.play_rules)) { LudoOptionChips() }

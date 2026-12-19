@@ -518,6 +518,10 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
             ) {
                 CircleIconButton(R.drawable.ic_chevron_left, stringResource(R.string.congklak_back_to_menu), ::requestExit)
                 Text(stringResource(R.string.gaple_title), style = Theme.font(18, FontWeight.Black, Theme.ink))
+                if (state.options.match) Text(
+                    stringResource(R.string.gaple_round_to, state.round),
+                    style = Theme.font(12, FontWeight.Bold, Theme.muted),
+                )
                 if (drawing(state)) Text(
                     stringResource(R.string.gaple_pile, GapleGame.asideCount(state)),
                     style = Theme.font(12, FontWeight.Bold, Theme.muted),
@@ -682,7 +686,7 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
                 onConfirm = { confirmingLeave = false; exit() },
             )
         }
-        if (showRules) RulesSheet(state.partners, drawing(state)) { showRules = false }
+        if (showRules) GapleRulesSheet(state.partners, drawing(state), state.options.match) { showRules = false }
     }
 }
 
@@ -909,7 +913,7 @@ private fun ResultCard(table: GapleTable, state: GapleState, onExit: () -> Unit,
 }
 
 @Composable
-private fun RulesSheet(partners: Boolean, drawing: Boolean, onDismiss: () -> Unit) {
+internal fun GapleRulesSheet(partners: Boolean, drawing: Boolean, match: Boolean, onDismiss: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 560.dp).fillMaxWidth()
@@ -925,10 +929,12 @@ private fun RulesSheet(partners: Boolean, drawing: Boolean, onDismiss: () -> Uni
                 listOfNotNull(
                     R.string.gaple_rule_tiles,
                     R.string.gaple_rule_open,
+                    if (match) R.string.gaple_rule_open_next else null,
                     R.string.gaple_rule_play,
                     if (drawing) R.string.gaple_rule_draw else R.string.gaple_rule_pass,
-                    R.string.gaple_rule_end,
+                    if (match) R.string.gaple_rule_hand_end else R.string.gaple_rule_end,
                     R.string.gaple_rule_score,
+                    if (match) R.string.gaple_rule_match else null,
                     if (partners) R.string.gaple_rule_partners else null,
                     R.string.gaple_rule_timer,
                 ).forEach {

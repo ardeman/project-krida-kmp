@@ -36,6 +36,7 @@ class GapleTest {
         scores: List<Int> = List(hands.size) { 0 },
         aside: List<GapleTile> = emptyList(),
         draw: Boolean = false,
+        match: Boolean = false,
     ) = GapleState(
         players = hands.size,
         hands = hands,
@@ -46,7 +47,7 @@ class GapleTest {
         partners = partners,
         passedOn = List(hands.size) { emptyList() },
         aside = aside,
-        options = GapleOptions(draw = draw),
+        options = GapleOptions(draw = draw, match = match),
     )
 
     @Test
@@ -274,6 +275,46 @@ class GapleTest {
     }
 
     @Test
+    fun matchKeepsDealingUntil250AndTheWinnerOpensTheNextHand() {
+        val short = state(
+            hands = listOf(listOf(t(6, 2)), listOf(t(5, 4))),
+            line = listOf(GaplePlaced(6, 6)),
+            scores = listOf(0, 240),
+            match = true,
+        )
+        val hand = game.apply(short, 0, GapleMove(t(6, 2), GapleGame.RIGHT), Random(0))
+        assertTrue(hand.roundOver)
+        assertFalse(hand.finished)
+        assertNull(hand.winner)
+        assertEquals(0, hand.roundWinner)
+        assertEquals(listOf(9, 240), hand.scores)
+        assertNull(game.validate(hand, 0, GapleMove(next = true)))
+        val next = game.apply(hand, 0, GapleMove(next = true), Random(3))
+        assertEquals(2, next.round)
+        assertEquals(0, next.turn)
+        assertNull(next.mustPlay)
+        assertEquals(hand.scores, next.scores)
+
+        val last = state(
+            hands = listOf(listOf(t(6, 2)), listOf(t(5, 4))),
+            line = listOf(GaplePlaced(6, 6)),
+            scores = listOf(241, 240),
+            match = true,
+        )
+        val end = game.apply(last, 0, GapleMove(t(6, 2), GapleGame.RIGHT), Random(0))
+        assertTrue(end.finished)
+        assertEquals(0, end.winner)
+        assertEquals(listOf(250, 240), end.scores)
+        assertEquals("finished", game.validate(end, 0, GapleMove(next = true)))
+    }
+
+    @Test
+    fun omittedMatchMeansOneHand() {
+        assertFalse(GapleOptions().match)
+        assertFalse(LobbyOptions.gaple(GapleRules(GapleOptions(partners = true)).lobbyOptions)!!.match)
+    }
+
+    @Test
     fun nextRoundIsHostOnlyWhenTheHandHasNotFinishedTheGame() {
         val s = state(
             hands = listOf(listOf(t(5, 5)), listOf(t(6, 2)), listOf(t(3, 1))),
@@ -390,7 +431,26 @@ class GapleTest {
     }
 
     @Test
-    fun standardRulesHaveNoPartners() {
+    fun standardRulesHaveNoPartnersAndPlayTo250() {
         assertFalse(StandardRules.gaple.options.partners)
+        assertTrue(StandardRules.gaple.options.match)
+    }
+
+    @Test
+    fun botsFinishAMatchTo250() {
+        val bot = GapleBot(GapleBot.Level.NORMAL)
+        val random = Random(11)
+        var s = game.initialState(2, GapleOptions(match = true), random)
+        var guard = 0
+        while (!s.finished && guard++ < 20_000) {
+            val seat = game.currentTurn(s)
+            val move = bot.chooseMove(s, seat, random)
+            assertNull(game.validate(s, seat, move))
+            s = game.apply(s, seat, move, random)
+        }
+        assertTrue(s.finished)
+        assertTrue(s.round > 1)
+        assertTrue(s.scores.max() >= GapleGame.MATCH)
+        assertNotNull(s.winner)
     }
 }

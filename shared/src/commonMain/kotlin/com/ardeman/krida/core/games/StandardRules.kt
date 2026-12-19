@@ -13,8 +13,8 @@ object StandardRules {
     val ludo: LudoRules get() = LudoRules(LudoOptions(blocksStopPassing = true))
     /** Perang kapal with the classic alternate-shot rule (a hit does not play again). */
     val perangKapal: PerangKapalRules get() = PerangKapalRules(PerangKapalOptions())
-    /** Gaple without partners: matchmaking never pairs strangers into teams in v1. */
-    val gaple: GapleRules get() = GapleRules(GapleOptions())
+    /** Gaple without partners: matchmaking never pairs strangers into teams in v1. Match to 250 is on. */
+    val gaple: GapleRules get() = GapleRules(GapleOptions(match = true))
     /** Werewolf has no host options in v1. */
     val werewolf: WerewolfGame get() = WerewolfGame
     /** Balok with the turn passing after every placement, line clears included. */

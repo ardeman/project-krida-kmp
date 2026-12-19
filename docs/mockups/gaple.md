@@ -26,9 +26,10 @@ Picked by the owner, 2026-11-12.
 - **Round end:** a player empties their hand ("domino"), or nobody can play ("gaple"). In a
   gaple the lowest pip total in hand wins the round; ties go to the earlier seat after the
   last player to place a tile.
-- **Scoring:** one hand is the game (owner, 2026-12-06), like the other games. The winner
-  (or team) scores the pips left in every other hand (with partners, the partner's pips are
-  not counted). There is no match to 100.
+- **Scoring:** the winner (or team) scores the pips left in every other hand (with partners,
+  the partner's pips are not counted). **Match to 250** is a pre-game option, default on
+  (owner, 2026-12-19): scores add up and the first to 250 wins; the previous hand's winner
+  opens the next hand with any tile. Off keeps one hand as the game.
 - **Bots:** easy plays a random fitting tile; normal plays the heaviest fitting tile; hard
   also keeps ends it can follow and blocks ends the next seat just passed on. Covered in
   shared tests.
@@ -49,7 +50,8 @@ Picked by the owner, 2026-11-12.
   / "Sambung ujungnya, habiskan kartumu."
 - Play card: **Play on** (This phone | Nearby | Online), seat tiles for 2–4, then a
   **Partners** chip pair (Off | Across 2 v 2) shown only with 4 seats. Hint line:
-  "No tile fits? Pass. One hand decides the winner."
+  "No tile fits? Pass. Scores add up; first to 250 wins." (Match off: "One hand decides the
+  winner.")
 
 ## Table screen
 
@@ -97,7 +99,7 @@ team with partners) with pips left and points. The winner's row is gold. **To me
   closing both ends, and other house scoring.
 - Two people on one phone.
 - Partners in quick match / public rooms.
-- A match of several hands.
+- House scoring beyond leftover pips to 250.
 
 ## Implementation order
 

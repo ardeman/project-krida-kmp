@@ -8972,6 +8972,102 @@
         }
       }
     },
+    "Match to 250": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match to 250"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sampai 250"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidup"
+          }
+        }
+      }
+    },
+    "No tile fits? Pass. Scores add up; first to 250 wins.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No tile fits? Pass. Scores add up; first to 250 wins."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tak ada yang cocok? Pas. Poin dijumlahkan; yang sampai 250 duluan menang."
+          }
+        }
+      }
+    },
+    "After the first hand, the winner of the previous hand opens the next hand with any tile.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the first hand, the winner of the previous hand opens the next hand with any tile."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setelah ronde pertama, pemenang ronde sebelumnya membuka ronde berikutnya dengan kartu apa saja."
+          }
+        }
+      }
+    },
+    "A hand ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins that hand.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A hand ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins that hand."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satu ronde selesai kalau ada yang kartunya habis (domino) atau tak ada yang bisa jalan (gaple): mata terkecil di tangan menang ronde itu."
+          }
+        }
+      }
+    },
+    "Scores add up. The first to 250 wins.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scores add up. The first to 250 wins."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poin dijumlahkan. Yang sampai 250 duluan menang."
+          }
+        }
+      }
+    },
     "%lld face down": {
       "localizations": {
         "en": {

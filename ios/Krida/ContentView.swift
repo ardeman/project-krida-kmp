@@ -1451,6 +1451,7 @@ struct GameRoomOptions: View {
     @AppStorage(GapleSettings.seatsKey) private var gapleSeatsText = ""
     @AppStorage(GapleSettings.partnersKey) private var gaplePartners = false
     @AppStorage(GapleSettings.drawKey) private var gapleDraw = false
+    @AppStorage(GapleSettings.matchKey) private var gapleMatch = true
 
     var body: some View {
         switch rules {
@@ -1468,7 +1469,12 @@ struct GameRoomOptions: View {
                         Segmented(options: [(false, "Off", nil), (true, "Until it fits", nil)], selection: $gapleDraw, label: "Drawing")
                     }
                 }
-                RuleHint(text: "No tile fits? Pass. One hand decides the winner.")
+                SettingRow(label: "Match to 250") {
+                    Segmented(options: [(false, "Off", nil), (true, "On", nil)], selection: $gapleMatch, label: "Match to 250")
+                }
+                RuleHint(text: gapleMatch
+                    ? "No tile fits? Pass. Scores add up; first to 250 wins."
+                    : "No tile fits? Pass. One hand decides the winner.")
             }
         case .ularTangga:
             SettingRow(label: "Rules") { UlarTanggaOptionChips() }

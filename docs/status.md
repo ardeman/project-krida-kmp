@@ -5,6 +5,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 ## Next
 
+- **Gaple match to 250 (2026-12-19):** optional, default on ([decisions.md](decisions.md)).
+  Each hand scores leftover pips; first to 250 wins; the previous winner opens the next hand.
+  Off keeps one hand. Built on Android and iOS; not yet played on a phone.
+
 - **Owner dashboard (2026-12-19):** `/dashboard/` is the owner dashboard: usage, verified store orders, tax and proceeds when the store sends them, and Partner share. `/statistik/` redirects there. Remove ads is counted after the app reports the receipt. The relay and the dashboard page are deployed; this URL change is not. The iPhone debug build is installed; the Pixel was not connected. Open: site deploy, then a signed-in look, and the next app so a phone reports Remove ads.
 
 - **Bot thinking pause (2026-12-19):** computers wait about 1.2 s before a move
@@ -199,7 +203,8 @@ file in the same commit when an item is done or a new one comes up. Last updated
   hit pegs on ships, the ring on the last shot, result card; then two people on one phone
   with the pass cover; then nearby and online, iPhone ↔ Pixel, both languages and themes).
 - **Gaple** (fifth game): rules picked by the owner 2026-11-12 (2–4 seats with partners
-  across, balak enam opens, pass when no tile fits, one hand decides the winner). Mockup approved
+  across, balak enam opens, pass when no tile fits). Match to 250 is default on
+  (2026-12-19). Mockup approved
   ([mockups/gaple.md](mockups/gaple.md)). Shared rules, board layout, bots, turn-timeout
   move and tests done; relay allows `gaple/2`–`/4` (deploys with the next relay push).
   Android on this phone is done: you against 1–3 computers, partners with 4 seats,

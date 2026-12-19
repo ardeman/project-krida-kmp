@@ -585,6 +585,11 @@
     <string name="gaple_card_players">2–4 players</string>
     <string name="gaple_card_tagline">Match the ends, empty your hand.</string>
     <string name="gaple_hint">No tile fits? Pass. One hand decides the winner.</string>
+    <string name="gaple_hint_match">No tile fits? Pass. Scores add up; first to 250 wins.</string>
+    <string name="gaple_match">Match to 250</string>
+    <string name="gaple_match_off">Off</string>
+    <string name="gaple_match_on">On</string>
+    <string name="gaple_round_to">Round %1$d · to 250</string>
     <string name="gaple_detail_computer">You against the computer. Hands stay hidden.</string>
     <string name="gaple_detail_phone">Pass the phone round; a cover hides each hand.</string>
     <string name="gaple_detail_mixed">Pass the phone round; computers play on their own.</string>
@@ -623,11 +628,14 @@
     <string name="gaple_your_team_wins">Your team wins!</string>
     <string name="gaple_rule_tiles">A double-six set of 28 tiles. Everyone gets 7; with 2 or 3 players the rest stay face down.</string>
     <string name="gaple_rule_open">The game opens with balak enam [6|6], or the highest double if nobody holds it.</string>
+    <string name="gaple_rule_open_next">After the first hand, the winner of the previous hand opens the next hand with any tile.</string>
     <string name="gaple_rule_play">A tile must match an open end. Tap one that fits only one end to play it; if it fits both, the matching ends light up — tap the one you want.</string>
     <string name="gaple_rule_pass">No tile fits? You pass. There is no drawing.</string>
     <string name="gaple_rule_draw">No tile fits? You draw from the face-down tiles until one fits, and pass only when none are left.</string>
     <string name="gaple_rule_end">The game ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins.</string>
+    <string name="gaple_rule_hand_end">A hand ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins that hand.</string>
     <string name="gaple_rule_score">The winner scores the pips left in the other hands.</string>
+    <string name="gaple_rule_match">Scores add up. The first to 250 wins.</string>
     <string name="gaple_rule_partners">Partners: seats across play as a team and share one score.</string>
     <string name="gaple_rule_timer">15 seconds a turn: when time runs out the phone plays your heaviest fitting tile.</string>
     <string name="gaple_you_play">You play %1$d|%2$d</string>

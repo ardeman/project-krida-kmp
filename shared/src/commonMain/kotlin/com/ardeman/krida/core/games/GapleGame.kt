@@ -19,9 +19,18 @@ data class GapleOptions(
      * fits, and passes only when none are left. Nothing is set aside with 4 seats.
      */
     val draw: Boolean = false,
+    /**
+     * Several hands: leftover pips add up, first to [GapleGame.MATCH] wins, and the previous
+     * hand's winner opens the next hand with any tile. The wire default is off so an omitted
+     * field still means one hand (an older host). The apps and quick match turn it on.
+     */
+    val match: Boolean = false,
 ) {
     /** For Swift, which does not see Kotlin default arguments. */
-    constructor() : this(false, false)
+    constructor() : this(false, false, false)
+
+    /** Older Swift call sites that only pass partners and drawing. */
+    constructor(partners: Boolean, draw: Boolean) : this(partners, draw, false)
 }
 
 /** A double-six tile, stored with [a] ≤ [b]. */
@@ -112,6 +121,8 @@ object GapleGame : GameRules<GapleState, GapleMove>, PrivateStateRules<GapleStat
     const val HAND = 7
     const val LEFT = 0
     const val RIGHT = 1
+    /** Match target when [GapleOptions.match] is on: first seat or team to this score wins. */
+    const val MATCH = 250
 
     /** All 28 tiles of a double-six set. */
     val SET: List<GapleTile> = (0..6).flatMap { a -> (a..6).map { b -> GapleTile(a, b) } }
@@ -366,6 +377,8 @@ object GapleGame : GameRules<GapleState, GapleMove>, PrivateStateRules<GapleStat
         val gained = (0 until n).filter { state.team(it) != state.team(winner) }.sumOf { pipsLeft[it] }
         val points = List(n) { if (state.team(it) == state.team(winner)) gained else 0 }
         val scores = state.scores.mapIndexed { i, s -> s + points[i] }
+        // One hand ends the game. A match keeps dealing until the hand winner reaches [MATCH].
+        val finished = !state.options.match || scores[winner] >= MATCH
         return state.copy(
             scores = scores,
             roundOver = true,
@@ -373,8 +386,8 @@ object GapleGame : GameRules<GapleState, GapleMove>, PrivateStateRules<GapleStat
             roundWinner = winner,
             roundPips = pipsLeft,
             roundPoints = points,
-            finished = true,
-            winner = winner,
+            finished = finished,
+            winner = if (finished) winner else null,
             lastPasses = emptyList(),
         )
     }

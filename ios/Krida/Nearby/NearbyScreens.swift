@@ -385,7 +385,7 @@ struct RoomLobby: View {
             .multilineTextAlignment(.center)
             // "How to play" with the host's options, so a guest knows the rules before the start.
             // Older hosts send none; the game's own Rules button has them then.
-            if room.congklakOptions != nil || room.ularOptions != nil || room.ludoOptions != nil || room.balokOptions != nil || room.perangKapalOptions != nil {
+            if room.congklakOptions != nil || room.ularOptions != nil || room.ludoOptions != nil || room.balokOptions != nil || room.perangKapalOptions != nil || room.gapleOptions != nil {
                 Button { showRules = true } label: { Text("How to play") }
                     .buttonStyle(SecondaryButtonStyle())
             }
@@ -401,6 +401,8 @@ struct RoomLobby: View {
                 BalokRulesSheet(options: options)
             } else if let options = room.perangKapalOptions {
                 PerangKapalRulesSheet(hitPlaysAgain: options.hitPlaysAgain)
+            } else if let options = room.gapleOptions {
+                GapleRulesSheet(partners: options.partners, drawing: options.draw, match: options.match)
             }
         }
     }

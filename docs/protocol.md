@@ -113,13 +113,18 @@ Gaple uses the same per-seat views: each guest's `state` carries only its own ha
 `hands` (the others are empty lists until `roundOver`, when every hand is shown), `handCounts`
 for everyone, and never the set-aside tiles (`aside`). Every played tile is public, so `last`
 is sent unchanged. Seats with no fitting tile are skipped by the host and listed in
-`lastPasses`; there is no pass intent. A hand ends the game: `finished` and `winner` are set
-together. `{"next":true}` from seat 0 still deals another hand only when a state is between
-hands and not finished; current games do not produce that state.
+`lastPasses`; there is no pass intent. With `options.match` off, a hand ends the game:
+`finished` and `winner` are set together. With it on, a hand that leaves every score below
+250 sets `roundOver` and `roundWinner` and leaves `finished` false; seat 0 then sends
+`{"next":true}` to deal the next hand, which the previous winner opens with any tile. The
+first seat or team to 250 sets `finished` and `winner`. `{"next":true}` is legal only
+between hands while the game is not finished.
 `options.draw` (optional, default `false`) turns on drawing with 2–3 seats: the host moves
 set-aside tiles into a stuck seat's hand until one fits, and lists how many each seat drew
 in `lastDraws` (optional, one count per seat, empty when nobody drew). There is still no
-draw intent. Older peers ignore both fields; the `protocol` version is unchanged.
+draw intent. `options.match` (optional, default `false`) plays several hands to 250; an
+omitted field stays one hand, so an older host keeps its meaning. New apps and quick match
+send `true`. Older peers ignore the new fields; the `protocol` version is unchanged.
 
 Congklak's `state` carries `tembakAfterStore` (optional, default `false`): the host's choice
 of the Indonesian tembak rule, under which a tembak only counts once the turn's sowing has
