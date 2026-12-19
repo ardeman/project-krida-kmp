@@ -637,7 +637,8 @@ account gets its code on its first `GET /v1/testers/me`.
 `GET /v1/testers/me` includes `code` for a user, or a `promos` list for staff (newest 40:
 `{code, name, contact, points, joined, purchases, renewals, pending, reversed, approved,
 active, stars, stopped}` — the same invite counts as each partner's results card, plus approved
-commission IDR and invite stars). An
+commission IDR and invite stars). `purchases` and `renewals` leave out orders that were reversed;
+those stay in `reversed`. An
 admin's answer also has what a user's has (`code`, `points`, `partner`, `payout`, `rewards`),
 with their own reports in `ownReports`; reviewing their own report or unlinking their own
 game account answers `own` (403). There
@@ -793,7 +794,8 @@ Staff stop or resume a code with `POST /v1/testers/invite-stars` `{code, stop}` 
 audited; `missing` 404, `own` 403). Commission is not affected.
 
 `GET /v1/testers/me` adds `partner` (joined, purchases, renewals, pending, reversed, approved IDR)
-for code holders and `partnerOrders` only for the owner. `POST /v1/testers/partner`
+for code holders and `partnerOrders` only for the owner. `purchases` and `renewals` leave out
+reversed orders. `POST /v1/testers/partner`
 requires the owner session and fresh email step-up. Match the order to the production
 store report and check for refunds and self-referrals. Submit
 `{action:"approve",store,order,net}` with positive whole IDR after 30 days.

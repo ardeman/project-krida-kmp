@@ -60,7 +60,7 @@ test("first paid order only, 30 days, integer net proceeds and owner review", as
   await reverseSale(db, sale.store, sale.order);
   await recordSale(db, "a", sale);
   assert.equal(await reviewPartner(db, { ...approve, order: "later" }, due + 5000), false);
-  assert.deepEqual({ ...await partnerSummary(db, "p") }, { joined: 1, purchases: 1, renewals: 0, pending: 0, reversed: 1, approved: 0 });
+  assert.deepEqual({ ...await partnerSummary(db, "p") }, { joined: 1, purchases: 0, renewals: 0, pending: 0, reversed: 1, approved: 0 });
 });
 test("one receipt cannot earn on two accounts", async () => {
   const db = fixture();
@@ -103,7 +103,7 @@ for (const store of ["apple", "play"]) {
     await reverseSale(db, store, month(2).order);
     assert.equal(await reviewPartner(db, { ...approve, store, order: month(4).order }), false);
     assert.deepEqual({ ...await partnerSummary(db, "p") },
-      { joined: 1, purchases: 1, renewals: 3, pending: 0, reversed: 1, approved: 3231 + 2 * 807 });
+      { joined: 1, purchases: 1, renewals: 2, pending: 0, reversed: 1, approved: 3231 + 2 * 807 });
   });
 }
 

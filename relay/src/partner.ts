@@ -173,8 +173,8 @@ export async function reviewPartner(db: D1Database, input: Record<string, unknow
 
 export async function partnerSummary(db: D1Database, partner: string) {
   return db.prepare(`${ELIGIBLE_OWN}
-    SELECT COUNT(DISTINCT r.buyer) AS joined, COUNT(CASE WHEN e.renewal=0 THEN 1 END) AS purchases,
-    COUNT(CASE WHEN e.renewal>0 THEN 1 END) AS renewals,
+    SELECT COUNT(DISTINCT r.buyer) AS joined, COUNT(CASE WHEN e.renewal=0 AND COALESCE(o.state,'')!='reversed' THEN 1 END) AS purchases,
+    COUNT(CASE WHEN e.renewal>0 AND COALESCE(o.state,'')!='reversed' THEN 1 END) AS renewals,
     COUNT(CASE WHEN o.state='pending' THEN 1 END) AS pending,
     COUNT(CASE WHEN o.state='reversed' THEN 1 END) AS reversed,
     COALESCE(SUM(CASE WHEN o.state='approved' THEN o.commission ELSE 0 END),0) AS approved
@@ -214,8 +214,8 @@ export async function staffPromos(db: D1Database, limit = 40): Promise<StaffProm
     LEFT JOIN (
       SELECT r.partner AS person_id,
         COUNT(DISTINCT r.buyer) AS joined,
-        COUNT(CASE WHEN e.renewal = 0 THEN 1 END) AS purchases,
-        COUNT(CASE WHEN e.renewal > 0 THEN 1 END) AS renewals,
+        COUNT(CASE WHEN e.renewal = 0 AND COALESCE(o.state, '') != 'reversed' THEN 1 END) AS purchases,
+        COUNT(CASE WHEN e.renewal > 0 AND COALESCE(o.state, '') != 'reversed' THEN 1 END) AS renewals,
         COUNT(CASE WHEN o.state = 'pending' THEN 1 END) AS pending,
         COUNT(CASE WHEN o.state = 'reversed' THEN 1 END) AS reversed,
         COALESCE(SUM(CASE WHEN o.state = 'approved' THEN o.commission ELSE 0 END), 0) AS approved

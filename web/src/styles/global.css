@@ -1133,6 +1133,12 @@ form.uji-card .uji-field:last-of-type { margin-bottom: 0; }
 .uji-person { min-width: 0; overflow-wrap: anywhere; }
 .uji-report.uji-row-head:not(:last-child) { margin-bottom: 0; }
 .uji-code.ajak-row-code { flex: none; margin: 0; padding: 5px 10px; border-radius: 10px; font-size: 14px; }
+.ajak-bar { display: grid; grid-template-columns: minmax(0, 1fr) 2.2em; gap: 8px; align-items: center; margin-top: 6px; padding: 6px 0; cursor: pointer; }
+.ajak-bar-n { text-align: end; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.ajak-track { display: block; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.ajak-track i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.ajak-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+.ajak-bar .uji-tip-text { width: max-content; max-width: min(20rem, calc(100vw - 3rem)); }
 .uji-rows--people { grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
 @media (max-width: 560px) {
   .uji-rows--people .uji-row-head { flex-direction: column; align-items: flex-start; }

@@ -718,7 +718,8 @@ were called prize points ("poin hadiah"), and app versions before the rename sti
 and table names (`points`, `prize_points`). On Invite the commission is one amount, ready to
 withdraw, with what is in process and paid beside it; the results card holds counts only.
 On the owner (and admin) Invite list, each person's code also shows those counts so the
-owner can compare partners without signing in as them (owner, 2026-12-15).
+owner can compare partners without signing in as them (owner, 2026-12-15). A reversed purchase
+or renewal is not counted in those purchase totals; it stays in the reversed count (owner, 2026-12-19).
 
 ### Admins (owner, 2026-12-15)
 

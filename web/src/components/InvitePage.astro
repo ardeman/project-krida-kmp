@@ -229,6 +229,7 @@ ${site}?ref=(write your code)`,
 </script>
 <script is:inline src={`${root}/partner-payouts.js`} is:inline></script>
 <script is:inline src={`${root}/uji-stepup.js`} is:inline></script>
+<script is:inline src={`${root}/uji-tip.js`}></script>
 <script is:inline>
   const form = document.getElementById("ajak-form");
   const lang = (form && form.dataset.lang) || "id";
@@ -298,24 +299,49 @@ ${site}?ref=(write your code)`,
   let staffTab = "";
   const openPartners = new Set();
 
-  /** One muted line of invite counts. Zeros stay off the line. */
-  function promoSummary(row) {
+  /** One joined bar per partner. The other counts wait in a hover or tap tooltip. */
+  function promoChart(row, top) {
     const n = (v) => Number(v) || 0;
-    const bit = (count, id, one, many) => count
-      ? t(count + " " + id, count + " " + (count === 1 ? one : many))
-      : "";
-    const parts = [
-      bit(n(row.joined), "bergabung", "joined", "joined"),
-      bit(n(row.purchases), "beli", "purchase", "purchases"),
-      bit(n(row.renewals), "perpanjangan", "renewal", "renewals"),
-      bit(n(row.pending), "menunggu", "waiting", "waiting"),
-      bit(n(row.reversed), "dibatalkan", "reversed", "reversed"),
-    ].filter(Boolean);
+    const joined = n(row.joined);
+    const details = [
+      [joined, t("Bergabung", "Joined")],
+      [n(row.purchases), t("Pembelian pertama", "First purchase")],
+      [n(row.renewals), t("Perpanjangan", "Renewal")],
+      [n(row.pending), t("Menunggu", "Waiting")],
+      [n(row.reversed), t("Dikembalikan", "Refunded")],
+    ].filter(([count]) => count);
     const approved = n(row.approved);
     const active = n(row.active);
-    if (approved) parts.push(t("disetujui " + money(approved), "approved " + money(approved)));
-    if (active) parts.push(t(active + " aktif, " + n(row.stars) + " bintang", active + " active, " + n(row.stars) + " stars"));
-    return parts.length ? parts.join(" · ") : t("Belum ada aktivitas", "No activity yet");
+    if (approved) details.push([money(approved), t("Disetujui", "Approved")]);
+    if (active) details.push([t(active + " aktif, " + n(row.stars) + " bintang", active + " active, " + n(row.stars) + " stars"), ""]);
+    if (!details.length) {
+      const empty = document.createElement("p");
+      empty.className = "uji-muted uji-row-sub";
+      empty.textContent = t("Belum ada aktivitas", "No activity yet");
+      return empty;
+    }
+    const box = document.createElement("div");
+    box.className = "ajak-bar uji-tip uji-row-sub";
+    box.tabIndex = 0;
+    const track = document.createElement("span");
+    track.className = "ajak-track";
+    const fill = document.createElement("i");
+    fill.style.width = joined ? Math.max(4, joined / top * 100) + "%" : "0";
+    track.appendChild(fill);
+    const count = document.createElement("span");
+    count.className = "ajak-bar-n";
+    count.textContent = String(joined);
+    const tip = document.createElement("span");
+    tip.className = "uji-tip-text";
+    tip.setAttribute("role", "tooltip");
+    details.forEach(([value, label]) => {
+      const line = document.createElement("p");
+      line.textContent = label ? label + " " + value : value;
+      tip.appendChild(line);
+    });
+    box.append(track, count, tip);
+    box.setAttribute("aria-label", details.map(([value, label]) => label ? label + " " + value : value).join(", "));
+    return box;
   }
 
   /** Staff: stops or resumes a code's invite stars; its commission stays as it is. */
@@ -563,6 +589,7 @@ ${site}?ref=(write your code)`,
     const people = document.createElement("div");
     people.className = "uji-rows";
     if (!promos.length) lineIn(people, t("Belum ada kode.", "No codes yet.")).className = "uji-muted";
+    const barTop = Math.max(1, ...promos.map((row) => Number(row.joined) || 0));
     promos.forEach((row) => {
       const item = document.createElement("details");
       item.className = "uji-report";
@@ -585,7 +612,7 @@ ${site}?ref=(write your code)`,
         title.appendChild(mail);
       } else title.textContent = row.contact || "";
       person.appendChild(title);
-      lineIn(person, promoSummary(row)).className = "uji-muted uji-row-sub";
+      person.appendChild(promoChart(row, barTop));
       const code = document.createElement("span");
       code.className = "uji-code ajak-row-code";
       code.textContent = row.code;
@@ -601,6 +628,7 @@ ${site}?ref=(write your code)`,
       people.appendChild(item);
     });
     partnersPanel.appendChild(people);
+    window.bindUjiTips?.(partnersPanel);
     out.append(tabs, ordersPanel, partnersPanel);
     pick(staffTab === "partners" ? "partners" : "orders");
   }
