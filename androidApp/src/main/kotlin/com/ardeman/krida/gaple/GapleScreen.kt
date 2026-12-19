@@ -843,6 +843,10 @@ private fun RoundCard(
     CardFrame {
         Text(title, style = Theme.font(20, FontWeight.Black, Theme.ink))
         ScoreTable(table, state, scoreRows(state))
+        if (state.roundDoubled) Text(
+            stringResource(R.string.gaple_doubled),
+            style = Theme.font(14, FontWeight.Bold, Theme.muted),
+        )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!dealing) CountdownRing(seconds, total, size = 40.dp)
             if (!table.isHost) {
@@ -904,6 +908,10 @@ private fun ResultCard(table: GapleTable, state: GapleState, onExit: () -> Unit,
         title = title, won = won, detail = detail, note = note, gameId = "gaple", mySeat = me,
         online = table.canEmote, grantKey = state, places = places, content = {
         ScoreTable(table, state, scoreRows(state).sortedByDescending { it.total })
+        if (state.roundDoubled) Text(
+            stringResource(R.string.gaple_doubled),
+            style = Theme.font(14, FontWeight.Bold, Theme.muted),
+        )
     }, buttons = {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             SecondaryButton(stringResource(R.string.congklak_to_menu), onExit, Modifier.weight(1f), tint = Theme.muted)
@@ -934,6 +942,7 @@ internal fun GapleRulesSheet(partners: Boolean, drawing: Boolean, match: Boolean
                     if (drawing) R.string.gaple_rule_draw else R.string.gaple_rule_pass,
                     if (match) R.string.gaple_rule_hand_end else R.string.gaple_rule_end,
                     R.string.gaple_rule_score,
+                    R.string.gaple_rule_double,
                     if (match) R.string.gaple_rule_match else null,
                     if (partners) R.string.gaple_rule_partners else null,
                     R.string.gaple_rule_timer,

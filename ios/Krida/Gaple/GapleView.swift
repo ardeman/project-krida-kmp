@@ -743,6 +743,12 @@ private struct GapleBoardView: View {
         return cardFrame {
             Text(title).font(Theme.font(20 * s, .black)).multilineTextAlignment(.center)
             scoreTable(scoreRows(state))
+            if state.roundDoubled {
+                Text("The last tile fit both ends, so the points are doubled.")
+                    .font(Theme.font(14 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center)
+            }
             HStack(spacing: 12 * s) {
                 if !model.dealing {
                     CountdownRing(seconds: model.roundSeconds, total: model.total, size: 40)
@@ -844,6 +850,12 @@ private struct GapleBoardView: View {
         }
         return ResultPanel(title: title, won: won, detail: detail.isEmpty ? nil : detail, note: note, gameId: "gaple", mySeat: meOpt, online: table.canEmote, grantKey: "gaple", places: places) {
             scoreTable(scoreRows(state).sorted { $0.total > $1.total })
+            if state.roundDoubled {
+                Text("The last tile fit both ends, so the points are doubled.")
+                    .font(Theme.font(14 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center)
+            }
         } buttons: {
             HStack(spacing: 10 * s) {
                 Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
@@ -887,6 +899,7 @@ struct GapleRulesSheet: View {
             ? "A hand ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins that hand."
             : "The game ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins.")
         list.append("The winner scores the pips left in the other hands.")
+        list.append("If the last tile fits both ends, those points are doubled.")
         if match { list.append("Scores add up. The first to 250 wins.") }
         if partners { list.append("Partners: seats across play as a team and share one score.") }
         list.append("15 seconds a turn: when time runs out the phone plays your heaviest fitting tile.")

@@ -10,6 +10,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Off keeps one hand. Play 1.0.18 is published. App Store 1.0.18 is waiting for review.
   Not yet played on a phone.
 
+- **Gaple double on both ends (2026-12-19):** going out with a tile that fits both open
+  ends doubles the leftover pips ([decisions.md](decisions.md)). A gaple does not double.
+  Target stays 250. Not in 1.0.18. Not yet played on a phone.
+
 - **Owner dashboard (2026-12-19):** `/dashboard/` is the owner dashboard: usage, verified store orders, tax and proceeds when the store sends them, and Partner share. `/statistik/` redirects there. Remove ads is counted after the app reports the receipt. The relay and the dashboard page are deployed; this URL change is not. The iPhone debug build is installed; the Pixel was not connected. Open: site deploy, then a signed-in look, and the next app so a phone reports Remove ads.
 
 - **Bot thinking pause (2026-12-19):** computers wait about 1.2 s before a move

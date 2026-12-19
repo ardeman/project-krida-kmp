@@ -27,7 +27,9 @@ Picked by the owner, 2026-11-12.
   gaple the lowest pip total in hand wins the round; ties go to the earlier seat after the
   last player to place a tile.
 - **Scoring:** the winner (or team) scores the pips left in every other hand (with partners,
-  the partner's pips are not counted). **Match to 250** is a pre-game option, default on
+  the partner's pips are not counted). If the last tile fits both open ends, those points
+  are doubled (owner, 2026-12-19), including when both ends show the same number. A gaple
+  does not double. **Match to 250** is a pre-game option, default on
   (owner, 2026-12-19): scores add up and the first to 250 wins; the previous hand's winner
   opens the next hand with any tile. Off keeps one hand as the game.
 - **Bots:** easy plays a random fitting tile; normal plays the heaviest fitting tile; hard
@@ -95,11 +97,9 @@ team with partners) with pips left and points. The winner's row is gold. **To me
 
 ## Out of scope for v1
 
-- "Ngocok" bonuses, extra points for ending on a double or for
-  closing both ends, and other house scoring.
+- "Ngocok" bonuses, extra points for ending on a double, and other house scoring.
 - Two people on one phone.
 - Partners in quick match / public rooms.
-- House scoring beyond leftover pips to 250.
 
 ## Implementation order
 

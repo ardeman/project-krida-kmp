@@ -616,6 +616,8 @@
     <string name="gaple_rule_end">Permainan selesai kalau ada yang kartunya habis (domino) atau tak ada yang bisa jalan (gaple): mata terkecil di tangan menang.</string>
     <string name="gaple_rule_hand_end">Satu ronde selesai kalau ada yang kartunya habis (domino) atau tak ada yang bisa jalan (gaple): mata terkecil di tangan menang ronde itu.</string>
     <string name="gaple_rule_score">Pemenang dapat poin dari sisa mata di tangan lawan.</string>
+    <string name="gaple_rule_double">Kalau kartu terakhir cocok di kedua ujung, poinnya dikali 2.</string>
+    <string name="gaple_doubled">Kartu terakhir cocok di kedua ujung, jadi poinnya dikali 2.</string>
     <string name="gaple_rule_match">Poin dijumlahkan. Yang sampai 250 duluan menang.</string>
     <string name="gaple_rule_partners">Berpasangan: kursi yang berhadapan satu tim dan berbagi satu skor.</string>
     <string name="gaple_rule_timer">15 detik tiap giliran: kalau waktu habis, ponsel memainkan kartumu yang cocok dan paling berat.</string>

@@ -632,6 +632,8 @@
     <string name="gaple_rule_end">The game ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins.</string>
     <string name="gaple_rule_hand_end">A hand ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins that hand.</string>
     <string name="gaple_rule_score">The winner scores the pips left in the other hands.</string>
+    <string name="gaple_rule_double">If the last tile fits both ends, those points are doubled.</string>
+    <string name="gaple_doubled">The last tile fit both ends, so the points are doubled.</string>
     <string name="gaple_rule_match">Scores add up. The first to 250 wins.</string>
     <string name="gaple_rule_partners">Partners: seats across play as a team and share one score.</string>
     <string name="gaple_rule_timer">15 seconds a turn: when time runs out the phone plays your heaviest fitting tile.</string>

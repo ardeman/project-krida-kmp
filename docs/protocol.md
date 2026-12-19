@@ -124,7 +124,9 @@ set-aside tiles into a stuck seat's hand until one fits, and lists how many each
 in `lastDraws` (optional, one count per seat, empty when nobody drew). There is still no
 draw intent. `options.match` (optional, default `false`) plays several hands to 250; an
 omitted field stays one hand, so an older host keeps its meaning. New apps and quick match
-send `true`. Older peers ignore the new fields; the `protocol` version is unchanged.
+send `true`. `roundDoubled` (optional, default `false`) is true when the hand ended because
+the last tile fit both open ends and the leftover pips were doubled; `roundPoints` already
+holds the doubled number. Older peers ignore the new fields; the `protocol` version is unchanged.
 
 Congklak's `state` carries `tembakAfterStore` (optional, default `false`): the host's choice
 of the Indonesian tembak rule, under which a tembak only counts once the turn's sowing has

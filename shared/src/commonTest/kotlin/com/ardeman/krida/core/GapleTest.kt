@@ -205,10 +205,39 @@ class GapleTest {
         assertTrue(end.roundOver)
         assertEquals("domino", end.roundEnd)
         assertEquals(0, end.roundWinner)
-        assertEquals(listOf(16, 0, 0), end.roundPoints)
-        assertEquals(listOf(16, 0, 0), end.scores)
+        // [6|6] leaves the same number on both ends, so [6|2] fits both and the score doubles.
+        assertTrue(end.roundDoubled)
+        assertEquals(listOf(32, 0, 0), end.roundPoints)
+        assertEquals(listOf(32, 0, 0), end.scores)
         assertTrue(end.finished)
         assertEquals(0, end.winner)
+    }
+
+    @Test
+    fun goingOutOnOneEndDoesNotDouble() {
+        // Ends 6 and 3. [6|2] fits only the left end.
+        val s = state(
+            hands = listOf(listOf(t(6, 2)), listOf(t(5, 4), t(1, 0))),
+            line = listOf(GaplePlaced(6, 3)),
+        )
+        val end = game.apply(s, 0, GapleMove(t(6, 2), GapleGame.LEFT), Random(0))
+        assertEquals("domino", end.roundEnd)
+        assertFalse(end.roundDoubled)
+        assertEquals(listOf(10, 0), end.roundPoints)
+    }
+
+    @Test
+    fun goingOutOnEitherEndDoublesTheLeftoverPips() {
+        // Ends 6 and 3. [6|3] fits both, so 10 leftover pips become 20.
+        val s = state(
+            hands = listOf(listOf(t(6, 3)), listOf(t(5, 4), t(1, 0))),
+            line = listOf(GaplePlaced(6, 3)),
+        )
+        val end = game.apply(s, 0, GapleMove(t(6, 3), GapleGame.LEFT), Random(0))
+        assertEquals("domino", end.roundEnd)
+        assertTrue(end.roundDoubled)
+        assertEquals(listOf(20, 0), end.roundPoints)
+        assertEquals(listOf(20, 0), end.scores)
     }
 
     @Test
@@ -225,6 +254,7 @@ class GapleTest {
         assertEquals(1, end.winner)
         assertEquals(listOf(10, 3, 7), end.roundPips)
         assertEquals(listOf(0, 17, 0), end.roundPoints)
+        assertFalse(end.roundDoubled)
     }
 
     @Test
@@ -248,9 +278,10 @@ class GapleTest {
             partners = true,
         )
         val end = game.apply(s, 0, GapleMove(t(6, 2), GapleGame.RIGHT), Random(0))
-        assertEquals(listOf(10, 0, 10, 0), end.roundPoints)
-        assertEquals(listOf(10, 0, 10, 0), end.scores)
-        assertEquals(listOf(10, 0), game.totals(end))
+        assertTrue(end.roundDoubled)
+        assertEquals(listOf(20, 0, 20, 0), end.roundPoints)
+        assertEquals(listOf(20, 0, 20, 0), end.scores)
+        assertEquals(listOf(20, 0), game.totals(end))
     }
 
     @Test
@@ -287,7 +318,7 @@ class GapleTest {
         assertFalse(hand.finished)
         assertNull(hand.winner)
         assertEquals(0, hand.roundWinner)
-        assertEquals(listOf(9, 240), hand.scores)
+        assertEquals(listOf(18, 240), hand.scores)
         assertNull(game.validate(hand, 0, GapleMove(next = true)))
         val next = game.apply(hand, 0, GapleMove(next = true), Random(3))
         assertEquals(2, next.round)
@@ -304,7 +335,7 @@ class GapleTest {
         val end = game.apply(last, 0, GapleMove(t(6, 2), GapleGame.RIGHT), Random(0))
         assertTrue(end.finished)
         assertEquals(0, end.winner)
-        assertEquals(listOf(250, 240), end.scores)
+        assertEquals(listOf(259, 240), end.scores)
         assertEquals("finished", game.validate(end, 0, GapleMove(next = true)))
     }
 

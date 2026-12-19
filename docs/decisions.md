@@ -394,6 +394,10 @@ in the same commit as the code.
   winner opens the next hand with any tile, so it need not be balak 6. Off keeps the one-hand
   game. The wire default stays off so an omitted field still means one hand; the apps and
   quick match send it on.
+- **Double when the last tile fits both ends (owner, 2026-12-19):** if someone goes out
+  with a tile that fits both open ends, the leftover pips are doubled. Same number on both
+  ends counts: the tile can go on either side. A gaple (nobody can play) does not double.
+  The match target stays 250.
 - **Ad between rounds (owner, 2026-11-12; every finish 2026-11-14):** against computers only,
   Play again opens with the shared interstitial (`Ads.afterGame`) when one is ready; none
   in rooms, none after "Remove ads".

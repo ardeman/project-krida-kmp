@@ -83,6 +83,11 @@ data class GapleState(
     val roundPips: List<Int> = emptyList(),
     /** Points each seat gained this round. */
     val roundPoints: List<Int> = emptyList(),
+    /**
+     * The hand ended because someone went out with a tile that fit both open ends, so the
+     * leftover pips were doubled. False for a gaple, and when the tile fit only one end.
+     */
+    val roundDoubled: Boolean = false,
     val finished: Boolean = false,
     /** Winning seat (with partners, either teammate's seat: the round winner's). */
     val winner: Int? = null,
@@ -275,6 +280,7 @@ object GapleGame : GameRules<GapleState, GapleMove>, PrivateStateRules<GapleStat
             roundWinner = null,
             roundPips = emptyList(),
             roundPoints = emptyList(),
+            roundDoubled = false,
             lastSeat = null,
             lastTile = null,
             lastEnd = null,
@@ -298,6 +304,8 @@ object GapleGame : GameRules<GapleState, GapleMove>, PrivateStateRules<GapleStat
     private fun play(state: GapleState, seat: Int, tile: GapleTile, end: Int?): GapleState {
         val hands = state.hands.toMutableList().also { it[seat] = it[seat] - tile }
         val first = state.line.isEmpty()
+        // Before the tile is laid: going out on a tile that fits both open ends doubles the score.
+        val bothEnds = !first && endsFor(state, tile).size == 2
         val side = if (first) null else end ?: endsFor(state, tile).single()
         val placed: GaplePlaced
         val line: List<GaplePlaced>
@@ -331,7 +339,7 @@ object GapleGame : GameRules<GapleState, GapleMove>, PrivateStateRules<GapleStat
             lastPasses = emptyList(),
             lastDraws = emptyList(),
         )
-        if (hands[seat].isEmpty()) return endRound(next, "domino", seat)
+        if (hands[seat].isEmpty()) return endRound(next, "domino", seat, bothEnds)
         // Seats with no fitting tile draw (with the draw rule) until one fits, else pass. When
         // every seat, the one that just played included, passes in a row, the round is gaple.
         val n = state.players
@@ -352,7 +360,7 @@ object GapleGame : GameRules<GapleState, GapleMove>, PrivateStateRules<GapleStat
             passes += turn
             passedOn[turn] = (passedOn[turn] + listOf(next.leftEnd!!, next.rightEnd!!)).distinct()
             if (passes.size == n) {
-                return endRound(next.copy(lastDraws = draws.takeIf { d -> d.any { it > 0 } } ?: emptyList()), "gaple", lowestSeat(next, seat))
+                return endRound(next.copy(lastDraws = draws.takeIf { d -> d.any { it > 0 } } ?: emptyList()), "gaple", lowestSeat(next, seat), doubled = false)
             }
             turn = (turn + 1) % n
         }
@@ -371,10 +379,11 @@ object GapleGame : GameRules<GapleState, GapleMove>, PrivateStateRules<GapleStat
         return order.minBy { pips(state.hands[it]) } // minBy keeps the first of equals
     }
 
-    private fun endRound(state: GapleState, how: String, winner: Int): GapleState {
+    private fun endRound(state: GapleState, how: String, winner: Int, doubled: Boolean): GapleState {
         val n = state.players
         val pipsLeft = state.hands.map { pips(it) }
-        val gained = (0 until n).filter { state.team(it) != state.team(winner) }.sumOf { pipsLeft[it] }
+        val left = (0 until n).filter { state.team(it) != state.team(winner) }.sumOf { pipsLeft[it] }
+        val gained = if (doubled) left * 2 else left
         val points = List(n) { if (state.team(it) == state.team(winner)) gained else 0 }
         val scores = state.scores.mapIndexed { i, s -> s + points[i] }
         // One hand ends the game. A match keeps dealing until the hand winner reaches [MATCH].
@@ -386,6 +395,7 @@ object GapleGame : GameRules<GapleState, GapleMove>, PrivateStateRules<GapleStat
             roundWinner = winner,
             roundPips = pipsLeft,
             roundPoints = points,
+            roundDoubled = doubled,
             finished = finished,
             winner = if (finished) winner else null,
             lastPasses = emptyList(),

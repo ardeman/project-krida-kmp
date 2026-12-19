@@ -8846,6 +8846,38 @@
         }
       }
     },
+    "If the last tile fits both ends, those points are doubled.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the last tile fits both ends, those points are doubled."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalau kartu terakhir cocok di kedua ujung, poinnya dikali 2."
+          }
+        }
+      }
+    },
+    "The last tile fit both ends, so the points are doubled.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last tile fit both ends, so the points are doubled."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu terakhir cocok di kedua ujung, jadi poinnya dikali 2."
+          }
+        }
+      }
+    },
     "Partners: seats across play as a team and share one score.": {
       "localizations": {
         "en": {
