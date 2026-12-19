@@ -11,6 +11,26 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.20 (Android build 23 / iOS build 24) — 2026-12-19
+
+Prepared for upload. App Store 1.0.19 was still waiting for review when this version was written; Play 1.0.19 was already public.
+
+### id
+
+- Di Gaple, poin sisa dijumlah sampai 250. Pemenang ronde sebelumnya membuka ronde berikutnya. Pertandingan ini bisa dimatikan.
+- Kalau kartu Gaple terakhir cocok di kedua ujung, poinnya dikali 2.
+- Komputer menunggu sebentar sebelum jalan.
+- Avatar pemain di kartu kursi tetap terlihat utuh. Skor atau tanda lain ada di atas avatar.
+- Kalau main berpasangan, tim Gaple yang menang dapat sisa mata kedua tim.
+
+### en-US
+
+- In Gaple, leftover pips add up to 250. The previous hand's winner opens the next hand. You can turn the match off.
+- If the last Gaple tile fits both ends, those points are doubled.
+- Computers wait a moment before they move.
+- Player avatars on the seat cards stay fully visible. The score or other mark sits above the avatar.
+- With partners, the winning Gaple team scores both teams' leftover pips.
+
 ## 1.0.19 (Android build 22 / iOS build 23) — 2026-12-19
 
 App Store 1.0.18 was still waiting for review, so that submission was withdrawn. The App Store goes from 1.0.17 to 1.0.19. Play 1.0.18 was already public.

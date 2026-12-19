@@ -382,7 +382,10 @@ object GapleGame : GameRules<GapleState, GapleMove>, PrivateStateRules<GapleStat
     private fun endRound(state: GapleState, how: String, winner: Int, doubled: Boolean): GapleState {
         val n = state.players
         val pipsLeft = state.hands.map { pips(it) }
-        val left = (0 until n).filter { state.team(it) != state.team(winner) }.sumOf { pipsLeft[it] }
+        // Partners: both teams' leftover pips, including the winner's partner.
+        // Otherwise only the other hands; the winner's own pips stay out.
+        val left = if (state.partners) pipsLeft.sum()
+        else (0 until n).filter { it != winner }.sumOf { pipsLeft[it] }
         val gained = if (doubled) left * 2 else left
         val points = List(n) { if (state.team(it) == state.team(winner)) gained else 0 }
         val scores = state.scores.mapIndexed { i, s -> s + points[i] }

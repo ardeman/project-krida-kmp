@@ -99,6 +99,8 @@
         <item>Di Gaple, poin sisa dijumlah sampai 250. Pemenang ronde sebelumnya membuka ronde berikutnya. Pertandingan ini bisa dimatikan.</item>
         <item>Kalau kartu Gaple terakhir cocok di kedua ujung, poinnya dikali 2.</item>
         <item>Komputer menunggu sebentar sebelum jalan.</item>
+        <item>Avatar pemain di kartu kursi tetap terlihat utuh. Skor atau tanda lain ada di atas avatar.</item>
+        <item>Kalau main berpasangan, tim Gaple yang menang dapat sisa mata kedua tim.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
     <string name="hint">Petunjuk (tonton iklan)</string>
@@ -617,6 +619,7 @@
     <string name="gaple_rule_end">Permainan selesai kalau ada yang kartunya habis (domino) atau tak ada yang bisa jalan (gaple): mata terkecil di tangan menang.</string>
     <string name="gaple_rule_hand_end">Satu ronde selesai kalau ada yang kartunya habis (domino) atau tak ada yang bisa jalan (gaple): mata terkecil di tangan menang ronde itu.</string>
     <string name="gaple_rule_score">Pemenang dapat poin dari sisa mata di tangan lawan.</string>
+    <string name="gaple_rule_score_partners">Tim pemenang dapat poin dari sisa mata kedua tim dijumlahkan.</string>
     <string name="gaple_rule_double">Kalau kartu terakhir cocok di kedua ujung, poinnya dikali 2.</string>
     <string name="gaple_doubled">Kartu terakhir cocok di kedua ujung, jadi poinnya dikali 2.</string>
     <string name="gaple_rule_match">Poin dijumlahkan. Yang sampai 250 duluan menang.</string>

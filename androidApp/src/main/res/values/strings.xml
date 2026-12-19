@@ -104,6 +104,8 @@
         <item>In Gaple, leftover pips add up to 250. The previous hand\'s winner opens the next hand. You can turn the match off.</item>
         <item>If the last Gaple tile fits both ends, those points are doubled.</item>
         <item>Computers wait a moment before they move.</item>
+        <item>Player avatars on the seat cards stay fully visible. The score or other mark sits above the avatar.</item>
+        <item>With partners, the winning Gaple team scores both teams\' leftover pips.</item>
     </string-array>
     <string name="menu_more">More options below</string>
     <string name="hint">Hint (watch an ad)</string>
@@ -633,6 +635,7 @@
     <string name="gaple_rule_end">The game ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins.</string>
     <string name="gaple_rule_hand_end">A hand ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins that hand.</string>
     <string name="gaple_rule_score">The winner scores the pips left in the other hands.</string>
+    <string name="gaple_rule_score_partners">The winning team scores both teams\' leftover pips added together.</string>
     <string name="gaple_rule_double">If the last tile fits both ends, those points are doubled.</string>
     <string name="gaple_doubled">The last tile fit both ends, so the points are doubled.</string>
     <string name="gaple_rule_match">Scores add up. The first to 250 wins.</string>

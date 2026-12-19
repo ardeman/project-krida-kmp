@@ -38,6 +38,8 @@ enum WhatsNew {
         "In Gaple, leftover pips add up to 250. The previous hand's winner opens the next hand. You can turn the match off.",
         "If the last Gaple tile fits both ends, those points are doubled.",
         "Computers wait a moment before they move.",
+        "Player avatars on the seat cards stay fully visible. The score or other mark sits above the avatar.",
+        "With partners, the winning Gaple team scores both teams' leftover pips.",
     ]
 }
 

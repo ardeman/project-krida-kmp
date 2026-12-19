@@ -181,10 +181,26 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.19`, Android `versionCode` `22` / iOS build `23` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.20`, Android `versionCode` `23` / iOS build `24` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
+
+### What’s New — 1.0.20 (id)
+
+> Di Gaple, poin sisa dijumlah sampai 250. Pemenang ronde sebelumnya membuka ronde berikutnya. Pertandingan ini bisa dimatikan.
+> Kalau kartu Gaple terakhir cocok di kedua ujung, poinnya dikali 2.
+> Komputer menunggu sebentar sebelum jalan.
+> Avatar pemain di kartu kursi tetap terlihat utuh. Skor atau tanda lain ada di atas avatar.
+> Kalau main berpasangan, tim Gaple yang menang dapat sisa mata kedua tim.
+
+### What’s New — 1.0.20 (en-US)
+
+> In Gaple, leftover pips add up to 250. The previous hand's winner opens the next hand. You can turn the match off.
+> If the last Gaple tile fits both ends, those points are doubled.
+> Computers wait a moment before they move.
+> Player avatars on the seat cards stay fully visible. The score or other mark sits above the avatar.
+> With partners, the winning Gaple team scores both teams' leftover pips.
 
 ### What’s New — 1.0.19 (id)
 
@@ -211,7 +227,7 @@ notes go on the store form.
 ### App Store “What’s New”
 
 The App Store text and the in-app What's New card on iOS (`WhatsNew.swift`) must not mention
-Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). The 1.0.19 lines
+Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). The 1.0.20 lines
 above name no platform, so both stores use them as they are.
 
 **Graphics:** shipping files in `docs/brand/store/` (Play icon 512×512, feature graphic

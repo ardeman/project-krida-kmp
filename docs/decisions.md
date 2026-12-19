@@ -398,6 +398,9 @@ in the same commit as the code.
   with a tile that fits both open ends, the leftover pips are doubled. Same number on both
   ends counts: the tile can go on either side. A gaple (nobody can play) does not double.
   The match target stays 250.
+- **Partners score both teams (owner, 2026-12-19):** with partners, the winning team scores
+  team A's leftover pips plus team B's, including the winner's partner. Without partners the
+  winner still scores only the other hands. Doubling applies to that total.
 - **Ad between rounds (owner, 2026-11-12; every finish 2026-11-14):** against computers only,
   Play again opens with the shared interstitial (`Ads.afterGame`) when one is ready; none
   in rooms, none after "Remove ads".

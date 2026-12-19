@@ -5,9 +5,14 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 ## Next
 
+- **Partners score both teams (2026-12-19):** the winning Gaple team scores team A pips
+  plus team B pips, including the partner who did not go out ([decisions.md](decisions.md)).
+  Ships in 1.0.20. Open: the round-end card on a phone.
+
 - **Seat avatars uncovered (2026-12-19):** score, square, ships, and werewolf seat marks
-  sit beside the avatar instead of on its face, on Android and iOS. The iPhone debug build
-  is installed; the Pixel was not connected. Open: look at the seat cards in a game.
+  sit beside the avatar instead of on its face, on Android and iOS. Ships in 1.0.20.
+  The iPhone debug build is installed; the Pixel was not connected. Open: look at the
+  seat cards in a game.
 
 - **6-digit code boxes (2026-12-19):** email codes on the site (Settings verify, Google/Apple
   email step, admin confirmation) use six separate boxes. Built; site deploy follows a push
@@ -332,6 +337,8 @@ Real users will try online play first; don't push for these, ask whether feedbac
   1.0.18 (build 22) was withdrawn while waiting for review, so the App Store goes from
   1.0.17 to 1.0.19. Play 1.0.18 (versionCode 21) was already public. Not checked on a real phone.
   Notes for every version are in [changelog.md](changelog.md).
+- **Next upload: 1.0.20** (versionCode 23 / iOS build 24). Seat avatars stay visible, and
+  with partners the winning Gaple team scores both teams' leftover pips. Not uploaded yet.
 - **Path (owner, 2026-11-13):** both stores go straight to production (no TestFlight goal;
   Play closed testing ended with production access, 2026-12-14). Public pages:
   `https://apps.apple.com/app/id6832093929` and

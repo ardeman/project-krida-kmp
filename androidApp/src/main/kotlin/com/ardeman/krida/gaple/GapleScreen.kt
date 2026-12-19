@@ -941,7 +941,7 @@ internal fun GapleRulesSheet(partners: Boolean, drawing: Boolean, match: Boolean
                     R.string.gaple_rule_play,
                     if (drawing) R.string.gaple_rule_draw else R.string.gaple_rule_pass,
                     if (match) R.string.gaple_rule_hand_end else R.string.gaple_rule_end,
-                    R.string.gaple_rule_score,
+                    if (partners) R.string.gaple_rule_score_partners else R.string.gaple_rule_score,
                     R.string.gaple_rule_double,
                     if (match) R.string.gaple_rule_match else null,
                     if (partners) R.string.gaple_rule_partners else null,

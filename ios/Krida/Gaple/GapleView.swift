@@ -898,7 +898,9 @@ struct GapleRulesSheet: View {
         list.append(match
             ? "A hand ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins that hand."
             : "The game ends when someone empties their hand (domino) or nobody can play (gaple): then the lowest pips in hand wins.")
-        list.append("The winner scores the pips left in the other hands.")
+        list.append(partners
+            ? "The winning team scores both teams' leftover pips added together."
+            : "The winner scores the pips left in the other hands.")
         list.append("If the last tile fits both ends, those points are doubled.")
         if match { list.append("Scores add up. The first to 250 wins.") }
         if partners { list.append("Partners: seats across play as a team and share one score.") }

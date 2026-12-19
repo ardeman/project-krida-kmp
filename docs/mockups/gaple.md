@@ -26,8 +26,9 @@ Picked by the owner, 2026-11-12.
 - **Round end:** a player empties their hand ("domino"), or nobody can play ("gaple"). In a
   gaple the lowest pip total in hand wins the round; ties go to the earlier seat after the
   last player to place a tile.
-- **Scoring:** the winner (or team) scores the pips left in every other hand (with partners,
-  the partner's pips are not counted). If the last tile fits both open ends, those points
+- **Scoring:** the winner scores the pips left in every other hand. With partners, the
+  winning team scores both teams' leftover pips added together, including the partner who
+  did not go out (owner, 2026-12-19). If the last tile fits both open ends, those points
   are doubled (owner, 2026-12-19), including when both ends show the same number. A gaple
   does not double. **Match to 250** is a pre-game option, default on
   (owner, 2026-12-19): scores add up and the first to 250 wins; the previous hand's winner

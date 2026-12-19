@@ -271,7 +271,22 @@ class GapleTest {
     }
 
     @Test
-    fun partnersShareTheScoreAndSkipTheirPartnersPips() {
+    fun partnersScoreBothTeamsPips() {
+        val s = state(
+            hands = listOf(listOf(t(6, 2)), listOf(t(5, 4)), listOf(t(3, 3)), listOf(t(1, 0))),
+            line = listOf(GaplePlaced(6, 3)),
+            partners = true,
+        )
+        val end = game.apply(s, 0, GapleMove(t(6, 2), GapleGame.LEFT), Random(0))
+        assertFalse(end.roundDoubled)
+        // Team A still holds 6; team B holds 9 + 1. The winner scores 16, not only team B.
+        assertEquals(listOf(16, 0, 16, 0), end.roundPoints)
+        assertEquals(listOf(16, 0, 16, 0), end.scores)
+        assertEquals(listOf(16, 0), game.totals(end))
+    }
+
+    @Test
+    fun partnersDoubleBothTeamsPips() {
         val s = state(
             hands = listOf(listOf(t(6, 2)), listOf(t(5, 4)), listOf(t(3, 3)), listOf(t(1, 0))),
             line = listOf(GaplePlaced(6, 6)),
@@ -279,9 +294,9 @@ class GapleTest {
         )
         val end = game.apply(s, 0, GapleMove(t(6, 2), GapleGame.RIGHT), Random(0))
         assertTrue(end.roundDoubled)
-        assertEquals(listOf(20, 0, 20, 0), end.roundPoints)
-        assertEquals(listOf(20, 0, 20, 0), end.scores)
-        assertEquals(listOf(20, 0), game.totals(end))
+        assertEquals(listOf(32, 0, 32, 0), end.roundPoints)
+        assertEquals(listOf(32, 0, 32, 0), end.scores)
+        assertEquals(listOf(32, 0), game.totals(end))
     }
 
     @Test
