@@ -5,14 +5,26 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 ## Next
 
+- **Debug installs beside the store app (2026-12-20):** install scripts put
+  `com.ardeman.krida.debug` (Krida Debug) on the phone, with a DEBUG banner on the icon
+  and a faint DEBUG label on the menu die, so the Play / App Store app stays. The
+  label does not take taps or shift the layout. Google sign-in on
+  debug returns through `krida-debug://auth`. Relay and site files for debug Apple
+  sign-in, push and universal links go live on a push to `main`. The iPhone has
+  Krida Debug installed; the store Krida app is not on that phone right now. The
+  Pixel was not connected. Open: put the store app back from the App Store or
+  TestFlight and confirm both sit together, with the DEBUG icon and die label. Group
+  the debug App ID with `com.ardeman.krida` for Sign in with Apple so both apps
+  share the same Apple user.
+
 - **Partners score both teams (2026-12-19):** the winning Gaple team scores team A pips
   plus team B pips, including the partner who did not go out ([decisions.md](decisions.md)).
-  Play 1.0.20 is published. App Store 1.0.20 is waiting for review. Open: the round-end
+  Play 1.0.20 is published. App Store 1.0.20 is on sale. Open: the round-end
   card on a phone.
 
 - **Seat avatars uncovered (2026-12-19):** score, square, ships, and werewolf seat marks
   sit beside the avatar instead of on its face, on Android and iOS. Play 1.0.20 is
-  published. App Store 1.0.20 is waiting for review. The iPhone debug build is installed;
+  published. App Store 1.0.20 is on sale. The iPhone debug build is installed;
   the Pixel was not connected. Open: look at the seat cards in a game.
 
 - **6-digit code boxes (2026-12-19):** email codes on the site (Settings verify, Google/Apple
@@ -336,7 +348,7 @@ Real users will try online play first; don't push for these, ask whether feedbac
 
 - **Current release: 1.0.20** (2026-12-19). Seat avatars stay visible, and with partners
   the winning Gaple team scores both teams' leftover pips. Play: versionCode 23, production
-  completed. App Store: build 24 submitted, waiting for review (release after approval).
+  completed. App Store: build 24 is on sale (READY_FOR_SALE, 2026-12-20).
   App Store 1.0.19 (build 23) was withdrawn while waiting for review, so the App Store goes
   from 1.0.17 to 1.0.20. Play 1.0.19 (versionCode 22) was already public. Not checked on a
   real phone. Notes for every version are in [changelog.md](changelog.md).

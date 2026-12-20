@@ -113,6 +113,7 @@ struct BrandDieMark: View {
             .frame(width: fullWidth, height: height)
             .frame(width: dieWidth, height: height, alignment: .leading)
             .clipped()
+            .overlay { DebugMark() }
             .accessibilityLabel("Krida")
     }
 }

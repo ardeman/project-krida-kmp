@@ -230,13 +230,16 @@ fun BrandDie(modifier: Modifier = Modifier, height: Dp = 36.dp) {
     val label = stringResource(R.string.app_name)
     // Crop the wordmark to the die: scale to [height], keep leading 7.6/7.3 of width.
     val width = height * (7.6f / 7.3f)
-    Image(
-        rememberWordmark(),
-        contentDescription = label,
-        contentScale = ContentScale.Crop,
-        alignment = Alignment.CenterStart,
-        modifier = modifier.size(width, height),
-    )
+    Box(modifier.size(width, height), contentAlignment = Alignment.Center) {
+        Image(
+            rememberWordmark(),
+            contentDescription = label,
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.CenterStart,
+            modifier = Modifier.size(width, height),
+        )
+        DebugMark()
+    }
 }
 
 /**

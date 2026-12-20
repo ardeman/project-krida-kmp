@@ -145,15 +145,16 @@ object Account {
         prefs().edit().putString(KEY_VERIFIER, verifier).apply()
         val challenge = base64Url(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$API/v1/auth/google/start?challenge=$challenge&partner=${Uri.encode(partnerCode)}")))
+            val debug = if (context.packageName.endsWith(".debug")) "&app=debug" else ""
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$API/v1/auth/google/start?challenge=$challenge&partner=${Uri.encode(partnerCode)}$debug")))
         } catch (e: ActivityNotFoundException) {
             failed = true
         }
     }
 
-    /** Finishes a sign-in from "krida://auth?code=…". True when [link] was an account link. */
+    /** Finishes a sign-in from "krida://auth?code=…" or "krida-debug://auth?code=…". True when [link] was an account link. */
     fun handleLink(link: Uri?): Boolean {
-        if (link?.scheme != "krida" || link.host != "auth") return false
+        if ((link?.scheme != "krida" && link?.scheme != "krida-debug") || link.host != "auth") return false
         val code = link.getQueryParameter("code")
         val verifier = prefs().getString(KEY_VERIFIER, null)
         prefs().edit().remove(KEY_VERIFIER).apply()

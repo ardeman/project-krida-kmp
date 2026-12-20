@@ -443,8 +443,8 @@ creation time. For Partner codes we compare the provider email if supplied but d
 | Request | Body / query | Reply |
 |---|---|---|
 | `POST /v1/auth/apple` | `{identityToken, authorizationCode?, name?}` from the native sheet | `{token, user}` |
-| `GET /v1/auth/google/start` | `?challenge=` base64url SHA-256 of a 32-byte random verifier; on the site also `merch`, `login` or `settings` = `id\|en`, the page to come back to | 302 to Google |
-| `GET /v1/auth/google/callback` | Google's `code` and `state` | a page that opens `krida://auth?code=…` (or `?error=cancelled\|expired\|failed`) |
+| `GET /v1/auth/google/start` | `?challenge=` base64url SHA-256 of a 32-byte random verifier; on the site also `merch`, `login` or `settings` = `id\|en`, the page to come back to; a debug app adds `app=debug` | 302 to Google |
+| `GET /v1/auth/google/callback` | Google's `code` and `state` | a page that opens `krida://auth?code=…` (or `?error=cancelled\|expired\|failed`); a debug start opens `krida-debug://auth` instead |
 | `GET /v1/auth/apple/start` | `?challenge=` as for Google, a site target as below | 302 to Apple (`form_post`, no scope, `nonce` = `state`) |
 | `POST /v1/auth/apple/callback` | Apple's form post: `state`, `id_token` (audience: the Services ID) | 302 to the site page it started from with `#code=…` (or `#error=apple_unavailable\|cancelled\|expired\|failed`) |
 | `POST /v1/auth/exchange` | `{code, verifier}` | `{token, user}` |
@@ -457,7 +457,7 @@ creation time. For Partner codes we compare the provider email if supplied but d
 | `DELETE /v1/friends/{id}` | Bearer | 204; ends the friendship for both players |
 | `POST /v1/invites` | Bearer, `{friendId, code, key}` | `{id, ttlMs}`; or `not_friends` or `not_host` (403), `room_closed` or `already_invited` (409), `too_many_invites` (429) |
 | `GET /v1/inbox` | Bearer, WebSocket upgrade | the account's invites inbox (below) |
-| `POST /v1/push-token` | Bearer, `{token, env?, lang?}` | 204; stores an iPhone's APNs device token with that session (below) |
+| `POST /v1/push-token` | Bearer, `{token, env?, lang?, bundle?}` | 204; stores an iPhone's APNs device token with that session (below) |
 | `GET /v1/progress` | Bearer | Progress snapshot (XP, stars, missions, achievements) |
 | `POST /v1/progress/sync` | Bearer, Progress snapshot JSON | Merged snapshot: counters by max, stars within the relay's limits (below) |
 | `POST /v1/progress/grant` | Bearer, `{key, xp?, stars?}` | Snapshot after applying the grant; the relay sets the amounts (below), a duplicate `key` is a no-op, an unknown one is `bad_request` |
@@ -474,11 +474,12 @@ clients load a picture only from `https://lh3.googleusercontent.com/`. `PATCH /v
 `avatar` as the mix string or `"g"` (Google picture; refused for Apple, or when no picture
 is stored); `name` is trimmed and cut to 24 characters and may not be empty. `token` is 32
 random bytes, base64url; the relay stores only its hash. The Apple identity token is checked
-against Apple's keys (issuer, audience = the bundle id, expiry). The Google flow runs in the
-browser with the relay as the OAuth client; the app's code works once, for two minutes, and
-only together with the verifier, so another app receiving the `krida://auth` redirect cannot
-use it. With the Sign in with Apple key configured, deletion also revokes the app's access at
-Apple.
+against Apple's keys (issuer, audience = the store bundle id or the debug bundle id, expiry).
+The Google flow runs in the browser with the relay as the OAuth client; the app's code works
+once, for two minutes, and only together with the verifier, so another app receiving the
+`krida://auth` redirect cannot use it. A debug install starts Google with `app=debug` and
+comes back on `krida-debug://auth`. With the Sign in with Apple key configured, deletion also
+revokes the app's access at Apple.
 
 Progress (phase 2, [mockups/stars.md](mockups/stars.md)): the relay keeps one JSON snapshot
 per account (`totalXp`, `stars`, streak, daily missions, achievements, lifetime counters)
@@ -615,7 +616,9 @@ Account deletion closes the inbox and drops its invites.
 iPhone notifications (step 10c-2, `relay/src/push.ts`): an iPhone that allowed notifications
 sends its APNs device token (hex) with `POST /v1/push-token`; `env` is `"sandbox"` for a
 debug build (default production) and `lang` `"id"` or `"en"` (default), the language the
-relay writes the notification in. A token belongs to one session: sending it again moves or
+relay writes the notification in. `bundle` is the app's bundle id; the debug id
+`com.ardeman.krida.debug` is kept so APNs uses that topic, and any other value uses the
+store id. A token belongs to one session: sending it again moves or
 updates it, sign-out and account deletion remove it, and an account keeps its 4 newest. Each
 invite then also goes to those tokens through APNs as "NAME invites you to play GAME", with
 `code` and `invite` (the invite id) beside `aps`, and is not delivered after the invite's

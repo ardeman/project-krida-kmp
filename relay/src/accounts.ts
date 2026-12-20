@@ -34,6 +34,7 @@ const STATE_MS = 10 * 60_000;
 const CODE_MS = 2 * 60_000;
 const NAME_MAX = 24;
 const APP_REDIRECT = "krida://auth";
+const DEBUG_APP_REDIRECT = "krida-debug://auth";
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
@@ -213,7 +214,7 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     if (!user) return fail(401, "unauthorized");
     if (path === "/v1/invites" && method === "POST") return sendInvite(env, db, user, await body(request));
     if (path === "/v1/push-token" && method === "POST") {
-      const saved = await savePushToken(db, user.id, await sha256(bearer(request) ?? ""), await body(request));
+      const saved = await savePushToken(db, user.id, await sha256(bearer(request) ?? ""), await body(request), env.APPLE_BUNDLE_ID);
       return saved ? new Response(null, { status: 204 }) : fail(400, "bad_request");
     }
     if (path === "/v1/inbox" && method === "GET") {
@@ -269,9 +270,10 @@ async function googleStart(env: Env, db: D1Database, url: URL): Promise<Response
   const referral = target ? "" : partnerCode(url.searchParams.get("partner"));
   if (!target && url.searchParams.get("partner") && (!referral ||
       !await db.prepare("SELECT 1 FROM uji_promos WHERE code=?").bind(referral).first())) {
-    return backToApp({error: "invalid_partner"});
+    return backToApp({error: "invalid_partner"}, url.searchParams.get("app") === "debug");
   }
-  const prefix = target ? target + ":" : referral ? referral + ":" : "";
+  const debug = !target && url.searchParams.get("app") === "debug";
+  const prefix = (debug ? "debug:" : "") + (target ? target + ":" : referral ? referral + ":" : "");
   await db.batch([
     db.prepare("DELETE FROM auth_pending WHERE expires < ?").bind(now),
     db.prepare("INSERT INTO auth_pending (id, kind, challenge, expires) VALUES (?, 'state', ?, ?)")
@@ -295,8 +297,10 @@ async function googleCallback(env: Env, db: D1Database, url: URL): Promise<Respo
   const pending = await takePending(db, state, "state");
   if (!pending) return backToApp({ error: "expired" });
 
-  const target = /^((?:en|id)-[a-z]+):/.exec(pending.challenge)?.[1];
-  const finish = (params: Record<string, string>) => target ? backToSite(target, params) : backToApp(params);
+  const debug = pending.challenge.startsWith("debug:");
+  const stored = debug ? pending.challenge.slice(6) : pending.challenge;
+  const target = /^((?:en|id)-[a-z]+):/.exec(stored)?.[1];
+  const finish = (params: Record<string, string>) => target ? backToSite(target, params) : backToApp(params, debug);
   if (!code) return finish({ error: "cancelled" });
   const reply = await fetch(env.GOOGLE_TOKEN_URL ?? GOOGLE_TOKEN_URL, {
     method: "POST",
@@ -319,13 +323,13 @@ async function googleCallback(env: Env, db: D1Database, url: URL): Promise<Respo
   ) {
     return finish({ error: "failed" });
   }
-  const referral = pending.challenge.split(":").length === 2 ? partnerCode(pending.challenge.split(":")[0]) : "";
+  const referral = stored.split(":").length === 2 ? partnerCode(stored.split(":")[0]) : "";
   const partner = await ownerForCode(db, referral, claims.email);
   if (referral && !partner) return finish({ error: "invalid_partner" });
   const user = await upsertUser(db, "google", claims.sub, claims.given_name ?? claims.name, claims.picture, partner);
   // Compared, then only a hash is kept for a few minutes. Never written onto the game account.
   if (claims.email_verified === true) await noteGoogleEmail(db, user.id, claims.email);
-  return finish({ code: await issueAppCode(db, pending.challenge.split(":").pop()!, user.id) });
+  return finish({ code: await issueAppCode(db, stored.split(":").pop()!, user.id) });
 }
 
 async function exchange(db: D1Database, input: Record<string, unknown>): Promise<Response> {
@@ -377,8 +381,8 @@ function googleRedirect(url: URL): string {
 }
 
 /** A page that sends the browser back to the app, with a button in case it does not go by itself. */
-function backToApp(params: Record<string, string>): Response {
-  const link = `${APP_REDIRECT}?${new URLSearchParams(params)}`;
+function backToApp(params: Record<string, string>, debug = false): Response {
+  const link = `${debug ? DEBUG_APP_REDIRECT : APP_REDIRECT}?${new URLSearchParams(params)}`;
   const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Krida</title>
 <body style="font:600 18px system-ui;display:grid;place-items:center;height:90vh;margin:0;background:#fbf3e4">
@@ -406,8 +410,8 @@ async function appleSignIn(env: Env, db: D1Database, input: Record<string, unkno
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
-          client_id: env.APPLE_BUNDLE_ID,
-          client_secret: await appleClientSecret(env),
+          client_id: claims.aud,
+          client_secret: await appleClientSecret(env, claims.aud),
           code: authCode,
           grant_type: "authorization_code",
         }),
@@ -470,7 +474,7 @@ async function appleWebCallback(env: Env, db: D1Database, request: Request): Pro
 
 async function verifyAppleToken(
   env: Env, token: string, audience = env.APPLE_BUNDLE_ID,
-): Promise<{ sub: string; email?: unknown; nonce?: unknown } | null> {
+): Promise<{ sub: string; email?: unknown; nonce?: unknown; aud: string } | null> {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   const header = jwtPart(token, 0);
@@ -483,14 +487,18 @@ async function verifyAppleToken(
   const signed = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
   if (!(await crypto.subtle.verify(algorithm, key, fromBase64Url(parts[2]), signed))) return null;
   const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+  const allowed = !audience ? [] : audience === env.APPLE_BUNDLE_ID
+    ? [audience, `${audience}.debug`]
+    : [audience];
+  const matched = allowed.find((id) => audiences.includes(id));
   if (
-    claims.iss !== APPLE_ISSUER || !audience || !audiences.includes(audience) ||
+    claims.iss !== APPLE_ISSUER || !matched ||
     typeof claims.exp !== "number" || claims.exp * 1000 < Date.now() ||
     typeof claims.sub !== "string" || !claims.sub
   ) {
     return null;
   }
-  return { sub: claims.sub, email: claims.email, nonce: claims.nonce };
+  return { sub: claims.sub, email: claims.email, nonce: claims.nonce, aud: matched };
 }
 
 async function appleJwks(env: Env): Promise<JsonWebKey[]> {
@@ -508,14 +516,14 @@ function appleKeyConfigured(env: Env): boolean {
 }
 
 /** The short-lived ES256 JWT Apple takes as a client secret, signed with the .p8 key. */
-async function appleClientSecret(env: Env): Promise<string> {
+async function appleClientSecret(env: Env, bundleId = env.APPLE_BUNDLE_ID): Promise<string> {
   const pem = (env.APPLE_PRIVATE_KEY ?? "").replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "");
   const algorithm = { name: "ECDSA", namedCurve: "P-256" };
   const key = await crypto.subtle.importKey("pkcs8", Uint8Array.from(atob(pem), (c) => c.charCodeAt(0)), algorithm, false, ["sign"]);
   const now = Math.floor(Date.now() / 1000);
   const encode = (value: unknown) => toBase64Url(new TextEncoder().encode(JSON.stringify(value)));
   const head = encode({ alg: "ES256", kid: env.APPLE_KEY_ID });
-  const claims = encode({ iss: env.APPLE_TEAM_ID, iat: now, exp: now + 300, aud: APPLE_ISSUER, sub: env.APPLE_BUNDLE_ID });
+  const claims = encode({ iss: env.APPLE_TEAM_ID, iat: now, exp: now + 300, aud: APPLE_ISSUER, sub: bundleId });
   const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(`${head}.${claims}`));
   return `${head}.${claims}.${toBase64Url(new Uint8Array(signature))}`;
 }
@@ -540,20 +548,24 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
   if (user.provider === "apple" && env.APPLE_BUNDLE_ID && appleKeyConfigured(env)) {
     const row = await db.prepare("SELECT apple_refresh FROM users WHERE id = ?").bind(user.id).first<{ apple_refresh: string | null }>();
     if (row?.apple_refresh) {
-      try {
-        await fetch(APPLE_REVOKE_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            client_id: env.APPLE_BUNDLE_ID,
-            client_secret: await appleClientSecret(env),
-            token: row.apple_refresh,
-            token_type_hint: "refresh_token",
-          }),
-        });
-      } catch (e) {
-        // The account is still deleted here; the player can also revoke in iOS Settings.
-        logError("apple revoke", e);
+      // The refresh token belongs to whichever app signed in: the store id or the debug id.
+      for (const bundleId of [env.APPLE_BUNDLE_ID, `${env.APPLE_BUNDLE_ID}.debug`]) {
+        try {
+          const reply = await fetch(APPLE_REVOKE_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+              client_id: bundleId,
+              client_secret: await appleClientSecret(env, bundleId),
+              token: row.apple_refresh,
+              token_type_hint: "refresh_token",
+            }),
+          });
+          if (reply.ok) break;
+        } catch (e) {
+          // The account is still deleted here; the player can also revoke in iOS Settings.
+          logError("apple revoke", e);
+        }
       }
     }
   }
@@ -1198,6 +1210,10 @@ async function ensureSchema(db: D1Database): Promise<void> {
   const cols = new Set((info.results ?? []).map((r) => r.name));
   if (!cols.has("avatar")) await db.prepare("ALTER TABLE users ADD COLUMN avatar TEXT NOT NULL DEFAULT ''").run();
   if (!cols.has("picture")) await db.prepare("ALTER TABLE users ADD COLUMN picture TEXT").run();
+  const pushInfo = await db.prepare("PRAGMA table_info(push_tokens)").all<{ name: string }>();
+  if (!(pushInfo.results ?? []).some((r) => r.name === "bundle")) {
+    await db.prepare("ALTER TABLE push_tokens ADD COLUMN bundle TEXT NOT NULL DEFAULT ''").run();
+  }
   const sessionInfo = await db.prepare("PRAGMA table_info(sessions)").all<{ name: string }>();
   if (!(sessionInfo.results ?? []).some((r) => r.name === "last_used")) {
     await db.prepare("ALTER TABLE sessions ADD COLUMN last_used INTEGER").run();

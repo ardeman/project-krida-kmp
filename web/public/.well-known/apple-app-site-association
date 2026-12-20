@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["B36A8H9S8E.com.ardeman.krida"],
+        "appIDs": ["B36A8H9S8E.com.ardeman.krida", "B36A8H9S8E.com.ardeman.krida.debug"],
         "components": [{ "/": "/r/*" }, { "/": "/f/*" }]
       }
     ]

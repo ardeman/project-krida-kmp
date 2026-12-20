@@ -13797,6 +13797,40 @@
           }
         }
       }
+    },
+    "DEBUG": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DEBUG"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DEBUG"
+          }
+        }
+      }
+    },
+    "Debug build": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debug build"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versi debug"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

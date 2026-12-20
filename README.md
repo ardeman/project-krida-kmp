@@ -6,7 +6,7 @@ iOS ↔ Android in every mode. 1–4 players.
 
 - Store title: **Krida: Board Games**
 - Web: **krida.ardeman.com**
-- Package / bundle ID: **com.ardeman.krida**
+- Package / bundle ID: **com.ardeman.krida** (debug installs: **com.ardeman.krida.debug**)
 
 ## Repo layout
 

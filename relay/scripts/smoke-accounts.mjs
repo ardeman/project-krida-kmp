@@ -124,6 +124,7 @@ async function run() {
   assert.equal((await call("GET", "/v1/me")).status, 401);
   assert.equal((await call("POST", "/v1/auth/apple", { json: { identityToken: appleToken({}, other.privateKey) } })).status, 401, "wrong key");
   assert.equal((await call("POST", "/v1/auth/apple", { json: { identityToken: appleToken({ aud: "com.other.app" }) } })).status, 401, "wrong audience");
+  assert.equal((await call("POST", "/v1/auth/apple", { json: { identityToken: appleToken({ aud: BUNDLE + ".debug", sub: "apple-debug-1" }) } })).status, 200, "debug audience");
   assert.equal((await call("POST", "/v1/auth/apple", { json: { identityToken: appleToken({ exp: 1 }) } })).status, 401, "expired");
   assert.equal((await call("POST", "/v1/auth/apple", { json: { identityToken: "junk" } })).status, 401, "junk");
 
@@ -236,6 +237,14 @@ async function run() {
 
   // Google
   assert.equal((await call("GET", "/v1/auth/google/start?challenge=short")).status, 400);
+  {
+    const challenge = "e".repeat(43);
+    const start = await call("GET", `/v1/auth/google/start?challenge=${challenge}&app=debug`);
+    assert.equal(start.status, 302);
+    const state = new URL(start.location).searchParams.get("state");
+    const page = await call("GET", `/v1/auth/google/callback?code=from-google&state=${state}`);
+    assert.match(page.text, /krida-debug:\/\/auth\?code=/);
+  }
   const verifier = randomBytes(32).toString("base64url");
   const webCode = await googleCode(verifier, true);
   const webSession = await call("POST", "/v1/auth/exchange", { json: { code: webCode, verifier } });

@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const api = process.env.KRIDA_API ?? "https://krida-relay.ardeman.com";
 const simulator = process.argv[2] ?? "iPhone 17";
-const BUNDLE = "com.ardeman.krida";
+const BUNDLE = "com.ardeman.krida.debug";
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 const token = () => randomBytes(32).toString("base64url");

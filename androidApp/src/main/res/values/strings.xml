@@ -1,6 +1,8 @@
 <resources>
     <!-- English is the fallback for every locale; Indonesian lives in values-in/. -->
     <string name="app_name" translatable="false">Krida</string>
+    <string name="debug_badge" translatable="false">DEBUG</string>
+    <string name="debug_badge_a11y">Debug build</string>
     <string name="congklak_title" translatable="false">Congklak</string>
     <string name="congklak_card_players">2 players</string>
     <string name="congklak_card_tagline">Gather the most seeds in your store.</string>

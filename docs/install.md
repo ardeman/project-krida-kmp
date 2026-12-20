@@ -5,6 +5,14 @@ plugged into this Mac. Prefer these over raw `adb` / `xcodebuild` when a device 
 Both use JDK 21 from `/opt/homebrew/opt/openjdk@21` when it is there (Gradle needs JDK 17–21,
 see `README.md`).
 
+These scripts install the **debug** app: `com.ardeman.krida.debug`, named **Krida Debug**,
+with a DEBUG banner on the icon and a faint DEBUG label on the menu die. It sits beside the store app
+(`com.ardeman.krida`) and does not replace it. A phone that already got a debug build under
+the store id still has that install until the store app is put back from Play or the App
+Store. Google sign-in on the debug app returns through `krida-debug://auth`. Apple sign-in
+and invite notifications on the debug app need the relay and the site files that accept the
+debug id; those go live on a push to `main`.
+
 ## Android
 
 ```bash
@@ -26,7 +34,7 @@ The APK it installs is `androidApp/build/outputs/apk/debug/androidApp-debug.apk`
 
 Needs Xcode, `xcodegen` and `jq`, and an iPhone that has trusted this Mac (plugged in, or on the same Wi-Fi after pairing once over USB). The script picks the first paired physical iPhone that `xcrun devicectl list devices` reports (cable preferred, then Wi-Fi) and ignores simulators.
 
-It regenerates the project with `xcodegen`, builds for that phone with automatic signing (team `B36A8H9S8E`, `-allowProvisioningUpdates`) into `ios/build/device`, installs with `xcrun devicectl device install app`, and opens the app. Over Wi-Fi it wakes the developer tunnel (`device info apps`), waits until `tunnelState` is `connected` before and after the build, and retries the install a few times with a longer timeout when CoreDevice drops the link. If the phone is locked the install still succeeds; open Krida by hand.
+It regenerates the project with `xcodegen`, builds for that phone with automatic signing (team `B36A8H9S8E`, `-allowProvisioningUpdates`) into `ios/build/device`, installs with `xcrun devicectl device install app`, and opens the app. When `ASC_KEY_ID`, `ASC_ISSUER_ID` and `~/.appstoreconnect/private_keys/AuthKey_<id>.p8` are present, the build uses that App Store Connect key so signing still works if the Xcode account session is rejected. Over Wi-Fi it wakes the developer tunnel (`device info apps`), waits until `tunnelState` is `connected` before and after the build, and retries the install a few times with a longer timeout when CoreDevice drops the link. If the phone is locked the install still succeeds; open Krida by hand.
 
 The first install from a new signing certificate may need trusting on the phone: Settings › General › VPN & Device Management.
 

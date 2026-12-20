@@ -120,7 +120,10 @@ final class Push: NSObject, ObservableObject {
         #else
         let environment = "production"
         #endif
-        let body = ["token": deviceToken, "env": environment, "lang": Language.shared.code.rawValue]
+        let body = [
+            "token": deviceToken, "env": environment, "lang": Language.shared.code.rawValue,
+            "bundle": Bundle.main.bundleIdentifier ?? "",
+        ]
         Task { _ = await Account.shared.send("POST", "/v1/push-token", token: session, body: body) }
     }
 

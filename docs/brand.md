@@ -16,6 +16,8 @@ outline the "Krida" letters into paths, so no font ships in the apps or on the w
   face has four pips in the four player colours: play together, nearby over BLE or online, up
   to 4 players. The right face has one big wood pip: play alone against the computer. The left
   face shows a voxel K, for Krida.
+- **Debug icon:** the same die with a dark DEBUG banner, drawn by `scripts/debug-icon.swift`.
+  Debug installs use it so they are not mistaken for the store app.
 - **Wordmark (`docs/brand/wordmark.svg`, `wordmark-dark.svg`):** the same die as the app icon,
   followed by "Krida" in Baloo 2 ExtraBold. The die is a little taller than the capitals and
   centred on them. Only the letters change colour between light and dark mode, so the die is

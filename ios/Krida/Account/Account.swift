@@ -172,8 +172,15 @@ final class Account: NSObject, ObservableObject {
         failed = false
         let verifier = Self.randomToken()
         let challenge = Self.base64Url(Data(SHA256.hash(data: Data(verifier.utf8))))
-        guard let url = URL(string: "\(Self.api)/v1/auth/google/start?challenge=\(challenge)&partner=\(partnerCode)") else { return }
-        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: "krida") { [weak self] callback, _ in
+        #if DEBUG
+        let debug = "&app=debug"
+        let callbackScheme = "krida-debug"
+        #else
+        let debug = ""
+        let callbackScheme = "krida"
+        #endif
+        guard let url = URL(string: "\(Self.api)/v1/auth/google/start?challenge=\(challenge)&partner=\(partnerCode)\(debug)") else { return }
+        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackScheme) { [weak self] callback, _ in
             Task { @MainActor in
                 guard let self else { return }
                 self.webSession = nil

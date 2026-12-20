@@ -15,6 +15,10 @@ in the same commit as the code.
   build Mac has little memory. Install with `./scripts/install-ios.sh` /
   `./scripts/install-android.sh` ([install.md](install.md)). If no device is connected, build
   only and say what still needs a look on a device.
+- **Debug installs sit beside the store app** (owner, 2026-12-20): a build from the install
+  scripts uses `com.ardeman.krida.debug`, the name Krida Debug, a DEBUG banner on the icon
+  and a faint DEBUG label on the menu die. The label does not take taps or shift the
+  layout. It does not replace the App Store or Play app.
 - **iOS builds need JDK 21:** set `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`,
   or the shared-framework build phase fails with "Unable to locate a Java Runtime".
 - Time Android startup with a release build (`assembleRelease`); debug Compose is ~5× slower.

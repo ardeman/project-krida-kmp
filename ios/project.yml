@@ -31,6 +31,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: Krida/Krida.entitlements
         PRODUCT_NAME: Krida
+        KRIDA_DISPLAY_NAME: Krida
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         MARKETING_VERSION: "1.0.20"
@@ -46,6 +47,12 @@ targets:
         # Smaller binary
         DEAD_CODE_STRIPPING: YES
         SWIFT_OPTIMIZATION_LEVEL: "-Osize"
+      configs:
+        Debug:
+          # Sideload installs sit beside the App Store app instead of replacing it.
+          PRODUCT_BUNDLE_IDENTIFIER: com.ardeman.krida.debug
+          KRIDA_DISPLAY_NAME: Krida Debug
+          ASSETCATALOG_COMPILER_APPICON_NAME: AppIconDebug
     scheme:
       # Local "hapus_iklan" product so the buy button shows in the simulator and in
       # debug runs without App Store Connect. Not used by archives or TestFlight.
@@ -62,7 +69,7 @@ targets:
         # Keep these as build-setting refs so xcodegen does not hardcode 1.0 / 1.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        CFBundleDisplayName: Krida
+        CFBundleDisplayName: $(KRIDA_DISPLAY_NAME)
         # Only exempt encryption (HTTPS): App Store Connect skips the per-build compliance question.
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
@@ -148,6 +155,7 @@ targets:
           - CFBundleURLName: com.ardeman.krida.join
             CFBundleURLSchemes:
               - krida
+              - krida-debug
 
   # End-to-end UI tests on a simulator, run by scripts/test-ios-invite-push.mjs. Not part
   # of the app or its scheme.

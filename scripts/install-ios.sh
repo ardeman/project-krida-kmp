@@ -14,7 +14,7 @@ for arg in "$@"; do
 done
 
 cd "$(dirname "$0")/.."
-BUNDLE_ID="com.ardeman.krida"
+BUNDLE_ID="com.ardeman.krida.debug"
 DERIVED="ios/build/device"
 APP="$DERIVED/Build/Products/Debug-iphoneos/Krida.app"
 TMP=$(mktemp -d)
@@ -112,9 +112,18 @@ if [ "$BUILD" = 1 ]; then
         export JAVA_HOME=/opt/homebrew/opt/openjdk@21
     fi
     (cd ios && xcodegen)
+    AUTH=()
+    KEY="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID:-}.p8"
+    if [ -n "${ASC_KEY_ID:-}" ] && [ -n "${ASC_ISSUER_ID:-}" ] && [ -f "$KEY" ]; then
+        AUTH=(
+            -authenticationKeyPath "$KEY"
+            -authenticationKeyID "$ASC_KEY_ID"
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+        )
+    fi
     xcodebuild -project ios/Krida.xcodeproj -scheme Krida -configuration Debug \
         -destination "id=$DEVICE" -derivedDataPath "$DERIVED" \
-        -allowProvisioningUpdates -quiet build
+        -allowProvisioningUpdates "${AUTH[@]}" -quiet build
 fi
 
 [ -d "$APP" ] || { echo "App not found: $APP"; exit 1; }

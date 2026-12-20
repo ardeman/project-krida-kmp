@@ -398,6 +398,7 @@ struct ContentView: View {
         let height = 40 * s
         let wordmark = Image("Wordmark").resizable()
             .frame(width: height * BrandWordmarkCrop.aspect, height: height)
+            .overlay(alignment: .leading) { DebugMark() }
             .accessibilityLabel("Krida")
             .clearPunchHole(hole, .topLeading, already: 24 * s)
         // Beside the wordmark the controls hug their content; on their own row they fill it.
@@ -608,8 +609,10 @@ struct ContentView: View {
                             ProgressPill(onClick: { showingProgress = true }, onShop: { showingShop = true })
                             accountMenuButton
                         }
-                        .frame(height: PortraitEars.rowHeight(scale: s), alignment: .center)
+                        // Bound the row to the screen: an unbounded header grows the
+                        // ZStack and the whole menu shifts, clipping both sides.
                         .padding(.horizontal, side)
+                        .frame(width: outer.size.width, height: PortraitEars.rowHeight(scale: s), alignment: .center)
                         .clearPunchHole(hole, .topTrailing, already: side)
                         .padding(.top, earTop)
                     }

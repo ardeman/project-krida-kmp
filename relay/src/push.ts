@@ -20,7 +20,8 @@ const JWT_MS = 40 * 60_000;
 export const PUSH_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS push_tokens (
      token TEXT PRIMARY KEY, user_id TEXT NOT NULL, session TEXT NOT NULL,
-     sandbox INTEGER NOT NULL, lang TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+     sandbox INTEGER NOT NULL, lang TEXT NOT NULL, created_at INTEGER NOT NULL,
+     bundle TEXT NOT NULL DEFAULT '')`,
   `CREATE INDEX IF NOT EXISTS push_tokens_user ON push_tokens (user_id)`,
 ];
 
@@ -34,13 +35,17 @@ let jwt: { at: number; kid: string; value: string } | undefined;
  * Stores this session's device token; null when the body is not valid. A token seen
  * before moves to this account and session, since it names the phone, not the player.
  */
-export async function savePushToken(db: D1Database, userId: string, session: string, input: Record<string, unknown>): Promise<boolean> {
+export async function savePushToken(
+  db: D1Database, userId: string, session: string, input: Record<string, unknown>, storeBundle = "",
+): Promise<boolean> {
   const token = typeof input.token === "string" ? input.token.toLowerCase() : "";
   if (!DEVICE_TOKEN_RE.test(token)) return false;
+  const asked = typeof input.bundle === "string" ? input.bundle : "";
+  const bundle = storeBundle && asked === `${storeBundle}.debug` ? asked : storeBundle;
   await db.batch([
     db.prepare(
-      "INSERT OR REPLACE INTO push_tokens (token, user_id, session, sandbox, lang, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-    ).bind(token, userId, session, input.env === "sandbox" ? 1 : 0, input.lang === "id" ? "id" : "en", Date.now()),
+      "INSERT OR REPLACE INTO push_tokens (token, user_id, session, sandbox, lang, created_at, bundle) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ).bind(token, userId, session, input.env === "sandbox" ? 1 : 0, input.lang === "id" ? "id" : "en", Date.now(), bundle),
     db.prepare(
       `DELETE FROM push_tokens WHERE user_id = ?1 AND token NOT IN
          (SELECT token FROM push_tokens WHERE user_id = ?1 ORDER BY created_at DESC LIMIT ?2)`,
@@ -53,8 +58,8 @@ export async function savePushToken(db: D1Database, userId: string, session: str
 export async function pushInvite(env: Env, db: D1Database, friendId: string, invite: Invite): Promise<void> {
   if (!env.APNS_KEY_ID || !env.APNS_PRIVATE_KEY || !env.APPLE_TEAM_ID || !env.APPLE_BUNDLE_ID) return;
   try {
-    const { results } = await db.prepare("SELECT token, sandbox, lang FROM push_tokens WHERE user_id = ?")
-      .bind(friendId).all<{ token: string; sandbox: number; lang: string }>();
+    const { results } = await db.prepare("SELECT token, sandbox, lang, bundle FROM push_tokens WHERE user_id = ?")
+      .bind(friendId).all<{ token: string; sandbox: number; lang: string; bundle: string }>();
     if (results.length === 0) return;
     const authorization = `bearer ${await providerToken(env)}`;
     const game = GAME_NAMES[invite.game] ?? "Krida";
@@ -66,7 +71,7 @@ export async function pushInvite(env: Env, db: D1Database, friendId: string, inv
         method: "POST",
         headers: {
           authorization,
-          "apns-topic": env.APPLE_BUNDLE_ID!,
+          "apns-topic": device.bundle || env.APPLE_BUNDLE_ID!,
           "apns-push-type": "alert",
           "apns-priority": "10",
           // Not delivered once the invite is over.

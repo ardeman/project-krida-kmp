@@ -13,8 +13,8 @@ const sdk = process.env.ANDROID_HOME || join(process.env.HOME, "Library/Android/
 const emu = join(sdk, "emulator/emulator");
 const adb = join(sdk, "platform-tools/adb");
 const forwardPort = 19876;
-const e2eFile = "/sdcard/Android/data/com.ardeman.krida/files/krida-lan-e2e";
-const okFile = "/sdcard/Android/data/com.ardeman.krida/files/krida-lan-e2e-ok";
+const e2eFile = "/sdcard/Android/data/com.ardeman.krida.debug/files/krida-lan-e2e";
+const okFile = "/sdcard/Android/data/com.ardeman.krida.debug/files/krida-lan-e2e-ok";
 const logDir = join(root, ".tmp/android-lan-e2e");
 
 const javaHome =
@@ -97,7 +97,7 @@ function instrument(serial, role, extras = {}) {
     role === "host"
       ? "com.ardeman.krida.LanRoomAndroidTest#lanHost"
       : "com.ardeman.krida.LanRoomAndroidTest#lanGuest",
-    "com.ardeman.krida.test/androidx.test.runner.AndroidJUnitRunner",
+    "com.ardeman.krida.debug.test/androidx.test.runner.AndroidJUnitRunner",
   ];
   console.log(`instrument ${role} on ${serial}`);
   return new Promise((resolve, reject) => {

@@ -38,6 +38,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Sideload installs sit beside the Play app instead of replacing it.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             signingConfigs.findByName("upload")?.let { signingConfig = it }
             // Small install size: strip unused code and resources.

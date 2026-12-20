@@ -14,8 +14,8 @@ const sdk = process.env.ANDROID_HOME || join(process.env.HOME, "Library/Android/
 const emu = join(sdk, "emulator/emulator");
 const adb = join(sdk, "platform-tools/adb");
 const forwardPort = 19877;
-const e2eFile = "/sdcard/Android/data/com.ardeman.krida/files/krida-lan-e2e";
-const okFile = "/sdcard/Android/data/com.ardeman.krida/files/krida-lan-e2e-ok";
+const e2eFile = "/sdcard/Android/data/com.ardeman.krida.debug/files/krida-lan-e2e";
+const okFile = "/sdcard/Android/data/com.ardeman.krida.debug/files/krida-lan-e2e-ok";
 const logDir = join(root, ".tmp/cross-lan-e2e");
 const ios = join(root, "ios");
 const dd = join(ios, "build/cross-lan-e2e");
@@ -85,7 +85,7 @@ function androidHost(serial) {
     "-s", serial, "shell", "am", "instrument", "-w",
     "-e", "role", "host",
     "-e", "class", "com.ardeman.krida.LanRoomAndroidTest#lanHost",
-    "com.ardeman.krida.test/androidx.test.runner.AndroidJUnitRunner",
+    "com.ardeman.krida.debug.test/androidx.test.runner.AndroidJUnitRunner",
   ];
   return new Promise((resolve, reject) => {
     const child = spawn(adb, args, { stdio: ["ignore", "pipe", "pipe"] });

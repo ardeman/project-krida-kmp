@@ -4,7 +4,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-APP_ID="com.ardeman.krida"
+APP_ID="com.ardeman.krida.debug"
 APK="androidApp/build/outputs/apk/debug/androidApp-debug.apk"
 
 command -v adb >/dev/null || { echo "adb not found (brew install android-platform-tools)"; exit 1; }

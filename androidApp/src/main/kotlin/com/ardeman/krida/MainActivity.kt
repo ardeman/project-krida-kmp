@@ -621,12 +621,15 @@ class MainActivity : ComponentActivity() {
         }
         val controls = @Composable { stretchedControls(false) }
         val wordmark = @Composable {
-            Image(
-                rememberWordmark(),
-                contentDescription = stringResource(R.string.app_name),
-                modifier = Modifier.height(40.dp),
-                alignment = Alignment.CenterStart,
-            )
+            Box {
+                Image(
+                    rememberWordmark(),
+                    contentDescription = stringResource(R.string.app_name),
+                    modifier = Modifier.height(40.dp),
+                    alignment = Alignment.CenterStart,
+                )
+                com.ardeman.krida.ui.DebugMark(Modifier.align(Alignment.CenterStart))
+            }
         }
         val die = @Composable { BrandDie(height = 40.dp) }
         SubcomposeLayout { constraints ->
