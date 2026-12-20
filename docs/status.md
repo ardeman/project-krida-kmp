@@ -1,7 +1,7 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-12-19.
+file in the same commit when an item is done or a new one comes up. Last updated 2026-12-20.
 
 ## Next
 
@@ -33,7 +33,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Target stays 250. Play 1.0.19 is published. App Store 1.0.19 is waiting for review.
   Not yet played on a phone.
 
-- **Owner dashboard (2026-12-19):** `/dashboard/` is the owner dashboard: usage, verified store orders, tax and proceeds when the store sends them, and Partner share. `/statistik/` redirects there. Remove ads is counted after the app reports the receipt. The relay and the dashboard page are deployed; this URL change is not. The iPhone debug build is installed; the Pixel was not connected. Open: site deploy, then a signed-in look, and the next app so a phone reports Remove ads.
+- **Owner dashboard (2026-12-20):** `/dashboard/` is the owner dashboard: usage, verified store orders, tax and proceeds when the store sends them, and Partner share. `/statistik/` redirects there. Remove ads is counted after the app reports the receipt. Partner waiting, net, held, and paid-out now sit in tiles instead of one leftover line. Site deploy follows the push to `main`. Open: a signed-in look.
 
 - **Bot thinking pause (2026-12-19):** computers wait about 1.2 s before a move
   ([decisions.md](decisions.md)), on Android and iOS. Builds; not yet watched on a phone.
