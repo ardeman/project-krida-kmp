@@ -35,6 +35,8 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 - **Owner dashboard (2026-12-20):** `/dashboard/` is the owner dashboard: usage, verified store orders, tax and proceeds when the store sends them, and Partner share. `/statistik/` redirects there. Remove ads is counted after the app reports the receipt. Partner waiting, net, held, and paid-out now sit in tiles instead of one leftover line. Site deploy follows the push to `main`. Open: a signed-in look.
 
+- **Share preview (2026-12-20):** pasted site links show congklak on a tablet and the game menu on a phone, with the full bezels and margin so a chat preview does not crop the devices. Indonesian pages use `og.png`, English pages `og-en.png`, both 1200×630. Site deploy follows a push to `main`. WhatsApp may keep the old preview until it recrawls. Open: paste the link in a chat after deploy.
+
 - **Bot thinking pause (2026-12-19):** computers wait about 1.2 s before a move
   ([decisions.md](decisions.md)), on Android and iOS. Builds; not yet watched on a phone.
   Open: a this-phone game against a computer, both platforms.
