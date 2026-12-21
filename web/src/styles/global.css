@@ -1401,21 +1401,46 @@ details.uji-report > .install-link.uji-unlink { margin-top: 12px; }
 .uji-bars span:hover,
 .uji-bars span.is-on { background: var(--line); }
 .uji-axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; }
-.uji-game-rows { display: grid; gap: 14px; margin-top: 12px; }
-.uji-game-row { display: grid; gap: 5px; }
-.uji-game-head { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
-.uji-game-meter { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) 2.4em; gap: 8px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
-.uji-game-meter > span:last-child { text-align: end; }
-.uji-game-track { display: block; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
-.uji-game-track i { display: block; height: 100%; border-radius: 99px; background: var(--game-accent, var(--accent)); }
-.uji-game-meter--week .uji-game-track i { background: color-mix(in srgb, var(--game-accent, var(--accent)) 62%, var(--surface)); }
+/* Games: one column chart, per game a Total bar and a lighter 7-day bar on the same scale. */
+.uji-game-key { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+.uji-game-key i { width: 8px; height: 8px; border-radius: 2px; background: var(--ink); }
+.uji-game-key i.is-week { margin-left: 6px; background: color-mix(in srgb, var(--ink) 35%, var(--surface)); }
+.uji-groups { display: flex; gap: 14px; height: 140px; border-bottom: 1px solid var(--line); }
+.uji-groups > span {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+  padding: 0 4px;
+  border-radius: 6px 6px 0 0;
+  cursor: pointer;
+}
+.uji-groups > span:hover,
+.uji-groups > span.is-on { background: var(--line); }
+.uji-groups i { flex: 1 1 0; max-width: 24px; border-radius: 3px 3px 0 0; background: var(--game-accent, var(--accent)); }
+.uji-groups i.is-week,
+.uji-day-tip i.is-week { background: color-mix(in srgb, var(--game-accent, var(--accent)) 45%, var(--surface)); }
+.uji-groups-axis { display: flex; gap: 14px; margin-top: 4px; font-size: 11px; line-height: 1.25; }
+/* Names wrap only between words; a long word spills evenly into the gaps instead of breaking. */
+.uji-groups-axis span { display: flex; flex: 1 1 0; justify-content: center; min-width: 0; text-align: center; }
+@media (max-width: 560px) {
+  .uji-groups,
+  .uji-groups-axis { gap: 8px; }
+  .uji-groups > span { padding: 0 2px; }
+  .uji-groups-axis { font-size: 10px; }
+}
+.uji-day-tip > b { margin-bottom: 2px; font-size: 13px; }
+.uji-day-tip i.is-none { visibility: hidden; }
 @media (prefers-color-scheme: dark) {
   /* Card accents such as Werewolf are too dark on the night stats card. */
-  .uji-game-track i,
+  .uji-groups i,
   .uji-line-dots b,
   .uji-day-tip i { background: color-mix(in srgb, var(--game-accent, var(--accent)) 68%, #f6eadc); }
   .uji-lines path { stroke: color-mix(in srgb, var(--game-accent, var(--accent)) 68%, #f6eadc); }
-  .uji-game-meter--week .uji-game-track i { background: color-mix(in srgb, var(--game-accent, var(--accent)) 52%, #f6eadc); }
+  .uji-groups i.is-week,
+  .uji-day-tip i.is-week { background: color-mix(in srgb, var(--game-accent, var(--accent)) 38%, var(--surface)); }
 }
 .stats-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .stats-title h1 { margin-bottom: 0; }

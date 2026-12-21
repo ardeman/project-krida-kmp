@@ -346,35 +346,68 @@ const copy = {
       }));
       const box = usageEl("figure", "uji-chart");
       const caption = usageEl("figcaption");
-      caption.appendChild(usageEl("strong", "", t("Permainan", "Games")));
-      const list = usageEl("div", "uji-game-rows");
-      list.setAttribute("role", "list");
-      // Each row uses its own scale, so a growing total does not shrink the 7-day bar.
-      const totalTop = Math.max(1, ...rows.map((row) => row.total));
-      const weekTop = Math.max(1, ...rows.map((row) => row.week || 0));
-      const meter = (value, top) => {
-        const track = usageEl("span", "uji-game-track");
-        const fill = usageEl("i");
-        fill.style.width = value ? Math.max(4, value / top * 100) + "%" : "0";
-        track.appendChild(fill);
-        return track;
+      const key = usageEl("span", "uji-game-key uji-muted");
+      key.append(usageEl("i"), "Total", usageEl("i", "is-week"), t("7 hari", "7 days"));
+      caption.append(usageEl("strong", "", t("Permainan", "Games")), key);
+      // One column chart: per game a Total bar and a 7-day bar on the same scale.
+      const top = Math.max(1, ...rows.map((row) => row.total));
+      const plot = usageEl("div", "uji-plot");
+      plot.appendChild(usageEl("span", "uji-peak uji-muted", num(top)));
+      const groups = usageEl("div", "uji-groups");
+      groups.setAttribute("role", "list");
+      groups.setAttribute("aria-label", t("Permainan", "Games"));
+      const names = usageEl("div", "uji-groups-axis uji-muted");
+      const tip = usageEl("div", "uji-day-tip");
+      tip.hidden = true;
+      tip.setAttribute("aria-hidden", "true");
+      let pinned = -1;
+      const tipRow = (dot, label, value) => {
+        const line = usageEl("div");
+        line.append(usageEl("i", dot), usageEl("span", "", label), usageEl("strong", "", value));
+        return line;
       };
-      rows.forEach((row) => {
-        const item = usageEl("div", "uji-game-row");
-        item.setAttribute("role", "listitem");
-        if (row.color) item.style.setProperty("--game-accent", row.color);
-        item.setAttribute("aria-label", row.name + ": Total " + num(row.total) + ", " + t("7 hari", "7 days") + " " + (row.week === null ? "-" : num(row.week)) + ", Online " + num(row.online));
-        const title = usageEl("div", "uji-game-head");
-        title.appendChild(usageEl("span", "", row.name));
-        if (row.online) title.appendChild(usageEl("span", "uji-muted", num(row.online) + " Online"));
-        const totalLine = usageEl("div", "uji-game-meter");
-        totalLine.append(usageEl("span", "uji-muted", "Total"), meter(row.total, totalTop), usageEl("span", "", num(row.total)));
-        const weekLine = usageEl("div", "uji-game-meter uji-game-meter--week");
-        weekLine.append(usageEl("span", "uji-muted", t("7 hari", "7 days")), row.week === null ? usageEl("span", "uji-game-track") : meter(row.week, weekTop), usageEl("span", "", row.week === null ? "-" : num(row.week)));
-        item.append(title, totalLine, weekLine);
-        list.appendChild(item);
+      const show = (k) => {
+        tip.hidden = k < 0;
+        if (k < 0) return;
+        const row = rows[k];
+        if (row.color) tip.style.setProperty("--game-accent", row.color);
+        tip.replaceChildren(
+          usageEl("b", "", row.name),
+          tipRow("", "Total", num(row.total)),
+          tipRow("is-week", t("7 hari", "7 days"), row.week === null ? "-" : num(row.week)),
+          ...(row.online ? [tipRow("is-none", "Online", num(row.online))] : []),
+        );
+        // Beside the group, on the side with more room, so the tip never hides its bars.
+        const group = groups.children[k];
+        const width = tip.offsetWidth;
+        const left = group.offsetLeft + group.offsetWidth / 2 < plot.clientWidth / 2
+          ? group.offsetLeft + group.offsetWidth + 6
+          : group.offsetLeft - width - 6;
+        tip.style.left = Math.max(0, Math.min(plot.clientWidth - width, left)) + "px";
+      };
+      const bar = (value, className) => {
+        const el = usageEl("i", className);
+        el.style.height = value ? Math.max(2, value / top * 100) + "%" : "0";
+        return el;
+      };
+      rows.forEach((row, k) => {
+        const group = usageEl("span");
+        group.setAttribute("role", "listitem");
+        group.setAttribute("aria-label", row.name + ": Total " + num(row.total) + ", " + t("7 hari", "7 days") + " " + (row.week === null ? "-" : num(row.week)) + ", Online " + num(row.online));
+        if (row.color) group.style.setProperty("--game-accent", row.color);
+        group.append(bar(row.total), bar(row.week || 0, "is-week"));
+        group.addEventListener("pointerenter", () => { if (pinned < 0) show(k); });
+        group.addEventListener("click", () => {
+          pinned = pinned === k ? -1 : k;
+          [...groups.children].forEach((el, j) => el.classList.toggle("is-on", j === pinned));
+          show(pinned);
+        });
+        groups.appendChild(group);
+        names.appendChild(usageEl("span", "", row.name));
       });
-      box.append(caption, list);
+      groups.addEventListener("pointerleave", () => { if (pinned < 0) show(-1); });
+      plot.append(groups, tip);
+      box.append(caption, plot, names);
       parts.push(box);
     }
     const since = !games ? "" : games.since
