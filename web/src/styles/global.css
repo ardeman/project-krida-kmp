@@ -1353,6 +1353,28 @@ details.uji-report > .install-link.uji-unlink { margin-top: 12px; }
 .uji-bars { display: flex; gap: 2px; height: 120px; border-bottom: 1px solid var(--line); }
 .uji-bars span { display: flex; flex: 1 1 0; align-items: flex-end; min-width: 0; cursor: pointer; border-radius: 3px 3px 0 0; }
 .uji-bars i { flex: 1; border-radius: 3px 3px 0 0; background: var(--accent); }
+.uji-bars i.is-stack { display: flex; flex-direction: column-reverse; gap: 1px; overflow: hidden; background: none; }
+.uji-bars i.is-stack b { flex: 1 1 0; min-height: 1px; background: var(--game-accent, var(--accent)); }
+.uji-day-tip {
+  position: absolute;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  gap: 1px;
+  padding: 6px 9px;
+  line-height: 1.3;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.uji-day-tip[hidden] { display: none; }
+.uji-day-tip div { display: grid; grid-template-columns: 8px auto auto; gap: 6px; align-items: center; }
+.uji-day-tip i { width: 8px; height: 8px; border-radius: 2px; background: var(--game-accent, var(--accent)); }
+.uji-day-tip strong { justify-self: end; padding-left: 6px; font-variant-numeric: tabular-nums; }
 .uji-bars span.is-missing { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--line) 80%, transparent); }
 /* Today is still running, so its bar is lighter than finished days. */
 .uji-bars span.is-today i { opacity: 0.5; }
@@ -1369,13 +1391,28 @@ details.uji-report > .install-link.uji-unlink { margin-top: 12px; }
 .uji-game-meter--week .uji-game-track i { background: color-mix(in srgb, var(--game-accent, var(--accent)) 62%, var(--surface)); }
 @media (prefers-color-scheme: dark) {
   /* Card accents such as Werewolf are too dark on the night stats card. */
-  .uji-game-track i { background: color-mix(in srgb, var(--game-accent, var(--accent)) 68%, #f6eadc); }
+  .uji-game-track i,
+  .uji-bars i.is-stack b,
+  .uji-day-tip i { background: color-mix(in srgb, var(--game-accent, var(--accent)) 68%, #f6eadc); }
   .uji-game-meter--week .uji-game-track i { background: color-mix(in srgb, var(--game-accent, var(--accent)) 52%, #f6eadc); }
 }
 .stats-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .stats-title h1 { margin-bottom: 0; }
 .uji-card .dash-title { margin: 24px 0 0; }
 .uji-card .dash-title:first-child { margin-top: 0; }
+/* Dashboard only: roomier on wide screens, a slimmer card on phones so tiles keep their width. */
+#uji-usage { padding: 22px 24px 24px; }
+#uji-usage .uji-tiles { gap: 10px; }
+#uji-usage .uji-tiles:not(.uji-tiles--money) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#uji-usage .uji-report { padding: 14px 16px; }
+#uji-usage .uji-chart { margin-top: 10px; padding: 14px 16px; }
+@media (max-width: 560px) {
+  #uji-usage { padding: 16px 12px 14px; }
+  #uji-usage .uji-tiles { gap: 8px; }
+  #uji-usage .uji-tiles:not(.uji-tiles--money) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #uji-usage .uji-report,
+  #uji-usage .uji-chart { padding: 12px; }
+}
 .dash-note { margin: 10px 0 0; font-size: 13px; line-height: 1.45; }
 .uji-tiles .uji-tile-num { font-variant-numeric: tabular-nums; }
 /* Owner review: the tester's words set apart, actions in one row, bulk reject last. */
