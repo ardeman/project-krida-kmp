@@ -131,7 +131,8 @@ const copy = {
       krida_plus_yearly: t("Plus tahunan", "Plus yearly"),
     };
     const split = usageEl("div", "dash-split");
-    if (sales && sales.products && sales.products.length) {
+    // One product repeats the tiles above, so the split shows only from two products on.
+    if (sales && sales.products && sales.products.length > 1) {
       sales.products.forEach((row) => {
         const line = usageEl("div", "dash-split-row");
         line.append(
@@ -143,14 +144,15 @@ const copy = {
       });
     }
     const useTiles = usageEl("dl", "uji-tiles");
-    const tileUse = (label, value, note) => {
+    const tileUse = (label, value, ...notes) => {
       const box = usageEl("div", "uji-report");
       box.append(usageEl("dt", "uji-muted", label), usageEl("dd", "uji-tile-num", value));
-      if (note) box.append(usageEl("dd", "uji-muted", note));
+      notes.filter(Boolean).forEach((note) => box.append(usageEl("dd", "uji-muted", note)));
       useTiles.appendChild(box);
     };
-    const plusTests = plus && plus.test ? t(" · " + num(plus.test) + " uji", " · " + num(plus.test) + " test") : "";
-    tileUse(t("Pelanggan Plus", "Plus subscribers"), num(plus && plus.play + plus.apple), plus ? "Play " + num(plus.play) + " · App Store " + num(plus.apple) + plusTests : "");
+    tileUse(t("Pelanggan Plus", "Plus subscribers"), num(plus && plus.play + plus.apple),
+      plus ? "Play " + num(plus.play) + " · App Store " + num(plus.apple) : "",
+      plus && plus.test ? t("+" + num(plus.test) + " pembelian uji", "+" + num(plus.test) + (plus.test === 1 ? " test purchase" : " test purchases")) : "");
     tileUse(t("Hapus iklan", "Remove ads"), num(sales && sales.removeAds.play + sales.removeAds.apple), sales ? "Play " + num(sales.removeAds.play) + " · App Store " + num(sales.removeAds.apple) : "");
     tileUse(t("Akun", "Accounts"), num(accounts && accounts.total), accounts ? t("+" + num(sum(created)) + " dalam 30 hari", "+" + num(sum(created)) + " in 30 days") : "");
     tileUse(t("Akun aktif 7 hari", "Accounts active, 7 days"), num(accounts && accounts.active7), accounts ? t(num(accounts.active30) + " dalam 30 hari", num(accounts.active30) + " in 30 days") : "");
@@ -218,7 +220,11 @@ const copy = {
       if (note) box.append(usageEl("dd", "uji-muted", note));
       partnerTiles.appendChild(box);
     };
-    if (partner) {
+    const partnerIdle = partner && !partner.pending && !partner.approved && !partner.reversed && !partner.held && !partner.paid;
+    const partnerBlock = partnerIdle
+      ? usageEl("p", "uji-muted dash-note", t("Belum ada pesanan atau pencairan Partner.", "No Partner orders or payouts yet."))
+      : partnerTiles;
+    if (partner && !partnerIdle) {
       tilePartner(t("Menunggu", "Waiting"), num(partner.pending), t("pesanan Partner", "Partner orders"));
       tilePartner(t("Bersih Partner", "Partner net"), rupiah(partner.net), t(num(partner.approved) + " pesanan disetujui", num(partner.approved) + " approved orders"));
       tilePartner(t("Ditahan", "Held"), rupiah(partner.held), t("pencairan diproses", "payouts in progress"));
@@ -231,7 +237,7 @@ const copy = {
     const parts = [
       section(t("Uang", "Money")), salesTiles, split,
       partner ? section(t("Partner", "Partner")) : null,
-      partner ? partnerTiles : null,
+      partner ? partnerBlock : null,
       other,
       section(t("Penjualan dan pemakaian", "Sales and usage")), useTiles,
       charts,
