@@ -204,6 +204,19 @@ export async function gameUser(db: D1Database, token: unknown): Promise<GameUser
   ).bind(hash).first<GameUser>();
 }
 
+export const SESSION_IDLE_DAYS = 30;
+export const SESSION_MAX_DAYS = 90;
+
+/**
+ * SQL condition for a live site sign-in in `uji_sessions` (prefix the columns with `alias`
+ * in a join). It ends after SESSION_IDLE_DAYS unused, and SESSION_MAX_DAYS after it began.
+ */
+export function liveSession(alias = ""): string {
+  const p = alias ? `${alias}.` : "";
+  return `${p}created_at >= datetime('now', '-${SESSION_MAX_DAYS} days')
+    AND COALESCE(${p}seen_at, ${p}created_at) >= datetime('now', '-${SESSION_IDLE_DAYS} days')`;
+}
+
 /**
  * The game account linked to a tester session. `null`: no such session; `unlinked`: signed
  * in on the site, but without a game account. Read access only: a tester signs in with a
@@ -214,7 +227,7 @@ export async function testerGameUser(db: D1Database, token: string): Promise<Gam
   const row = await db.prepare(
     `SELECT u.id, u.name, u.provider FROM uji_sessions s
      LEFT JOIN uji_links l ON l.person_id = s.person_id LEFT JOIN users u ON u.id = l.user_id
-     WHERE s.token = ? AND s.created_at >= datetime('now', '-30 days')`,
+     WHERE s.token = ? AND ${liveSession("s")}`,
   ).bind(token).first<{ id: string | null; name: string; provider: string }>();
   if (!row) return null;
   return row.id ? { id: row.id, name: row.name, provider: row.provider } : "unlinked";

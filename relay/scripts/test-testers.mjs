@@ -59,7 +59,7 @@ test("founding membership freezes once without changing points or exposing pendi
   const person = (key, points, status) => {
     raw.prepare("INSERT INTO uji_people (id,name,contact,points,created_at) VALUES (?,?,?,?,datetime('now'))")
       .run(key, key, key + "@example.org", points);
-    raw.prepare("INSERT INTO uji_sessions VALUES (?,?,datetime('now'))").run(key.repeat(32), key);
+    raw.prepare("INSERT INTO uji_sessions (token,person_id,created_at) VALUES (?,?,datetime('now'))").run(key.repeat(32), key);
     if (status) raw.prepare("INSERT INTO uji_reports (id,person_id,device,summary,detail,image_type,status,created_at) VALUES (?,?,'android','title','text',NULL,?,datetime('now'))")
       .run(key, key, status);
     if (status === "verified") raw.prepare("INSERT INTO uji_credits VALUES (?,?,datetime('now'))").run(key, key);
@@ -118,7 +118,7 @@ test("manual withdrawals reserve approved IDR, protect destinations and release 
       VALUES('play','order','buyer','hapus_iklan',2,'approved',125000);
     INSERT INTO uji_admin_stepups VALUES ('${"K".repeat(24)}','owner',datetime('now'))`);
   for (const [k, who] of [["A","a"],["B","b"],["O","owner"]]) {
-    raw.prepare("INSERT INTO uji_sessions VALUES (?,?,datetime('now'))").run(k.repeat(32), who);
+    raw.prepare("INSERT INTO uji_sessions (token,person_id,created_at) VALUES (?,?,datetime('now'))").run(k.repeat(32), who);
   }
   const id = crypto.randomUUID();
   const input = { id, action: "request", amount: 50000, method: "bank", number: "0012345678",
@@ -192,12 +192,58 @@ test("a signed-in tester can rename; guests and blank names cannot", async () =>
   };
   assert.equal((await call("", { name: "Nobody" })).status, 401);
   raw.exec(`INSERT INTO uji_people (id,name,contact,created_at) VALUES ('a','Sari','sari@example.org','now')`);
-  raw.prepare("INSERT INTO uji_sessions VALUES (?,?,datetime('now'))").run("A".repeat(32), "a");
+  raw.prepare("INSERT INTO uji_sessions (token,person_id,created_at) VALUES (?,?,datetime('now'))").run("A".repeat(32), "a");
   assert.equal((await call("A", { name: "   " })).status, 400);
   const out = await call("A", { name: "  Sari   Wulan " });
   assert.equal(out.status, 200);
   assert.equal(out.name, "Sari Wulan");
   assert.equal(raw.prepare("SELECT name FROM uji_people WHERE id = 'a'").get().name, "Sari Wulan");
+});
+
+test("a site sign-in lasts while it is used, up to 90 days", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const raw = new DatabaseSync(":memory:");
+  const worker = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}#idle`);
+  const DB = {
+    prepare(sql) {
+      const bind = (...args) => ({
+        first: () => raw.prepare(sql).get(...args),
+        all: () => ({ results: raw.prepare(sql).all(...args) }),
+        run: () => ({ meta: raw.prepare(sql).run(...args) }),
+      });
+      return { ...bind(), bind };
+    },
+    batch: statements => statements.map(stmt => stmt.run()),
+  };
+  const env = { DB };
+  const url = new URL("https://example.org/v1/testers/name");
+  const call = async (who) => {
+    const headers = { "content-type": "application/json", authorization: "Bearer " + who.repeat(32) };
+    const res = await worker.handleTesters(new Request(url, { method: "POST", headers, body: JSON.stringify({ name: "Sari" }) }), env, url);
+    return res.status;
+  };
+  assert.equal(await call("Z"), 401); // creates the schema
+  const session = (who, created, seen) => {
+    raw.exec(`INSERT INTO uji_people (id,name,contact,created_at) VALUES ('${who}','${who}','${who}@example.org','now')`);
+    raw.prepare(`INSERT INTO uji_sessions (token,person_id,created_at,seen_at)
+      VALUES (?,?,datetime('now', ?),${seen ? "datetime('now', ?)" : "NULL"})`)
+      .run(...[who.repeat(32), who, created, ...(seen ? [seen] : [])]);
+  };
+  session("A", "-10 days");
+  session("B", "-40 days", "-2 days");
+  session("C", "-40 days");
+  session("D", "-91 days", "-1 hours");
+  const seen = (who) => raw.prepare("SELECT seen_at FROM uji_sessions WHERE token = ?").get(who.repeat(32))?.seen_at;
+  assert.equal(await call("A"), 200);
+  assert.ok(seen("A"), "use moves seen_at");
+  assert.equal(await call("B"), 200, "used within 30 days");
+  assert.equal(await call("C"), 401, "unused for 40 days");
+  assert.equal(await call("D"), 401, "past the 90-day limit");
+  const quiet = console.error;
+  console.error = () => {};
+  try { await worker.cleanUpTesters(env); } finally { console.error = quiet; }
+  const left = raw.prepare("SELECT person_id FROM uji_sessions ORDER BY person_id").all().map(r => r.person_id);
+  assert.deepEqual(left, ["A", "B"]);
 });
 
 test("public launch guards: legacy accounts, floods, renames and the public list", async () => {

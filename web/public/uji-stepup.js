@@ -1,4 +1,5 @@
-// Email step-up for staff tester actions (review, role). Cross-origin: token in sessionStorage.
+// Email step-up for staff tester actions (review, role). Cross-origin: the step-up token stays in
+// sessionStorage (per tab) while the sign-in token is in localStorage.
 (function (global) {
   "use strict";
 
@@ -153,7 +154,7 @@
 
   function authHeaders(extra) {
     var out = Object.assign({ "content-type": "application/json" }, extra || {});
-    var session = sessionStorage.getItem("kridaUji") || "";
+    var session = localStorage.getItem("kridaUji") || "";
     if (session) out.authorization = "Bearer " + session;
     var step = stepToken();
     if (step) out["x-uji-stepup"] = step;

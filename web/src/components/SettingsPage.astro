@@ -247,7 +247,7 @@ const copy = {
   const t = (id, enText) => (lang === "en" ? enText : id);
   const KEY = "kridaUji";
   const ME_KEY = "kridaUjiMe";
-  const token = () => sessionStorage.getItem(KEY) || "";
+  const token = () => localStorage.getItem(KEY) || "";
   const headers = (extra) => Object.assign({ authorization: "Bearer " + token() }, extra || {});
   if (window.UjiStepUp) window.UjiStepUp.setRelay(relay);
 
@@ -267,8 +267,8 @@ const copy = {
   const login = window.KridaLogin;
   // This session is over; a linked Google or Apple session may still sign back in.
   const ended = () => {
-    sessionStorage.removeItem(KEY);
-    sessionStorage.removeItem(ME_KEY);
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(ME_KEY);
     sessionStorage.removeItem("kridaUjiStep");
     if (window.UjiStepUp) window.UjiStepUp.clear();
     uiCookie("");
@@ -668,7 +668,7 @@ const copy = {
     button.disabled = true;
     try {
       const linked = await login.post("testers/link", token(), { game: login.game() });
-      const user = JSON.parse(sessionStorage.getItem("kridaMerchUser") || "{}");
+      const user = JSON.parse(localStorage.getItem("kridaMerchUser") || "{}");
       current.linked = { name: user.name || "", provider: user.provider || "google" };
       if (linked.proven) current.proven = true;
       remember(current);
@@ -683,10 +683,10 @@ const copy = {
     }
   });
 
-  const remember = (me) => sessionStorage.setItem(ME_KEY, JSON.stringify({ token: token(), me }));
+  const remember = (me) => localStorage.setItem(ME_KEY, JSON.stringify({ token: token(), me }));
 
   try {
-    const saved = JSON.parse(sessionStorage.getItem(ME_KEY) || "null");
+    const saved = JSON.parse(localStorage.getItem(ME_KEY) || "null");
     if (saved && saved.token === token() && saved.me) show(saved.me);
   } catch (e) {}
   if (token()) {
@@ -734,10 +734,10 @@ const copy = {
         }
         nameField.value = out.body.name;
         try {
-          const saved = JSON.parse(sessionStorage.getItem(ME_KEY) || "null");
+          const saved = JSON.parse(localStorage.getItem(ME_KEY) || "null");
           if (saved && saved.me) {
             saved.me.name = out.body.name;
-            sessionStorage.setItem(ME_KEY, JSON.stringify(saved));
+            localStorage.setItem(ME_KEY, JSON.stringify(saved));
           }
         } catch (e) {}
         note("set-name-result", "Nama sudah diganti.", "The name is changed.");
@@ -775,8 +775,8 @@ const copy = {
           show(current);
         }
         if (out.body.token) {
-          sessionStorage.setItem(KEY, out.body.token);
-          sessionStorage.removeItem(ME_KEY);
+          localStorage.setItem(KEY, out.body.token);
+          localStorage.removeItem(ME_KEY);
         }
         form.reset();
         note("set-pass-result", "Kata sandi sudah diganti.", "The password is changed.");

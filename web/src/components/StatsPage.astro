@@ -55,10 +55,10 @@ const copy = {
   const rootEl = document.getElementById("stats-root");
   const en = rootEl.dataset.lang === "en";
   const t = (id, enText) => (en ? enText : id);
-  const token = sessionStorage.getItem("kridaUji") || "";
+  const token = localStorage.getItem("kridaUji") || "";
   const toLogin = () => {
-    sessionStorage.removeItem("kridaUji");
-    sessionStorage.removeItem("kridaUjiMe");
+    localStorage.removeItem("kridaUji");
+    localStorage.removeItem("kridaUjiMe");
     location.replace(rootEl.dataset.login);
   };
   if (!token) toLogin();

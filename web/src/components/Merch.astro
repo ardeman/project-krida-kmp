@@ -245,7 +245,7 @@ const items = [
     if (res.status === 401) {
       if (login.game()) login.dropGame();
       else {
-        sessionStorage.removeItem("kridaUji");
+        localStorage.removeItem("kridaUji");
         delete document.documentElement.dataset.in;
       }
     }
@@ -285,7 +285,7 @@ const items = [
     $("guest").hidden = true;
     $("member").hidden = false;
     let user = null;
-    try { user = view || JSON.parse(sessionStorage.getItem("kridaMerchUser")); } catch {}
+    try { user = view || JSON.parse(localStorage.getItem("kridaMerchUser")); } catch {}
     $("confirm-provider").hidden = !view || !(enabled || orders.some((order) => order.status === "pending"));
     if (view) $("confirm-button").textContent = view.provider === "apple" ? t("Lanjutkan dengan Apple", "Continue with Apple") : t("Lanjutkan dengan Google", "Continue with Google");
     $("who").hidden = !user;
@@ -404,7 +404,7 @@ const items = [
     .then((res) => (res.ok ? res.json() : null))
     .then((me) => {
       if (me) {
-        sessionStorage.setItem("kridaUjiMe", JSON.stringify({ token: login.tester(), me }));
+        localStorage.setItem("kridaUjiMe", JSON.stringify({ token: login.tester(), me }));
         document.documentElement.dataset.auth = "ready"; // the logo reads the role again
       }
       return me;
@@ -441,7 +441,7 @@ const items = [
       $("link-yes").disabled = true;
       try {
         await login.post("testers/link", login.tester(), { game: login.game() });
-        sessionStorage.removeItem("kridaUjiMe");
+        localStorage.removeItem("kridaUjiMe");
         $("link-offer").hidden = true;
         notice(t("Akun tertaut.", "Accounts linked."));
       } catch (e) {
@@ -469,7 +469,7 @@ const items = [
     if (!login.tester() || document.documentElement.dataset.in !== "admin") return;
     try {
       // Another page's last answer, so the player layout does not flash first.
-      const saved = JSON.parse(sessionStorage.getItem("kridaUjiMe") || "null");
+      const saved = JSON.parse(localStorage.getItem("kridaUjiMe") || "null");
       if (saved?.token === login.tester() && Array.isArray(saved.me?.merchOrders)) ownerView();
     } catch {}
     const me = await testerMe();

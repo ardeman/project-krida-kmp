@@ -720,6 +720,12 @@ while version 1.0.14 is in use.
   cannot take the same email. On merch the newest sign-in wins, so the pages never show two people.
 - **Deleted or unlinked game account:** the email account stays and can link again; without a
   password, the reset mail sets one. The owner signs in by email only.
+- **Staying signed in (owner, 2026-12-21):** the site keeps its sessions in `localStorage`,
+  so closing the tab or browser does not sign out, like the apps. There is no "remember me"
+  box or "trust this browser" prompt. A site sign-in lasts while it is used: 30 days unused
+  ends it, and 90 days after signing in ends it anyway (the same limits as Bilah Aksara).
+  Staff actions still ask for the email step-up, which stays per tab. Sign out ends the
+  session in every tab of that browser.
 
 ### Partner is the person, Invite Friends the page (owner, 2026-12-15)
 

@@ -270,7 +270,7 @@ ${site}?ref=(write your code)`,
     document.documentElement.dataset.in = value;
     document.documentElement.dataset.auth = "ready";
   };
-  const token = () => sessionStorage.getItem(KEY) || "";
+  const token = () => localStorage.getItem(KEY) || "";
   const headers = (extra) => {
     const out = extra || {};
     if (token()) out.authorization = "Bearer " + token();
@@ -689,7 +689,7 @@ ${site}?ref=(write your code)`,
   const ME_KEY = "kridaUjiMe";
   const cachedMe = () => {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(ME_KEY) || "null");
+      const saved = JSON.parse(localStorage.getItem(ME_KEY) || "null");
       return saved && saved.token === token() ? saved.me : null;
     } catch (e) {
       return null;
@@ -697,8 +697,8 @@ ${site}?ref=(write your code)`,
   };
   const cacheMe = (me) => {
     try {
-      if (me) sessionStorage.setItem(ME_KEY, JSON.stringify({ token: token(), me }));
-      else sessionStorage.removeItem(ME_KEY);
+      if (me) localStorage.setItem(ME_KEY, JSON.stringify({ token: token(), me }));
+      else localStorage.removeItem(ME_KEY);
     } catch (e) {}
   };
 
@@ -716,7 +716,7 @@ ${site}?ref=(write your code)`,
       .then((out) => {
         if (!out.ok) {
           cacheMe(null);
-          sessionStorage.removeItem(KEY);
+          localStorage.removeItem(KEY);
           sessionStorage.removeItem("kridaUjiStep");
           uiCookie("");
           setSignedInChrome(false);
@@ -751,7 +751,7 @@ ${site}?ref=(write your code)`,
           fail(out.body && out.body.error);
           return;
         }
-        if (out.body.token) sessionStorage.setItem(KEY, out.body.token);
+        if (out.body.token) localStorage.setItem(KEY, out.body.token);
         showCode(out.body.code);
         say("Kodemu " + out.body.code + ".", "Your code is " + out.body.code + ".");
         loadMe();

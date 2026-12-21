@@ -126,8 +126,8 @@ test("only the owner may read usage", async () => {
   };
   assert.equal((await get()).status, 401);
   raw.exec(`INSERT INTO uji_people (id,name,contact,points,created_at,role) VALUES ('P','P','p@example.org',0,datetime('now'),'admin')`);
-  raw.prepare("INSERT INTO uji_sessions VALUES (?,?,datetime('now'))").run("A".repeat(32), "P");
-  raw.prepare("INSERT INTO uji_sessions VALUES (?,?,datetime('now'))").run("B".repeat(32), "owner");
+  raw.prepare("INSERT INTO uji_sessions (token,person_id,created_at) VALUES (?,?,datetime('now'))").run("A".repeat(32), "P");
+  raw.prepare("INSERT INTO uji_sessions (token,person_id,created_at) VALUES (?,?,datetime('now'))").run("B".repeat(32), "owner");
   assert.equal((await get("A".repeat(32))).status, 403);
   const real = console.error;
   console.error = () => {}; // This database has no game accounts.

@@ -6,7 +6,7 @@ import { INVITE_STARS_SCHEMA, inviteStarsView, payInviter, stopInviteStars } fro
 import { logError } from "./log";
 import { closeOrder, merchQueue } from "./merch";
 import {
-  UJI_REDEEM_SCHEMA, cleanLinkCode, gameUser, googleEmailMatches, linkAccounts, redeem, redeemLinkCode, type GameUser, rewardsView, staffLinks, unlink,
+  UJI_REDEEM_SCHEMA, cleanLinkCode, gameUser, googleEmailMatches, linkAccounts, liveSession, redeem, redeemLinkCode, type GameUser, rewardsView, staffLinks, unlink,
 } from "./uji-redeem";
 import { backfillAppleOrders, backfillPlayOrders } from "./plus";
 import { ensureOrders } from "./orders";
@@ -165,7 +165,7 @@ export async function cleanUpTesters(env: TesterEnv): Promise<void> {
   await ensureSchema(env);
   await env.DB.prepare(`DELETE FROM uji_rate_limits WHERE window_start < ?1`).bind(Date.now() - DAY).run();
   // sessionActor already refuses these.
-  await env.DB.prepare(`DELETE FROM uji_sessions WHERE created_at < datetime('now', '-30 days')`).run();
+  await env.DB.prepare(`DELETE FROM uji_sessions WHERE NOT (${liveSession()})`).run();
   try {
     await sendOwnerReport(env);
   } catch (e) {
@@ -512,7 +512,7 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
         ),
         env.DB!.prepare(
           `CREATE TABLE IF NOT EXISTS uji_sessions (
-             token TEXT PRIMARY KEY, person_id TEXT NOT NULL, created_at TEXT NOT NULL)`,
+             token TEXT PRIMARY KEY, person_id TEXT NOT NULL, created_at TEXT NOT NULL, seen_at TEXT)`,
         ),
         env.DB!.prepare(
           `CREATE TABLE IF NOT EXISTS uji_resets (
@@ -575,6 +575,10 @@ async function ensureSchema(env: TesterEnv): Promise<void> {
            WHERE image_count = 0 AND image_type IS NOT NULL AND image_type != ''`,
         ).run();
       }
+      const sessionInfo = await env.DB!.prepare("PRAGMA table_info(uji_sessions)").all<{ name: string }>();
+      if (!(sessionInfo.results ?? []).some((r) => r.name === "seen_at")) {
+        await env.DB!.prepare("ALTER TABLE uji_sessions ADD COLUMN seen_at TEXT").run();
+      }
     })().catch((err) => {
       schemaReady = undefined;
       throw err;
@@ -587,12 +591,16 @@ async function sessionActor(request: Request, env: TesterEnv): Promise<Actor | n
   const token = readToken(request);
   if (!token || !env.DB) return null;
   const row = await env.DB.prepare(
-    `SELECT person_id FROM uji_sessions
-     WHERE token = ?1 AND created_at >= datetime('now', '-30 days')`,
+    `SELECT person_id, COALESCE(seen_at, created_at) < datetime('now', '-1 day') AS stale
+     FROM uji_sessions WHERE token = ?1 AND ${liveSession()}`,
   )
     .bind(token)
-    .first<{ person_id: string }>();
+    .first<{ person_id: string; stale: number }>();
   if (!row) return null;
+  // Use keeps the sign-in alive; one write a day is enough for a 30-day idle limit.
+  if (row.stale) {
+    await env.DB.prepare(`UPDATE uji_sessions SET seen_at = datetime('now') WHERE token = ?1`).bind(token).run();
+  }
   if (row.person_id === "owner") return { owner: true, role: "admin" };
   return await env.DB.prepare(
     `SELECT id, name, contact, points, role, pass_hash, pass_salt FROM uji_people WHERE id = ?1`,

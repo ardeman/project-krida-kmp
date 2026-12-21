@@ -324,7 +324,7 @@ const copy = {
     result.hidden = false;
     result.textContent = t(id, enText);
   };
-  const token = () => sessionStorage.getItem(KEY) || "";
+  const token = () => localStorage.getItem(KEY) || "";
   const headers = (extra) => {
     const out = extra || {};
     if (token()) out.authorization = "Bearer " + token();
@@ -540,7 +540,7 @@ const copy = {
   const ME_KEY = "kridaUjiMe";
   const cachedMe = () => {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(ME_KEY) || "null");
+      const saved = JSON.parse(localStorage.getItem(ME_KEY) || "null");
       return saved && saved.token === token() ? saved.me : null;
     } catch (e) {
       return null;
@@ -548,8 +548,8 @@ const copy = {
   };
   const cacheMe = (me) => {
     try {
-      if (me) sessionStorage.setItem(ME_KEY, JSON.stringify({ token: token(), me }));
-      else sessionStorage.removeItem(ME_KEY);
+      if (me) localStorage.setItem(ME_KEY, JSON.stringify({ token: token(), me }));
+      else localStorage.removeItem(ME_KEY);
     } catch (e) {}
   };
 
@@ -702,7 +702,7 @@ const copy = {
       .then((out) => {
         if (!out.ok) {
           cacheMe(null);
-          sessionStorage.removeItem(KEY);
+          localStorage.removeItem(KEY);
           if (window.UjiStepUp) window.UjiStepUp.clear();
           uiCookie("");
           setSignedInChrome(false);
@@ -971,7 +971,7 @@ const copy = {
           }
           return;
         }
-        if (out.body.token) sessionStorage.setItem(KEY, out.body.token);
+        if (out.body.token) localStorage.setItem(KEY, out.body.token);
         say(
           "Laporan " + out.body.id + " masuk. Kalau lolos, namamu tertulis di daftar ini dan kamu mendapat 1 poin uji.",
           "Report " + out.body.id + " is in. If it passes, your name is listed here and you get 1 tester point.",

@@ -262,7 +262,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
 
   // Google or Apple: straight in when linked, otherwise ask for an email once.
   if (mode === "login") {
-    if (sessionStorage.getItem(KEY)) done(document.documentElement.dataset.in === "admin");
+    if (localStorage.getItem(KEY)) done(document.documentElement.dataset.in === "admin");
     else social();
   }
   function social() {
@@ -358,7 +358,7 @@ const title = mode === "login" ? copy.loginTitle : copy.resetTitle;
 
   const guestTabs = document.querySelectorAll("[data-guest-tab]");
   const signedTabs = document.querySelectorAll("[data-signed-tab]");
-  const token = () => sessionStorage.getItem(KEY) || "";
+  const token = () => localStorage.getItem(KEY) || "";
   const setSignedInChrome = (on) => {
     guestTabs.forEach((el) => { el.hidden = on; });
     signedTabs.forEach((el) => { el.hidden = !on; });

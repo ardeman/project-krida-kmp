@@ -40,7 +40,7 @@ const widths = { Owner: 24.6, Admin: 23.6, Player: 23.5, Partner: 28.1 };
   (function () {
     var logo = document.getElementById("role-logo");
     var widths = JSON.parse(logo.dataset.widths);
-    var read = function (key) { try { return sessionStorage.getItem(key) || ""; } catch (e) { return ""; } };
+    var read = function (key) { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } };
     var root = document.documentElement;
     // From the last /me answer for this session. Every site account is a
     // partner; a Google or Apple session alone is a player.
@@ -54,7 +54,7 @@ const widths = { Owner: 24.6, Admin: 23.6, Player: 23.5, Partner: 28.1 };
       if (!token) return read("kridaMerch") ? "Player" : "";
       // The Stats page proves the owner without /me; remember it for the next page.
       var mark = "owner:" + token.slice(0, 8);
-      if (root.dataset.staff === "owner") try { sessionStorage.setItem("kridaStaff", mark); } catch (e) {}
+      if (root.dataset.staff === "owner") try { localStorage.setItem("kridaStaff", mark); } catch (e) {}
       if (!me) return read("kridaStaff") === mark ? "Owner" : "";
       if (me.owner) return me.canPassword === false ? "Owner" : "Admin";
       return "Partner";

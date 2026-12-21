@@ -252,7 +252,7 @@ test("sign-in returns only to known site pages", async () => {
 test("only the owner makes admins, and only from a proven email", async () => {
   const { raw, call, game, mailed, signUp } = await site();
   const staff = (token, person) => {
-    raw.prepare("INSERT INTO uji_sessions VALUES (?, ?, datetime('now'))").run(token, person);
+    raw.prepare("INSERT INTO uji_sessions (token, person_id, created_at) VALUES (?, ?, datetime('now'))").run(token, person);
     raw.prepare("INSERT INTO uji_admin_stepups VALUES (?, ?, datetime('now'))").run(token.slice(0, 24), person);
   };
   staff("W".repeat(32), "owner");

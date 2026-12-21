@@ -90,7 +90,7 @@ const warmPaths = [
               try {
                 var secure = location.protocol === "https:" ? "; Secure" : "";
                 var token = null;
-                try { token = sessionStorage.getItem("kridaUji"); } catch (e1) {}
+                try { token = localStorage.getItem("kridaUji"); } catch (e1) {}
                 var m = /(?:^|;\s*)uji_ui=(1|admin)(?:;|$)/.exec(document.cookie || "");
                 var ls = null;
                 try { ls = localStorage.getItem("kridaUjiUi"); } catch (e2) {}

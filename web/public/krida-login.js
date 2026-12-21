@@ -10,7 +10,10 @@
   var NEXT = "kridaNext";
   var en = document.documentElement.lang === "en";
   var t = function (id, enText) { return en ? enText : id; };
-  var store = sessionStorage;
+  // Sessions outlive the tab, like the apps; the relay ends them after long disuse. Sign-in
+  // hand-offs and the staff step-up stay per tab.
+  var store = localStorage;
+  var tab = sessionStorage;
 
   function encode(bytes) {
     return btoa(String.fromCharCode.apply(null, new Uint8Array(bytes)))
@@ -36,7 +39,7 @@
   /** Leaves for Google or Apple; the relay sends the browser back to `page` with a code. */
   async function start(provider, page) {
     var verifier = encode(crypto.getRandomValues(new Uint8Array(32)));
-    store.setItem(GAME + "Verifier", verifier);
+    tab.setItem(GAME + "Verifier", verifier);
     var challenge = encode(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
     location.assign(RELAY + "auth/" + provider + "/start?" + page + "=" + (en ? "en" : "id") + "&challenge=" + challenge);
   }
@@ -46,8 +49,8 @@
     var params = new URLSearchParams(location.hash.slice(1));
     if (!params.has("code") && !params.has("error")) return false;
     history.replaceState(null, "", location.pathname + location.search);
-    var verifier = read(GAME + "Verifier");
-    store.removeItem(GAME + "Verifier");
+    var verifier = tab.getItem(GAME + "Verifier") || "";
+    tab.removeItem(GAME + "Verifier");
     if (params.has("error")) throw new Error("signin:" + params.get("error"));
     if (!verifier) throw new Error("signin:expired");
     var session;
@@ -84,12 +87,13 @@
     document.documentElement.dataset.auth = "ready";
   }
 
-  /** Ends every site session in this tab, on the relay too. */
+  /** Ends every site session in this browser, on the relay too. */
   async function signOut() {
     var tester = read(TESTER);
     var game = read(GAME);
-    var step = read("kridaUjiStep");
-    [TESTER, "kridaUjiMe", "kridaUjiStep", NEXT].forEach(function (key) { store.removeItem(key); });
+    var step = tab.getItem("kridaUjiStep") || "";
+    [TESTER, "kridaUjiMe", "kridaStaff"].forEach(function (key) { store.removeItem(key); });
+    ["kridaUjiStep", NEXT].forEach(function (key) { tab.removeItem(key); });
     dropGame();
     var secure = location.protocol === "https:" ? "; Secure" : "";
     document.cookie = "uji_ui=; Path=/; Max-Age=0; SameSite=Lax" + secure;
@@ -133,8 +137,8 @@
 
   /** Where to go after sign-in: the page that asked for it, else `fallback`. */
   function next(fallback) {
-    var path = read(NEXT);
-    store.removeItem(NEXT);
+    var path = tab.getItem(NEXT) || "";
+    tab.removeItem(NEXT);
     return /^\/(?!\/)[\w\/-]*$/.test(path) ? path : fallback;
   }
 
@@ -160,6 +164,6 @@
     tester: function () { return read(TESTER); },
     post: post, finish: finish, status: status, saveTester: saveTester, dropGame: dropGame,
     signOut: signOut, message: message, label: label, next: next, buttons: buttons,
-    from: function (path) { store.setItem(NEXT, path); },
+    from: function (path) { tab.setItem(NEXT, path); },
   };
 })();
