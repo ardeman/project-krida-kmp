@@ -20,7 +20,7 @@ import { INVITE_STARS_SCHEMA, settleFriend } from "./invite-stars";
 import { merch, MERCH_SCHEMA } from "./merch";
 import { CUPS_SCHEMA, TITLE_CUP, prizePointsBalance, routeCups, weeklyCup } from "./cups";
 import { ORDER_SCHEMA } from "./orders";
-import { verifyRemoveAds, PLUS_ITEMS, PLUS_SCHEMA, routePlus, syncAnnualBonus } from "./plus";
+import { ensurePlusTest, verifyRemoveAds, PLUS_ITEMS, PLUS_SCHEMA, routePlus, syncAnnualBonus } from "./plus";
 import { RANKED_SCHEMA, routeRanked } from "./ranked";
 import { SEASON_FRAME, SEASON_TITLE } from "./season";
 import {
@@ -1218,6 +1218,7 @@ async function ensureSchema(db: D1Database): Promise<void> {
   if (!(sessionInfo.results ?? []).some((r) => r.name === "last_used")) {
     await db.prepare("ALTER TABLE sessions ADD COLUMN last_used INTEGER").run();
   }
+  await ensurePlusTest(db);
   // For the daily clean-up and the owner's usage page (usage.ts); after the column exists.
   await db.batch([
     db.prepare("CREATE INDEX IF NOT EXISTS sessions_active ON sessions (COALESCE(last_used, created_at), user_id)"),

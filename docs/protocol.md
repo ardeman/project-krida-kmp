@@ -727,10 +727,12 @@ merch points (`{cup, place, points, field, sharedIp}`). `POST /v1/testers/merch`
 `{id, status: "shipped" | "cancelled"}` (owner, step-up) closes one; a cancel refunds.
 `GET /v1/testers/usage` (owner only; other staff get `owner_required`, 403) returns the
 owner dashboard as totals, with no player data: `{today, days, accounts: {total, active7, active30,
-created: [{day, count}]}, plus: {play, apple}, games: {online, played, days: [{day, games}],
+created: [{day, count}]}, plus: {play, apple, test}, games: {online, played, days: [{day, games}],
 since}, sales, partner}`. Daily lists cover the last `days` (30) days in Jakarta time and leave out empty
 days; `since` is the first day with a daily game count. Active accounts are those whose
-session was used in the last 7 or 30 days. A part that cannot be read is null.
+session was used in the last 7 or 30 days. `plus.play` and `plus.apple` count paid
+subscribers only; `plus.test` counts active Sandbox, TestFlight and Play license-tester
+subscriptions, which still get Plus in the app. A part that cannot be read is null.
 `sales` is `{removeAds: {play, apple}, refunded, missingMoney, money: [{currency, gross, tax,
 proceeds, orders, taxed, proceeded}], products: [{product, currency, gross, orders}]}`. Amounts are thousandths of the currency unit.
 `tax` or `proceeds` is null unless every counted order in that currency has that amount.

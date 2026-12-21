@@ -54,23 +54,24 @@ test("accounts and Plus are counted once, and a broken part does not hide the re
   const raw = new DatabaseSync(":memory:");
   raw.exec(`CREATE TABLE users (id TEXT, created_at INTEGER);
     CREATE TABLE sessions (user_id TEXT, created_at INTEGER, last_used INTEGER);
-    CREATE TABLE plus (store TEXT, status TEXT, period_end INTEGER)`);
+    CREATE TABLE plus (store TEXT, status TEXT, period_end INTEGER, test INTEGER)`);
   const user = raw.prepare("INSERT INTO users VALUES (?,?)");
   user.run("a", NOW - 100 * DAY); user.run("b", NOW - DAY); user.run("c", NOW - 60_000);
   const session = raw.prepare("INSERT INTO sessions VALUES (?,?,?)");
   session.run("a", NOW - 100 * DAY, NOW - 20 * DAY);
   session.run("b", NOW - DAY, null); session.run("b", NOW - DAY, NOW); // Two phones, one person.
   session.run("c", NOW - 60 * DAY, NOW - 50 * DAY);
-  const plus = raw.prepare("INSERT INTO plus VALUES (?,?,?)");
-  plus.run("play", "active", NOW + DAY); plus.run("play", "active", NOW - DAY);
-  plus.run("apple", "grace", NOW + DAY); plus.run("apple", "refunded", NOW + DAY);
+  const plus = raw.prepare("INSERT INTO plus VALUES (?,?,?,?)");
+  plus.run("play", "active", NOW + DAY, null); plus.run("play", "active", NOW - DAY, 0);
+  plus.run("apple", "grace", NOW + DAY, 0); plus.run("apple", "refunded", NOW + DAY, 0);
+  plus.run("apple", "active", NOW + DAY, 1); plus.run("play", "active", NOW + DAY, 1); // TestFlight and license tester.
 
   const real = console.error;
   console.error = () => {};
   const report = await usageReport(d1(raw), async () => { throw new Error("down"); }, NOW).finally(() => { console.error = real; });
   assert.equal(report.today, "2026-12-16");
   assert.equal(report.games, null);
-  assert.deepEqual(report.plus, { play: 1, apple: 1 });
+  assert.deepEqual(report.plus, { play: 1, apple: 1, test: 2 });
   assert.deepEqual(JSON.parse(JSON.stringify(report.accounts)), {
     total: 3, active7: 1, active30: 2,
     created: [{ day: "2026-12-15", count: 1 }, { day: "2026-12-16", count: 1 }],

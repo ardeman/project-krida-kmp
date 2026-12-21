@@ -149,7 +149,8 @@ const copy = {
       if (note) box.append(usageEl("dd", "uji-muted", note));
       useTiles.appendChild(box);
     };
-    tileUse(t("Pelanggan Plus", "Plus subscribers"), num(plus && plus.play + plus.apple), plus ? "Play " + num(plus.play) + " · App Store " + num(plus.apple) : "");
+    const plusTests = plus && plus.test ? t(" · " + num(plus.test) + " uji", " · " + num(plus.test) + " test") : "";
+    tileUse(t("Pelanggan Plus", "Plus subscribers"), num(plus && plus.play + plus.apple), plus ? "Play " + num(plus.play) + " · App Store " + num(plus.apple) + plusTests : "");
     tileUse(t("Hapus iklan", "Remove ads"), num(sales && sales.removeAds.play + sales.removeAds.apple), sales ? "Play " + num(sales.removeAds.play) + " · App Store " + num(sales.removeAds.apple) : "");
     tileUse(t("Akun", "Accounts"), num(accounts && accounts.total), accounts ? t("+" + num(sum(created)) + " dalam 30 hari", "+" + num(sum(created)) + " in 30 days") : "");
     tileUse(t("Akun aktif 7 hari", "Accounts active, 7 days"), num(accounts && accounts.active7), accounts ? t(num(accounts.active30) + " dalam 30 hari", num(accounts.active30) + " in 30 days") : "");
@@ -158,7 +159,10 @@ const copy = {
 
     const chart = (title, values) => {
       const box = usageEl("figure", "uji-chart");
-      const total = t(num(sum(values)) + " dalam 30 hari", num(sum(values)) + " in 30 days");
+      const first = values.findIndex((n) => n !== null);
+      const total = first > 0
+        ? t(num(sum(values)) + " sejak " + dayName(days[first]), num(sum(values)) + " since " + dayName(days[first]))
+        : t(num(sum(values)) + " dalam 30 hari", num(sum(values)) + " in 30 days");
       const readout = usageEl("span", "uji-muted", total);
       const head = usageEl("figcaption");
       head.append(usageEl("strong", "", title), readout);
@@ -180,6 +184,7 @@ const copy = {
         slot.setAttribute("role", "listitem");
         slot.setAttribute("aria-label", label(i));
         if (n === null) slot.classList.add("is-missing");
+        if (i === values.length - 1) slot.classList.add("is-today");
         const bar = usageEl("i");
         bar.style.height = n ? Math.max(3, n / top * 100) + "%" : "0";
         slot.appendChild(bar);
@@ -287,8 +292,8 @@ const copy = {
       ? t("Permainan per hari dicatat sejak " + dayName(games.since) + ". ", "Games per day are counted since " + dayName(games.since) + ". ")
       : t("Permainan per hari mulai dicatat dari permainan berikutnya. ", "Games per day are counted from the next game on. ");
     document.getElementById("stats-help-text").textContent = since + t(
-      "Hari memakai WIB. Permainan offline masuk pada hari ponsel kembali online. Akun aktif hanya mencakup pemain yang masuk akun. Dibayar pembeli, pajak, dan hasil toko datang dari pesanan yang sudah dicek. Apple tidak mengirim pajak terpisah, jadi pajak bisa kosong. Bagi hasil adalah komisi Partner yang sudah disetujui, dalam rupiah. Menunggu adalah pesanan Partner yang belum disetujui. Bersih Partner adalah penerimaan bersih pesanan itu. Ditahan adalah pencairan yang masih diproses.",
-      "Days use Jakarta time. Offline games count on the day the phone is back online. Active accounts cover signed-in players only. Buyer payments, tax, and store proceeds come from orders already checked. Apple does not send tax separately, so tax can be empty. Partner share is approved commission, in rupiah. Waiting is Partner orders not yet approved. Partner net is the store net of those approved orders. Held is payouts still in progress.");
+      "Hari memakai WIB. Permainan offline masuk pada hari ponsel kembali online. Akun aktif hanya mencakup pemain yang masuk akun. Pembelian uji dari TestFlight, Sandbox, atau penguji lisensi Play tidak dihitung sebagai pelanggan Plus. Dibayar pembeli, pajak, dan hasil toko datang dari pesanan yang sudah dicek. Apple tidak mengirim pajak terpisah, jadi pajak bisa kosong. Bagi hasil adalah komisi Partner yang sudah disetujui, dalam rupiah. Menunggu adalah pesanan Partner yang belum disetujui. Bersih Partner adalah penerimaan bersih pesanan itu. Ditahan adalah pencairan yang masih diproses.",
+      "Days use Jakarta time. Offline games count on the day the phone is back online. Active accounts cover signed-in players only. Test purchases from TestFlight, Sandbox, or Play license testers do not count as Plus subscribers. Buyer payments, tax, and store proceeds come from orders already checked. Apple does not send tax separately, so tax can be empty. Partner share is approved commission, in rupiah. Waiting is Partner orders not yet approved. Partner net is the store net of those approved orders. Held is payouts still in progress.");
     usageCard(...parts);
   }
 </script>

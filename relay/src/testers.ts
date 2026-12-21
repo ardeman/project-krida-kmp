@@ -8,7 +8,7 @@ import { closeOrder, merchQueue } from "./merch";
 import {
   UJI_REDEEM_SCHEMA, cleanLinkCode, gameUser, googleEmailMatches, linkAccounts, liveSession, redeem, redeemLinkCode, type GameUser, rewardsView, staffLinks, unlink,
 } from "./uji-redeem";
-import { backfillAppleOrders, backfillPlayOrders } from "./plus";
+import { backfillAppleOrders, backfillPlayOrders, backfillPlusTests, ensurePlusTest } from "./plus";
 import { ensureOrders } from "./orders";
 import { usageReport, type GameUsage } from "./usage";
 /**
@@ -1038,6 +1038,8 @@ async function getUsage(request: Request, env: TesterEnv): Promise<Response> {
   if (!("owner" in actor)) return json({ error: "owner_required" }, 403);
   try {
     await ensureOrders(env.DB!);
+    await ensurePlusTest(env.DB!);
+    await backfillPlusTests(env as Parameters<typeof backfillPlusTests>[0], env.DB!);
     await backfillAppleOrders(env as Parameters<typeof backfillAppleOrders>[0], env.DB!);
     await backfillPlayOrders(env as Parameters<typeof backfillPlayOrders>[0], env.DB!);
   } catch (e) {

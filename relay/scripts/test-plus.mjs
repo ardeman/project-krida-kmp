@@ -183,7 +183,7 @@ test("annual progress sync catches up, preserves stats and never pays twice", as
   raw.exec(`CREATE TABLE progress (user_id TEXT PRIMARY KEY, snapshot TEXT, updated_at INTEGER);
     CREATE TABLE progress_grants (user_id TEXT, grant_key TEXT, created_at INTEGER, PRIMARY KEY(user_id, grant_key));
     INSERT INTO progress VALUES ('a', '{"stars":7,"totalXp":80}', 0)`);
-  raw.prepare("INSERT INTO plus VALUES ('a','active','apple','1',?, ?,0,NULL)")
+  raw.prepare("INSERT INTO plus VALUES ('a','active','apple','1',?, ?,0,NULL,0)")
     .run(plus.YEARLY_PRODUCT_ID, Date.UTC(2027, 11, 14));
   const db = {
     prepare: sql => ({ bind: (...args) => ({
@@ -226,6 +226,9 @@ test("Partner recognizes production monthly renewals and excludes trials, tests 
     });
     return (await module.verifyPlay({}, "mock")).sale;
   };
+  const playTest = async extra => { await play(extra); return (await module.verifyPlay({}, "mock")).test; };
+  assert.equal(await playTest({}), false);
+  assert.equal(await playTest({ testPurchase: {} }), true);
   assert.equal((await play({})).product, plus.YEARLY_PRODUCT_ID);
   assert.equal(await play({ testPurchase: {} }), undefined);
   assert.equal(await play({ latestOrderId: "GPA.1..0" }), undefined);
@@ -241,6 +244,9 @@ test("Partner recognizes production monthly renewals and excludes trials, tests 
     globalThis.fetch = async () => Response.json({ data: [{ lastTransactions: [{ status: 1, signedTransactionInfo }] }] });
     return (await module.verifyApple({}, "123")).sale;
   };
+  const appleTest = async extra => { await apple(extra); return (await module.verifyApple({}, "123")).test; };
+  assert.equal(await appleTest({}), false);
+  assert.equal(await appleTest({ environment: "Sandbox" }), true);
   assert.equal((await apple({})).order, "123");
   assert.equal(await apple({ price: 0 }), undefined);
   assert.equal(await apple({ environment: "Sandbox" }), undefined);

@@ -41,11 +41,12 @@ async function accountUsage(db: D1Database, now: number) {
 
 async function plusUsage(db: D1Database, now: number) {
   const rows = await db.prepare(
-    `SELECT store, COUNT(*) AS count FROM plus
-     WHERE status IN ('active', 'grace') AND (period_end IS NULL OR period_end > ?1) GROUP BY store`,
-  ).bind(now).all<{ store: string; count: number }>();
-  const count = (store: string) => rows.results.find((r) => r.store === store)?.count ?? 0;
-  return { play: count("play"), apple: count("apple") };
+    `SELECT store, COALESCE(test, 0) = 1 AS is_test, COUNT(*) AS count FROM plus
+     WHERE status IN ('active', 'grace') AND (period_end IS NULL OR period_end > ?1) GROUP BY store, is_test`,
+  ).bind(now).all<{ store: string; is_test: number; count: number }>();
+  const count = (store: string) => rows.results.find((r) => r.store === store && !r.is_test)?.count ?? 0;
+  const test = rows.results.filter((r) => r.is_test).reduce((n, r) => n + r.count, 0);
+  return { play: count("play"), apple: count("apple"), test };
 }
 
 /** A part that can't be read is null, so one failure doesn't hide the others. */

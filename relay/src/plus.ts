@@ -25,9 +25,18 @@ export const PLUS_SCHEMA = [
      product_id TEXT NOT NULL,
      period_end INTEGER,
      updated_at INTEGER NOT NULL,
-     stars_period TEXT)`,
+     stars_period TEXT,
+     test INTEGER)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS plus_original ON plus (store, original_id)`,
 ];
+
+/** `test` is 1 for a Sandbox, TestFlight or Play license-tester purchase, null until known. */
+export async function ensurePlusTest(db: D1Database) {
+  const cols = (await db.prepare("PRAGMA table_info(plus)").all<{ name: string }>()).results ?? [];
+  if (cols.length && !cols.some((r) => r.name === "test")) {
+    await db.prepare("ALTER TABLE plus ADD COLUMN test INTEGER").run();
+  }
+}
 
 type PlusStatus = "none" | "active" | "grace" | "expired" | "refunded";
 type Store = "play" | "apple";
@@ -48,6 +57,7 @@ type PlusRow = {
 type Verified = {
   status: Exclude<PlusStatus, "none">;
   store: Store;
+  test: boolean;
   originalId: string;
   productId: string;
   periodEnd: number | null;
@@ -278,12 +288,12 @@ async function applyVerified(env: Env, db: D1Database, userId: string, v: Verifi
   }
   await db
     .prepare(
-      `INSERT INTO plus (user_id, status, store, original_id, product_id, period_end, updated_at, stars_period)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO plus (user_id, status, store, original_id, product_id, period_end, updated_at, stars_period, test)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(user_id) DO UPDATE SET
          status = excluded.status, store = excluded.store, original_id = excluded.original_id,
          product_id = excluded.product_id, period_end = excluded.period_end,
-         updated_at = excluded.updated_at, stars_period = excluded.stars_period`,
+         updated_at = excluded.updated_at, stars_period = excluded.stars_period, test = excluded.test`,
     )
     .bind(
       userId,
@@ -294,6 +304,7 @@ async function applyVerified(env: Env, db: D1Database, userId: string, v: Verifi
       v.periodEnd,
       now,
       starsPeriod,
+      v.test ? 1 : 0,
     )
     .run();
 
@@ -563,6 +574,7 @@ async function verifyPlay(env: Env, purchaseToken: string): Promise<Verified> {
   return {
     status,
     store: "play",
+    test: !!body.testPurchase,
     sale,
     money: sale ? await playOrderMoney(env, sale.order) : null,
     purchaseStart: body.startTime ? Date.parse(body.startTime) : undefined,
@@ -613,6 +625,7 @@ async function verifyApple(
   return {
     status,
     store: "apple",
+    test: tx.environment !== "Production",
     sale: appleSale(tx),
     money: moneyFromApple(tx.price, tx.currency),
     purchaseStart: tx.purchaseDate,
@@ -716,7 +729,7 @@ export async function backfillPlayOrders(env: Env, db: D1Database) {
 export async function backfillAppleOrders(env: Env, db: D1Database) {
   if (!appleIapConfigured(env)) return;
   const rows = await db.prepare(
-    `SELECT original_id AS id, product_id AS product FROM plus WHERE store = 'apple'
+    `SELECT original_id AS id, product_id AS product FROM plus WHERE store = 'apple' AND COALESCE(test, 0) = 0
      AND original_id NOT IN (SELECT order_id FROM store_orders WHERE store = 'apple')`,
   ).all<{ id: string; product: string }>();
   for (const row of rows.results.slice(0, 20)) {
@@ -738,6 +751,23 @@ export async function backfillAppleOrders(env: Env, db: D1Database) {
       if (tx.revocationDate) await reverseOrder(db, "apple", row.id);
     } catch (e) {
       logError("apple order backfill", e);
+    }
+  }
+}
+
+/** Apple rows saved before `test` existed. Play rows keep only a token hash, so they stay unknown. */
+export async function backfillPlusTests(env: Env, db: D1Database) {
+  if (!appleIapConfigured(env)) return;
+  const rows = await db.prepare(
+    `SELECT user_id, original_id FROM plus WHERE store = 'apple' AND test IS NULL LIMIT 20`,
+  ).all<{ user_id: string; original_id: string }>();
+  for (const row of rows.results) {
+    try {
+      const v = await verifyApple(env, row.original_id);
+      await db.prepare("UPDATE plus SET test = ? WHERE user_id = ? AND test IS NULL")
+        .bind(v.test ? 1 : 0, row.user_id).run();
+    } catch (e) {
+      if (!(e instanceof PlusError)) logError("plus test backfill", e);
     }
   }
 }
