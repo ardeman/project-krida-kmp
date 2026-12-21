@@ -168,12 +168,12 @@ const copy = {
       congklak: "#8a5a2e", ular_tangga: "#4f8a3b", ludo: "#3d6eb5",
       perang_kapal: "#1b4f72", gaple: "#7b2d3b", werewolf: "#1a2332", balok: "#8a5a2e",
     };
-    // Most played first everywhere, so the biggest share sits at the bottom of each bar.
+    // Most played first everywhere: the game list, the lines and the day tip.
     const gameOrder = games
       ? Object.keys({ ...games.played, ...games.online }).sort((a, b) => (games.played[b] || 0) - (games.played[a] || 0))
       : [];
 
-    // `split(i)` gives one day's count per game; the bars then stack in game colours.
+    // Bars for one count a day. With `split(i)`, one day's count per game, it draws a line per game instead.
     const chart = (title, values, split) => {
       const box = usageEl("figure", "uji-chart");
       const first = values.findIndex((n) => n !== null);
@@ -184,14 +184,21 @@ const copy = {
       const head = usageEl("figcaption");
       head.append(usageEl("strong", "", title), readout);
       const plot = usageEl("div", "uji-plot");
-      const peak = Math.max(0, ...values.map((n) => n || 0));
+      // Lines start at the first counted day, so a short history is not squeezed into the right edge.
+      const shown = values.map((_, i) => i).slice(split && first > 0 ? first : 0);
+      const dayGames = (i) => (split && values[i] ? split(i) : {});
+      const dayIds = (i) => gameOrder.filter((id) => dayGames(i)[id]);
+      const lineIds = split ? gameOrder.filter((id) => shown.some((i) => dayGames(i)[id])) : [];
+      const peak = split
+        ? Math.max(0, ...shown.flatMap((i) => lineIds.map((id) => dayGames(i)[id] || 0)))
+        : Math.max(0, ...values.map((n) => n || 0));
       if (peak) plot.appendChild(usageEl("span", "uji-peak uji-muted", num(peak)));
-      const bars = usageEl("div", "uji-bars");
+      const bars = usageEl("div", split ? "uji-bars uji-bars--hit" : "uji-bars");
       bars.setAttribute("role", "list");
       bars.setAttribute("aria-label", title);
       const top = Math.max(1, peak);
-      const dayGames = (i) => (split && values[i] ? split(i) : {});
-      const dayIds = (i) => gameOrder.filter((id) => dayGames(i)[id]);
+      const xAt = (k) => (k + 0.5) / shown.length * 100;
+      const yAt = (n) => 100 - n / top * 100;
       const dayText = (i) => dayName(days[i]) + ": " + (values[i] === null ? t("belum dicatat", "not counted yet") : num(values[i]));
       const label = (i) => {
         const each = dayIds(i).map((id) => (gameNames[id] || id) + " " + num(dayGames(i)[id]));
@@ -200,11 +207,21 @@ const copy = {
       const tip = usageEl("div", "uji-day-tip");
       tip.hidden = true;
       tip.setAttribute("aria-hidden", "true");
+      // Dots on each game's line for the day under the pointer.
+      const dots = usageEl("div", "uji-line-dots");
       let pinned = -1;
-      // The readout names the day; the tip above its bar lists that day's games.
+      // The readout names the day; the tip beside it lists that day's games.
       const show = (i) => {
         readout.textContent = i < 0 ? total : dayText(i);
         const ids = i < 0 ? [] : dayIds(i);
+        const k = shown.indexOf(i);
+        dots.replaceChildren(...(split && k >= 0 ? lineIds : []).map((id) => {
+          const dot = usageEl("b");
+          dot.style.left = xAt(k) + "%";
+          dot.style.top = yAt(dayGames(i)[id] || 0) + "%";
+          if (colors[id]) dot.style.setProperty("--game-accent", colors[id]);
+          return dot;
+        }));
         tip.hidden = !ids.length;
         if (!ids.length) return;
         tip.replaceChildren(...ids.map((id) => {
@@ -213,8 +230,8 @@ const copy = {
           row.append(usageEl("i"), usageEl("span", "", gameNames[id] || id), usageEl("strong", "", num(dayGames(i)[id])));
           return row;
         }));
-        // Beside the bar, on the side with more room, so the tip never hides the bar it explains.
-        const slot = bars.children[i];
+        // Beside the day, on the side with more room, so the tip never hides what it explains.
+        const slot = bars.children[k];
         const width = tip.offsetWidth;
         const left = slot.offsetLeft + slot.offsetWidth / 2 < plot.clientWidth / 2
           ? slot.offsetLeft + slot.offsetWidth + 6
@@ -222,28 +239,20 @@ const copy = {
         tip.style.left = Math.max(0, Math.min(plot.clientWidth - width, left)) + "px";
       };
       const mark = () => {
-        [...bars.children].forEach((slot, i) => slot.classList.toggle("is-on", i === pinned));
+        [...bars.children].forEach((slot, k) => slot.classList.toggle("is-on", shown[k] === pinned));
       };
-      values.forEach((n, i) => {
+      shown.forEach((i) => {
+        const n = values[i];
         const slot = usageEl("span");
         slot.setAttribute("role", "listitem");
         slot.setAttribute("aria-label", label(i));
         if (n === null) slot.classList.add("is-missing");
         if (i === values.length - 1) slot.classList.add("is-today");
-        const bar = usageEl("i");
-        bar.style.height = n ? Math.max(3, n / top * 100) + "%" : "0";
-        if (split && n) {
-          bar.className = "is-stack";
-          dayIds(i).forEach((id) => {
-            const count = dayGames(i)[id];
-            if (!count) return;
-            const piece = usageEl("b");
-            piece.style.flexGrow = String(count);
-            if (colors[id]) piece.style.setProperty("--game-accent", colors[id]);
-            bar.appendChild(piece);
-          });
+        if (!split) {
+          const bar = usageEl("i");
+          bar.style.height = n ? Math.max(3, n / top * 100) + "%" : "0";
+          slot.appendChild(bar);
         }
-        slot.appendChild(bar);
         slot.addEventListener("pointerenter", () => { if (pinned < 0) show(i); });
         slot.addEventListener("click", () => {
           pinned = pinned === i ? -1 : i;
@@ -253,11 +262,41 @@ const copy = {
         bars.appendChild(slot);
       });
       bars.addEventListener("pointerleave", () => { if (pinned < 0) show(-1); });
-      plot.append(bars, tip);
+      plot.appendChild(bars);
+      if (split) {
+        const svgNs = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNs, "svg");
+        svg.setAttribute("class", "uji-lines");
+        svg.setAttribute("viewBox", "0 0 100 100");
+        svg.setAttribute("preserveAspectRatio", "none");
+        svg.setAttribute("aria-hidden", "true");
+        const last = shown.length - 1;
+        const path = (counts, from, to, className) => {
+          const el = document.createElementNS(svgNs, "path");
+          const points = counts.slice(from, to + 1).map((n, j) => xAt(from + j).toFixed(2) + " " + yAt(n).toFixed(2));
+          el.setAttribute("d", "M" + (points.length > 1 ? points.join(" L") : points[0] + " L" + points[0]));
+          if (className) el.setAttribute("class", className);
+          return el;
+        };
+        lineIds.forEach((id) => {
+          const counts = shown.map((i) => dayGames(i)[id] || 0);
+          const group = document.createElementNS(svgNs, "g");
+          if (colors[id]) group.style.setProperty("--game-accent", colors[id]);
+          // Today is still running, so its last step is dashed.
+          if (last === 0) group.appendChild(path(counts, 0, 0));
+          else {
+            if (last > 1) group.appendChild(path(counts, 0, last - 1));
+            group.appendChild(path(counts, last - 1, last, "is-today"));
+          }
+          svg.appendChild(group);
+        });
+        plot.append(svg, dots);
+      }
+      plot.appendChild(tip);
       const axis = usageEl("div", "uji-axis uji-muted");
       axis.append(
-        usageEl("span", "", dayName(days[0])),
-        usageEl("span", "", dayName(days[Math.floor((days.length - 1) / 2)])),
+        usageEl("span", "", dayName(days[shown[0]])),
+        usageEl("span", "", shown.length > 2 ? dayName(days[shown[Math.floor((shown.length - 1) / 2)]]) : ""),
         usageEl("span", "", t("Hari ini", "Today")),
       );
       box.append(head, plot, axis);

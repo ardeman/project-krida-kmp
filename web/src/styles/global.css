@@ -1353,8 +1353,28 @@ details.uji-report > .install-link.uji-unlink { margin-top: 12px; }
 .uji-bars { display: flex; gap: 2px; height: 120px; border-bottom: 1px solid var(--line); }
 .uji-bars span { display: flex; flex: 1 1 0; align-items: flex-end; min-width: 0; cursor: pointer; border-radius: 3px 3px 0 0; }
 .uji-bars i { flex: 1; border-radius: 3px 3px 0 0; background: var(--accent); }
-.uji-bars i.is-stack { display: flex; flex-direction: column-reverse; gap: 1px; overflow: hidden; background: none; }
-.uji-bars i.is-stack b { flex: 1 1 0; min-height: 1px; background: var(--game-accent, var(--accent)); }
+/* Games per day: one line per game over an invisible row of day slots that take the pointer. */
+.uji-bars--hit { gap: 0; }
+.uji-lines,
+.uji-line-dots { position: absolute; top: 0; left: 0; width: 100%; height: 120px; overflow: visible; pointer-events: none; }
+.uji-lines path {
+  fill: none;
+  stroke: var(--game-accent, var(--accent));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.uji-lines path.is-today { stroke-dasharray: 3 4; }
+.uji-line-dots b {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--game-accent, var(--accent));
+  transform: translate(-50%, -50%);
+}
 .uji-day-tip {
   position: absolute;
   bottom: 0;
@@ -1392,8 +1412,9 @@ details.uji-report > .install-link.uji-unlink { margin-top: 12px; }
 @media (prefers-color-scheme: dark) {
   /* Card accents such as Werewolf are too dark on the night stats card. */
   .uji-game-track i,
-  .uji-bars i.is-stack b,
+  .uji-line-dots b,
   .uji-day-tip i { background: color-mix(in srgb, var(--game-accent, var(--accent)) 68%, #f6eadc); }
+  .uji-lines path { stroke: color-mix(in srgb, var(--game-accent, var(--accent)) 68%, #f6eadc); }
   .uji-game-meter--week .uji-game-track i { background: color-mix(in srgb, var(--game-accent, var(--accent)) 52%, #f6eadc); }
 }
 .stats-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
