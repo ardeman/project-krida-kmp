@@ -132,9 +132,9 @@ private struct MatchSearch: View {
                 .fixedSize(horizontal: false, vertical: true)
             
             // Solo seat selector
-            if offer && !preparing && !failed && humans == 1 && werewolfGame(game) {
+            if offer && !preparing && !failed && humans == 1, let big = bigTable(game) {
                 Segmented(
-                    options: (WerewolfSettings.minPlayers...WerewolfSettings.maxPlayers).map { ($0, LocalizedStringKey("\($0)"), nil) },
+                    options: big.map { ($0, LocalizedStringKey("\($0)"), nil) },
                     selection: $soloSeats, label: "Players")
             }
             if offer && !preparing && !failed && humans == 1 && fourSeatGame(game) {

@@ -8,14 +8,16 @@ file in the same commit when an item is done or a new one comes up. Last updated
 - **Penyusup (2026-12-23):** 3–8 player impostor word game, mockup approved
   ([mockups/penyusup.md](mockups/penyusup.md)). Shared rules, 8 word packs, computers and tests
   are done, and so are the 3D night market and its motions
-  ([mockups/penyusup-animation.md](mockups/penyusup-animation.md)). Android has the screens: pass
-  the phone, against computers, nearby and online rooms. Checked on the Pixel 9a emulator, on one
-  phone only. The relay code takes Penyusup rooms, quick match, counts, stars and ranked
+  ([mockups/penyusup-animation.md](mockups/penyusup-animation.md)). Android and iOS have the
+  screens: pass the phone, against computers, nearby and online rooms. Android checked on the
+  Pixel 9a emulator, on one phone only. iOS checked on the iPhone 17 and iPhone Duo simulators: a
+  match against computers, a pass-the-phone round, 7 and 8 seats, wide and tall, and the start of
+  a Wi‑Fi match between the two. The relay code takes Penyusup rooms, quick match, counts, stars and ranked
   results for 3–8 seats, checked on a local relay. It is **not deployed yet**: the live relay
-  refuses the game until this reaches `main`, so deploy before releasing Android. The relay's
+  refuses the game until this reaches `main`, so deploy before releasing the apps. The relay's
   weekly cup list leaves it out on purpose: a longer list changes which game each week gets, even
-  mid-week, and released apps can't play it. Open: iOS screens; a match between two
-  phones (Bluetooth, Wi‑Fi, online); its own sounds; the baked menu card picture; the
+  mid-week, and released apps can't play it. Open: a full match between two
+  real phones (Bluetooth, Wi‑Fi, online); its own sounds; the baked menu card picture; the
   achievements, missions and cups game lists; a playtest with people; a read-through of the word
   packs.
 

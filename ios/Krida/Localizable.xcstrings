@@ -13831,6 +13831,998 @@
           }
         }
       }
+    },
+    "About whom? Tap a player.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About whom? Tap a player."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tentang siapa? Ketuk seorang pemain."
+          }
+        }
+      }
+    },
+    "Accuse %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accuse %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuduh %@"
+          }
+        }
+      }
+    },
+    "We can't agree": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We can't agree"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidak sepakat"
+          }
+        }
+      }
+    },
+    "3–8 players": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3–8 players"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3–8 pemain"
+          }
+        }
+      }
+    },
+    "One player doesn't know the word. Find them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One player doesn't know the word. Find them."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satu orang tidak tahu katanya. Temukan dia."
+          }
+        }
+      }
+    },
+    "Impostor caught!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impostor caught!"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Penyusup tertangkap!"
+          }
+        }
+      }
+    },
+    "Vote for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vote for %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pilih %@"
+          }
+        }
+      }
+    },
+    "I know the word!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I know the word!"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aku tahu katanya!"
+          }
+        }
+      }
+    },
+    "Your clue is odd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your clue is odd"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Petunjukmu aneh"
+          }
+        }
+      }
+    },
+    "I suspect…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I suspect…"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aku curiga…"
+          }
+        }
+      }
+    },
+    "Too vague": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too vague"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terlalu umum"
+          }
+        }
+      }
+    },
+    "I trust…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I trust…"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aku percaya…"
+          }
+        }
+      }
+    },
+    "Against computers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Against computers"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lawan komputer"
+          }
+        }
+      }
+    },
+    "You against computers, with ready-made clues.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You against computers, with ready-made clues."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamu lawan komputer, dengan petunjuk siap pakai."
+          }
+        }
+      }
+    },
+    "3–8 phones over Wi‑Fi, 3–4 over Bluetooth": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3–8 phones over Wi‑Fi, 3–4 over Bluetooth"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3–8 HP lewat Wi‑Fi, 3–4 lewat Bluetooth"
+          }
+        }
+      }
+    },
+    "3–8 players online; the word is only on each phone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3–8 players online; the word is only on each phone"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3–8 pemain online; kata hanya ada di HP masing-masing"
+          }
+        }
+      }
+    },
+    "Pass the phone to peek at the word, then give clues out loud.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass the phone to peek at the word, then give clues out loud."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oper HP untuk mengintip kata, lalu beri petunjuk dengan bicara."
+          }
+        }
+      }
+    },
+    "The impostor got away!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The impostor got away!"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Penyusup lolos!"
+          }
+        }
+      }
+    },
+    "Give clue: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give clue: %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beri petunjuk: %@"
+          }
+        }
+      }
+    },
+    "Give the phone to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the phone to %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berikan HP ke %@"
+          }
+        }
+      }
+    },
+    "Guess the word": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guess the word"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tebak katanya"
+          }
+        }
+      }
+    },
+    "No guess": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No guess"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidak menebak"
+          }
+        }
+      }
+    },
+    "Guessed the word: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guessed the word: %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tebakannya benar: %@"
+          }
+        }
+      }
+    },
+    "One last chance for a point.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One last chance for a point."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kesempatan terakhir untuk satu poin."
+          }
+        }
+      }
+    },
+    "Guess: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guess: %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tebak: %@"
+          }
+        }
+      }
+    },
+    "Wrong guess: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrong guess: %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tebakannya salah: %@"
+          }
+        }
+      }
+    },
+    "No typing — clues and quick talk are ready-made chips.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No typing — clues and quick talk are ready-made chips."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanpa mengetik — petunjuk dan obrolan cepat sudah tersedia."
+          }
+        }
+      }
+    },
+    "Hold to peek": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold to peek"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tahan untuk mengintip"
+          }
+        }
+      }
+    },
+    "You don't know the word. Pretend you do.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You don't know the word. Pretend you do."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamu tidak tahu katanya. Berpura-puralah tahu."
+          }
+        }
+      }
+    },
+    "Give a true clue, but not too obvious.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give a true clue, but not too obvious."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beri petunjuk yang benar, tapi jangan terlalu jelas."
+          }
+        }
+      }
+    },
+    "Don't peek, everyone else.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't peek, everyone else."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yang lain jangan mengintip."
+          }
+        }
+      }
+    },
+    "Pass the phone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass the phone"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oper HP"
+          }
+        }
+      }
+    },
+    "Done, pass it on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done, pass it on"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selesai, oper HP"
+          }
+        }
+      }
+    },
+    "Picking…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picking…"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memilih…"
+          }
+        }
+      }
+    },
+    "Quick talk": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick talk"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrolan cepat"
+          }
+        }
+      }
+    },
+    "Round %lld of %lld · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Round %1$lld of %2$lld · %3$@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Babak %1$lld dari %2$lld · %3$@"
+          }
+        }
+      }
+    },
+    "Take turns giving a clue about the word. With 3–4 players everyone gives two clues.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take turns giving a clue about the word. With 3–4 players everyone gives two clues."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bergiliran beri petunjuk tentang kata itu. Dengan 3–4 pemain, tiap orang memberi dua petunjuk."
+          }
+        }
+      }
+    },
+    "A caught impostor may guess the word for 1 point.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A caught impostor may guess the word for 1 point."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Penyusup yang tertangkap boleh menebak kata untuk 1 poin."
+          }
+        }
+      }
+    },
+    "Voting for the impostor: 1 point. Escaping: 2 points. Most points after 3 rounds wins.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voting for the impostor: 1 point. Escaping: 2 points. Most points after 3 rounds wins."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memilih penyusup dengan benar: 1 poin. Lolos: 2 poin. Poin terbanyak setelah 3 babak menang."
+          }
+        }
+      }
+    },
+    "Then vote for the impostor. A tie gets one more vote; a second tie lets the impostor escape.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then vote for the impostor. A tie gets one more vote; a second tie lets the impostor escape."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lalu pilih siapa penyusupnya. Jika seri, pilih sekali lagi; seri kedua berarti penyusup lolos."
+          }
+        }
+      }
+    },
+    "Everyone sees the same secret word, except one player: the impostor.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone sees the same secret word, except one player: the impostor."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semua melihat kata rahasia yang sama, kecuali satu orang: penyusup."
+          }
+        }
+      }
+    },
+    "How to play Impostor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to play Impostor"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cara main Penyusup"
+          }
+        }
+      }
+    },
+    "%@, your clue is odd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, your clue is odd"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, petunjukmu aneh"
+          }
+        }
+      }
+    },
+    "%@, too vague": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, too vague"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, terlalu umum"
+          }
+        }
+      }
+    },
+    "Secret word": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secret word"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kata rahasia"
+          }
+        }
+      }
+    },
+    "%@ share the win!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ share the win!"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ menang bersama!"
+          }
+        }
+      }
+    },
+    "A shared win!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A shared win!"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menang bersama!"
+          }
+        }
+      }
+    },
+    "Done, start talking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done, start talking"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selesai, mulai bicara"
+          }
+        }
+      }
+    },
+    "%@ starts. Take turns giving a clue out loud, then agree on one player.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ starts. Take turns giving a clue out loud, then agree on one player."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mulai dulu. Bergiliran beri petunjuk dengan bicara, lalu sepakati satu pemain."
+          }
+        }
+      }
+    },
+    "Tap a player": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a player"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ketuk pemain"
+          }
+        }
+      }
+    },
+    "%@ is picking a clue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is picking a clue"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ memilih petunjuk"
+          }
+        }
+      }
+    },
+    "%@ is guessing the word": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is guessing the word"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ menebak katanya"
+          }
+        }
+      }
+    },
+    "It's a tie. Vote again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's a tie. Vote again."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seri. Pilih lagi."
+          }
+        }
+      }
+    },
+    "Impostor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impostor"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Penyusup"
+          }
+        }
+      }
+    },
+    "%lld of %lld have voted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld have voted"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld dari %2$lld sudah memilih"
+          }
+        }
+      }
+    },
+    "Waiting for the others · %lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the others · %1$lld of %2$lld"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menunggu yang lain · %1$lld dari %2$lld"
+          }
+        }
+      }
+    },
+    "Impostor: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impostor: %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Penyusup: %@"
+          }
+        }
+      }
+    },
+    "Who is the impostor?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who is the impostor?"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siapa penyusupnya?"
+          }
+        }
+      }
+    },
+    "Word: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Word: %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kata: %@"
+          }
+        }
+      }
+    },
+    "You are the impostor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are the impostor"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamu penyusup"
+          }
+        }
+      }
+    },
+    "Your turn · pick a clue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your turn · pick a clue"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giliranmu · pilih satu petunjuk"
+          }
+        }
+      }
+    },
+    "penyusup.next_round": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next round"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Babak berikutnya"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

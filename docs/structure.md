@@ -49,9 +49,9 @@ A change to one side usually needs the same change in the file on the same row.
 | Werewolf screen | `werewolf/WerewolfScreen.kt` | `Werewolf/WerewolfView.swift` |
 | Werewolf table + settings | `werewolf/WerewolfTable.kt`, `WerewolfSettings.kt` | `Werewolf/WerewolfTable.swift` |
 | Werewolf village ring | `werewolf/WerewolfRenderer.kt` (+ shared `WerewolfVillage`) | `Werewolf/WerewolfScene.swift` |
-| Penyusup screen | `penyusup/PenyusupScreen.kt` | not built yet |
-| Penyusup table + settings | `penyusup/PenyusupTable.kt`, `PenyusupSettings.kt` | not built yet |
-| Penyusup night market | `penyusup/PenyusupRenderer.kt` (+ shared `PenyusupMarket`) | not built yet |
+| Penyusup screen | `penyusup/PenyusupScreen.kt` | `Penyusup/PenyusupView.swift` |
+| Penyusup table + settings | `penyusup/PenyusupTable.kt`, `PenyusupSettings.kt` | `Penyusup/PenyusupTable.swift` |
+| Penyusup night market | `penyusup/PenyusupRenderer.kt` (+ shared `PenyusupMarket`) | `Penyusup/PenyusupScene.swift`, `PenyusupPreview.swift` |
 | Werewolf menu preview | (in screen / MainActivity) | `Werewolf/WerewolfPreview.swift` |
 | Balok screen | `balok/BalokScreen.kt` | `Balok/BalokView.swift` |
 | Balok board | `balok/BalokRenderer.kt` (+ shared `BalokBoard`) | `Balok/BalokScene.swift` |

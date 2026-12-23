@@ -23,7 +23,7 @@ struct CreateOnlineRoomView<Options: View>: View {
         self.onBack = onBack
         self.onCreate = onCreate
         self.options = options()
-        _seats = State(initialValue: werewolfGame(game) ? WerewolfSettings.target : fourSeatGame(game) ? 4 : 2)
+        _seats = State(initialValue: defaultSeats(game))
     }
 
     var body: some View {
@@ -93,7 +93,7 @@ struct JoinOnlineRoomView: View {
         self.onJoin = onJoin
         self.onSearch = onSearch
         self.onBack = onBack
-        _seats = State(initialValue: werewolfGame(game) ? WerewolfSettings.target : fourSeatGame(game) ? 4 : 2)
+        _seats = State(initialValue: defaultSeats(game))
     }
 
     private var valid: Bool { RoomCode.shared.isValidOnline(code: code) }
@@ -158,10 +158,10 @@ private struct RoomPlayerCount: View {
     @Environment(\.uiScale) private var s
 
     var body: some View {
-        if werewolfGame(game) {
+        if let big = bigTable(game) {
             RoomDetail(text: "Players")
             Segmented(
-                options: (WerewolfSettings.minPlayers...WerewolfSettings.maxPlayers).map { ($0, LocalizedStringKey("\($0)"), nil) },
+                options: big.map { ($0, LocalizedStringKey("\($0)"), nil) },
                 selection: $seats,
                 label: "Players"
             )
@@ -179,9 +179,22 @@ func werewolfGame(_ game: String) -> Bool {
     game == WerewolfGame.shared.id
 }
 
+/// Seat counts of the games that go past four players, or nil for the others.
+func bigTable(_ game: String) -> ClosedRange<Int>? {
+    if werewolfGame(game) { return WerewolfSettings.minPlayers...WerewolfSettings.maxPlayers }
+    if game == PenyusupSettings.gameId { return PenyusupSettings.minPlayers...PenyusupSettings.maxPlayers }
+    return nil
+}
+
+private func defaultSeats(_ game: String) -> Int {
+    if werewolfGame(game) { return WerewolfSettings.target }
+    if game == PenyusupSettings.gameId { return PenyusupSettings.defaultPlayers }
+    return fourSeatGame(game) ? 4 : 2
+}
+
 /// Fewest humans allowed to start without filling empty seats with computers.
 func minHumansOnly(_ game: String) -> Int {
-    werewolfGame(game) ? WerewolfSettings.minPlayers : 2
+    bigTable(game)?.lowerBound ?? 2
 }
 
 private struct RoomHeading: View {
@@ -199,7 +212,7 @@ private struct RoomDetail: View {
     }
 }
 
-/// Games a room can seat 2–4 players in; the rest are two-player. Same as Android.
+/// Games a room can seat 2–4 players in; the rest are two-player unless `bigTable`. Same as Android.
 func fourSeatGame(_ game: String) -> Bool {
     game == UlarTanggaGame.shared.id || game == LudoGame.shared.id || game == GapleGame.shared.id || game == BalokGame.shared.id
 }

@@ -368,6 +368,7 @@ struct ProgressScreen: View {
         case "perang_kapal": return String(localized: "Battleship", bundle: .app)
         case "balok": return "Balok"
         case "werewolf": return String(localized: "Werewolf", bundle: .app)
+        case "penyusup": return String(localized: "Impostor", bundle: .app)
         default: return id
         }
     }

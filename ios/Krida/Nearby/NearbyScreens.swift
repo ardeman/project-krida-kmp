@@ -182,6 +182,7 @@ func gameTitle(_ game: String?) -> Text {
     case PerangKapalGame.shared.id: Text("Perang kapal")
     case GapleGame.shared.id: Text("Gaple")
     case WerewolfGame.shared.id: Text("Werewolf")
+    case PenyusupSettings.gameId: Text("Impostor")
     case BalokGame.shared.id: Text("Balok")
     case CongklakGame.shared.id: Text("Congklak")
     default: Text("Join a room")
@@ -530,8 +531,11 @@ struct RoomLobby: View {
         let sub: Text = if p.bot && room.isHost, let pawn {
             // The host knows its computers run on its own phone; guests are told.
             Text("\(pawn) pawn")
+        } else if p.bot, let pawn {
+            Text("\(pawn) pawn · on the host's phone")
         } else if p.bot {
-            Text("\(pawn ?? "") pawn · on the host's phone")
+            // Games without pawns (Werewolf, Penyusup).
+            Text("Computer")
         } else if me && room.isHost {
             Text("Host · this phone")
         } else if seat == 0, let pawn {
