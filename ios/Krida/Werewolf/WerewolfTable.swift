@@ -318,7 +318,8 @@ enum WerewolfSettings {
 
     static var botLevel: WerewolfBot.Level {
         get {
-            let raw = UserDefaults.standard.integer(forKey: levelKey)
+            // `integer(forKey:)` reads a missing key as 0, which is easy; medium is the default.
+            guard let raw = UserDefaults.standard.object(forKey: levelKey) as? Int else { return .normal }
             let entries = WerewolfBot.Level.entries
             if raw >= 0 && raw < entries.count { return entries[raw] }
             return .normal
