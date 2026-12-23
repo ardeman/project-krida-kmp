@@ -135,6 +135,8 @@ better, but that needs a real playtest.
 - Portrait stacks the same parts. The main button is visible without scrolling in both.
 - Colour is never the only sign: "Kata: Bakso" is also written above the board.
 
+Illustration and motion: [penyusup-animation.md](penyusup-animation.md).
+
 ## Copy
 
 | English | Indonesian |
