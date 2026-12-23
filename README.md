@@ -134,7 +134,7 @@ Online public-room discovery and the combined Create/Join flow are live on Andro
 and the relay; cross-phone checks remain open. **Werewolf** (5–8, Wi‑Fi/online, no BLE)
 is coded on shared / Android / iOS with relay capacity for 8; device checks open.
 **Penyusup / Impostor** (3–8) is coded on shared / Android / iOS with relay support;
-the relay deploy and matches between real phones are open.
+matches between real phones are open.
 **Balok** (8×8, 2–4) has shared rules, a this-phone screen, and nearby / online rooms on Android and iOS.
 
 Skeleton + protocol v1 + congklak rules (`shared/.../games/CongklakGame.kt`, rule variant
