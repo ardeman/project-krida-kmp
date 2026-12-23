@@ -35,7 +35,7 @@ const FINISH_XP = 10;
 const WIN_XP = 25;
 const DAY_MS = 86_400_000;
 
-const GAMES = "congklak|ludo|ular_tangga|gaple|perang_kapal|balok|werewolf";
+const GAMES = "congklak|ludo|ular_tangga|gaple|perang_kapal|balok|werewolf|penyusup";
 const FINISH_KEY = new RegExp(`^finish:(${GAMES}):[A-Za-z0-9-]{8,64}$`);
 const DOUBLE_KEY = /^double:[A-Za-z0-9-]{8,64}$/;
 const CLAIM_KEY =

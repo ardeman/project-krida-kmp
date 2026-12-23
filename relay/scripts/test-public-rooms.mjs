@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 async function load(file) {
   const source = (await readFile(new URL(`../src/${file}.ts`, import.meta.url), 'utf8'))
-    .replace('import { GroupMatchmaker } from "./group-matchmaker";', 'class GroupMatchmaker {}')
+    .replace('import { GroupMatchmaker, validSeats } from "./group-matchmaker";', 'class GroupMatchmaker {} const validSeats = (...args) => globalThis.kridaValidSeats(...args);')
     .replace('import { Inbox } from "./inbox";', 'class Inbox {}')
     .replace('import { checkLimits, type LimitsEnv } from "./limits";', 'interface LimitsEnv {} const checkLimits = async (request) => request;')
     .replace('import { logError, logFailure, logThrows, route, takeProblems } from "./log";', 'const logError = () => {}, logFailure = logError, logThrows = logError, route = (path) => path, takeProblems = () => 0;')
@@ -17,7 +17,8 @@ async function load(file) {
   return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 }
 const { Room, default: router } = await load('index');
-const { GroupMatchmaker } = await load('group-matchmaker');
+const { GroupMatchmaker, validSeats } = await load('group-matchmaker');
+globalThis.kridaValidSeats = validSeats;
 class Socket {
   static READY_STATE_OPEN = 1;
   readyState = 1;
@@ -222,4 +223,16 @@ test('hibernation preserves public listings and waiting discovery tickets', asyn
   await d.worker.alarm();
   assert.equal(a.last.type, 'matched');
   assert.equal(a.last.code, 'ABCDEF');
+});
+
+test('a penyusup room opens for three to eight players only', async t => {
+  const f = fixture(t);
+  for (const [seats, code] of [[2, 'BCDEFG'], [9, 'CDEFGH']]) {
+    const r = await f.host({ code, game: 'penyusup', seats });
+    assert.equal(await r.ctx.storage.get('listing'), undefined);
+  }
+  for (const [seats, code] of [[3, 'DEFGHJ'], [8, 'EFGHJK']]) {
+    const r = await f.host({ code, game: 'penyusup', seats });
+    assert.equal((await r.ctx.storage.get('listing')).seats, seats);
+  }
 });

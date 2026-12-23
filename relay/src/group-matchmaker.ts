@@ -23,14 +23,22 @@ type Ticket = {
 /** How long a group of humans has to vote once the offer opens. */
 const VOTE_MS = 15_000;
 
-/** Seat bounds per game id (must match shared GameRules / room creation). */
-function minPlayers(game?: string): number {
-  return game === "werewolf" ? 5 : 2;
+/** Fewest and most seats per game id (must match shared GameRules / room creation). */
+const SEATS = new Map<string, readonly [number, number]>([
+  ["congklak", [2, 2]], ["perang_kapal", [2, 2]],
+  ["ular_tangga", [2, 4]], ["ludo", [2, 4]], ["gaple", [2, 4]], ["balok", [2, 4]],
+  ["werewolf", [5, 8]], ["penyusup", [3, 8]],
+]);
+/** True when [game] is known and can be played with [seats] players. */
+export function validSeats(game: string, seats: number): boolean {
+  const range = SEATS.get(game);
+  return range !== undefined && Number.isInteger(seats) && seats >= range[0] && seats <= range[1];
 }
-function maxPlayers(game?: string): number {
-  if (game === "congklak" || game === "perang_kapal") return 2;
-  if (game === "werewolf") return 8;
-  return 4;
+function minPlayers(game = ""): number {
+  return SEATS.get(game)?.[0] ?? 2;
+}
+function maxPlayers(game = ""): number {
+  return SEATS.get(game)?.[1] ?? 4;
 }
 /** A player taps a few times per search; more than this in ten seconds is not a person. */
 const MAX_ACTIONS = 30;
@@ -255,7 +263,7 @@ export class GroupMatchmaker implements DurableObject {
     const group = this.group(id);
     const game = this.ticket(group[0]).game;
     const bots = group.filter(ws => this.ticket(ws).consent).length;
-    // Humans-only is only valid at or above the game's minimum (Werewolf is 5–8).
+    // Humans-only is only valid at or above the game's minimum (Werewolf 5, Penyusup 3).
     const humansRaw = group.filter(ws => this.ticket(ws).humanConsent).length;
     const humans = group.length >= minPlayers(game) ? humansRaw : 0;
     const revision = Math.max(0, ...group.map(ws => this.ticket(ws).revision)) + 1;

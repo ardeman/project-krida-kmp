@@ -10,8 +10,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   are done, and so are the 3D night market and its motions
   ([mockups/penyusup-animation.md](mockups/penyusup-animation.md)). Android has the screens: pass
   the phone, against computers, nearby and online rooms. Checked on the Pixel 9a emulator, on one
-  phone only. Open: iOS screens; the relay's game list and seat limits (until then the relay
-  refuses an online Penyusup room, so don't release Android before it); a match between two
+  phone only. The relay code takes Penyusup rooms, quick match, counts, stars and ranked
+  results for 3–8 seats, checked on a local relay. It is **not deployed yet**: the live relay
+  refuses the game until this reaches `main`, so deploy before releasing Android. The relay's
+  weekly cup list leaves it out on purpose: a longer list changes which game each week gets, even
+  mid-week, and released apps can't play it. Open: iOS screens; a match between two
   phones (Bluetooth, Wi‑Fi, online); its own sounds; the baked menu card picture; the
   achievements, missions and cups game lists; a playtest with people; a read-through of the word
   packs.

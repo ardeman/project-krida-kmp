@@ -15,7 +15,7 @@ no game rules. Same `Transport` interface, same protocol messages (`docs/protoco
 ## Design
 
 - **Relay framing.** A host socket and up to 7 guest sockets per room (8 players for
-  Werewolf; other games keep their own seat caps). The relay tags guest messages with a peer
+  Werewolf and Penyusup; other games keep their own seat caps). The relay tags guest messages with a peer
   id for the host, routes host messages to one guest or all, and tells the host when a guest
   connects or drops. Documented as "Online relay" in `docs/protocol.md`. Limits: message size
   cap, rate limit per socket, room deleted after 10 min idle.

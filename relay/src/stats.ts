@@ -21,7 +21,7 @@ const STALE_MS = 10 * 60_000;
 export const STATS_REFRESH_MS = 2 * 60_000;
 
 /** Games that can be counted; anything else is refused. */
-const GAMES = new Set(["congklak", "ular_tangga", "ludo", "perang_kapal", "gaple", "werewolf", "balok"]);
+const GAMES = new Set(["congklak", "ular_tangga", "ludo", "perang_kapal", "gaple", "werewolf", "balok", "penyusup"]);
 /** Most games one request may add per game. */
 export const PLAYED_MAX_PER_GAME = 50;
 /** Most games one address may add per [PLAYED_WINDOW_MS], so the totals are hard to inflate. */

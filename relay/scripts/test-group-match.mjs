@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const source = await readFile(new URL('../src/group-matchmaker.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
-const { GroupMatchmaker } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
+const { GroupMatchmaker, validSeats } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
 
 class Socket {
   attachment = null;
@@ -334,6 +334,42 @@ test('werewolf humans-only works at five', async t => {
   assert.equal(players[0].last.type, 'prepare_host');
   assert.equal(players[0].last.bots, 0);
   assert.equal(players[0].last.seats, 5);
+});
+
+test('seat limits per game; unknown games are refused', () => {
+  const ranges = {
+    congklak: [2, 2], perang_kapal: [2, 2], ular_tangga: [2, 4], ludo: [2, 4], gaple: [2, 4], balok: [2, 4],
+    werewolf: [5, 8], penyusup: [3, 8],
+  };
+  for (const [game, [min, max]] of Object.entries(ranges)) {
+    for (let n = 0; n <= 9; n++) assert.equal(validSeats(game, n), n >= min && n <= max, `${game} ${n}`);
+  }
+  for (const [game, n] of [['chess', 2], ['constructor', 2], ['', 2], ['penyusup', 3.5], ['penyusup', NaN]]) {
+    assert.equal(validSeats(game, n), false);
+  }
+});
+
+test('penyusup rejects humans-only below three; computers fill the table', async t => {
+  const f = setup(t, 5, 'penyusup'), a = await f.add(), b = await f.add();
+  assert.equal(a.deserializeAttachment().maxPlayers, 8);
+  await f.advance(20_000);
+  await f.action(a, 'accept_humans');
+  assert.equal(a.deserializeAttachment().humanConsent, false);
+  await f.action(a, 'accept_bots');
+  await f.action(b, 'accept_bots');
+  assert.equal(a.last.type, 'prepare_host');
+  assert.equal(a.last.bots, 3);
+  assert.equal(a.last.seats, 5);
+});
+
+test('penyusup humans-only works at three', async t => {
+  const f = setup(t, 5, 'penyusup'), players = [];
+  for (let i = 0; i < 3; i++) players.push(await f.add());
+  await f.advance(20_000);
+  for (const player of players) await f.action(player, 'accept_humans');
+  assert.equal(players[0].last.type, 'prepare_host');
+  assert.equal(players[0].last.bots, 0);
+  assert.equal(players[0].last.seats, 3);
 });
 
 test('a socket that floods the matchmaker is closed', async t => {

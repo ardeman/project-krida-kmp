@@ -165,8 +165,8 @@ Illustration and motion: [penyusup-animation.md](penyusup-animation.md).
 - Shared `GameRules` with `PrivateStateRules`: a remote impostor's view must leave the word out, and
   other seats' views must leave out who the impostor is until the result.
 - `actingSeats` returns everyone who has not voted during the vote, as in Werewolf.
-- New game id and optional fields only; no `protocol` bump expected. The relay must allow the id for
-  3–8 seats.
+- New game id and optional fields only; no `protocol` bump expected. The relay allows the id for
+  3–8 seats (2026-12-23).
 - Order: shared rules, packs, bot and tests; Android; iOS; relay; then a playtest.
 
 ## Owner decisions (approved 2026-12-23)

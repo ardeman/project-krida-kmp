@@ -15,6 +15,14 @@ const old = (raw, stars, more = {}) => raw.prepare("INSERT INTO progress VALUES 
 /** Moves today's credits to an earlier day. */
 const nextDay = (raw) => raw.prepare("UPDATE star_log SET day = '2000-01-01'").run();
 
+test("a finished penyusup game is worth stars like any other", async () => {
+  const { call } = await relay();
+  await sync(call, 0);
+  const before = await balance(call);
+  assert.equal((await grant(call, "finish:penyusup:game-000001", { xp: 25, stars: 5 })).status, 200);
+  assert.equal(await balance(call), before + 5);
+});
+
 test("a first sign-in brings guest stars up to the caps, then one day at a time", async () => {
   const { raw, call } = await relay();
   assert.equal((await sync(call, 1_000_000)).data.stars, 775); // 500 + 275

@@ -228,7 +228,7 @@ Connect with a WebSocket to `wss://krida-relay.ardeman.com/v1/rooms/<CODE>`:
   key; only the same key can connect as host again (rejoin). A new host socket with the right
   key replaces an old one.
 - Guest: `?role=guest`. Allowed once a host has claimed the room, up to 7 guest sockets
-  (Werewolf rooms may hold 8 players; other games stay at their own seat caps).
+  (Werewolf and Penyusup rooms may hold 8 players; other games stay at their own seat caps).
 
 Every WebSocket message is binary, one whole protocol message per frame:
 

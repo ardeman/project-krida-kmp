@@ -26,8 +26,10 @@ export const PUSH_SCHEMA = [
 ];
 
 const GAME_NAMES: Record<string, string> = {
-  congklak: "Congklak", ular_tangga: "Ular Tangga", ludo: "Ludo", perang_kapal: "Perang Kapal", gaple: "Gaple", werewolf: "Werewolf", balok: "Balok",
+  congklak: "Congklak", ular_tangga: "Ular Tangga", ludo: "Ludo", perang_kapal: "Perang Kapal", gaple: "Gaple", werewolf: "Werewolf", balok: "Balok", penyusup: "Penyusup",
 };
+/** Games the apps call something else in English. */
+const ENGLISH_NAMES: Record<string, string> = { penyusup: "Impostor" };
 
 let jwt: { at: number; kid: string; value: string } | undefined;
 
@@ -62,9 +64,9 @@ export async function pushInvite(env: Env, db: D1Database, friendId: string, inv
       .bind(friendId).all<{ token: string; sandbox: number; lang: string; bundle: string }>();
     if (results.length === 0) return;
     const authorization = `bearer ${await providerToken(env)}`;
-    const game = GAME_NAMES[invite.game] ?? "Krida";
     await Promise.all(results.map(async (device) => {
       const indonesian = device.lang === "id";
+      const game = (indonesian ? undefined : ENGLISH_NAMES[invite.game]) ?? GAME_NAMES[invite.game] ?? "Krida";
       const name = invite.from.name || (indonesian ? "Pemain" : "Player");
       const body = indonesian ? `${name} mengajakmu main ${game}` : `${name} invites you to play ${game}`;
       const reply = await fetch(`${env.APNS_URL ?? (device.sandbox ? APNS_SANDBOX_URL : APNS_URL)}/3/device/${device.token}`, {
