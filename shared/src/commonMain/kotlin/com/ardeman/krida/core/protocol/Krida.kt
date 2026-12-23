@@ -92,6 +92,13 @@ object Krida {
      * Werewolf sheriff election, lynch vote, hunter shot, and sheriff successor pick.
      */
     const val WEREWOLF_VOTE_MS: Long = 20_000L
+    /** Penyusup: look at your word, and read a round's result, before the host moves on. */
+    const val PENYUSUP_LOOK_MS: Long = 15_000L
+    const val PENYUSUP_CLUE_MS: Long = 20_000L
+    /** Penyusup discussion and first vote share one timer. */
+    const val PENYUSUP_VOTE_MS: Long = 45_000L
+    /** Penyusup second vote after a tie, and the caught impostor's guess. */
+    const val PENYUSUP_SHORT_MS: Long = 15_000L
     /**
      * Once a player on this phone lets a turn timer run out, the phone plays their later turns
      * (rolls, picks, moves) after this short pause instead of a full countdown, until that

@@ -178,6 +178,18 @@ A guest sends `{type:"claim",id,target?}`; claims that need a target require `ta
 living seat other than the sender). The host checks id/target, enforces a 3 s cooldown per
 seat, fills `seat`, and fans out. Older peers drop the unknown type; no protocol bump.
 
+In game `penyusup` the same `claim` message uses the `PenyusupClaims` catalog instead:
+`suspect`, `trust`, `odd_clue`, `too_vague` (all need `target`) and `know_word`.
+
+Penyusup (`penyusup`, 3–8 seats) `state` names its category by `pack` id; `word`, `clues[].clue`
+and `guess` are indices into that shared pack, so a released pack never reorders its words or
+clues. `phase` is `look`, `clue`, `talk` (one phone only), `vote`, `revote`, `guess`, `result` or
+`finished`. Each guest gets its own view: `word` is -1 for the impostor until the round ends,
+`impostor` is -1 for the others until the impostor is caught or escapes, and during a vote another
+seat's vote is -2 (voted, hidden); -1 is an abstention and null means not voted. A move sets one of
+`clue`, `vote`, `guess`, `accuse`, `done`, or `advance` (seat 0 only, the host timer). This is a new
+game id; the `protocol` version is unchanged.
+
 Werewolf `state` may carry `discussReady` (optional boolean list, default empty): during
 `discuss`, which living seats have marked ready to open the lynch vote early. A living seat
 sends `{"done":true}` to mark ready; when every living seat is ready (or the host timer

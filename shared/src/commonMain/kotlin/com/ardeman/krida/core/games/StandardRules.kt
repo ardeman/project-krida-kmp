@@ -17,6 +17,8 @@ object StandardRules {
     val gaple: GapleRules get() = GapleRules(GapleOptions(match = true))
     /** Werewolf has no host options in v1. */
     val werewolf: WerewolfGame get() = WerewolfGame
+    /** Penyusup with clue chips; spoken clues are only for one phone. */
+    val penyusup: PenyusupRules get() = PenyusupRules()
     /** Balok with the turn passing after every placement, line clears included. */
     val balok: BalokRules get() = BalokRules(BalokOptions())
 }

@@ -1,5 +1,6 @@
 package com.ardeman.krida.core.session
 
+import com.ardeman.krida.core.protocol.ClaimCatalog
 import com.ardeman.krida.core.protocol.Codec
 import com.ardeman.krida.core.protocol.CosmeticsWire
 import com.ardeman.krida.core.protocol.Emotes
@@ -27,6 +28,8 @@ class GuestSession<S, M>(
     private val cosmetics: CosmeticsWire? = null,
     private val clock: () -> Long = HostSession.defaultClock(),
 ) : TransportListener {
+
+    private val claims: ClaimCatalog = (rules as? ClaimRules)?.claims ?: WerewolfClaims
 
     var seat: Int? = null
         private set
@@ -138,8 +141,8 @@ class GuestSession<S, M>(
 
     /** Asks the host to fan out a Werewolf claim. The answer is [onClaim] for everyone. */
     fun sendClaim(id: String, target: Int? = null) {
-        if (seat == null || !WerewolfClaims.valid(id)) return
-        if (WerewolfClaims.needsTarget(id) && target == null) return
+        if (seat == null || !claims.valid(id)) return
+        if (claims.needsTarget(id) && target == null) return
         transport.send(null, Codec.encode(Message.Claim(id, target = target)))
     }
 
@@ -235,7 +238,7 @@ class GuestSession<S, M>(
             }
             is Message.Claim -> {
                 val s = msg.seat ?: return
-                if (WerewolfClaims.valid(msg.id)) onClaim?.invoke(s, msg.id, msg.target)
+                if (claims.valid(msg.id)) onClaim?.invoke(s, msg.id, msg.target)
             }
             is Message.Ping -> transport.send(null, Codec.encode(Message.Pong(msg.t)))
             is Message.Pong -> {

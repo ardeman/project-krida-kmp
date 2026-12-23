@@ -505,6 +505,12 @@ in the same commit as the code.
   they are out and the turn moves on. The host's choice applies to this phone, nearby and online
   rooms and is shown to guests in the lobby. Quick match always plays it off.
 
+- **Penyusup / Impostor** (owner, 2026-12-23): game id `penyusup`, 3–8 players, one impostor,
+  3 rounds. Clues are preset chips online and nearby, never free text; passing one phone uses
+  spoken clues. Bluetooth for 3–4 seats, Wi‑Fi above that. A caught impostor who names the word
+  gets +1 and the voters keep their point. Mockup and rules:
+  [mockups/penyusup.md](mockups/penyusup.md).
+
 ## Progression and subscription
 
 - **Plan (owner, 2026-12-12):** animations, free rewards, cosmetics, ranked play, a

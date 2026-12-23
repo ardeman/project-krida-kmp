@@ -1,0 +1,770 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1812" height="3245" viewBox="0 0 1812 3245" font-family="ui-rounded, system-ui, sans-serif"><defs><radialGradient id="l" cx="35%" cy="25%" r="90%"><stop stop-color="#F7D7B5"/><stop offset="1" stop-color="#E39A5C"/></radialGradient><radialGradient id="d" cx="35%" cy="25%" r="90%"><stop stop-color="#3A2A1E"/><stop offset="1" stop-color="#120E0B"/></radialGradient></defs><rect width="1812" height="3245" fill="#191512"/>
+<text x="16" y="38" font-size="16" font-weight="700" fill="#F6EADC">Menu · terang</text><g transform="translate(16,52)">
+<rect x="0" y="0" width="874" height="402" rx="12" fill="url(#l)" />
+<rect x="24" y="24" width="300" height="354" rx="20" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<rect x="40" y="40" width="268" height="196" rx="16" fill="#3B2752" />
+<rect x="68" y="140" width="34" height="52" rx="7" fill="#6E5490" />
+<rect x="72" y="108" width="26" height="28" rx="6" fill="#F1D9B8" />
+<rect x="114" y="140" width="34" height="52" rx="7" fill="#6E5490" />
+<rect x="118" y="108" width="26" height="28" rx="6" fill="#F1D9B8" />
+<rect x="160" y="140" width="34" height="52" rx="7" fill="#6E5490" />
+<rect x="164" y="108" width="26" height="28" rx="6" fill="#F1D9B8" />
+<rect x="206" y="140" width="34" height="52" rx="7" fill="#C45C26" />
+<rect x="210" y="108" width="26" height="28" rx="6" fill="#F1D9B8" />
+<g transform="translate(223,120) scale(0.36)"><path d="M-40 -18Q0 -34 40 -18Q42 22 14 22Q4 22 0 8Q-4 22 -14 22Q-42 22 -40 -18Z" fill="#1B1226"/><ellipse cx="-19" cy="-3" rx="10" ry="6" fill="#2B1D3A"/><ellipse cx="19" cy="-3" rx="10" ry="6" fill="#2B1D3A"/></g>
+<rect x="252" y="140" width="34" height="52" rx="7" fill="#6E5490" />
+<rect x="256" y="108" width="26" height="28" rx="6" fill="#F1D9B8" />
+<text x="174" y="84" font-size="44" font-weight="900" fill="#F2B84B" text-anchor="middle">?</text>
+<text x="174" y="276" font-size="24" font-weight="900" fill="#2B1D14" text-anchor="middle">Penyusup</text>
+<text x="174" y="302" font-size="13" font-weight="700" fill="#8A7460" text-anchor="middle">Satu orang tidak tahu katanya.</text>
+<text x="174" y="322" font-size="13" font-weight="700" fill="#8A7460" text-anchor="middle">Temukan dia.</text>
+<rect x="338" y="24" width="512" height="354" rx="20" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="362" y="56" font-size="13" font-weight="800" fill="#8A7460" text-anchor="start">Main di</text>
+<rect x="362" y="66" width="148" height="40" rx="12" fill="#C45C26" />
+<text x="436" y="91" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">HP ini</text>
+<rect x="518" y="66" width="148" height="40" rx="12" fill="#F3E1C9" />
+<text x="592" y="91" font-size="14" font-weight="700" fill="#2B1D14" text-anchor="middle">Dekat</text>
+<rect x="674" y="66" width="148" height="40" rx="12" fill="#F3E1C9" />
+<text x="748" y="91" font-size="14" font-weight="700" fill="#2B1D14" text-anchor="middle">Online</text>
+<text x="362" y="134" font-size="13" font-weight="800" fill="#8A7460" text-anchor="start">Cara main</text>
+<rect x="362" y="144" width="226" height="40" rx="12" fill="#C45C26" />
+<text x="475" y="169" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">Oper HP</text>
+<rect x="596" y="144" width="226" height="40" rx="12" fill="#F3E1C9" />
+<text x="709" y="169" font-size="14" font-weight="700" fill="#2B1D14" text-anchor="middle">Lawan komputer</text>
+<text x="362" y="212" font-size="13" font-weight="800" fill="#8A7460" text-anchor="start">Pemain</text>
+<rect x="362" y="222" width="70" height="40" rx="12" fill="#F3E1C9" />
+<text x="397" y="247" font-size="14" font-weight="800" fill="#2B1D14" text-anchor="middle">3</text>
+<rect x="440" y="222" width="70" height="40" rx="12" fill="#F3E1C9" />
+<text x="475" y="247" font-size="14" font-weight="800" fill="#2B1D14" text-anchor="middle">4</text>
+<rect x="518" y="222" width="70" height="40" rx="12" fill="#C45C26" />
+<text x="553" y="247" font-size="14" font-weight="800" fill="#FFFFFF" text-anchor="middle">5</text>
+<rect x="596" y="222" width="70" height="40" rx="12" fill="#F3E1C9" />
+<text x="631" y="247" font-size="14" font-weight="800" fill="#2B1D14" text-anchor="middle">6</text>
+<rect x="674" y="222" width="70" height="40" rx="12" fill="#F3E1C9" />
+<text x="709" y="247" font-size="14" font-weight="800" fill="#2B1D14" text-anchor="middle">7</text>
+<rect x="752" y="222" width="70" height="40" rx="12" fill="#F3E1C9" />
+<text x="787" y="247" font-size="14" font-weight="800" fill="#2B1D14" text-anchor="middle">8</text>
+<text x="362" y="288" font-size="13" font-weight="700" fill="#8A7460" text-anchor="start">Oper HP untuk mengintip kata, lalu beri petunjuk dengan bicara.</text>
+<rect x="362" y="314" width="460" height="44" rx="14" fill="#C45C26" />
+<text x="592.0" y="342" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Mulai</text>
+</g>
+<text x="922" y="38" font-size="16" font-weight="700" fill="#F6EADC">Menu · gelap</text><g transform="translate(922,52)">
+<rect x="0" y="0" width="874" height="402" rx="12" fill="url(#d)" />
+<rect x="24" y="24" width="300" height="354" rx="20" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<rect x="40" y="40" width="268" height="196" rx="16" fill="#3B2752" />
+<rect x="68" y="140" width="34" height="52" rx="7" fill="#6E5490" />
+<rect x="72" y="108" width="26" height="28" rx="6" fill="#F1D9B8" />
+<rect x="114" y="140" width="34" height="52" rx="7" fill="#6E5490" />
+<rect x="118" y="108" width="26" height="28" rx="6" fill="#F1D9B8" />
+<rect x="160" y="140" width="34" height="52" rx="7" fill="#6E5490" />
+<rect x="164" y="108" width="26" height="28" rx="6" fill="#F1D9B8" />
+<rect x="206" y="140" width="34" height="52" rx="7" fill="#C45C26" />
+<rect x="210" y="108" width="26" height="28" rx="6" fill="#F1D9B8" />
+<g transform="translate(223,120) scale(0.36)"><path d="M-40 -18Q0 -34 40 -18Q42 22 14 22Q4 22 0 8Q-4 22 -14 22Q-42 22 -40 -18Z" fill="#1B1226"/><ellipse cx="-19" cy="-3" rx="10" ry="6" fill="#2B1D3A"/><ellipse cx="19" cy="-3" rx="10" ry="6" fill="#2B1D3A"/></g>
+<rect x="252" y="140" width="34" height="52" rx="7" fill="#6E5490" />
+<rect x="256" y="108" width="26" height="28" rx="6" fill="#F1D9B8" />
+<text x="174" y="84" font-size="44" font-weight="900" fill="#F2B84B" text-anchor="middle">?</text>
+<text x="174" y="276" font-size="24" font-weight="900" fill="#F6EADC" text-anchor="middle">Penyusup</text>
+<text x="174" y="302" font-size="13" font-weight="700" fill="#B79F87" text-anchor="middle">Satu orang tidak tahu katanya.</text>
+<text x="174" y="322" font-size="13" font-weight="700" fill="#B79F87" text-anchor="middle">Temukan dia.</text>
+<rect x="338" y="24" width="512" height="354" rx="20" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="362" y="56" font-size="13" font-weight="800" fill="#B79F87" text-anchor="start">Main di</text>
+<rect x="362" y="66" width="148" height="40" rx="12" fill="#C45C26" />
+<text x="436" y="91" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">HP ini</text>
+<rect x="518" y="66" width="148" height="40" rx="12" fill="#3B2A1C" />
+<text x="592" y="91" font-size="14" font-weight="700" fill="#F6EADC" text-anchor="middle">Dekat</text>
+<rect x="674" y="66" width="148" height="40" rx="12" fill="#3B2A1C" />
+<text x="748" y="91" font-size="14" font-weight="700" fill="#F6EADC" text-anchor="middle">Online</text>
+<text x="362" y="134" font-size="13" font-weight="800" fill="#B79F87" text-anchor="start">Cara main</text>
+<rect x="362" y="144" width="226" height="40" rx="12" fill="#C45C26" />
+<text x="475" y="169" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">Oper HP</text>
+<rect x="596" y="144" width="226" height="40" rx="12" fill="#3B2A1C" />
+<text x="709" y="169" font-size="14" font-weight="700" fill="#F6EADC" text-anchor="middle">Lawan komputer</text>
+<text x="362" y="212" font-size="13" font-weight="800" fill="#B79F87" text-anchor="start">Pemain</text>
+<rect x="362" y="222" width="70" height="40" rx="12" fill="#3B2A1C" />
+<text x="397" y="247" font-size="14" font-weight="800" fill="#F6EADC" text-anchor="middle">3</text>
+<rect x="440" y="222" width="70" height="40" rx="12" fill="#3B2A1C" />
+<text x="475" y="247" font-size="14" font-weight="800" fill="#F6EADC" text-anchor="middle">4</text>
+<rect x="518" y="222" width="70" height="40" rx="12" fill="#C45C26" />
+<text x="553" y="247" font-size="14" font-weight="800" fill="#FFFFFF" text-anchor="middle">5</text>
+<rect x="596" y="222" width="70" height="40" rx="12" fill="#3B2A1C" />
+<text x="631" y="247" font-size="14" font-weight="800" fill="#F6EADC" text-anchor="middle">6</text>
+<rect x="674" y="222" width="70" height="40" rx="12" fill="#3B2A1C" />
+<text x="709" y="247" font-size="14" font-weight="800" fill="#F6EADC" text-anchor="middle">7</text>
+<rect x="752" y="222" width="70" height="40" rx="12" fill="#3B2A1C" />
+<text x="787" y="247" font-size="14" font-weight="800" fill="#F6EADC" text-anchor="middle">8</text>
+<text x="362" y="288" font-size="13" font-weight="700" fill="#B79F87" text-anchor="start">Oper HP untuk mengintip kata, lalu beri petunjuk dengan bicara.</text>
+<rect x="362" y="314" width="460" height="44" rx="14" fill="#C45C26" />
+<text x="592.0" y="342" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Mulai</text>
+</g>
+<text x="16" y="498" font-size="16" font-weight="700" fill="#F6EADC">Intip kata · terang</text><g transform="translate(16,512)">
+<rect x="0" y="0" width="874" height="402" rx="12" fill="url(#l)" />
+<circle cx="42" cy="36" r="20" fill="#FFF7EC" stroke="#E2CFB7"/>
+<text x="42" y="43" font-size="24" font-weight="800" fill="#2B1D14" text-anchor="middle">‹</text>
+<text x="74" y="34" font-size="20" font-weight="900" fill="#2B1D14" text-anchor="start">Penyusup</text>
+<text x="74" y="52" font-size="13" font-weight="700" fill="#8A7460" text-anchor="start">Babak 1 dari 3 · Kategori: Jajanan</text>
+<circle cx="832" cy="36" r="19" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="4"/><circle cx="832" cy="36" r="19" fill="none" stroke="#C45C26" stroke-width="4" stroke-dasharray="80 120" transform="rotate(-90 832 36)"/>
+<text x="832" y="41" font-size="14" font-weight="800" fill="#2B1D14" text-anchor="middle">15</text>
+<rect x="24" y="76" width="406" height="302" rx="20" fill="#FFF7EC" stroke="#3E8E5A" stroke-width="2.5" />
+<text x="227" y="104" font-size="12" font-weight="700" fill="#8A7460" text-anchor="middle">Contoh: layar warga</text>
+<text x="227" y="150" font-size="14" font-weight="800" fill="#8A7460" text-anchor="middle">Kata rahasia</text>
+<text x="227" y="196" font-size="38" font-weight="900" fill="#3E8E5A" text-anchor="middle">Bakso</text>
+<text x="227" y="240" font-size="14" font-weight="700" fill="#8A7460" text-anchor="middle">Beri petunjuk yang benar,</text>
+<text x="227" y="260" font-size="14" font-weight="700" fill="#8A7460" text-anchor="middle">tapi jangan terlalu jelas.</text>
+<rect x="127" y="314" width="200" height="44" rx="14" fill="#C45C26" />
+<text x="227.0" y="342" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Mengerti</text>
+<rect x="444" y="76" width="406" height="302" rx="20" fill="#FFF7EC" stroke="#C45C26" stroke-width="2.5" />
+<text x="647" y="104" font-size="12" font-weight="700" fill="#8A7460" text-anchor="middle">Contoh: layar penyusup</text>
+<circle cx="647" cy="156" r="40" fill="#3B2752"/>
+<g transform="translate(647,158) scale(0.75)"><path d="M-40 -18Q0 -34 40 -18Q42 22 14 22Q4 22 0 8Q-4 22 -14 22Q-42 22 -40 -18Z" fill="#F6EADC"/><ellipse cx="-19" cy="-3" rx="10" ry="6" fill="#2B1D3A"/><ellipse cx="19" cy="-3" rx="10" ry="6" fill="#2B1D3A"/></g>
+<text x="647" y="230" font-size="24" font-weight="900" fill="#C45C26" text-anchor="middle">Kamu penyusup</text>
+<text x="647" y="258" font-size="14" font-weight="700" fill="#8A7460" text-anchor="middle">Kamu tidak tahu katanya.</text>
+<text x="647" y="278" font-size="14" font-weight="700" fill="#8A7460" text-anchor="middle">Berpura-puralah tahu, dan simak petunjuk.</text>
+<rect x="547" y="314" width="200" height="44" rx="14" fill="#C45C26" />
+<text x="647.0" y="342" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Mengerti</text>
+</g>
+<text x="922" y="498" font-size="16" font-weight="700" fill="#F6EADC">Intip kata · gelap</text><g transform="translate(922,512)">
+<rect x="0" y="0" width="874" height="402" rx="12" fill="url(#d)" />
+<circle cx="42" cy="36" r="20" fill="#2A1D13" stroke="#4A3828"/>
+<text x="42" y="43" font-size="24" font-weight="800" fill="#F6EADC" text-anchor="middle">‹</text>
+<text x="74" y="34" font-size="20" font-weight="900" fill="#F6EADC" text-anchor="start">Penyusup</text>
+<text x="74" y="52" font-size="13" font-weight="700" fill="#B79F87" text-anchor="start">Babak 1 dari 3 · Kategori: Jajanan</text>
+<circle cx="832" cy="36" r="19" fill="#2A1D13" stroke="#4A3828" stroke-width="4"/><circle cx="832" cy="36" r="19" fill="none" stroke="#C45C26" stroke-width="4" stroke-dasharray="80 120" transform="rotate(-90 832 36)"/>
+<text x="832" y="41" font-size="14" font-weight="800" fill="#F6EADC" text-anchor="middle">15</text>
+<rect x="24" y="76" width="406" height="302" rx="20" fill="#2A1D13" stroke="#6FBF8B" stroke-width="2.5" />
+<text x="227" y="104" font-size="12" font-weight="700" fill="#B79F87" text-anchor="middle">Contoh: layar warga</text>
+<text x="227" y="150" font-size="14" font-weight="800" fill="#B79F87" text-anchor="middle">Kata rahasia</text>
+<text x="227" y="196" font-size="38" font-weight="900" fill="#6FBF8B" text-anchor="middle">Bakso</text>
+<text x="227" y="240" font-size="14" font-weight="700" fill="#B79F87" text-anchor="middle">Beri petunjuk yang benar,</text>
+<text x="227" y="260" font-size="14" font-weight="700" fill="#B79F87" text-anchor="middle">tapi jangan terlalu jelas.</text>
+<rect x="127" y="314" width="200" height="44" rx="14" fill="#C45C26" />
+<text x="227.0" y="342" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Mengerti</text>
+<rect x="444" y="76" width="406" height="302" rx="20" fill="#2A1D13" stroke="#C45C26" stroke-width="2.5" />
+<text x="647" y="104" font-size="12" font-weight="700" fill="#B79F87" text-anchor="middle">Contoh: layar penyusup</text>
+<circle cx="647" cy="156" r="40" fill="#3B2752"/>
+<g transform="translate(647,158) scale(0.75)"><path d="M-40 -18Q0 -34 40 -18Q42 22 14 22Q4 22 0 8Q-4 22 -14 22Q-42 22 -40 -18Z" fill="#F6EADC"/><ellipse cx="-19" cy="-3" rx="10" ry="6" fill="#2B1D3A"/><ellipse cx="19" cy="-3" rx="10" ry="6" fill="#2B1D3A"/></g>
+<text x="647" y="230" font-size="24" font-weight="900" fill="#C45C26" text-anchor="middle">Kamu penyusup</text>
+<text x="647" y="258" font-size="14" font-weight="700" fill="#B79F87" text-anchor="middle">Kamu tidak tahu katanya.</text>
+<text x="647" y="278" font-size="14" font-weight="700" fill="#B79F87" text-anchor="middle">Berpura-puralah tahu, dan simak petunjuk.</text>
+<rect x="547" y="314" width="200" height="44" rx="14" fill="#C45C26" />
+<text x="647.0" y="342" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Mengerti</text>
+</g>
+<text x="16" y="958" font-size="16" font-weight="700" fill="#F6EADC">Giliran petunjuk · terang</text><g transform="translate(16,972)">
+<rect x="0" y="0" width="874" height="402" rx="12" fill="url(#l)" />
+<circle cx="42" cy="36" r="20" fill="#FFF7EC" stroke="#E2CFB7"/>
+<text x="42" y="43" font-size="24" font-weight="800" fill="#2B1D14" text-anchor="middle">‹</text>
+<text x="74" y="34" font-size="20" font-weight="900" fill="#2B1D14" text-anchor="start">Penyusup</text>
+<text x="74" y="52" font-size="13" font-weight="700" fill="#8A7460" text-anchor="start">Giliranmu · pilih satu petunjuk</text>
+<circle cx="832" cy="36" r="19" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="4"/><circle cx="832" cy="36" r="19" fill="none" stroke="#C45C26" stroke-width="4" stroke-dasharray="80 120" transform="rotate(-90 832 36)"/>
+<text x="832" y="41" font-size="14" font-weight="800" fill="#2B1D14" text-anchor="middle">16</text>
+<rect x="24.0" y="68" width="160" height="50" rx="12" fill="#FFF7EC" stroke="#D9483B" stroke-width="2.5" />
+<circle cx="48.0" cy="93.0" r="14" fill="#D9483B"/>
+<text x="48.0" y="98.0" font-size="14" font-weight="800" fill="#FFF" text-anchor="middle">K</text>
+<text x="70.0" y="90.0" font-size="13" font-weight="800" fill="#2B1D14" text-anchor="start">Kamu</text>
+<text x="70.0" y="107.0" font-size="12" font-weight="700" fill="#8A7460" text-anchor="start">Memilih…</text>
+<rect x="190.5" y="68" width="160" height="50" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<circle cx="214.5" cy="93.0" r="14" fill="#3B7DD8"/>
+<text x="214.5" y="98.0" font-size="14" font-weight="800" fill="#FFF" text-anchor="middle">R</text>
+<text x="236.5" y="90.0" font-size="13" font-weight="800" fill="#2B1D14" text-anchor="start">Rani</text>
+<text x="236.5" y="107.0" font-size="12" font-weight="700" fill="#8A7460" text-anchor="start">Dijual di gerobak</text>
+<rect x="357.0" y="68" width="160" height="50" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<circle cx="381.0" cy="93.0" r="14" fill="#3E9E5A"/>
+<text x="381.0" y="98.0" font-size="14" font-weight="800" fill="#FFF" text-anchor="middle">D</text>
+<text x="403.0" y="90.0" font-size="13" font-weight="800" fill="#2B1D14" text-anchor="start">Dimas</text>
+<text x="403.0" y="107.0" font-size="12" font-weight="700" fill="#8A7460" text-anchor="start">Gurih</text>
+<rect x="523.5" y="68" width="160" height="50" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<circle cx="547.5" cy="93.0" r="14" fill="#E0A21B"/>
+<text x="547.5" y="98.0" font-size="14" font-weight="800" fill="#FFF" text-anchor="middle">K</text>
+<text x="569.5" y="90.0" font-size="13" font-weight="800" fill="#2B1D14" text-anchor="start">Komputer</text>
+<text x="569.5" y="107.0" font-size="12" font-weight="700" fill="#8A7460" text-anchor="start">Tanpa daging</text>
+<rect x="690.0" y="68" width="160" height="50" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<circle cx="714.0" cy="93.0" r="14" fill="#8B5FC7"/>
+<text x="714.0" y="98.0" font-size="14" font-weight="800" fill="#FFF" text-anchor="middle">S</text>
+<text x="736.0" y="90.0" font-size="13" font-weight="800" fill="#2B1D14" text-anchor="start">Sari</text>
+<text x="736.0" y="107.0" font-size="12" font-weight="700" fill="#8A7460" text-anchor="start">Menunggu</text>
+<rect x="24" y="128" width="340" height="250" rx="20" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="42" y="154" font-size="15" font-weight="900" fill="#2B1D14" text-anchor="start">Jajanan</text>
+<text x="346" y="154" font-size="13" font-weight="800" fill="#3E8E5A" text-anchor="end">Kata: Bakso</text>
+<rect x="36.0" y="168" width="101.33333333333333" height="44" rx="10" fill="#3E8E5A" />
+<text x="86.66666666666666" y="194.5" font-size="12" font-weight="800" fill="#FFF" text-anchor="middle">Bakso</text>
+<rect x="143.33333333333331" y="168" width="101.33333333333333" height="44" rx="10" fill="#F3E1C9" />
+<text x="193.99999999999997" y="194.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Siomay</text>
+<rect x="250.66666666666666" y="168" width="101.33333333333333" height="44" rx="10" fill="#F3E1C9" />
+<text x="301.3333333333333" y="194.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Martabak manis</text>
+<rect x="36.0" y="218" width="101.33333333333333" height="44" rx="10" fill="#F3E1C9" />
+<text x="86.66666666666666" y="244.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Martabak telur</text>
+<rect x="143.33333333333331" y="218" width="101.33333333333333" height="44" rx="10" fill="#F3E1C9" />
+<text x="193.99999999999997" y="244.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Cilok</text>
+<rect x="250.66666666666666" y="218" width="101.33333333333333" height="44" rx="10" fill="#F3E1C9" />
+<text x="301.3333333333333" y="244.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Es cendol</text>
+<rect x="36.0" y="268" width="101.33333333333333" height="44" rx="10" fill="#F3E1C9" />
+<text x="86.66666666666666" y="294.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Pisang goreng</text>
+<rect x="143.33333333333331" y="268" width="101.33333333333333" height="44" rx="10" fill="#F3E1C9" />
+<text x="193.99999999999997" y="294.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Seblak</text>
+<rect x="250.66666666666666" y="268" width="101.33333333333333" height="44" rx="10" fill="#F3E1C9" />
+<text x="301.3333333333333" y="294.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Sate</text>
+<rect x="36.0" y="318" width="101.33333333333333" height="44" rx="10" fill="#F3E1C9" />
+<text x="86.66666666666666" y="344.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Klepon</text>
+<rect x="143.33333333333331" y="318" width="101.33333333333333" height="44" rx="10" fill="#F3E1C9" />
+<text x="193.99999999999997" y="344.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Kerak telor</text>
+<rect x="250.66666666666666" y="318" width="101.33333333333333" height="44" rx="10" fill="#F3E1C9" />
+<text x="301.3333333333333" y="344.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Batagor</text>
+<rect x="376.0" y="128" width="114.0" height="44" rx="12" fill="none" stroke="#E2CFB7" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="433.0" y="154.5" font-size="12" font-weight="600" fill="#8A7460" text-anchor="middle">Gurih</text>
+<circle cx="482.0" cy="136" r="6" fill="#3E9E5A"/>
+<rect x="496.0" y="128" width="114.0" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="553.0" y="154.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Manis</text>
+<rect x="616.0" y="128" width="114.0" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="673.0" y="154.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Disajikan panas</text>
+<rect x="736.0" y="128" width="114.0" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="793.0" y="154.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Kenyal</text>
+<rect x="376.0" y="178" width="114.0" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="433.0" y="204.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Ada daging/ikan</text>
+<rect x="496.0" y="178" width="114.0" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="553.0" y="204.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Bikin kenyang</text>
+<rect x="616.0" y="178" width="114.0" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="673.0" y="204.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Bisa pedas</text>
+<rect x="736.0" y="178" width="114.0" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="793.0" y="204.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Dari tepung</text>
+<rect x="376.0" y="228" width="114.0" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="433.0" y="254.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Ada kelapa/santan</text>
+<rect x="496.0" y="228" width="114.0" height="44" rx="12" fill="#C45C26" />
+<text x="553.0" y="254.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">Sekali suap</text>
+<rect x="616.0" y="228" width="114.0" height="44" rx="12" fill="none" stroke="#E2CFB7" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="673.0" y="254.5" font-size="12" font-weight="600" fill="#8A7460" text-anchor="middle">Dijual di gerobak</text>
+<circle cx="722.0" cy="236" r="6" fill="#3B7DD8"/>
+<rect x="736.0" y="228" width="114.0" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="793.0" y="254.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Buat camilan</text>
+<rect x="376.0" y="278" width="114.0" height="44" rx="12" fill="none" stroke="#E2CFB7" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="433.0" y="304.5" font-size="12" font-weight="600" fill="#8A7460" text-anchor="middle">Tanpa daging</text>
+<circle cx="482.0" cy="286" r="6" fill="#E0A21B"/>
+<rect x="496.0" y="278" width="114.0" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="553.0" y="304.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Di pasar malam</text>
+<rect x="616.0" y="278" width="114.0" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="673.0" y="304.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Khas satu daerah</text>
+<rect x="736.0" y="278" width="114.0" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="793.0" y="304.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Pakai telur</text>
+<rect x="376" y="334" width="474" height="44" rx="14" fill="#C45C26" />
+<text x="613.0" y="362" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Beri petunjuk: Sekali suap</text>
+</g>
+<text x="922" y="958" font-size="16" font-weight="700" fill="#F6EADC">Giliran petunjuk · gelap</text><g transform="translate(922,972)">
+<rect x="0" y="0" width="874" height="402" rx="12" fill="url(#d)" />
+<circle cx="42" cy="36" r="20" fill="#2A1D13" stroke="#4A3828"/>
+<text x="42" y="43" font-size="24" font-weight="800" fill="#F6EADC" text-anchor="middle">‹</text>
+<text x="74" y="34" font-size="20" font-weight="900" fill="#F6EADC" text-anchor="start">Penyusup</text>
+<text x="74" y="52" font-size="13" font-weight="700" fill="#B79F87" text-anchor="start">Giliranmu · pilih satu petunjuk</text>
+<circle cx="832" cy="36" r="19" fill="#2A1D13" stroke="#4A3828" stroke-width="4"/><circle cx="832" cy="36" r="19" fill="none" stroke="#C45C26" stroke-width="4" stroke-dasharray="80 120" transform="rotate(-90 832 36)"/>
+<text x="832" y="41" font-size="14" font-weight="800" fill="#F6EADC" text-anchor="middle">16</text>
+<rect x="24.0" y="68" width="160" height="50" rx="12" fill="#2A1D13" stroke="#D9483B" stroke-width="2.5" />
+<circle cx="48.0" cy="93.0" r="14" fill="#D9483B"/>
+<text x="48.0" y="98.0" font-size="14" font-weight="800" fill="#FFF" text-anchor="middle">K</text>
+<text x="70.0" y="90.0" font-size="13" font-weight="800" fill="#F6EADC" text-anchor="start">Kamu</text>
+<text x="70.0" y="107.0" font-size="12" font-weight="700" fill="#B79F87" text-anchor="start">Memilih…</text>
+<rect x="190.5" y="68" width="160" height="50" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<circle cx="214.5" cy="93.0" r="14" fill="#3B7DD8"/>
+<text x="214.5" y="98.0" font-size="14" font-weight="800" fill="#FFF" text-anchor="middle">R</text>
+<text x="236.5" y="90.0" font-size="13" font-weight="800" fill="#F6EADC" text-anchor="start">Rani</text>
+<text x="236.5" y="107.0" font-size="12" font-weight="700" fill="#B79F87" text-anchor="start">Dijual di gerobak</text>
+<rect x="357.0" y="68" width="160" height="50" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<circle cx="381.0" cy="93.0" r="14" fill="#3E9E5A"/>
+<text x="381.0" y="98.0" font-size="14" font-weight="800" fill="#FFF" text-anchor="middle">D</text>
+<text x="403.0" y="90.0" font-size="13" font-weight="800" fill="#F6EADC" text-anchor="start">Dimas</text>
+<text x="403.0" y="107.0" font-size="12" font-weight="700" fill="#B79F87" text-anchor="start">Gurih</text>
+<rect x="523.5" y="68" width="160" height="50" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<circle cx="547.5" cy="93.0" r="14" fill="#E0A21B"/>
+<text x="547.5" y="98.0" font-size="14" font-weight="800" fill="#FFF" text-anchor="middle">K</text>
+<text x="569.5" y="90.0" font-size="13" font-weight="800" fill="#F6EADC" text-anchor="start">Komputer</text>
+<text x="569.5" y="107.0" font-size="12" font-weight="700" fill="#B79F87" text-anchor="start">Tanpa daging</text>
+<rect x="690.0" y="68" width="160" height="50" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<circle cx="714.0" cy="93.0" r="14" fill="#8B5FC7"/>
+<text x="714.0" y="98.0" font-size="14" font-weight="800" fill="#FFF" text-anchor="middle">S</text>
+<text x="736.0" y="90.0" font-size="13" font-weight="800" fill="#F6EADC" text-anchor="start">Sari</text>
+<text x="736.0" y="107.0" font-size="12" font-weight="700" fill="#B79F87" text-anchor="start">Menunggu</text>
+<rect x="24" y="128" width="340" height="250" rx="20" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="42" y="154" font-size="15" font-weight="900" fill="#F6EADC" text-anchor="start">Jajanan</text>
+<text x="346" y="154" font-size="13" font-weight="800" fill="#6FBF8B" text-anchor="end">Kata: Bakso</text>
+<rect x="36.0" y="168" width="101.33333333333333" height="44" rx="10" fill="#6FBF8B" />
+<text x="86.66666666666666" y="194.5" font-size="12" font-weight="800" fill="#12100E" text-anchor="middle">Bakso</text>
+<rect x="143.33333333333331" y="168" width="101.33333333333333" height="44" rx="10" fill="#3B2A1C" />
+<text x="193.99999999999997" y="194.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Siomay</text>
+<rect x="250.66666666666666" y="168" width="101.33333333333333" height="44" rx="10" fill="#3B2A1C" />
+<text x="301.3333333333333" y="194.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Martabak manis</text>
+<rect x="36.0" y="218" width="101.33333333333333" height="44" rx="10" fill="#3B2A1C" />
+<text x="86.66666666666666" y="244.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Martabak telur</text>
+<rect x="143.33333333333331" y="218" width="101.33333333333333" height="44" rx="10" fill="#3B2A1C" />
+<text x="193.99999999999997" y="244.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Cilok</text>
+<rect x="250.66666666666666" y="218" width="101.33333333333333" height="44" rx="10" fill="#3B2A1C" />
+<text x="301.3333333333333" y="244.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Es cendol</text>
+<rect x="36.0" y="268" width="101.33333333333333" height="44" rx="10" fill="#3B2A1C" />
+<text x="86.66666666666666" y="294.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Pisang goreng</text>
+<rect x="143.33333333333331" y="268" width="101.33333333333333" height="44" rx="10" fill="#3B2A1C" />
+<text x="193.99999999999997" y="294.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Seblak</text>
+<rect x="250.66666666666666" y="268" width="101.33333333333333" height="44" rx="10" fill="#3B2A1C" />
+<text x="301.3333333333333" y="294.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Sate</text>
+<rect x="36.0" y="318" width="101.33333333333333" height="44" rx="10" fill="#3B2A1C" />
+<text x="86.66666666666666" y="344.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Klepon</text>
+<rect x="143.33333333333331" y="318" width="101.33333333333333" height="44" rx="10" fill="#3B2A1C" />
+<text x="193.99999999999997" y="344.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Kerak telor</text>
+<rect x="250.66666666666666" y="318" width="101.33333333333333" height="44" rx="10" fill="#3B2A1C" />
+<text x="301.3333333333333" y="344.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Batagor</text>
+<rect x="376.0" y="128" width="114.0" height="44" rx="12" fill="none" stroke="#4A3828" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="433.0" y="154.5" font-size="12" font-weight="600" fill="#B79F87" text-anchor="middle">Gurih</text>
+<circle cx="482.0" cy="136" r="6" fill="#3E9E5A"/>
+<rect x="496.0" y="128" width="114.0" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="553.0" y="154.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Manis</text>
+<rect x="616.0" y="128" width="114.0" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="673.0" y="154.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Disajikan panas</text>
+<rect x="736.0" y="128" width="114.0" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="793.0" y="154.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Kenyal</text>
+<rect x="376.0" y="178" width="114.0" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="433.0" y="204.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Ada daging/ikan</text>
+<rect x="496.0" y="178" width="114.0" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="553.0" y="204.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Bikin kenyang</text>
+<rect x="616.0" y="178" width="114.0" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="673.0" y="204.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Bisa pedas</text>
+<rect x="736.0" y="178" width="114.0" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="793.0" y="204.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Dari tepung</text>
+<rect x="376.0" y="228" width="114.0" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="433.0" y="254.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Ada kelapa/santan</text>
+<rect x="496.0" y="228" width="114.0" height="44" rx="12" fill="#C45C26" />
+<text x="553.0" y="254.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">Sekali suap</text>
+<rect x="616.0" y="228" width="114.0" height="44" rx="12" fill="none" stroke="#4A3828" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="673.0" y="254.5" font-size="12" font-weight="600" fill="#B79F87" text-anchor="middle">Dijual di gerobak</text>
+<circle cx="722.0" cy="236" r="6" fill="#3B7DD8"/>
+<rect x="736.0" y="228" width="114.0" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="793.0" y="254.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Buat camilan</text>
+<rect x="376.0" y="278" width="114.0" height="44" rx="12" fill="none" stroke="#4A3828" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="433.0" y="304.5" font-size="12" font-weight="600" fill="#B79F87" text-anchor="middle">Tanpa daging</text>
+<circle cx="482.0" cy="286" r="6" fill="#E0A21B"/>
+<rect x="496.0" y="278" width="114.0" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="553.0" y="304.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Di pasar malam</text>
+<rect x="616.0" y="278" width="114.0" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="673.0" y="304.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Khas satu daerah</text>
+<rect x="736.0" y="278" width="114.0" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="793.0" y="304.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Pakai telur</text>
+<rect x="376" y="334" width="474" height="44" rx="14" fill="#C45C26" />
+<text x="613.0" y="362" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Beri petunjuk: Sekali suap</text>
+</g>
+<text x="16" y="1418" font-size="16" font-weight="700" fill="#F6EADC">Voting · terang</text><g transform="translate(16,1432)">
+<rect x="0" y="0" width="874" height="402" rx="12" fill="url(#l)" />
+<circle cx="42" cy="36" r="20" fill="#FFF7EC" stroke="#E2CFB7"/>
+<text x="42" y="43" font-size="24" font-weight="800" fill="#2B1D14" text-anchor="middle">‹</text>
+<text x="74" y="34" font-size="20" font-weight="900" fill="#2B1D14" text-anchor="start">Penyusup</text>
+<text x="74" y="52" font-size="13" font-weight="700" fill="#8A7460" text-anchor="start">Siapa penyusupnya?</text>
+<circle cx="832" cy="36" r="19" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="4"/><circle cx="832" cy="36" r="19" fill="none" stroke="#C45C26" stroke-width="4" stroke-dasharray="80 120" transform="rotate(-90 832 36)"/>
+<text x="832" y="41" font-size="14" font-weight="800" fill="#2B1D14" text-anchor="middle">24</text>
+<rect x="24" y="76" width="199" height="168" rx="20" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<circle cx="123.5" cy="120" r="26" fill="#3B7DD8"/>
+<text x="123.5" y="128" font-size="22" font-weight="900" fill="#FFF" text-anchor="middle">R</text>
+<text x="123.5" y="170" font-size="16" font-weight="900" fill="#2B1D14" text-anchor="middle">Rani</text>
+<rect x="44" y="184" width="159" height="32" rx="10" fill="#F3E1C9" />
+<text x="123.5" y="205" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Dijual di gerobak</text>
+<rect x="233" y="76" width="199" height="168" rx="20" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<circle cx="332.5" cy="120" r="26" fill="#3E9E5A"/>
+<text x="332.5" y="128" font-size="22" font-weight="900" fill="#FFF" text-anchor="middle">D</text>
+<text x="332.5" y="170" font-size="16" font-weight="900" fill="#2B1D14" text-anchor="middle">Dimas</text>
+<rect x="253" y="184" width="159" height="32" rx="10" fill="#F3E1C9" />
+<text x="332.5" y="205" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Gurih</text>
+<rect x="442" y="76" width="199" height="168" rx="20" fill="#FFF7EC" stroke="#C45C26" stroke-width="3" />
+<circle cx="541.5" cy="120" r="26" fill="#E0A21B"/>
+<text x="541.5" y="128" font-size="22" font-weight="900" fill="#FFF" text-anchor="middle">K</text>
+<text x="541.5" y="170" font-size="16" font-weight="900" fill="#2B1D14" text-anchor="middle">Komputer</text>
+<rect x="462" y="184" width="159" height="32" rx="10" fill="#F3E1C9" />
+<text x="541.5" y="205" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Tanpa daging</text>
+<rect x="651" y="76" width="199" height="168" rx="20" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<circle cx="750.5" cy="120" r="26" fill="#8B5FC7"/>
+<text x="750.5" y="128" font-size="22" font-weight="900" fill="#FFF" text-anchor="middle">S</text>
+<text x="750.5" y="170" font-size="16" font-weight="900" fill="#2B1D14" text-anchor="middle">Sari</text>
+<rect x="671" y="184" width="159" height="32" rx="10" fill="#F3E1C9" />
+<text x="750.5" y="205" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Bisa pedas</text>
+<text x="24" y="272" font-size="13" font-weight="800" fill="#8A7460" text-anchor="start">Obrolan cepat</text>
+<rect x="24" y="282" width="158" height="40" rx="12" fill="#F3E1C9" />
+<text x="103" y="307" font-size="13" font-weight="700" fill="#2B1D14" text-anchor="middle">Aku curiga…</text>
+<rect x="191" y="282" width="158" height="40" rx="12" fill="#F3E1C9" />
+<text x="270" y="307" font-size="13" font-weight="700" fill="#2B1D14" text-anchor="middle">Aku percaya…</text>
+<rect x="358" y="282" width="158" height="40" rx="12" fill="#F3E1C9" />
+<text x="437" y="307" font-size="13" font-weight="700" fill="#2B1D14" text-anchor="middle">Petunjukmu aneh</text>
+<rect x="525" y="282" width="158" height="40" rx="12" fill="#F3E1C9" />
+<text x="604" y="307" font-size="13" font-weight="700" fill="#2B1D14" text-anchor="middle">Terlalu umum</text>
+<rect x="692" y="282" width="158" height="40" rx="12" fill="#F3E1C9" />
+<text x="771" y="307" font-size="13" font-weight="700" fill="#2B1D14" text-anchor="middle">Aku tahu katanya!</text>
+<text x="24" y="360" font-size="13" font-weight="700" fill="#8A7460" text-anchor="start">3 dari 5 sudah memilih</text>
+<rect x="550" y="334" width="300" height="44" rx="14" fill="#C45C26" />
+<text x="700.0" y="362" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Pilih Komputer</text>
+</g>
+<text x="922" y="1418" font-size="16" font-weight="700" fill="#F6EADC">Voting · gelap</text><g transform="translate(922,1432)">
+<rect x="0" y="0" width="874" height="402" rx="12" fill="url(#d)" />
+<circle cx="42" cy="36" r="20" fill="#2A1D13" stroke="#4A3828"/>
+<text x="42" y="43" font-size="24" font-weight="800" fill="#F6EADC" text-anchor="middle">‹</text>
+<text x="74" y="34" font-size="20" font-weight="900" fill="#F6EADC" text-anchor="start">Penyusup</text>
+<text x="74" y="52" font-size="13" font-weight="700" fill="#B79F87" text-anchor="start">Siapa penyusupnya?</text>
+<circle cx="832" cy="36" r="19" fill="#2A1D13" stroke="#4A3828" stroke-width="4"/><circle cx="832" cy="36" r="19" fill="none" stroke="#C45C26" stroke-width="4" stroke-dasharray="80 120" transform="rotate(-90 832 36)"/>
+<text x="832" y="41" font-size="14" font-weight="800" fill="#F6EADC" text-anchor="middle">24</text>
+<rect x="24" y="76" width="199" height="168" rx="20" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<circle cx="123.5" cy="120" r="26" fill="#3B7DD8"/>
+<text x="123.5" y="128" font-size="22" font-weight="900" fill="#FFF" text-anchor="middle">R</text>
+<text x="123.5" y="170" font-size="16" font-weight="900" fill="#F6EADC" text-anchor="middle">Rani</text>
+<rect x="44" y="184" width="159" height="32" rx="10" fill="#3B2A1C" />
+<text x="123.5" y="205" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Dijual di gerobak</text>
+<rect x="233" y="76" width="199" height="168" rx="20" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<circle cx="332.5" cy="120" r="26" fill="#3E9E5A"/>
+<text x="332.5" y="128" font-size="22" font-weight="900" fill="#FFF" text-anchor="middle">D</text>
+<text x="332.5" y="170" font-size="16" font-weight="900" fill="#F6EADC" text-anchor="middle">Dimas</text>
+<rect x="253" y="184" width="159" height="32" rx="10" fill="#3B2A1C" />
+<text x="332.5" y="205" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Gurih</text>
+<rect x="442" y="76" width="199" height="168" rx="20" fill="#2A1D13" stroke="#C45C26" stroke-width="3" />
+<circle cx="541.5" cy="120" r="26" fill="#E0A21B"/>
+<text x="541.5" y="128" font-size="22" font-weight="900" fill="#FFF" text-anchor="middle">K</text>
+<text x="541.5" y="170" font-size="16" font-weight="900" fill="#F6EADC" text-anchor="middle">Komputer</text>
+<rect x="462" y="184" width="159" height="32" rx="10" fill="#3B2A1C" />
+<text x="541.5" y="205" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Tanpa daging</text>
+<rect x="651" y="76" width="199" height="168" rx="20" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<circle cx="750.5" cy="120" r="26" fill="#8B5FC7"/>
+<text x="750.5" y="128" font-size="22" font-weight="900" fill="#FFF" text-anchor="middle">S</text>
+<text x="750.5" y="170" font-size="16" font-weight="900" fill="#F6EADC" text-anchor="middle">Sari</text>
+<rect x="671" y="184" width="159" height="32" rx="10" fill="#3B2A1C" />
+<text x="750.5" y="205" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Bisa pedas</text>
+<text x="24" y="272" font-size="13" font-weight="800" fill="#B79F87" text-anchor="start">Obrolan cepat</text>
+<rect x="24" y="282" width="158" height="40" rx="12" fill="#3B2A1C" />
+<text x="103" y="307" font-size="13" font-weight="700" fill="#F6EADC" text-anchor="middle">Aku curiga…</text>
+<rect x="191" y="282" width="158" height="40" rx="12" fill="#3B2A1C" />
+<text x="270" y="307" font-size="13" font-weight="700" fill="#F6EADC" text-anchor="middle">Aku percaya…</text>
+<rect x="358" y="282" width="158" height="40" rx="12" fill="#3B2A1C" />
+<text x="437" y="307" font-size="13" font-weight="700" fill="#F6EADC" text-anchor="middle">Petunjukmu aneh</text>
+<rect x="525" y="282" width="158" height="40" rx="12" fill="#3B2A1C" />
+<text x="604" y="307" font-size="13" font-weight="700" fill="#F6EADC" text-anchor="middle">Terlalu umum</text>
+<rect x="692" y="282" width="158" height="40" rx="12" fill="#3B2A1C" />
+<text x="771" y="307" font-size="13" font-weight="700" fill="#F6EADC" text-anchor="middle">Aku tahu katanya!</text>
+<text x="24" y="360" font-size="13" font-weight="700" fill="#B79F87" text-anchor="start">3 dari 5 sudah memilih</text>
+<rect x="550" y="334" width="300" height="44" rx="14" fill="#C45C26" />
+<text x="700.0" y="362" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Pilih Komputer</text>
+</g>
+<text x="16" y="1878" font-size="16" font-weight="700" fill="#F6EADC">Hasil babak · terang</text><g transform="translate(16,1892)">
+<rect x="0" y="0" width="874" height="402" rx="12" fill="url(#l)" />
+<circle cx="42" cy="36" r="20" fill="#FFF7EC" stroke="#E2CFB7"/>
+<text x="42" y="43" font-size="24" font-weight="800" fill="#2B1D14" text-anchor="middle">‹</text>
+<text x="74" y="34" font-size="20" font-weight="900" fill="#2B1D14" text-anchor="start">Penyusup</text>
+<text x="74" y="52" font-size="13" font-weight="700" fill="#8A7460" text-anchor="start">Babak 1 dari 3 · hasil</text>
+<rect x="24" y="76" width="406" height="302" rx="20" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<circle cx="227" cy="132" r="36" fill="#E0A21B"/>
+<g transform="translate(227,132) scale(0.65)"><path d="M-40 -18Q0 -34 40 -18Q42 22 14 22Q4 22 0 8Q-4 22 -14 22Q-42 22 -40 -18Z" fill="#F6EADC"/><ellipse cx="-19" cy="-3" rx="10" ry="6" fill="#2B1D3A"/><ellipse cx="19" cy="-3" rx="10" ry="6" fill="#2B1D3A"/></g>
+<text x="227" y="200" font-size="22" font-weight="900" fill="#2B1D14" text-anchor="middle">Penyusup tertangkap!</text>
+<text x="227" y="226" font-size="14" font-weight="700" fill="#8A7460" text-anchor="middle">Komputer adalah penyusupnya.</text>
+<rect x="48" y="246" width="358" height="48" rx="12" fill="#F3E1C9" />
+<text x="64" y="275" font-size="13" font-weight="800" fill="#8A7460" text-anchor="start">Kata rahasia</text>
+<text x="390" y="276" font-size="18" font-weight="900" fill="#3E8E5A" text-anchor="end">Bakso</text>
+<rect x="48" y="304" width="358" height="48" rx="12" fill="#F3E1C9" />
+<text x="64" y="333" font-size="13" font-weight="800" fill="#2B1D14" text-anchor="start">Tebakan penyusup: Cilok</text>
+<text x="390" y="333" font-size="13" font-weight="800" fill="#8A7460" text-anchor="end">Salah · +0</text>
+<rect x="444" y="76" width="406" height="302" rx="20" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="464" y="104" font-size="18" font-weight="900" fill="#2B1D14" text-anchor="start">Skor</text>
+<rect x="464" y="116" width="366" height="34" rx="10" fill="#F3E1C9" />
+<circle cx="484" cy="133" r="10" fill="#D9483B"/>
+<text x="504" y="138" font-size="13" font-weight="800" fill="#2B1D14" text-anchor="start">Kamu</text>
+<text x="750" y="138" font-size="13" font-weight="800" fill="#3E8E5A" text-anchor="end">+1</text>
+<text x="814" y="138" font-size="15" font-weight="900" fill="#2B1D14" text-anchor="end">1</text>
+<rect x="464" y="155" width="366" height="34" rx="10" fill="#F3E1C9" />
+<circle cx="484" cy="172" r="10" fill="#3B7DD8"/>
+<text x="504" y="177" font-size="13" font-weight="800" fill="#2B1D14" text-anchor="start">Rani</text>
+<text x="750" y="177" font-size="13" font-weight="800" fill="#3E8E5A" text-anchor="end">+1</text>
+<text x="814" y="177" font-size="15" font-weight="900" fill="#2B1D14" text-anchor="end">1</text>
+<rect x="464" y="194" width="366" height="34" rx="10" fill="#F3E1C9" />
+<circle cx="484" cy="211" r="10" fill="#8B5FC7"/>
+<text x="504" y="216" font-size="13" font-weight="800" fill="#2B1D14" text-anchor="start">Sari</text>
+<text x="750" y="216" font-size="13" font-weight="800" fill="#3E8E5A" text-anchor="end">+1</text>
+<text x="814" y="216" font-size="15" font-weight="900" fill="#2B1D14" text-anchor="end">1</text>
+<rect x="464" y="233" width="366" height="34" rx="10" fill="#F3E1C9" />
+<circle cx="484" cy="250" r="10" fill="#3E9E5A"/>
+<text x="504" y="255" font-size="13" font-weight="800" fill="#2B1D14" text-anchor="start">Dimas</text>
+<text x="750" y="255" font-size="13" font-weight="800" fill="#8A7460" text-anchor="end">+0</text>
+<text x="814" y="255" font-size="15" font-weight="900" fill="#2B1D14" text-anchor="end">0</text>
+<rect x="464" y="272" width="366" height="34" rx="10" fill="#F3E1C9" />
+<circle cx="484" cy="289" r="10" fill="#E0A21B"/>
+<text x="504" y="294" font-size="13" font-weight="800" fill="#2B1D14" text-anchor="start">Komputer</text>
+<text x="750" y="294" font-size="13" font-weight="800" fill="#8A7460" text-anchor="end">+0</text>
+<text x="814" y="294" font-size="15" font-weight="900" fill="#2B1D14" text-anchor="end">0</text>
+<rect x="464" y="322" width="366" height="44" rx="14" fill="#C45C26" />
+<text x="647.0" y="350" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Babak berikutnya</text>
+</g>
+<text x="922" y="1878" font-size="16" font-weight="700" fill="#F6EADC">Hasil babak · gelap</text><g transform="translate(922,1892)">
+<rect x="0" y="0" width="874" height="402" rx="12" fill="url(#d)" />
+<circle cx="42" cy="36" r="20" fill="#2A1D13" stroke="#4A3828"/>
+<text x="42" y="43" font-size="24" font-weight="800" fill="#F6EADC" text-anchor="middle">‹</text>
+<text x="74" y="34" font-size="20" font-weight="900" fill="#F6EADC" text-anchor="start">Penyusup</text>
+<text x="74" y="52" font-size="13" font-weight="700" fill="#B79F87" text-anchor="start">Babak 1 dari 3 · hasil</text>
+<rect x="24" y="76" width="406" height="302" rx="20" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<circle cx="227" cy="132" r="36" fill="#E0A21B"/>
+<g transform="translate(227,132) scale(0.65)"><path d="M-40 -18Q0 -34 40 -18Q42 22 14 22Q4 22 0 8Q-4 22 -14 22Q-42 22 -40 -18Z" fill="#F6EADC"/><ellipse cx="-19" cy="-3" rx="10" ry="6" fill="#2B1D3A"/><ellipse cx="19" cy="-3" rx="10" ry="6" fill="#2B1D3A"/></g>
+<text x="227" y="200" font-size="22" font-weight="900" fill="#F6EADC" text-anchor="middle">Penyusup tertangkap!</text>
+<text x="227" y="226" font-size="14" font-weight="700" fill="#B79F87" text-anchor="middle">Komputer adalah penyusupnya.</text>
+<rect x="48" y="246" width="358" height="48" rx="12" fill="#3B2A1C" />
+<text x="64" y="275" font-size="13" font-weight="800" fill="#B79F87" text-anchor="start">Kata rahasia</text>
+<text x="390" y="276" font-size="18" font-weight="900" fill="#6FBF8B" text-anchor="end">Bakso</text>
+<rect x="48" y="304" width="358" height="48" rx="12" fill="#3B2A1C" />
+<text x="64" y="333" font-size="13" font-weight="800" fill="#F6EADC" text-anchor="start">Tebakan penyusup: Cilok</text>
+<text x="390" y="333" font-size="13" font-weight="800" fill="#B79F87" text-anchor="end">Salah · +0</text>
+<rect x="444" y="76" width="406" height="302" rx="20" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="464" y="104" font-size="18" font-weight="900" fill="#F6EADC" text-anchor="start">Skor</text>
+<rect x="464" y="116" width="366" height="34" rx="10" fill="#3B2A1C" />
+<circle cx="484" cy="133" r="10" fill="#D9483B"/>
+<text x="504" y="138" font-size="13" font-weight="800" fill="#F6EADC" text-anchor="start">Kamu</text>
+<text x="750" y="138" font-size="13" font-weight="800" fill="#6FBF8B" text-anchor="end">+1</text>
+<text x="814" y="138" font-size="15" font-weight="900" fill="#F6EADC" text-anchor="end">1</text>
+<rect x="464" y="155" width="366" height="34" rx="10" fill="#3B2A1C" />
+<circle cx="484" cy="172" r="10" fill="#3B7DD8"/>
+<text x="504" y="177" font-size="13" font-weight="800" fill="#F6EADC" text-anchor="start">Rani</text>
+<text x="750" y="177" font-size="13" font-weight="800" fill="#6FBF8B" text-anchor="end">+1</text>
+<text x="814" y="177" font-size="15" font-weight="900" fill="#F6EADC" text-anchor="end">1</text>
+<rect x="464" y="194" width="366" height="34" rx="10" fill="#3B2A1C" />
+<circle cx="484" cy="211" r="10" fill="#8B5FC7"/>
+<text x="504" y="216" font-size="13" font-weight="800" fill="#F6EADC" text-anchor="start">Sari</text>
+<text x="750" y="216" font-size="13" font-weight="800" fill="#6FBF8B" text-anchor="end">+1</text>
+<text x="814" y="216" font-size="15" font-weight="900" fill="#F6EADC" text-anchor="end">1</text>
+<rect x="464" y="233" width="366" height="34" rx="10" fill="#3B2A1C" />
+<circle cx="484" cy="250" r="10" fill="#3E9E5A"/>
+<text x="504" y="255" font-size="13" font-weight="800" fill="#F6EADC" text-anchor="start">Dimas</text>
+<text x="750" y="255" font-size="13" font-weight="800" fill="#B79F87" text-anchor="end">+0</text>
+<text x="814" y="255" font-size="15" font-weight="900" fill="#F6EADC" text-anchor="end">0</text>
+<rect x="464" y="272" width="366" height="34" rx="10" fill="#3B2A1C" />
+<circle cx="484" cy="289" r="10" fill="#E0A21B"/>
+<text x="504" y="294" font-size="13" font-weight="800" fill="#F6EADC" text-anchor="start">Komputer</text>
+<text x="750" y="294" font-size="13" font-weight="800" fill="#B79F87" text-anchor="end">+0</text>
+<text x="814" y="294" font-size="15" font-weight="900" fill="#F6EADC" text-anchor="end">0</text>
+<rect x="464" y="322" width="366" height="44" rx="14" fill="#C45C26" />
+<text x="647.0" y="350" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Babak berikutnya</text>
+</g>
+<text x="16" y="2338" font-size="16" font-weight="700" fill="#F6EADC">Petunjuk, tegak · terang</text><g transform="translate(16,2352)">
+<rect x="0" y="0" width="402" height="874" rx="12" fill="url(#l)" />
+<circle cx="42" cy="36" r="20" fill="#FFF7EC" stroke="#E2CFB7"/>
+<text x="42" y="43" font-size="24" font-weight="800" fill="#2B1D14" text-anchor="middle">‹</text>
+<text x="74" y="34" font-size="20" font-weight="900" fill="#2B1D14" text-anchor="start">Penyusup</text>
+<text x="74" y="52" font-size="13" font-weight="700" fill="#8A7460" text-anchor="start">Giliranmu · pilih satu petunjuk</text>
+<circle cx="360" cy="36" r="19" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="4"/><circle cx="360" cy="36" r="19" fill="none" stroke="#C45C26" stroke-width="4" stroke-dasharray="80 120" transform="rotate(-90 360 36)"/>
+<text x="360" y="41" font-size="14" font-weight="800" fill="#2B1D14" text-anchor="middle">16</text>
+<rect x="16" y="72" width="70" height="58" rx="12" fill="#FFF7EC" stroke="#D9483B" stroke-width="2.5" />
+<circle cx="51" cy="93" r="13" fill="#D9483B"/>
+<text x="51" y="98" font-size="13" font-weight="800" fill="#FFF" text-anchor="middle">K</text>
+<text x="51" y="121" font-size="11" font-weight="700" fill="#2B1D14" text-anchor="middle">Kamu</text>
+<rect x="91" y="72" width="70" height="58" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<circle cx="126" cy="93" r="13" fill="#3B7DD8"/>
+<text x="126" y="98" font-size="13" font-weight="800" fill="#FFF" text-anchor="middle">R</text>
+<text x="126" y="121" font-size="11" font-weight="700" fill="#2B1D14" text-anchor="middle">Rani</text>
+<rect x="166" y="72" width="70" height="58" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<circle cx="201" cy="93" r="13" fill="#3E9E5A"/>
+<text x="201" y="98" font-size="13" font-weight="800" fill="#FFF" text-anchor="middle">D</text>
+<text x="201" y="121" font-size="11" font-weight="700" fill="#2B1D14" text-anchor="middle">Dimas</text>
+<rect x="241" y="72" width="70" height="58" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<circle cx="276" cy="93" r="13" fill="#E0A21B"/>
+<text x="276" y="98" font-size="13" font-weight="800" fill="#FFF" text-anchor="middle">K</text>
+<text x="276" y="121" font-size="11" font-weight="700" fill="#2B1D14" text-anchor="middle">Komputer</text>
+<rect x="316" y="72" width="70" height="58" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<circle cx="351" cy="93" r="13" fill="#8B5FC7"/>
+<text x="351" y="98" font-size="13" font-weight="800" fill="#FFF" text-anchor="middle">S</text>
+<text x="351" y="121" font-size="11" font-weight="700" fill="#2B1D14" text-anchor="middle">Sari</text>
+<rect x="16" y="144" width="370" height="226" rx="20" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="32" y="170" font-size="15" font-weight="900" fill="#2B1D14" text-anchor="start">Jajanan</text>
+<text x="370" y="170" font-size="13" font-weight="800" fill="#3E8E5A" text-anchor="end">Kata: Bakso</text>
+<rect x="30.0" y="184" width="110.0" height="38" rx="10" fill="#3E8E5A" />
+<text x="85.0" y="207.5" font-size="12" font-weight="800" fill="#FFF" text-anchor="middle">Bakso</text>
+<rect x="146.0" y="184" width="110.0" height="38" rx="10" fill="#F3E1C9" />
+<text x="201.0" y="207.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Siomay</text>
+<rect x="262.0" y="184" width="110.0" height="38" rx="10" fill="#F3E1C9" />
+<text x="317.0" y="207.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Martabak manis</text>
+<rect x="30.0" y="228" width="110.0" height="38" rx="10" fill="#F3E1C9" />
+<text x="85.0" y="251.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Martabak telur</text>
+<rect x="146.0" y="228" width="110.0" height="38" rx="10" fill="#F3E1C9" />
+<text x="201.0" y="251.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Cilok</text>
+<rect x="262.0" y="228" width="110.0" height="38" rx="10" fill="#F3E1C9" />
+<text x="317.0" y="251.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Es cendol</text>
+<rect x="30.0" y="272" width="110.0" height="38" rx="10" fill="#F3E1C9" />
+<text x="85.0" y="295.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Pisang goreng</text>
+<rect x="146.0" y="272" width="110.0" height="38" rx="10" fill="#F3E1C9" />
+<text x="201.0" y="295.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Seblak</text>
+<rect x="262.0" y="272" width="110.0" height="38" rx="10" fill="#F3E1C9" />
+<text x="317.0" y="295.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Sate</text>
+<rect x="30.0" y="316" width="110.0" height="38" rx="10" fill="#F3E1C9" />
+<text x="85.0" y="339.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Klepon</text>
+<rect x="146.0" y="316" width="110.0" height="38" rx="10" fill="#F3E1C9" />
+<text x="201.0" y="339.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Kerak telor</text>
+<rect x="262.0" y="316" width="110.0" height="38" rx="10" fill="#F3E1C9" />
+<text x="317.0" y="339.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Batagor</text>
+<text x="16" y="398" font-size="13" font-weight="800" fill="#8A7460" text-anchor="start">Petunjuk</text>
+<rect x="16.0" y="408" width="182.5" height="44" rx="12" fill="none" stroke="#E2CFB7" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="107.25" y="434.5" font-size="12" font-weight="600" fill="#8A7460" text-anchor="middle">Gurih</text>
+<circle cx="190.5" cy="416" r="6" fill="#3E9E5A"/>
+<rect x="203.5" y="408" width="182.5" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="294.75" y="434.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Manis</text>
+<rect x="16.0" y="457" width="182.5" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="107.25" y="483.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Disajikan panas</text>
+<rect x="203.5" y="457" width="182.5" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="294.75" y="483.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Kenyal</text>
+<rect x="16.0" y="506" width="182.5" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="107.25" y="532.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Ada daging/ikan</text>
+<rect x="203.5" y="506" width="182.5" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="294.75" y="532.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Bikin kenyang</text>
+<rect x="16.0" y="555" width="182.5" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="107.25" y="581.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Bisa pedas</text>
+<rect x="203.5" y="555" width="182.5" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="294.75" y="581.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Dari tepung</text>
+<rect x="16.0" y="604" width="182.5" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="107.25" y="630.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Ada kelapa/santan</text>
+<rect x="203.5" y="604" width="182.5" height="44" rx="12" fill="#C45C26" />
+<text x="294.75" y="630.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">Sekali suap</text>
+<rect x="16.0" y="653" width="182.5" height="44" rx="12" fill="none" stroke="#E2CFB7" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="107.25" y="679.5" font-size="12" font-weight="600" fill="#8A7460" text-anchor="middle">Dijual di gerobak</text>
+<circle cx="190.5" cy="661" r="6" fill="#3B7DD8"/>
+<rect x="203.5" y="653" width="182.5" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="294.75" y="679.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Buat camilan</text>
+<rect x="16.0" y="702" width="182.5" height="44" rx="12" fill="none" stroke="#E2CFB7" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="107.25" y="728.5" font-size="12" font-weight="600" fill="#8A7460" text-anchor="middle">Tanpa daging</text>
+<circle cx="190.5" cy="710" r="6" fill="#E0A21B"/>
+<rect x="203.5" y="702" width="182.5" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="294.75" y="728.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Di pasar malam</text>
+<rect x="16.0" y="751" width="182.5" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="107.25" y="777.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Khas satu daerah</text>
+<rect x="203.5" y="751" width="182.5" height="44" rx="12" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<text x="294.75" y="777.5" font-size="12" font-weight="700" fill="#2B1D14" text-anchor="middle">Pakai telur</text>
+<rect x="16" y="808" width="370" height="44" rx="14" fill="#C45C26" />
+<text x="201.0" y="836" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Beri petunjuk: Sekali suap</text>
+</g>
+<text x="473" y="2338" font-size="16" font-weight="700" fill="#F6EADC">Petunjuk, tegak · gelap</text><g transform="translate(473,2352)">
+<rect x="0" y="0" width="402" height="874" rx="12" fill="url(#d)" />
+<circle cx="42" cy="36" r="20" fill="#2A1D13" stroke="#4A3828"/>
+<text x="42" y="43" font-size="24" font-weight="800" fill="#F6EADC" text-anchor="middle">‹</text>
+<text x="74" y="34" font-size="20" font-weight="900" fill="#F6EADC" text-anchor="start">Penyusup</text>
+<text x="74" y="52" font-size="13" font-weight="700" fill="#B79F87" text-anchor="start">Giliranmu · pilih satu petunjuk</text>
+<circle cx="360" cy="36" r="19" fill="#2A1D13" stroke="#4A3828" stroke-width="4"/><circle cx="360" cy="36" r="19" fill="none" stroke="#C45C26" stroke-width="4" stroke-dasharray="80 120" transform="rotate(-90 360 36)"/>
+<text x="360" y="41" font-size="14" font-weight="800" fill="#F6EADC" text-anchor="middle">16</text>
+<rect x="16" y="72" width="70" height="58" rx="12" fill="#2A1D13" stroke="#D9483B" stroke-width="2.5" />
+<circle cx="51" cy="93" r="13" fill="#D9483B"/>
+<text x="51" y="98" font-size="13" font-weight="800" fill="#FFF" text-anchor="middle">K</text>
+<text x="51" y="121" font-size="11" font-weight="700" fill="#F6EADC" text-anchor="middle">Kamu</text>
+<rect x="91" y="72" width="70" height="58" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<circle cx="126" cy="93" r="13" fill="#3B7DD8"/>
+<text x="126" y="98" font-size="13" font-weight="800" fill="#FFF" text-anchor="middle">R</text>
+<text x="126" y="121" font-size="11" font-weight="700" fill="#F6EADC" text-anchor="middle">Rani</text>
+<rect x="166" y="72" width="70" height="58" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<circle cx="201" cy="93" r="13" fill="#3E9E5A"/>
+<text x="201" y="98" font-size="13" font-weight="800" fill="#FFF" text-anchor="middle">D</text>
+<text x="201" y="121" font-size="11" font-weight="700" fill="#F6EADC" text-anchor="middle">Dimas</text>
+<rect x="241" y="72" width="70" height="58" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<circle cx="276" cy="93" r="13" fill="#E0A21B"/>
+<text x="276" y="98" font-size="13" font-weight="800" fill="#FFF" text-anchor="middle">K</text>
+<text x="276" y="121" font-size="11" font-weight="700" fill="#F6EADC" text-anchor="middle">Komputer</text>
+<rect x="316" y="72" width="70" height="58" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<circle cx="351" cy="93" r="13" fill="#8B5FC7"/>
+<text x="351" y="98" font-size="13" font-weight="800" fill="#FFF" text-anchor="middle">S</text>
+<text x="351" y="121" font-size="11" font-weight="700" fill="#F6EADC" text-anchor="middle">Sari</text>
+<rect x="16" y="144" width="370" height="226" rx="20" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="32" y="170" font-size="15" font-weight="900" fill="#F6EADC" text-anchor="start">Jajanan</text>
+<text x="370" y="170" font-size="13" font-weight="800" fill="#6FBF8B" text-anchor="end">Kata: Bakso</text>
+<rect x="30.0" y="184" width="110.0" height="38" rx="10" fill="#6FBF8B" />
+<text x="85.0" y="207.5" font-size="12" font-weight="800" fill="#12100E" text-anchor="middle">Bakso</text>
+<rect x="146.0" y="184" width="110.0" height="38" rx="10" fill="#3B2A1C" />
+<text x="201.0" y="207.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Siomay</text>
+<rect x="262.0" y="184" width="110.0" height="38" rx="10" fill="#3B2A1C" />
+<text x="317.0" y="207.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Martabak manis</text>
+<rect x="30.0" y="228" width="110.0" height="38" rx="10" fill="#3B2A1C" />
+<text x="85.0" y="251.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Martabak telur</text>
+<rect x="146.0" y="228" width="110.0" height="38" rx="10" fill="#3B2A1C" />
+<text x="201.0" y="251.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Cilok</text>
+<rect x="262.0" y="228" width="110.0" height="38" rx="10" fill="#3B2A1C" />
+<text x="317.0" y="251.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Es cendol</text>
+<rect x="30.0" y="272" width="110.0" height="38" rx="10" fill="#3B2A1C" />
+<text x="85.0" y="295.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Pisang goreng</text>
+<rect x="146.0" y="272" width="110.0" height="38" rx="10" fill="#3B2A1C" />
+<text x="201.0" y="295.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Seblak</text>
+<rect x="262.0" y="272" width="110.0" height="38" rx="10" fill="#3B2A1C" />
+<text x="317.0" y="295.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Sate</text>
+<rect x="30.0" y="316" width="110.0" height="38" rx="10" fill="#3B2A1C" />
+<text x="85.0" y="339.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Klepon</text>
+<rect x="146.0" y="316" width="110.0" height="38" rx="10" fill="#3B2A1C" />
+<text x="201.0" y="339.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Kerak telor</text>
+<rect x="262.0" y="316" width="110.0" height="38" rx="10" fill="#3B2A1C" />
+<text x="317.0" y="339.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Batagor</text>
+<text x="16" y="398" font-size="13" font-weight="800" fill="#B79F87" text-anchor="start">Petunjuk</text>
+<rect x="16.0" y="408" width="182.5" height="44" rx="12" fill="none" stroke="#4A3828" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="107.25" y="434.5" font-size="12" font-weight="600" fill="#B79F87" text-anchor="middle">Gurih</text>
+<circle cx="190.5" cy="416" r="6" fill="#3E9E5A"/>
+<rect x="203.5" y="408" width="182.5" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="294.75" y="434.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Manis</text>
+<rect x="16.0" y="457" width="182.5" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="107.25" y="483.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Disajikan panas</text>
+<rect x="203.5" y="457" width="182.5" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="294.75" y="483.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Kenyal</text>
+<rect x="16.0" y="506" width="182.5" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="107.25" y="532.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Ada daging/ikan</text>
+<rect x="203.5" y="506" width="182.5" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="294.75" y="532.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Bikin kenyang</text>
+<rect x="16.0" y="555" width="182.5" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="107.25" y="581.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Bisa pedas</text>
+<rect x="203.5" y="555" width="182.5" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="294.75" y="581.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Dari tepung</text>
+<rect x="16.0" y="604" width="182.5" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="107.25" y="630.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Ada kelapa/santan</text>
+<rect x="203.5" y="604" width="182.5" height="44" rx="12" fill="#C45C26" />
+<text x="294.75" y="630.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">Sekali suap</text>
+<rect x="16.0" y="653" width="182.5" height="44" rx="12" fill="none" stroke="#4A3828" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="107.25" y="679.5" font-size="12" font-weight="600" fill="#B79F87" text-anchor="middle">Dijual di gerobak</text>
+<circle cx="190.5" cy="661" r="6" fill="#3B7DD8"/>
+<rect x="203.5" y="653" width="182.5" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="294.75" y="679.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Buat camilan</text>
+<rect x="16.0" y="702" width="182.5" height="44" rx="12" fill="none" stroke="#4A3828" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="107.25" y="728.5" font-size="12" font-weight="600" fill="#B79F87" text-anchor="middle">Tanpa daging</text>
+<circle cx="190.5" cy="710" r="6" fill="#E0A21B"/>
+<rect x="203.5" y="702" width="182.5" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="294.75" y="728.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Di pasar malam</text>
+<rect x="16.0" y="751" width="182.5" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="107.25" y="777.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Khas satu daerah</text>
+<rect x="203.5" y="751" width="182.5" height="44" rx="12" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<text x="294.75" y="777.5" font-size="12" font-weight="700" fill="#F6EADC" text-anchor="middle">Pakai telur</text>
+<rect x="16" y="808" width="370" height="44" rx="14" fill="#C45C26" />
+<text x="201.0" y="836" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Beri petunjuk: Sekali suap</text>
+</g>
+<text x="930" y="2338" font-size="16" font-weight="700" fill="#F6EADC">Oper HP · terang</text><g transform="translate(930,2352)">
+<rect x="0" y="0" width="402" height="874" rx="12" fill="url(#l)" />
+<circle cx="42" cy="36" r="20" fill="#FFF7EC" stroke="#E2CFB7"/>
+<text x="42" y="43" font-size="24" font-weight="800" fill="#2B1D14" text-anchor="middle">‹</text>
+<text x="74" y="34" font-size="20" font-weight="900" fill="#2B1D14" text-anchor="start">Penyusup</text>
+<text x="74" y="52" font-size="13" font-weight="700" fill="#8A7460" text-anchor="start">Babak 1 dari 3 · Jajanan</text>
+<rect x="16" y="150" width="370" height="500" rx="20" fill="#FFF7EC" stroke="#E2CFB7" stroke-width="1.5" />
+<circle cx="201" cy="246" r="46" fill="#3B7DD8"/>
+<text x="201" y="260" font-size="38" font-weight="900" fill="#FFF" text-anchor="middle">R</text>
+<text x="201" y="334" font-size="24" font-weight="900" fill="#2B1D14" text-anchor="middle">Berikan HP ke Rani</text>
+<text x="201" y="364" font-size="14" font-weight="700" fill="#8A7460" text-anchor="middle">Yang lain jangan mengintip.</text>
+<rect x="40" y="400" width="322" height="140" rx="16" fill="#F3E1C9" stroke="#C45C26" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="201" y="464" font-size="18" font-weight="900" fill="#C45C26" text-anchor="middle">Tahan untuk mengintip</text>
+<text x="201" y="490" font-size="13" font-weight="700" fill="#8A7460" text-anchor="middle">Lepas, kata tertutup lagi</text>
+<circle cx="153" cy="590" r="7" fill="#3E8E5A"/>
+<circle cx="177" cy="590" r="7" fill="#C45C26"/>
+<circle cx="201" cy="590" r="7" fill="#E2CFB7"/>
+<circle cx="225" cy="590" r="7" fill="#E2CFB7"/>
+<circle cx="249" cy="590" r="7" fill="#E2CFB7"/>
+<text x="201" y="620" font-size="13" font-weight="700" fill="#8A7460" text-anchor="middle">Pemain 2 dari 5</text>
+<rect x="16" y="808" width="370" height="44" rx="14" fill="#FFF7EC" stroke="#C45C26" stroke-width="1.5" />
+<text x="201.0" y="836" font-size="16" font-weight="700" fill="#C45C26" text-anchor="middle">Sudah, oper ke Dimas</text>
+</g>
+<text x="1387" y="2338" font-size="16" font-weight="700" fill="#F6EADC">Oper HP · gelap</text><g transform="translate(1387,2352)">
+<rect x="0" y="0" width="402" height="874" rx="12" fill="url(#d)" />
+<circle cx="42" cy="36" r="20" fill="#2A1D13" stroke="#4A3828"/>
+<text x="42" y="43" font-size="24" font-weight="800" fill="#F6EADC" text-anchor="middle">‹</text>
+<text x="74" y="34" font-size="20" font-weight="900" fill="#F6EADC" text-anchor="start">Penyusup</text>
+<text x="74" y="52" font-size="13" font-weight="700" fill="#B79F87" text-anchor="start">Babak 1 dari 3 · Jajanan</text>
+<rect x="16" y="150" width="370" height="500" rx="20" fill="#2A1D13" stroke="#4A3828" stroke-width="1.5" />
+<circle cx="201" cy="246" r="46" fill="#3B7DD8"/>
+<text x="201" y="260" font-size="38" font-weight="900" fill="#FFF" text-anchor="middle">R</text>
+<text x="201" y="334" font-size="24" font-weight="900" fill="#F6EADC" text-anchor="middle">Berikan HP ke Rani</text>
+<text x="201" y="364" font-size="14" font-weight="700" fill="#B79F87" text-anchor="middle">Yang lain jangan mengintip.</text>
+<rect x="40" y="400" width="322" height="140" rx="16" fill="#3B2A1C" stroke="#C45C26" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="201" y="464" font-size="18" font-weight="900" fill="#C45C26" text-anchor="middle">Tahan untuk mengintip</text>
+<text x="201" y="490" font-size="13" font-weight="700" fill="#B79F87" text-anchor="middle">Lepas, kata tertutup lagi</text>
+<circle cx="153" cy="590" r="7" fill="#6FBF8B"/>
+<circle cx="177" cy="590" r="7" fill="#C45C26"/>
+<circle cx="201" cy="590" r="7" fill="#4A3828"/>
+<circle cx="225" cy="590" r="7" fill="#4A3828"/>
+<circle cx="249" cy="590" r="7" fill="#4A3828"/>
+<text x="201" y="620" font-size="13" font-weight="700" fill="#B79F87" text-anchor="middle">Pemain 2 dari 5</text>
+<rect x="16" y="808" width="370" height="44" rx="14" fill="#2A1D13" stroke="#C45C26" stroke-width="1.5" />
+<text x="201.0" y="836" font-size="16" font-weight="700" fill="#C45C26" text-anchor="middle">Sudah, oper ke Dimas</text>
+</g>
+</svg>

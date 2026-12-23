@@ -4,7 +4,7 @@ package com.ardeman.krida.core.protocol
  * Preset Werewolf discussion claims. Ids travel on the wire; each app shows a localized
  * line, optionally filling a target seat name. No free text.
  */
-object WerewolfClaims {
+object WerewolfClaims : ClaimCatalog {
     data class Item(
         val id: String,
         /** When true the sender must pick a living seat other than themselves. */
@@ -22,9 +22,9 @@ object WerewolfClaims {
         Item("pass", needsTarget = false),
     )
 
-    fun valid(id: String): Boolean = ALL.any { it.id == id }
+    override fun valid(id: String): Boolean = ALL.any { it.id == id }
 
-    fun needsTarget(id: String): Boolean = ALL.firstOrNull { it.id == id }?.needsTarget == true
+    override fun needsTarget(id: String): Boolean = ALL.firstOrNull { it.id == id }?.needsTarget == true
 
     fun item(id: String): Item? = ALL.firstOrNull { it.id == id }
 

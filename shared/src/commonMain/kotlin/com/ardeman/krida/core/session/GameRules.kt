@@ -1,5 +1,6 @@
 package com.ardeman.krida.core.session
 
+import com.ardeman.krida.core.protocol.ClaimCatalog
 import kotlin.random.Random
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonElement
@@ -63,6 +64,11 @@ interface SeatColorRules<S> {
     val colorCount: Int
 
     fun initialState(players: Int, colors: List<Int>, random: Random): S
+}
+
+/** Games with their own talk chips. Without it a session uses the Werewolf catalog. */
+interface ClaimRules {
+    val claims: ClaimCatalog
 }
 
 /**

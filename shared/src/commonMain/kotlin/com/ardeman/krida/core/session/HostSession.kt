@@ -1,6 +1,7 @@
 package com.ardeman.krida.core.session
 
 import com.ardeman.krida.core.account.Avatar
+import com.ardeman.krida.core.protocol.ClaimCatalog
 import com.ardeman.krida.core.protocol.Codec
 import com.ardeman.krida.core.protocol.CosmeticsWire
 import com.ardeman.krida.core.protocol.Emotes
@@ -62,6 +63,8 @@ class HostSession<S, M>(
         var avatar: String? = null, // mix or Google picture URL; null = neutral
         var cosmetics: CosmeticsWire? = null,
     )
+
+    private val claims: ClaimCatalog = (rules as? ClaimRules)?.claims ?: WerewolfClaims
 
     private val seats = mutableListOf<Seat>()
 
@@ -506,8 +509,8 @@ class HostSession<S, M>(
     }
 
     private fun fanoutClaim(seat: Int, id: String, target: Int?): Boolean {
-        if (!started || !WerewolfClaims.valid(id)) return false
-        val need = WerewolfClaims.needsTarget(id)
+        if (!started || !claims.valid(id)) return false
+        val need = claims.needsTarget(id)
         val resolved = when {
             need -> {
                 val t = target ?: return false
