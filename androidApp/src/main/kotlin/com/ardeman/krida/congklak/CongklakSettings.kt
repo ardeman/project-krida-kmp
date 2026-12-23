@@ -4,8 +4,11 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.ardeman.krida.core.games.CongklakBot
 import com.ardeman.krida.core.games.CongklakRules
 import com.ardeman.krida.core.games.CongklakStarter
+import com.ardeman.krida.core.session.LocalSeat
+import com.ardeman.krida.core.session.LocalSeats
 
 /** Congklak options stored on this device. Same key and default as iOS. */
 object CongklakSettings {
@@ -13,6 +16,11 @@ object CongklakSettings {
     private const val KEY_TEMBAK_AFTER_STORE = "congklak.tembakAfterStore"
     private const val KEY_STORE_ENDS_TURN = "congklak.storeEndsTurn"
     private const val KEY_STARTER = "congklak.starter"
+    private const val KEY_SEATS = "congklak.seats"
+    private const val KEY_LEVEL = "congklak.level"
+    private const val SEATS = 2
+
+    private val DEFAULT_SEATS = listOf(LocalSeat.PERSON, LocalSeat.PERSON)
 
     private lateinit var app: Context
 
@@ -35,6 +43,13 @@ object CongklakSettings {
     var starter by mutableStateOf(CongklakStarter.RANDOM)
         private set
 
+    /** Seats on this phone: the first is always a person, the second a person or the computer. */
+    var seats by mutableStateOf(DEFAULT_SEATS)
+        private set
+
+    var botLevel by mutableStateOf(CongklakBot.Level.NORMAL)
+        private set
+
     fun init(context: Context) {
         app = context.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -43,6 +58,19 @@ object CongklakSettings {
         // Stored as "me" / "opponent" / "random", the same values as iOS.
         starter = CongklakStarter.entries.firstOrNull { it.name.lowercase() == prefs.getString(KEY_STARTER, null) }
             ?: CongklakStarter.RANDOM
+        seats = LocalSeats.decode(prefs.getString(KEY_SEATS, null), SEATS, DEFAULT_SEATS)
+        botLevel = CongklakBot.Level.entries.getOrElse(prefs.getInt(KEY_LEVEL, CongklakBot.Level.NORMAL.ordinal)) { CongklakBot.Level.NORMAL }
+    }
+
+    /** A tap on seat tile [index]: person or computer, never empty. */
+    fun tapSeat(index: Int) {
+        seats = LocalSeats.next(seats, index, allowEmpty = false)
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_SEATS, LocalSeats.encode(seats)).apply()
+    }
+
+    fun chooseLevel(level: CongklakBot.Level) {
+        botLevel = level
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_LEVEL, level.ordinal).apply()
     }
 
     fun chooseTembakAfterStore(value: Boolean) {

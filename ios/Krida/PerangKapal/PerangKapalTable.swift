@@ -241,6 +241,23 @@ final class PerangKapalHostTable: PerangKapalTable {
 /// Perang kapal on this phone: two seats, one rule chip (a hit fires again). Same keys and
 /// default as Android.
 enum PerangKapalSettings {
+    static let seatsKey = "perang_kapal.seats"
+    static let levelKey = "perang_kapal.level"
+
+    /// The two seats on this phone from `LocalSeats.encode` text; the first is always a person.
+    static func seats(_ text: String) -> [LocalSeat] {
+        LocalSeats.shared.decode(text: text.isEmpty ? nil : text, size: 2, fallback: [.person, .computer])
+    }
+
+    /// The computer's level from its stored number (0 easy, 1 medium, 2 hard).
+    static func level(_ stored: Int) -> PerangKapalBot.Level {
+        switch stored {
+        case 0: .easy
+        case 2: .hard
+        default: .normal
+        }
+    }
+
     static let hitPlaysAgainKey = "perang_kapal.hitPlaysAgain"
 
     /// A hit lets the same player fire again. Off by default.

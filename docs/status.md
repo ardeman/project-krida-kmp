@@ -1,9 +1,14 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-12-20.
+file in the same commit when an item is done or a new one comes up. Last updated 2026-12-23.
 
 ## Next
+
+- **Play card choices kept (2026-12-23):** the computer's level and the seats in congklak
+  and perang kapal, and the pawn colour against computers, now stay after the app is closed,
+  like the rules already did. Android and iOS build; closed and reopened on the iPhone 17
+  simulator. Goes out with the next app release. Open: the same on Android.
 
 - **Debug installs beside the store app (2026-12-20):** install scripts put
   `com.ardeman.krida.debug` (Krida Debug) on the phone, with a DEBUG banner on the icon

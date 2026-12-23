@@ -252,6 +252,23 @@ final class GuestTable: CongklakTable {
 /// Congklak options chosen on the menu before a game, kept on this device. Only a host
 /// reads them; guests play by the rule in the host's state.
 enum CongklakSettings {
+    static let seatsKey = "congklak.seats"
+    static let levelKey = "congklak.level"
+
+    /// The two seats on this phone from `LocalSeats.encode` text; the first is always a person.
+    static func seats(_ text: String) -> [LocalSeat] {
+        LocalSeats.shared.decode(text: text.isEmpty ? nil : text, size: 2, fallback: [.person, .person])
+    }
+
+    /// The computer's level from its stored number (0 easy, 1 medium, 2 hard).
+    static func level(_ stored: Int) -> CongklakBot.Level {
+        switch stored {
+        case 0: .easy
+        case 2: .hard
+        default: .normal
+        }
+    }
+
     static let tembakAfterStoreKey = "congklak.tembakAfterStore"
 
     /// The Indonesian tembak rule (only after passing your own store); on by default.

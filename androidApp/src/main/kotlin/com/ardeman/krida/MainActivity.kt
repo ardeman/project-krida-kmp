@@ -65,6 +65,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import com.ardeman.krida.ui.PlaySettings
 import com.ardeman.krida.ui.Segmented
 import com.ardeman.krida.ui.Clay
 import com.ardeman.krida.ui.clay
@@ -335,6 +336,7 @@ class MainActivity : ComponentActivity() {
         Sounds.init(this)
         // A language change recreates the activity, so this follows the picker.
         Sounds.english = Language.current(this) == Language.Lang.EN
+        PlaySettings.init(this)
         CongklakSettings.init(this)
         UlarTanggaSettings.init(this)
         LudoSettings.init(this)
@@ -1105,25 +1107,19 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
         LaunchedEffect(werewolf, nearby, online) {
             if (werewolf && nearby && !online) nearbyLink = NearbyLink.WIFI
         }
-        // Congklak's second seat: a person on this phone or the computer.
-        var congklakSeats by rememberSaveable { mutableStateOf(LocalSeats.encode(listOf(LocalSeat.PERSON, LocalSeat.PERSON))) }
-        val congklak = LocalSeats.decode(congklakSeats, 2, listOf(LocalSeat.PERSON, LocalSeat.PERSON))
-        // Perang kapal: the first seat is a person, the second the computer or a person.
-        var kapalSeats by rememberSaveable { mutableStateOf(LocalSeats.encode(PerangKapalSettings.phoneSeats)) }
-        val kapalSeatList = LocalSeats.decode(kapalSeats, 2, PerangKapalSettings.phoneSeats)
         val seats = when {
             ular -> UlarTanggaSettings.seats
             ludo -> LudoSettings.seats
-            kapal -> kapalSeatList
+            kapal -> PerangKapalSettings.seats
             gaple -> GapleSettings.seats
             balok -> BalokSettings.seats
-            else -> congklak
+            else -> CongklakSettings.seats
         }
         val computers = seats.count { it == LocalSeat.COMPUTER }
         val people = seats.count { it == LocalSeat.PERSON }
         // Vs computer on this phone: the lone person can switch colour with a computer or take a free one.
         // Always the four logo colours, even when the game has only two seats. Werewolf has none.
-        var personColor by rememberSaveable { mutableStateOf(-1) }
+        val personColor = PlaySettings.personColor
         val colorCount = if (game == Game.WEREWOLF) 0 else 4
         val seatColors = if (colorCount > 0) {
             LocalSeats.colors(seats, if (people == 1) personColor else -1, colorCount)
@@ -1136,8 +1132,8 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
             ?.let { seatColors[it].takeIf { c -> c >= 0 } }
         val colorNames = listOf(R.string.ular_player_red, R.string.ular_player_blue, R.string.ular_player_green, R.string.ular_player_yellow)
             .map { stringResource(it) }
-        var level by rememberSaveable { mutableStateOf(CongklakBot.Level.NORMAL) }
-        var kapalLevel by rememberSaveable { mutableStateOf(PerangKapalBot.Level.NORMAL) }
+        val level = CongklakSettings.botLevel
+        val kapalLevel = PerangKapalSettings.botLevel
         val names = listOf(stringResource(R.string.congklak_player_1), stringResource(R.string.congklak_player_2))
         val you = stringResource(R.string.bot_you)
         val levelName = stringResource(levelLabel(level))
@@ -1214,7 +1210,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                         when {
                             ular -> UlarTanggaSettings.tapSeat(i)
                             ludo -> LudoSettings.tapSeat(i)
-                            else -> congklakSeats = LocalSeats.encode(LocalSeats.next(congklak, i, allowEmpty = false))
+                            else -> CongklakSettings.tapSeat(i)
                         }
                     },
                 )
@@ -1227,7 +1223,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                             seatColors.getOrNull(i)?.takeIf { it >= 0 }?.let(::pawnColor) ?: Theme.border
                         },
                         tappable = setOf(1),
-                        onTap = { i -> kapalSeats = LocalSeats.encode(LocalSeats.next(kapalSeatList, i, allowEmpty = false)) },
+                        onTap = PerangKapalSettings::tapSeat,
                     )
                 }
             }
@@ -1239,7 +1235,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                         seatColors.getOrNull(i)?.takeIf { it >= 0 && seats[i] == LocalSeat.COMPUTER }
                     }.toSet(),
                     count = colorCount,
-                    onPick = { personColor = it },
+                    onPick = PlaySettings::choosePersonColor,
                 )
             }
             // What this choice means (or the computer's level). The buttons that start a game
@@ -1378,9 +1374,9 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                             }))
                             balok && computers > 0 -> LevelPicker(BalokSettings.botLevel, BalokSettings::chooseLevel)
                             balok -> Detail(stringResource(if (computers == 0) R.string.balok_detail_phone else R.string.balok_detail_mixed))
-                            kapal && computers > 0 -> LevelPicker(kapalLevel) { kapalLevel = it }
+                            kapal && computers > 0 -> LevelPicker(kapalLevel, PerangKapalSettings::chooseLevel)
                             kapal -> Detail(stringResource(R.string.mode_pass_detail))
-                            !multi && computers > 0 -> LevelPicker(level) { level = it }
+                            !multi && computers > 0 -> LevelPicker(level, CongklakSettings::chooseLevel)
                             !multi -> Detail(stringResource(R.string.mode_pass_detail))
                             computers == 0 -> Detail(stringResource(if (ludo) R.string.ludo_detail_phone else R.string.ular_detail_phone))
                             people == 1 -> Detail(stringResource(if (ludo) R.string.ludo_detail_computer else R.string.ular_detail_computer))

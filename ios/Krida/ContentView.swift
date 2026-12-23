@@ -19,17 +19,18 @@ struct ContentView: View {
     /// Ludo's seat tiles for a game on this phone, as `LocalSeats.encode` text.
     @AppStorage(LudoSettings.seatsKey) private var ludoSeatsText = ""
     /// Congklak's seats: the first is always a person, the second a person or the computer.
-    @State private var congklakSeats: [LocalSeat] = [.person, .person]
+    @AppStorage(CongklakSettings.seatsKey) private var congklakSeatsText = ""
     /// Perang kapal's seats: the first is always a person, the second the computer or a person.
-    @State private var kapalSeats: [LocalSeat] = [.person, .computer]
+    @AppStorage(PerangKapalSettings.seatsKey) private var kapalSeatsText = ""
     /// Gaple's seat tiles on this phone (a person, then a person, computer or empty), as `LocalSeats.encode` text.
     @AppStorage(GapleSettings.seatsKey) private var gapleSeatsText = ""
     /// Balok's seat tiles on this phone, and the computer's level (0 easy, 1 medium, 2 hard).
     @AppStorage(BalokSettings.seatsKey) private var balokSeatsText = ""
     @AppStorage("balok.level") private var balokLevel = 1
     @State private var room: NearbyRoom?
-    @State private var level: CongklakBot.Level = .normal
-    @State private var kapalLevel: PerangKapalBot.Level = .normal
+    /// Congklak's and perang kapal's computer level (0 easy, 1 medium, 2 hard).
+    @AppStorage(CongklakSettings.levelKey) private var congklakLevel = 1
+    @AppStorage(PerangKapalSettings.levelKey) private var kapalLevel = 1
     /// The join screen (scan the host's QR or type the code) is up.
     @State private var joining = false
     /// The join screen takes a 6-letter online code instead of a 4-letter nearby one.
@@ -58,7 +59,7 @@ struct ContentView: View {
     @State private var scanning = false
     @State private var place: Place = .phone
     /// Lone person vs computers on this phone: preferred pawn colour (`-1` = seat colour).
-    @State private var personColor = -1
+    @AppStorage("play.personColor") private var personColor = -1
     /// The loading screen at app start, over the menu while its board snapshot renders.
     @State private var starting = true
     @State private var menuReady = false
@@ -901,9 +902,9 @@ struct ContentView: View {
                         } else if ular {
                             ularSeatsText = LocalSeats.shared.encode(seats: LocalSeats.shared.next(seats: seats, index: Int32(i), allowEmpty: true))
                         } else if kapal {
-                            kapalSeats = LocalSeats.shared.next(seats: kapalSeats, index: Int32(i), allowEmpty: false)
+                            kapalSeatsText = LocalSeats.shared.encode(seats: LocalSeats.shared.next(seats: seats, index: Int32(i), allowEmpty: false))
                         } else {
-                            congklakSeats = LocalSeats.shared.next(seats: congklakSeats, index: Int32(i), allowEmpty: false)
+                            congklakSeatsText = LocalSeats.shared.encode(seats: LocalSeats.shared.next(seats: seats, index: Int32(i), allowEmpty: false))
                         }
                     }
                 }
@@ -939,11 +940,11 @@ struct ContentView: View {
                             : computers == 0 ? "Pass the phone round; a cover hides each hand."
                             : "Pass the phone round; computers play on their own.")
                     } else if kapal && computers > 0 {
-                        Segmented(options: [(.easy, "Easy", nil), (.normal, "Medium", nil), (.hard, "Hard", nil)], selection: $kapalLevel, label: "Difficulty")
+                        Segmented(options: [(0, "Easy", nil), (1, "Medium", nil), (2, "Hard", nil)], selection: $kapalLevel, label: "Difficulty")
                     } else if kapal {
                         detail("Two players, taking turns on one phone")
                     } else if !multi && computers > 0 {
-                        Segmented(options: [(.easy, "Easy", nil), (.normal, "Medium", nil), (.hard, "Hard", nil)], selection: $level, label: "Difficulty")
+                        Segmented(options: [(0, "Easy", nil), (1, "Medium", nil), (2, "Hard", nil)], selection: $congklakLevel, label: "Difficulty")
                     } else if !multi {
                         detail("Two players, taking turns on one phone")
                     } else if computers == 0 {
@@ -992,6 +993,10 @@ struct ContentView: View {
     }
 
     private var gapleSeats: [LocalSeat] { GapleSettings.seats(gapleSeatsText) }
+
+    private var congklakSeats: [LocalSeat] { CongklakSettings.seats(congklakSeatsText) }
+
+    private var kapalSeats: [LocalSeat] { PerangKapalSettings.seats(kapalSeatsText) }
 
     private var balokSeats: [LocalSeat] { BalokSettings.seats(balokSeatsText) }
 
@@ -1067,9 +1072,9 @@ struct ContentView: View {
         if game == .balok { return startBalok() }
         if game == .gaple { return startGaple() }
         if game == .ludo { return startLudo() }
-        if game == .perangKapal { return startPerangKapal(computer: kapalSeats.contains(.computer), level: kapalLevel) }
+        if game == .perangKapal { return startPerangKapal(computer: kapalSeats.contains(.computer), level: PerangKapalSettings.level(kapalLevel)) }
         if game == .ularTangga { return startUlarTangga() }
-        if congklakSeats.contains(.computer) { startVsComputer(level) } else { startPassAndPlay() }
+        if congklakSeats.contains(.computer) { startVsComputer(CongklakSettings.level(congklakLevel)) } else { startPassAndPlay() }
     }
 
     private func startVsComputer(_ level: CongklakBot.Level) {
