@@ -7,10 +7,14 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 - **Penyusup (2026-12-23):** 3–8 player impostor word game, mockup approved
   ([mockups/penyusup.md](mockups/penyusup.md)). Shared rules, 8 word packs, computers and tests
-  are done. The 3D night market and its motions are
-  in shared ([mockups/penyusup-animation.md](mockups/penyusup-animation.md)), not yet drawn by
-  either app. Open: Android screens, iOS screens, the relay's game list, the achievements game
-  list, a playtest with people, and a read-through of the word packs.
+  are done, and so are the 3D night market and its motions
+  ([mockups/penyusup-animation.md](mockups/penyusup-animation.md)). Android has the screens: pass
+  the phone, against computers, nearby and online rooms. Checked on the Pixel 9a emulator, on one
+  phone only. Open: iOS screens; the relay's game list and seat limits (until then the relay
+  refuses an online Penyusup room, so don't release Android before it); a match between two
+  phones (Bluetooth, Wi‑Fi, online); its own sounds; the baked menu card picture; the
+  achievements, missions and cups game lists; a playtest with people; a read-through of the word
+  packs.
 
 - **Play card choices kept (2026-12-23):** the computer's level and the seats in congklak
   and perang kapal, and the pawn colour against computers, now stay after the app is closed,

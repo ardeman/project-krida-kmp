@@ -546,6 +546,7 @@ private fun gameName(id: String): String = stringResource(
         "perang_kapal" -> R.string.perang_kapal_title
         "balok" -> R.string.balok_title
         "werewolf" -> R.string.werewolf_title
+        "penyusup" -> R.string.penyusup_title
         else -> R.string.app_name
     },
 )
@@ -555,7 +556,7 @@ private fun achievementProgress(id: String, state: com.ardeman.krida.core.progre
     return when (def.kind) {
         Achievements.Kind.FIRST_WIN -> "0/1"
         Achievements.Kind.WINS_10 -> "${state.lifetimeWins[def.gameId] ?: 0}/10"
-        Achievements.Kind.PLAY_ALL -> "${state.lifetimePlayed.size}/${Achievements.gameIds.size}"
+        Achievements.Kind.PLAY_ALL -> "${state.lifetimePlayed.count { it in Achievements.gameIds }}/${Achievements.gameIds.size}"
         Achievements.Kind.STREAK_7 -> if (state.hadStreak7) "7/7" else "${state.streak}/7"
     }
 }

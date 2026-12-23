@@ -160,11 +160,18 @@ import com.ardeman.krida.gaple.GaplePreview
 import com.ardeman.krida.gaple.GapleScreen
 import com.ardeman.krida.gaple.GapleSettings
 import com.ardeman.krida.gaple.GapleTable
+import com.ardeman.krida.penyusup.PenyusupHostTable
+import com.ardeman.krida.penyusup.PenyusupPreview
+import com.ardeman.krida.penyusup.PenyusupScreen
+import com.ardeman.krida.penyusup.PenyusupSettings
+import com.ardeman.krida.penyusup.PenyusupTable
 import com.ardeman.krida.werewolf.WerewolfHostTable
 import com.ardeman.krida.werewolf.WerewolfPreview
 import com.ardeman.krida.werewolf.WerewolfScreen
 import com.ardeman.krida.werewolf.WerewolfSettings
 import com.ardeman.krida.werewolf.WerewolfTable
+import com.ardeman.krida.core.games.PenyusupBot
+import com.ardeman.krida.core.games.StandardRules
 import com.ardeman.krida.core.games.WerewolfBot
 import com.ardeman.krida.core.games.WerewolfGame
 import com.ardeman.krida.balok.BalokHostTable
@@ -263,6 +270,7 @@ class MainActivity : ComponentActivity() {
     private var perangKapalTable by mutableStateOf<PerangKapalTable?>(null)
     private var gapleTable by mutableStateOf<GapleTable?>(null)
     private var werewolfTable by mutableStateOf<WerewolfTable?>(null)
+    private var penyusupTable by mutableStateOf<PenyusupTable?>(null)
     private var balokTable by mutableStateOf<BalokTable?>(null)
     private var permissionDenied by mutableStateOf(false)
     /** A string resource under the join screen's code: the scanner failed or read another QR. */
@@ -343,6 +351,7 @@ class MainActivity : ComponentActivity() {
         PerangKapalSettings.init(this)
         GapleSettings.init(this)
         WerewolfSettings.init(this)
+        PenyusupSettings.init(this)
         BalokSettings.init(this)
         LastRoom.init(this)
         Account.init(this)
@@ -380,6 +389,7 @@ class MainActivity : ComponentActivity() {
                 val perang = perangKapalTable ?: r?.perangKapal
                 val gaple = gapleTable ?: r?.gaple
                 val werewolf = werewolfTable ?: r?.werewolf
+                val penyusup = penyusupTable ?: r?.penyusup
                 val balok = balokTable ?: r?.balok
                 // Wide boards: lock landscape (and turn the stage if the OS still opens upright).
                 // Else the rotate button can force portrait / landscape when system lock is on.
@@ -398,7 +408,7 @@ class MainActivity : ComponentActivity() {
                     }
                     // Games and rooms can sit idle between turns / while waiting for a friend;
                     // keep the screen awake so the phone doesn't sleep mid-session.
-                    val keepAwake = balok != null || werewolf != null || gaple != null || perang != null || ludo != null || ular != null || table != null || r != null
+                    val keepAwake = penyusup != null || balok != null || werewolf != null || gaple != null || perang != null || ludo != null || ular != null || table != null || r != null
                     DisposableEffect(keepAwake) {
                         val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                         if (keepAwake) window.addFlags(flag) else window.clearFlags(flag)
@@ -414,6 +424,7 @@ class MainActivity : ComponentActivity() {
                     }
                     when {
                         balok != null -> BalokScreen(balok, onExit = { balokTable = null; exitGame() })
+                        penyusup != null -> PenyusupScreen(penyusup, onExit = { penyusupTable = null; exitGame() })
                         werewolf != null -> WerewolfScreen(werewolf, onExit = { werewolfTable = null; exitGame() })
                         gaple != null -> GapleScreen(gaple, onExit = { gapleTable = null; exitGame() })
                         perang != null -> PerangKapalScreen(perang, onExit = { perangKapalTable = null; exitGame() })
@@ -470,6 +481,7 @@ class MainActivity : ComponentActivity() {
                                     )
                                     GapleGame.id -> gapleTable = GapleHostTable.vsComputer(you, count - 1) { n -> bots[n - 1] }
                                     WerewolfGame.id -> werewolfTable = WerewolfHostTable.vsComputer(you, count) { n -> bots[n - 1] }
+                                    PENYUSUP -> penyusupTable = PenyusupHostTable.vsComputer(you, count) { n -> bots[n - 1] }
                                     else -> passAndPlay = HostTable.vsComputer(
                                         you, bots.first(), CongklakBot.Level.NORMAL, getString(R.string.bot_normal),
                                     )
@@ -574,7 +586,7 @@ class MainActivity : ComponentActivity() {
         // on the account screen once the menus are back.
         if (Account.handleLink(intent.data)) { showingAccount = true; return }
         // A running game or lobby stays; the link only applies from the menus.
-        if (room == null && passAndPlay == null && ularTable == null && ludoTable == null && perangKapalTable == null && gapleTable == null && werewolfTable == null && balokTable == null) {
+        if (room == null && passAndPlay == null && ularTable == null && ludoTable == null && perangKapalTable == null && gapleTable == null && werewolfTable == null && penyusupTable == null && balokTable == null) {
             intent.getStringExtra(com.ardeman.krida.progress.CupReminders.EXTRA_CUP_ID)?.let {
                 if (!playingQuickMatch) openCup(it, checkIn = true)
                 return
@@ -1098,6 +1110,8 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
         val kapal = game == Game.PERANG_KAPAL
         val gaple = game == Game.GAPLE
         val werewolf = game == Game.WEREWOLF
+        val penyusup = game == Game.PENYUSUP
+        val passPhone = penyusup && PenyusupSettings.passPhone
         val balok = game == Game.BALOK
         val multi = ular || ludo
         // A room with other phones, over Bluetooth, Wi‑Fi, or the internet.
@@ -1120,7 +1134,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
         // Vs computer on this phone: the lone person can switch colour with a computer or take a free one.
         // Always the four logo colours, even when the game has only two seats. Werewolf has none.
         val personColor = PlaySettings.personColor
-        val colorCount = if (game == Game.WEREWOLF) 0 else 4
+        val colorCount = if (werewolf || penyusup) 0 else 4
         val seatColors = if (colorCount > 0) {
             LocalSeats.colors(seats, if (people == 1) personColor else -1, colorCount)
         } else {
@@ -1176,6 +1190,30 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                     fill = true,
                 )
             }
+            if (penyusup && !nearby) SettingRow(stringResource(R.string.penyusup_how)) {
+                Segmented(
+                    options = listOf(
+                        true to stringResource(R.string.penyusup_pass),
+                        false to stringResource(R.string.penyusup_computers),
+                    ),
+                    current = PenyusupSettings.passPhone,
+                    label = stringResource(R.string.penyusup_how),
+                    onChange = PenyusupSettings::choosePassPhone,
+                    fill = true,
+                )
+            }
+            // Bluetooth holds the host and three guests; larger tables need Wi‑Fi or online.
+            val penyusupMax = if (nearby && !online && !lan) PenyusupSettings.MAX_BLUETOOTH_SEATS else PenyusupSettings.MAX_SEATS
+            val penyusupSeats = PenyusupSettings.targetSeats.coerceAtMost(penyusupMax)
+            if (penyusup) SettingRow(stringResource(R.string.play_players)) {
+                Segmented(
+                    options = (PenyusupSettings.MIN_SEATS..penyusupMax).map { it to "$it" },
+                    current = penyusupSeats,
+                    label = stringResource(R.string.play_players),
+                    onChange = PenyusupSettings::chooseSeats,
+                    fill = true,
+                )
+            }
             if (!nearby && gaple) SettingRow(stringResource(R.string.play_players)) {
                 SeatTiles(
                     seats = seats,
@@ -1198,7 +1236,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                     onTap = BalokSettings::tapSeat,
                 )
             }
-            if (!nearby && !kapal && !gaple && !werewolf && !balok) SettingRow(stringResource(R.string.play_players)) {
+            if (!nearby && !kapal && !gaple && !werewolf && !penyusup && !balok) SettingRow(stringResource(R.string.play_players)) {
                 SeatTiles(
                     seats = seats,
                     colors = seats.indices.map { i ->
@@ -1248,6 +1286,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                 kapal -> PerangKapalGame.id
                 gaple -> GapleGame.id
                 werewolf -> WerewolfGame.id
+                penyusup -> PENYUSUP
                 balok -> BalokGame.id
                 else -> CongklakGame.id
             }
@@ -1277,11 +1316,12 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                                         kapal -> NearbyRoom.Game.PERANG_KAPAL
                                         gaple -> NearbyRoom.Game.GAPLE
                                         werewolf -> NearbyRoom.Game.WEREWOLF
+                                        penyusup -> NearbyRoom.Game.PENYUSUP
                                         balok -> NearbyRoom.Game.BALOK
                                         else -> NearbyRoom.Game.CONGKLAK
                                     },
                                     lan = werewolf || lan,
-                                    seats = WerewolfSettings.targetSeats.takeIf { werewolf },
+                                    seats = if (werewolf) WerewolfSettings.targetSeats else penyusupSeats.takeIf { penyusup },
                                     avatar = myAvatar,
                                 )
                             }
@@ -1296,6 +1336,13 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                                 level = BalokSettings.botLevel,
                                 colors = seatColors,
                             )
+                        }
+                        passPhone -> penyusupTable = PenyusupHostTable.passPhone(penyusupSeats) { n ->
+                            getString(R.string.gaple_player_n, n)
+                        }
+                        penyusup -> {
+                            val botNames = BotNames.pick(penyusupSeats - 1, listOf(you))
+                            penyusupTable = PenyusupHostTable.vsComputer(you, penyusupSeats) { n -> botNames[n - 1] }
                         }
                         werewolf -> {
                             val botNames = BotNames.pick(WerewolfSettings.targetSeats - 1, listOf(you))
@@ -1344,7 +1391,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                     }
                 }
             }
-            SettingRow(if (!nearby && !werewolf && !multi && !gaple && computers > 0) stringResource(R.string.play_level) else "") {
+            SettingRow(if (!nearby && !werewolf && !penyusup && !multi && !gaple && computers > 0) stringResource(R.string.play_level) else "") {
                 Box(Modifier.fillMaxWidth()) {
                     when {
                             online -> Detail(stringResource(when {
@@ -1353,9 +1400,11 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                                 kapal -> R.string.perang_kapal_detail_online
                                 gaple -> R.string.gaple_detail_online
                                 werewolf -> R.string.werewolf_detail_online
+                                penyusup -> R.string.penyusup_detail_online
                                 balok -> R.string.balok_detail_online
                                 else -> R.string.online_detail
                             }))
+                            nearby && penyusup -> Detail(stringResource(R.string.penyusup_detail_nearby))
                             lan -> Detail(stringResource(if (werewolf) R.string.werewolf_detail_nearby else R.string.nearby_detail_wifi))
                             nearby -> Detail(stringResource(when {
                                 ular -> R.string.ular_detail_nearby
@@ -1367,6 +1416,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                                 else -> R.string.nearby_detail
                             }))
                             werewolf -> Detail(stringResource(R.string.werewolf_detail_computer))
+                            penyusup -> Detail(stringResource(if (passPhone) R.string.penyusup_detail_pass else R.string.penyusup_detail_computer))
                             gaple -> Detail(stringResource(when {
                                 people == 1 -> R.string.gaple_detail_computer
                                 computers == 0 -> R.string.gaple_detail_phone
@@ -1608,6 +1658,9 @@ private fun LocalColorRow(names: List<String>, mine: Int?, computerColors: Set<I
     }
 }
 
+/** Penyusup has no rules object of its own to take the id from. */
+private val PENYUSUP = StandardRules.penyusup.id
+
 /** The games the left card switches between, until the game list exists. */
 private enum class Game(val id: String, val title: Int, val players: Int, val tagline: Int, val face: Color, val edge: Color) {
     CONGKLAK(CongklakGame.id, R.string.congklak_title, R.string.congklak_card_players, R.string.congklak_card_tagline, Theme.wood, Theme.woodShadow),
@@ -1616,6 +1669,7 @@ private enum class Game(val id: String, val title: Int, val players: Int, val ta
     PERANG_KAPAL(PerangKapalGame.id, R.string.perang_kapal_title, R.string.perang_kapal_card_players, R.string.perang_kapal_card_tagline, Color(0xFF1B4F72), Color(0xFF123A54)),
     GAPLE(GapleGame.id, R.string.gaple_title, R.string.gaple_card_players, R.string.gaple_card_tagline, Color(0xFF7B2D3B), Color(0xFF5A1F2B)),
     WEREWOLF(WerewolfGame.id, R.string.werewolf_title, R.string.werewolf_card_players, R.string.werewolf_card_tagline, Color(0xFF1A2332), Color(0xFF0F1520)),
+    PENYUSUP(StandardRules.penyusup.id, R.string.penyusup_title, R.string.penyusup_card_players, R.string.penyusup_card_tagline, Color(0xFF3B2752), Color(0xFF2A1B3C)),
     BALOK(BalokGame.id, R.string.balok_title, R.string.balok_card_players, R.string.balok_card_tagline, Theme.wood, Theme.woodShadow),
 }
 
@@ -1625,6 +1679,7 @@ private fun nearbyGame(id: String) = when (id) {
     PerangKapalGame.id -> NearbyRoom.Game.PERANG_KAPAL
     GapleGame.id -> NearbyRoom.Game.GAPLE
     WerewolfGame.id -> NearbyRoom.Game.WEREWOLF
+    PENYUSUP -> NearbyRoom.Game.PENYUSUP
     BalokGame.id -> NearbyRoom.Game.BALOK
     else -> NearbyRoom.Game.CONGKLAK
 }
@@ -1637,7 +1692,31 @@ private fun GameRoomOptions(game: Any, onPhone: Boolean = false) {
     val gaple = game == Game.GAPLE || game == GapleGame.id
     val werewolf = game == Game.WEREWOLF || game == WerewolfGame.id
     val balok = game == Game.BALOK
+    val penyusup = game == Game.PENYUSUP || game == PENYUSUP
     when {
+        penyusup -> {
+            // Nobody but people when the phone is passed around.
+            if (!onPhone || !PenyusupSettings.passPhone) {
+                SettingRow(stringResource(R.string.play_level)) {
+                    Segmented(
+                        options = PenyusupBot.Level.entries.map {
+                            it to stringResource(
+                                when (it) {
+                                    PenyusupBot.Level.EASY -> R.string.bot_easy
+                                    PenyusupBot.Level.HARD -> R.string.bot_hard
+                                    else -> R.string.bot_normal
+                                },
+                            )
+                        },
+                        current = PenyusupSettings.botLevel,
+                        label = stringResource(R.string.play_level),
+                        onChange = PenyusupSettings::chooseLevel,
+                        fill = true,
+                    )
+                }
+                Hint(stringResource(R.string.penyusup_hint))
+            }
+        }
         werewolf -> {
             SettingRow(stringResource(R.string.play_level)) {
                 Segmented(
@@ -1912,7 +1991,8 @@ private fun LevelPicker(level: PerangKapalBot.Level, onChange: (PerangKapalBot.L
 /**
  * Start / Join / Create room, drawn on the current game's board preview.
  * Labels are state so the card recomposes only when the words change; the clicks are
- * plain vars updated every frame from the play card.
+ * plain vars updated every frame from the play card. Call them through the bar (`{ onStart() }`),
+ * never pass them on: the buttons do not recompose, so they would keep an old choice.
  */
 private class PlayActionBar {
     var joinLabel by mutableStateOf(0)
@@ -1930,15 +2010,15 @@ private fun PlayActionButtons(actions: PlayActionBar, modifier: Modifier = Modif
         val stack = join != 0 && maxWidth < 280.dp
         if (stack) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryButton(stringResource(join), actions.onJoin, Modifier.fillMaxWidth(), tint = Theme.muted)
-                PrimaryButton(stringResource(actions.startLabel), actions.onStart, Modifier.fillMaxWidth())
+                SecondaryButton(stringResource(join), { actions.onJoin() }, Modifier.fillMaxWidth(), tint = Theme.muted)
+                PrimaryButton(stringResource(actions.startLabel), { actions.onStart() }, Modifier.fillMaxWidth())
             }
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (join != 0) {
-                    SecondaryButton(stringResource(join), actions.onJoin, Modifier.weight(1f), tint = Theme.muted)
+                    SecondaryButton(stringResource(join), { actions.onJoin() }, Modifier.weight(1f), tint = Theme.muted)
                 }
-                PrimaryButton(stringResource(actions.startLabel), actions.onStart, Modifier.weight(1f))
+                PrimaryButton(stringResource(actions.startLabel), { actions.onStart() }, Modifier.weight(1f))
             }
         }
     }
@@ -2086,6 +2166,7 @@ private fun GameCardFace(
                     Game.PERANG_KAPAL -> PerangKapalPreview(preview, onReady = onReady)
                     Game.GAPLE -> GaplePreview(preview, onReady = onReady)
                     Game.WEREWOLF -> WerewolfPreview(preview, onReady = onReady)
+                    Game.PENYUSUP -> PenyusupPreview(preview, onReady = onReady)
                     Game.BALOK -> BalokPreview(preview, onReady = onReady)
                 }
                 if (actions != null) {

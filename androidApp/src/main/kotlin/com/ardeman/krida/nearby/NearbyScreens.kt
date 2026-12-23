@@ -247,6 +247,7 @@ internal fun gameTitle(game: String?) = when (game) {
     PerangKapalGame.id -> stringResource(R.string.perang_kapal_title)
     GapleGame.id -> stringResource(R.string.gaple_title)
     WerewolfGame.id -> stringResource(R.string.werewolf_title)
+    "penyusup" -> stringResource(R.string.penyusup_title)
     BalokGame.id -> stringResource(R.string.balok_title)
     CongklakGame.id -> stringResource(R.string.congklak_title)
     else -> stringResource(R.string.nearby_join_title)

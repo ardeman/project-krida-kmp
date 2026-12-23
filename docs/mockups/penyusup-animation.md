@@ -46,5 +46,8 @@ whoever is accused, and it runs only once the vote is settled.
 - Still native: the night sky colour, dimming the lights by `gloom`, a warm lamp over the spot
   node (without it the accused stays dark), and the clue text in a bubble above `clueSeat`.
 - All meshes from code: no new dependency or image files. Bake the menu card like the others.
+- Android (2026-12-23): the scene fills the board area and the controls sit beside it, or under
+  it in portrait. The clue board covers the scene instead of hiding it: a hidden `TextureView`
+  stops drawing. In the front row the name plates go under the feet, so they hide no faces.
 - No new wire fields.
 - Sound (card flip, paper, drum roll, smoke puff) is a separate step.

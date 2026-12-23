@@ -15,7 +15,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ardeman.krida.R
-import com.ardeman.krida.werewolf.WerewolfSettings
 import com.ardeman.krida.nearby.NearbyFrame
 import com.ardeman.krida.nearby.NearbyRoom
 import com.ardeman.krida.nearby.card
@@ -179,8 +178,9 @@ private fun MatchSearch(
             ).joinToString("\n")
         })
         if (offer && !preparing && !failed) {
-            if (humans == 1 && werewolfGame(game)) Segmented(
-                (WerewolfSettings.MIN_SEATS..WerewolfSettings.MAX_SEATS).map { it to "$it" },
+            val big = bigTable(game)
+            if (humans == 1 && big != null) Segmented(
+                big.map { it to "$it" },
                 soloSeats, stringResource(R.string.play_players), { soloSeats = it }, fill = true,
             )
             if (humans == 1 && fourSeatGame(game)) Segmented(

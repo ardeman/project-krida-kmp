@@ -5,7 +5,7 @@ are 874 × 402, portrait panels 402 × 874. The drawing is in Indonesian; Englis
 
 A social deduction word game. Everyone knows the secret word except one player, the impostor.
 Working name **Penyusup** (EN **Impostor**), game id `penyusup`. The shared rules are
-coded; there are no screens yet.
+coded and Android has the screens; iOS does not yet.
 
 Krida has no free text or voice chat, so clues are **preset chips**, not typed words. This keeps
 the store content answers as they are and lets computers play.

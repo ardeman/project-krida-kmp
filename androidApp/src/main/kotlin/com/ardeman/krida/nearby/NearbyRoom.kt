@@ -62,6 +62,10 @@ import com.ardeman.krida.ulartangga.UlarTanggaGuestTable
 import com.ardeman.krida.ulartangga.UlarTanggaHostTable
 import com.ardeman.krida.ulartangga.UlarTanggaSettings
 import com.ardeman.krida.ulartangga.UlarTanggaTable
+import com.ardeman.krida.penyusup.PenyusupGuestTable
+import com.ardeman.krida.penyusup.PenyusupHostTable
+import com.ardeman.krida.penyusup.PenyusupSettings
+import com.ardeman.krida.penyusup.PenyusupTable
 import com.ardeman.krida.core.games.WerewolfBot
 import com.ardeman.krida.core.games.WerewolfGame
 import com.ardeman.krida.werewolf.WerewolfGuestTable
@@ -133,12 +137,13 @@ class NearbyRoom private constructor(
     var gaple by mutableStateOf<GapleTable?>(null)
         private set
     var werewolf by mutableStateOf<WerewolfTable?>(null)
+    var penyusup by mutableStateOf<PenyusupTable?>(null)
         private set
     var balok by mutableStateOf<BalokTable?>(null)
         private set
 
     /** A game table has taken over the session. */
-    private val playing: Boolean get() = congklak != null || ular != null || ludo != null || perangKapal != null || gaple != null || werewolf != null || balok != null
+    private val playing: Boolean get() = congklak != null || ular != null || ludo != null || perangKapal != null || gaple != null || werewolf != null || penyusup != null || balok != null
 
     /** Ids of the friend invites whose guests hold a seat now (host only). */
     var joinedInvites by mutableStateOf<List<String>>(emptyList())
@@ -230,6 +235,7 @@ class NearbyRoom private constructor(
             perangKapal != null -> perangKapal?.leave()
             gaple != null -> gaple?.leave()
             werewolf != null -> werewolf?.leave()
+            penyusup != null -> penyusup?.leave()
             balok != null -> balok?.leave()
             guest != null -> guest?.leave()
             join != null -> join?.leave()
@@ -324,7 +330,7 @@ class NearbyRoom private constructor(
         if (!failed) stage = Stage.LOST
     }
 
-    enum class Game { CONGKLAK, ULAR_TANGGA, LUDO, PERANG_KAPAL, GAPLE, WEREWOLF, BALOK }
+    enum class Game { CONGKLAK, ULAR_TANGGA, LUDO, PERANG_KAPAL, GAPLE, WEREWOLF, PENYUSUP, BALOK }
 
     companion object {
         /** A guest that hasn't reached the host by then gives up; online may be unreachable. */
@@ -338,12 +344,16 @@ class NearbyRoom private constructor(
                 Game.PERANG_KAPAL -> PerangKapalGame.id
                 Game.GAPLE -> GapleGame.id
                 Game.WEREWOLF -> WerewolfGame.id
+                Game.PENYUSUP -> StandardRules.penyusup.id
                 Game.BALOK -> BalokGame.id
                 Game.CONGKLAK -> CongklakGame.id
             }
             val total = when (game) {
                 Game.CONGKLAK, Game.PERANG_KAPAL -> 2
                 Game.WEREWOLF -> seats?.coerceIn(WerewolfGame.minPlayers, WerewolfGame.maxPlayers) ?: WerewolfSettings.targetSeats
+                // A quick match says how many play only after the room opens.
+                Game.PENYUSUP -> (seats ?: if (standardRules) PenyusupSettings.MAX_SEATS else PenyusupSettings.targetSeats)
+                    .coerceIn(PenyusupSettings.MIN_SEATS, if (online || lan) PenyusupSettings.MAX_SEATS else PenyusupSettings.MAX_BLUETOOTH_SEATS)
                 else -> seats?.coerceIn(2, 4) ?: 4
             }
             val useLan = lan && !online
@@ -352,7 +362,7 @@ class NearbyRoom private constructor(
                 useLan -> LanHostTransport(context, roomCode)
                 else -> BleHostTransport(context, roomCode)
             }
-            val room = NearbyRoom(roomCode, isHost = true, online = online, lan = useLan, transport = transport, publicRoom = online && publicRoom, rankedRoom = online && ranked, hostSeats = if (online) total else null)
+            val room = NearbyRoom(roomCode, isHost = true, online = online, lan = useLan, transport = transport, publicRoom = online && publicRoom, rankedRoom = online && ranked, hostSeats = if (online || game == Game.PENYUSUP) total else null)
             room.hostGame = game
             when (game) {
                 Game.CONGKLAK -> {
@@ -424,6 +434,18 @@ class NearbyRoom private constructor(
                         if (session.canStart()) {
                             session.start()
                             room.werewolf = WerewolfHostTable(session, mySeat = 0, transport = transport)
+                        }
+                    }
+                }
+                Game.PENYUSUP -> {
+                    val session = room.hostSession(StandardRules.penyusup, name, transport, avatar)
+                    room.canAddBots = true
+                    room.addBot = { botName -> session.addBot(botName, Platform.ANDROID, PenyusupSettings.bot()) }
+                    room.removeBot = { seat -> session.removeBot(seat) }
+                    room.begin = {
+                        if (session.canStart()) {
+                            session.start()
+                            room.penyusup = PenyusupHostTable(session, mySeat = 0, transport = transport)
                         }
                     }
                 }
@@ -514,6 +536,10 @@ class NearbyRoom private constructor(
                     }
                     WerewolfGame.id -> room.guestSession(WerewolfGame, join).also { s ->
                         s.onState = { _ -> room.werewolf = WerewolfGuestTable(s) }
+                        s.replay()
+                    }
+                    StandardRules.penyusup.id -> room.guestSession(StandardRules.penyusup, join).also { s ->
+                        s.onState = { _ -> room.penyusup = PenyusupGuestTable(s) }
                         s.replay()
                     }
                     BalokGame.id -> room.guestSession(BalokGame, join).also { s ->

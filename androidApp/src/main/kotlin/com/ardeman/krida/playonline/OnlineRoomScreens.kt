@@ -15,6 +15,7 @@ import com.ardeman.krida.core.games.GapleGame
 import com.ardeman.krida.core.games.LudoGame
 import com.ardeman.krida.core.games.UlarTanggaGame
 import com.ardeman.krida.core.games.WerewolfGame
+import com.ardeman.krida.penyusup.PenyusupSettings
 import com.ardeman.krida.werewolf.WerewolfSettings
 import com.ardeman.krida.core.session.RoomCode
 import com.ardeman.krida.nearby.CodeBoxes
@@ -114,9 +115,9 @@ fun JoinOnlineRoomScreen(
 @Composable
 private fun RoomPlayerCount(game: String, seats: Int, onChange: (Int) -> Unit) {
     when {
-        werewolfGame(game) -> {
+        bigTable(game) != null -> {
             RoomDetail(R.string.play_players)
-            Segmented((WerewolfSettings.MIN_SEATS..WerewolfSettings.MAX_SEATS).map { it to "$it" }, seats, stringResource(R.string.play_players), onChange, fill = true)
+            Segmented(bigTable(game)!!.map { it to "$it" }, seats, stringResource(R.string.play_players), onChange, fill = true)
         }
         fourSeatGame(game) -> {
             RoomDetail(R.string.play_players)
@@ -128,18 +129,26 @@ private fun RoomPlayerCount(game: String, seats: Int, onChange: (Int) -> Unit) {
 
 internal fun defaultSeats(game: String) = when {
     werewolfGame(game) -> WerewolfSettings.MAX_SEATS
+    game == "penyusup" -> PenyusupSettings.DEFAULT_SEATS
     fourSeatGame(game) -> 4
     else -> 2
 }
 
-/** Games a room can seat 2–4 players in; the rest are two-player unless [werewolfGame]. */
+/** Games a room can seat 2–4 players in; the rest are two-player unless [bigTable]. */
 internal fun fourSeatGame(game: String) = game == UlarTanggaGame.id || game == LudoGame.id || game == GapleGame.id || game == BalokGame.id
 
 internal fun werewolfGame(game: String) = game == WerewolfGame.id
 
+/** Seat counts of the games that go past four players, or null for the others. */
+internal fun bigTable(game: String): IntRange? = when {
+    werewolfGame(game) -> WerewolfSettings.MIN_SEATS..WerewolfSettings.MAX_SEATS
+    game == "penyusup" -> PenyusupSettings.MIN_SEATS..PenyusupSettings.MAX_SEATS
+    else -> null
+}
+
 /** Fewest humans allowed to start without filling empty seats with computers. */
 internal fun minHumansOnly(game: String) =
-    if (werewolfGame(game)) WerewolfSettings.MIN_SEATS else 2
+    bigTable(game)?.first ?: 2
 
 @Composable
 private fun RoomHeading(id: Int) = Text(stringResource(id), style = Theme.font(20, FontWeight.Black, Theme.ink))
