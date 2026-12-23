@@ -133,6 +133,9 @@ private val NightBottom = Color(0xFF50386F)
 private val NightInk = Color(0xFFF6EADC)
 private val PlateFace = Color(0xFF241A3D)
 
+/** How long a guest waits for the host to close a reading phase before sending its own "done". */
+private const val READING_GRACE_MS = 2000L
+
 /** The real market, for the menu card (same baked-picture path as the other games). */
 @Composable
 fun PenyusupPreview(modifier: Modifier = Modifier, onReady: () -> Unit = {}) =
@@ -268,6 +271,8 @@ fun PenyusupScreen(table: PenyusupTable, onExit: () -> Unit) {
                 seconds -= 1
             }
             if (!reading) auto = true
+            // The host closes this phase for all; a "done" sent at the same moment is refused.
+            if (reading && !table.isHost) delay(READING_GRACE_MS)
         }
         if (!timerNow || !lifetime.active) return@LaunchedEffect
         if (reading && table.isHost) {
