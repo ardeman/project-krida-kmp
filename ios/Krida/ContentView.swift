@@ -610,11 +610,11 @@ struct ContentView: View {
                             ProgressPill(onClick: { showingProgress = true }, onShop: { showingShop = true })
                             accountMenuButton
                         }
-                        // Bound the row to the screen: an unbounded header grows the
-                        // ZStack and the whole menu shifts, clipping both sides.
+                        // Bound the row to the screen, camera gap included: a wider header
+                        // grows the ZStack and the whole menu shifts, clipping both sides.
                         .padding(.horizontal, side)
-                        .frame(width: outer.size.width, height: PortraitEars.rowHeight(scale: s), alignment: .center)
                         .clearPunchHole(hole, .topTrailing, already: side)
+                        .frame(width: outer.size.width, height: PortraitEars.rowHeight(scale: s), alignment: .center)
                         .padding(.top, earTop)
                     }
                 }

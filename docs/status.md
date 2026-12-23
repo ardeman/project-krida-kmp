@@ -19,6 +19,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
   achievements, missions and cups game lists; a playtest with people; a read-through of the word
   packs.
 
+- **iPhone Duo cover menu (2026-12-23):** the menu was pushed off the right edge by the camera
+  gap in its top row; fixed, checked on the Duo (closed and open) and iPhone 17 simulators. Goes
+  out with the next app release.
+
 - **Play card choices kept (2026-12-23):** the computer's level and the seats in congklak
   and perang kapal, and the pawn colour against computers, now stay after the app is closed,
   like the rules already did. Android and iOS build; closed and reopened on the iPhone 17
