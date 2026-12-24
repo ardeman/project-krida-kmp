@@ -83,7 +83,7 @@ test("search, filters and the newest phone", async () => {
   assert.deepEqual([all.total, all.more, all.next], [4, false, null]);
   assert.deepEqual(all.users[1], {
     name: "Ayu", provider: "google", created: NOW - 3 * DAY, active: NOW,
-    platform: "android", model: "Google Pixel 9a", os: "16", app: "1.0.22", plus: false, plusTest: false,
+    platform: "android", model: "Google Pixel 9a", os: "16", app: "1.0.22", online: false, plus: false, plusTest: false,
   });
   assert.deepEqual(await names({}), ["Budi 100%", "Ayu", "Dewi", "Citra"]);
   assert.deepEqual(await names({ q: "AY" }), ["Ayu"]);
@@ -163,6 +163,24 @@ test("every sort pages through everyone once, in order", async () => {
       assert.deepEqual(values, down ? sorted.reverse() : sorted, name);
     }
   }
+});
+
+test("online comes from the inbox, asked only for recent players", async () => {
+  const { raw, db } = await database();
+  for (const [id, days] of [["now", 0], ["today", 0.5], ["old", 3], ["out", null]]) {
+    raw.prepare("INSERT INTO users VALUES (?,?,?,?)").run(id, id, "google", NOW - 9 * DAY);
+    if (days !== null) raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at) VALUES (?,?,?)").run(id, id, NOW - days * DAY);
+  }
+  const asked = [];
+  const page = await usersPage(db, { sort: "name" }, NOW, async (id) => (asked.push(id), id === "now"));
+  assert.deepEqual(page.users.map((u) => [u.name, u.online]), [["now", true], ["old", false], ["out", false], ["today", false]]);
+  assert.deepEqual(asked.sort(), ["now", "today"]);
+
+  const { Inbox } = await load("inbox");
+  globalThis.WebSocket ??= { OPEN: 1 };
+  const online = async (...states) => (await (await new Inbox({ getWebSockets: () => states.map((readyState) => ({ readyState })) })
+    .fetch(new Request("https://internal/online"))).json()).online;
+  assert.deepEqual([await online(), await online(3), await online(3, 1)], [false, false, true]);
 });
 
 test("only the owner reads the list", async () => {

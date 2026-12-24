@@ -88,7 +88,7 @@ interface Row {
  * value and id, so a sign-up between two pages neither repeats nor skips anyone.
  * Null when the input is malformed.
  */
-export async function usersPage(db: D1Database, input: Record<string, unknown>, now = Date.now()) {
+export async function usersPage(db: D1Database, input: Record<string, unknown>, now = Date.now(), online: (id: string) => Promise<boolean> = async () => false) {
   const text = (key: string) => (typeof input[key] === "string" ? (input[key] as string).trim() : "");
   const q = text("q").slice(0, 80);
   const [platform, provider, activity, cursor] = [text("platform"), text("provider"), text("activity"), typeof input.cursor === "string" ? input.cursor : ""];
@@ -156,9 +156,11 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
   ]);
   const list = rows.results.slice(0, USERS_PAGE);
   const last = list[list.length - 1];
+  // Opening the inbox notes activity at least once a day, so only recent players are asked about.
+  const onlineNow = await Promise.all(list.map((u) => u.active !== null && u.active > now - 2 * DAY_MS && online(u.id)));
   return {
     // Account ids stay here, except inside the cursor.
-    users: list.map(({ id: _, key: __, plus, ...user }) => ({ ...user, plus: plus === 1, plusTest: plus === 2 })),
+    users: list.map(({ id: _, key: __, plus, ...user }, i) => ({ ...user, online: onlineNow[i], plus: plus === 1, plusTest: plus === 2 })),
     next: rows.results.length > USERS_PAGE ? `${last.key}.${last.id}` : null,
     ...(total ? { total: Math.min(total.n, USERS_COUNT_MAX), more: total.n > USERS_COUNT_MAX } : {}),
   };

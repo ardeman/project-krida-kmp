@@ -30,6 +30,8 @@ export interface TesterEnv {
   DB?: D1Database;
   /** Games played and players online (src/stats.ts), for the owner's usage view. */
   STATS?: DurableObjectNamespace;
+  /** Invites inboxes (src/inbox.ts), whose open sockets tell who is online. */
+  INBOXES?: DurableObjectNamespace;
   /** Owner login. Password is a secret (`wrangler secret put OWNER_PASSWORD`). */
   OWNER_EMAIL?: string;
   OWNER_PASSWORD?: string;
@@ -1055,6 +1057,18 @@ async function getUsage(request: Request, env: TesterEnv): Promise<Response> {
   }), 200);
 }
 
+/** The app holds its inbox open on the menus. Slow or failing inboxes count as offline. */
+async function isOnline(env: TesterEnv, userId: string): Promise<boolean> {
+  if (!env.INBOXES) return false;
+  try {
+    const inbox = env.INBOXES.get(env.INBOXES.idFromName(userId));
+    const answer = await inbox.fetch("https://internal/online", { signal: AbortSignal.timeout(2000) });
+    return (await answer.json<{ online: boolean }>()).online;
+  } catch {
+    return false;
+  }
+}
+
 /** The owner's list of registered players, one filtered page at a time. */
 async function postUsers(request: Request, env: TesterEnv): Promise<Response> {
   const actor = await sessionActor(request, env);
@@ -1067,7 +1081,7 @@ async function postUsers(request: Request, env: TesterEnv): Promise<Response> {
     throw e;
   });
   await devicesReady;
-  const page = await usersPage(env.DB!, input);
+  const page = await usersPage(env.DB!, input, Date.now(), (id) => isOnline(env, id));
   return page ? json(page, 200) : json({ error: "bad_request" }, 400);
 }
 

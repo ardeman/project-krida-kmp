@@ -39,6 +39,9 @@ export class Inbox implements DurableObject {
       await this.end(((await request.json()) as { id: string }).id);
       return Response.json({ ok: true });
     }
+    if (path === "/online") {
+      return Response.json({ online: this.ctx.getWebSockets().some((ws) => ws.readyState === WebSocket.OPEN) });
+    }
     if (path === "/clear") {
       for (const ws of this.ctx.getWebSockets()) closeQuietly(ws);
       await this.ctx.storage.deleteAll();

@@ -20,7 +20,7 @@ const relay = "https://krida-relay.ardeman.com";
 const copy = {
   id: {
     title: "User terdaftar — Krida", h1: "User terdaftar", back: "Dashboard", help: "Tentang daftar ini",
-    note: "Hanya pemain yang masuk akun. Terakhir aktif dicatat paling banyak sekali sehari, memakai WIB. Tipe HP, OS, dan versi aplikasi terisi setelah user membuka versi aplikasi yang mengirimnya, dan ikut terhapus saat user keluar atau menghapus akun.",
+    note: "Hanya pemain yang masuk akun. Terakhir aktif dicatat paling banyak sekali sehari, memakai WIB. Titik hijau: online sekarang, aplikasinya terbuka di menu (saat bermain atau di lobi, titik ini hilang). Titik oranye: aktif dalam 7 hari terakhir. Tipe HP, OS, dan versi aplikasi terisi setelah user membuka versi aplikasi yang mengirimnya, dan ikut terhapus saat user keluar atau menghapus akun.",
     search: "Cari nama atau tipe HP", filters: "Filter",
     platform: "Perangkat", anyPlatform: "Semua HP", unknown: "Belum diketahui",
     provider: "Cara masuk", anyProvider: "Semua akun",
@@ -31,7 +31,7 @@ const copy = {
   },
   en: {
     title: "Registered users — Krida", h1: "Registered users", back: "Dashboard", help: "About this list",
-    note: "Signed-in players only. Last active is noted at most once a day, in Jakarta time. Phone model, OS and app version appear once the player opens an app version that sends them, and go away when the player signs out or deletes the account.",
+    note: "Signed-in players only. Last active is noted at most once a day, in Jakarta time. Green dot: online now, with the app open on a menu (it goes away during a game or in a lobby). Orange dot: active in the last 7 days. Phone model, OS and app version appear once the player opens an app version that sends them, and go away when the player signs out or deletes the account.",
     search: "Search name or phone model", filters: "Filters",
     platform: "Device", anyPlatform: "All phones", unknown: "Not known yet",
     provider: "Sign-in", anyProvider: "All accounts",
@@ -103,6 +103,7 @@ const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active
           <div id="users-list" role="rowgroup"></div>
         </div>
         <button class="install-link users-more" type="button" id="users-more" data-more={copy.more} data-retry={copy.retry} hidden>{copy.more}</button>
+        <div class="users-hint" id="users-hint" role="tooltip" hidden></div>
       </section>
     </article>
     <DocFooter lang={lang} />
@@ -166,12 +167,19 @@ const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active
   #users-list :global(.users-tag.is-test) { color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
   #users-list :global(.users-seen) { display: inline-flex; align-items: center; gap: 8px; }
   #users-list :global(.users-seen::before) { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 45%, transparent); }
-  #users-list :global(.users-seen.is-recent::before) { background: #4c9f5b; box-shadow: 0 0 0 3px color-mix(in srgb, #4c9f5b 22%, transparent); }
+  #users-list :global(.users-seen) { cursor: help; }
+  #users-list :global(.users-seen.is-recent::before) { background: #e0913f; }
+  #users-list :global(.users-seen.is-online) { font-weight: 600; }
+  #users-list :global(.users-seen.is-online::before) { background: #4caf60; box-shadow: 0 0 0 3px color-mix(in srgb, #4caf60 28%, transparent); animation: users-online 1.8s ease-in-out infinite; }
+  @keyframes users-online { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, #4caf60 8%, transparent); } }
+  /* One bubble for every row: rows clip what leaves them. */
+  .users-hint { position: fixed; z-index: 20; width: max-content; max-width: min(260px, calc(100vw - 24px)); box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 13px; line-height: 1.4; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); pointer-events: none; }
+  .users-hint[hidden] { display: none; }
   #users-list :global(.is-ghost i) { display: block; width: 70%; height: 14px; border-radius: 99px; background: var(--line); animation: users-pulse 1.2s ease-in-out infinite alternate; }
   #users-list :global(.is-ghost .users-face) { width: 40px; height: 40px; border-radius: 50%; background: var(--line); }
   #users-list :global(.users-empty) { margin: 0; padding: 44px 8px; text-align: center; color: var(--muted); }
   @keyframes users-pulse { to { opacity: 0.45; } }
-  @media (prefers-reduced-motion: reduce) { #users-list :global(.is-ghost i) { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #users-list :global(.is-ghost i), #users-list :global(.users-seen.is-online::before) { animation: none; } }
   @media (max-width: 860px) {
     .users-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .users-tools [type="search"] { grid-column: 1 / -1; }
@@ -257,8 +265,14 @@ const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active
         ? [el("span", "", user.model || (user.platform === "ios" ? "iPhone / iPad" : system))]
         : [el("span", "users-none", t("Belum ada data", "No data yet"))];
       if (details) phone.push(el("small", "", details));
-      const seen = el("span", "users-seen" + (user.active && Date.now() - user.active < 7 * 86400000 ? " is-recent" : ""), lastSeen(user.active));
-      if (user.active) seen.title = dayFormat.format(user.active);
+      const recent = user.active && Date.now() - user.active < 7 * 86400000;
+      const seen = el("span", "users-seen" + (user.online ? " is-online" : recent ? " is-recent" : ""), user.online ? "Online" : lastSeen(user.active));
+      const noted = user.active ? t(" Terakhir tercatat ", " Last noted ") + dayFormat.format(user.active) + "." : "";
+      seen.dataset.hint = user.online
+        ? t("Online sekarang: aplikasinya sedang terbuka di menu.", "Online now: the app is open on a menu.")
+        : recent ? t("Aktif dalam 7 hari terakhir, tidak sedang di menu.", "Active in the last 7 days, not on a menu now.") + noted
+        : user.active ? t("Tidak aktif selama 7 hari atau lebih.", "Not active for 7 days or more.") + noted
+        : t("Sudah keluar dari akunnya di semua perangkat.", "Signed out on every device.");
       const who = el("div");
       who.append(name, via);
       node.append(cell(0, face(user.name || ""), who), cell(1, ...phone), cell(2, joined), cell(3, seen));
@@ -303,7 +317,8 @@ const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active
         : t("0 user", "0 users");
     };
 
-    function load(fresh) {
+    // Quiet: refreshes who is online without dimming the list or reporting a failure.
+    function load(fresh, quiet) {
       if (running) running.abort();
       const control = running = new AbortController();
       const input = filters();
@@ -312,7 +327,7 @@ const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active
       if (sortBy.value !== "joined") input.sort = sortBy.value;
       markSort();
       if (!fresh) input.cursor = next;
-      table.setAttribute("aria-busy", "true");
+      if (!quiet) table.setAttribute("aria-busy", "true");
       more.disabled = true;
       if (fresh && !shown) list.replaceChildren(...ghosts());
       fetch(rootEl.dataset.relay + "/v1/testers/users", {
@@ -328,6 +343,7 @@ const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active
           document.documentElement.dataset.staff = "owner";
           document.documentElement.dataset.auth = "ready";
           const rows = page.users.map(row);
+          hint.hidden = true;
           if (fresh) {
             shown = 0;
             total = page.total;
@@ -352,6 +368,7 @@ const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active
         });
       }).catch((error) => {
         if (error.name === "AbortError" || control !== running) return;
+        if (quiet) return done(control);
         document.documentElement.dataset.auth = "ready";
         status.textContent = t("Daftar belum bisa dimuat. Periksa koneksi, lalu coba lagi.", "The list could not be loaded. Check the connection and try again.");
         if (fresh) {
@@ -370,6 +387,27 @@ const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active
       table.removeAttribute("aria-busy");
       more.disabled = false;
     }
+
+    const hint = byId("users-hint");
+    const showHint = (event) => {
+      const seen = event.target.closest && event.target.closest("[data-hint]");
+      hint.hidden = !seen;
+      if (!seen) return;
+      hint.textContent = seen.dataset.hint;
+      const at = seen.getBoundingClientRect();
+      const box = hint.getBoundingClientRect();
+      hint.style.left = Math.max(12, Math.min(at.left, document.documentElement.clientWidth - box.width - 12)) + "px";
+      hint.style.top = (at.top > box.height + 12 ? at.top - box.height - 8 : at.bottom + 8) + "px";
+    };
+    // Hover with a mouse, tap on a phone.
+    list.addEventListener("pointerover", showHint);
+    list.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") hint.hidden = true; });
+    document.addEventListener("click", showHint);
+    addEventListener("scroll", () => { hint.hidden = true; }, { passive: true });
+    // Every half minute, while the first page is all that is loaded and the tab is in view.
+    setInterval(() => {
+      if (!document.hidden && !running && shown && shown <= 50 && hint.hidden) load(true, true);
+    }, 30000);
 
     let typing = 0;
     form.addEventListener("submit", (event) => { event.preventDefault(); clearTimeout(typing); load(true); });

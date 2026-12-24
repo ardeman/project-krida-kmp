@@ -748,9 +748,10 @@ players, 50 at a time. Body, all optional: `q` (part of a name or phone model),
 or `idle` for none in 30 days), `plus: true`, `sort`
 (`joined`, the default, `active`, both newest first, `name`, or `joined_asc`, `active_asc`,
 `name_desc`), and `cursor`, which belongs to the same `sort`. It answers `{users: [{name, provider,
-created, active, platform, model, os, app, plus, plusTest}], next, total, more}`: times in ms, `active` null
+created, active, online, platform, model, os, app, plus, plusTest}], next, total, more}`: times in ms, `active` null
 without a session, phone fields null when not known. `next` is the cursor of the next page or null;
-`plusTest` marks a Plus bought in a store's test mode; `plus` and the
+`online`: the app is open on a menu now, that is, its invites
+inbox socket is open (a board or lobby closes it); nothing is stored for it. `plusTest` marks a Plus bought in a store's test mode; `plus` and the
 `plus` filter leave it out. `total` comes with the first page only and stops at 1000, with `more: true` beyond that. A bad
 value is `bad_request` (400).
 
