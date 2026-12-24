@@ -69,8 +69,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import com.ardeman.krida.R
 import com.ardeman.krida.account.BotFace
 import com.ardeman.krida.account.SeatAvatar
@@ -78,6 +78,8 @@ import com.ardeman.krida.account.avatarOf
 import com.ardeman.krida.account.isBot
 import com.ardeman.krida.ads.Ads
 import com.ardeman.krida.congklak.VoxelPreview
+import com.ardeman.krida.core.games.PenyusupCue
+import com.ardeman.krida.core.games.PenyusupCues
 import com.ardeman.krida.core.games.PenyusupMarket
 import com.ardeman.krida.core.games.PenyusupMove
 import com.ardeman.krida.core.games.PenyusupPack
@@ -86,6 +88,7 @@ import com.ardeman.krida.core.games.PenyusupPhase
 import com.ardeman.krida.core.games.PenyusupRules
 import com.ardeman.krida.core.games.PenyusupState
 import com.ardeman.krida.core.games.PenyusupText
+import com.ardeman.krida.core.games.PenyusupTimedCue
 import com.ardeman.krida.core.progress.Ranked
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.core.protocol.PenyusupClaims
@@ -94,6 +97,8 @@ import com.ardeman.krida.ui.Clay
 import com.ardeman.krida.ui.CountdownNotice
 import com.ardeman.krida.ui.EmoteHud
 import com.ardeman.krida.ui.FinaleEntry
+import com.ardeman.krida.ui.GameLifetime
+import com.ardeman.krida.ui.GameMusic
 import com.ardeman.krida.ui.HostLeaveConfirm
 import com.ardeman.krida.ui.LinkDots
 import com.ardeman.krida.ui.LocalTallWindow
@@ -114,7 +119,9 @@ import com.ardeman.krida.ui.rememberGameLifetime
 import com.ardeman.krida.ui.rememberGameNote
 import com.ardeman.krida.werewolf.ClaimEvent
 import kotlin.random.Random
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val rules = PenyusupRules()
 
@@ -185,13 +192,17 @@ fun PenyusupScreen(table: PenyusupTable, onExit: () -> Unit) {
     var autoResume by remember { mutableIntStateOf(0) }
     val finished = rules.isFinished(state)
     val still = reduceMotion()
+    val cues = remember(lifetime) { CuePlayer(lifetime).also { it.still = still } }
+    GameMusic(Sounds.Music.Penyusup)
+    LaunchedEffect(cues) { cues.play(PenyusupCues.opening(state)) }
 
     DisposableEffect(table) {
         table.onUpdate = { update ->
             if (lifetime.active) {
                 val before = state
                 val next = update.state
-                playEffects(before, next, me)
+                if (rules.isFinished(before)) cues.still = still
+                cues.play(PenyusupCues.between(before, next, me, cues.still))
                 state = next
                 if (next.phase != before.phase || next.round != before.round) {
                     picked = null
@@ -289,6 +300,7 @@ fun PenyusupScreen(table: PenyusupTable, onExit: () -> Unit) {
     fun skip() {
         market?.skipBeat()
         beating = false
+        cues.skip()
     }
     fun tapSeat(seat: Int) {
         val ask = asking
@@ -464,18 +476,62 @@ private fun pickable(state: PenyusupState, me: Int): List<Int> = when (state.pha
     else -> emptyList()
 }
 
-private fun playEffects(before: PenyusupState, after: PenyusupState, me: Int) {
-    val votes = { s: PenyusupState -> (0 until s.players).count { s.hasVoted(it) } }
-    when {
-        after.caught != null && before.caught == null ->
-            Sounds.play(if (after.caught == true) Sounds.Effect.Bell else Sounds.Effect.Fall)
-        after.round != before.round || (after.phase == PenyusupPhase.LOOK && before.phase != PenyusupPhase.LOOK) ->
-            Sounds.play(Sounds.Effect.Shuffle)
-        after.phase == PenyusupPhase.REVOTE && before.phase == PenyusupPhase.VOTE -> Sounds.play(Sounds.Effect.Vote)
-        votes(after) > votes(before) -> Sounds.play(Sounds.Effect.Vote)
-        after.phase == PenyusupPhase.CLUE && me in rules.actingSeats(after) && me !in rules.actingSeats(before).takeIf { before.phase == PenyusupPhase.CLUE }.orEmpty() ->
-            Sounds.play(Sounds.Effect.Turn)
-        after.clues.size > before.clues.size -> Sounds.play(Sounds.Effect.Place)
+/** Plays the shared cues on time; a new line replaces what was still waiting. */
+private class CuePlayer(private val lifetime: GameLifetime) {
+    /** Motions are off, so a reveal is heard at once. */
+    var still = false
+    private var pending: Job? = null
+    private var hurry = false
+
+    fun play(cues: List<PenyusupTimedCue>) {
+        if (cues.none { it.cue.spoken }) {
+            cues.forEach { sound(it.cue) }
+            return
+        }
+        pending?.cancel()
+        hurry = false
+        pending = lifetime.scope.launch {
+            var now = 0L
+            for (timed in cues) {
+                while (now < timed.atMs && !hurry) {
+                    delay(CUE_TICK_MS)
+                    now += CUE_TICK_MS
+                }
+                if (hurry) {
+                    hurry = false
+                    now = maxOf(now, timed.atMs)
+                }
+                sound(timed.cue)
+            }
+        }
+    }
+
+    /** The motion was skipped: the next waiting cue plays now, the rest keep their distance. */
+    fun skip() {
+        still = true
+        hurry = pending?.isActive == true
+    }
+
+    private fun sound(cue: PenyusupCue) = when (cue) {
+        PenyusupCue.DEAL -> Sounds.play(Sounds.Effect.Card)
+        PenyusupCue.TURN -> Sounds.play(Sounds.Effect.Turn)
+        PenyusupCue.CLUE -> Sounds.play(Sounds.Effect.Place)
+        PenyusupCue.VOTE -> Sounds.play(Sounds.Effect.Vote)
+        PenyusupCue.UNMASK -> Sounds.play(Sounds.Effect.Unmask)
+        PenyusupCue.ESCAPE -> Sounds.play(Sounds.Effect.Escape)
+        PenyusupCue.SAY_LOOK -> Sounds.say(Sounds.Line.Look)
+        PenyusupCue.SAY_CLUE -> Sounds.say(Sounds.Line.Clue)
+        PenyusupCue.SAY_WHO -> Sounds.say(Sounds.Line.Who)
+        PenyusupCue.SAY_REVOTE -> Sounds.say(Sounds.Line.Revote)
+        PenyusupCue.SAY_CAUGHT -> Sounds.say(Sounds.Line.Caught)
+        PenyusupCue.SAY_ESCAPED -> Sounds.say(Sounds.Line.Escaped)
+        PenyusupCue.SAY_GUESS -> Sounds.say(Sounds.Line.Guess)
+        PenyusupCue.SAY_WIN -> Sounds.say(Sounds.Line.Win)
+        PenyusupCue.SAY_LOSE -> Sounds.say(Sounds.Line.Lose)
+    }
+
+    private companion object {
+        const val CUE_TICK_MS = 50L
     }
 }
 
@@ -1115,7 +1171,7 @@ private fun PeekCard(table: PenyusupTable, state: PenyusupState, pack: PenyusupP
                     .clay(RoundedCornerShape(14.dp), if (holding) Theme.chip else Theme.surface, Clay.Control)
                     .pointerInput(state.round, seat) {
                         detectTapGestures(onPress = {
-                            Sounds.play(Sounds.Effect.Peek)
+                            Sounds.play(Sounds.Effect.Card)
                             holding = true
                             tryAwaitRelease()
                             holding = false

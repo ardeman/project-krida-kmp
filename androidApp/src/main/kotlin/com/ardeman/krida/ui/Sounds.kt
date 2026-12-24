@@ -96,6 +96,10 @@ object Sounds {
         Gong(R.raw.sfx_gong, 1f),
         Kendang(R.raw.sfx_kendang, 0.9f),
         Flourish(R.raw.sfx_flourish, 0.9f),
+        // Penyusup: a word card turned over, the impostor unmasked, the impostor slipping away.
+        Card(R.raw.sfx_card, 0.7f),
+        Unmask(R.raw.sfx_unmask, 0.9f),
+        Escape(R.raw.sfx_escape, 0.9f),
     }
 
     /** Each line in Indonesian and in English; [english] picks which one is spoken. */
@@ -148,6 +152,13 @@ object Sounds {
         LineClear(R.raw.vo_line_clear, R.raw.vo_line_clear_en),
         Combo(R.raw.vo_combo, R.raw.vo_combo_en),
         NoRoom(R.raw.vo_no_room, R.raw.vo_no_room_en),
+        Look(R.raw.vo_look, R.raw.vo_look_en),
+        Clue(R.raw.vo_clue, R.raw.vo_clue_en),
+        Who(R.raw.vo_who, R.raw.vo_who_en),
+        Revote(R.raw.vo_revote, R.raw.vo_revote_en),
+        Caught(R.raw.vo_caught, R.raw.vo_caught_en),
+        Escaped(R.raw.vo_escaped, R.raw.vo_escaped_en),
+        Guess(R.raw.vo_guess, R.raw.vo_guess_en),
     }
 
     /** Background loops: the menu's gamelan, one per game, and werewolf's moods. */
@@ -162,6 +173,7 @@ object Sounds {
         WerewolfNight(R.raw.bgm_werewolf_night),
         WerewolfDay(R.raw.bgm_werewolf_day),
         WerewolfVote(R.raw.bgm_werewolf_vote),
+        Penyusup(R.raw.bgm_penyusup),
     }
 
     private const val PREFS = "sounds"

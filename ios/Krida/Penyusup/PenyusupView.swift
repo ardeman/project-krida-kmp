@@ -79,6 +79,11 @@ final class PenyusupGameModel: ObservableObject {
     private var timerKey: String?
     private var autoResume = 0
     private var shownClaim: Int
+    /// Motions are off (reduced, or skipped this match), so a reveal is heard at once.
+    private var still = UIAccessibility.isReduceMotionEnabled
+    /// Cues still waiting, and whether the next one should play now.
+    private var waiting = false
+    private var hurry = false
 
     init(table: PenyusupTable) {
         self.table = table
@@ -95,6 +100,7 @@ final class PenyusupGameModel: ObservableObject {
         syncTimer()
         scheduleBots()
         scheduleTalk()
+        play(PenyusupCues.shared.opening(state: state))
     }
 
     var me: Int { table.mySeat }
@@ -106,7 +112,8 @@ final class PenyusupGameModel: ObservableObject {
     private func update(_ next: PenyusupState) {
         guard lifetime.active else { return }
         let before = state
-        playEffects(before, next)
+        if penyusupRules.isFinished(state: before) { still = UIAccessibility.isReduceMotionEnabled }
+        play(PenyusupCues.shared.between(before: before, after: next, me: Int32(me), still: still))
         state = next
         if next.phase != before.phase || next.round != before.round {
             picked = nil
@@ -264,6 +271,8 @@ final class PenyusupGameModel: ObservableObject {
     func skipBeat() {
         scene.skipBeat()
         beating = false
+        still = true
+        hurry = waiting
         scheduleBots()
     }
 
@@ -281,22 +290,49 @@ final class PenyusupGameModel: ObservableObject {
         sounds.stopGameAudio()
     }
 
-    private func playEffects(_ before: PenyusupState, _ after: PenyusupState) {
-        let phase = PenyusupPhase.shared
-        let votes: (PenyusupState) -> Int = { s in s.seats.filter { s.voted($0) }.count }
-        let myClue: (PenyusupState) -> Bool = { s in s.phase == phase.CLUE && s.acting.contains(self.me) }
-        if let caught = after.caught, before.caught == nil {
-            sounds.play(caught.boolValue ? .bell : .fall)
-        } else if after.round != before.round || (after.phase == phase.LOOK && before.phase != phase.LOOK) {
-            sounds.play(.shuffle)
-        } else if after.phase == phase.REVOTE && before.phase == phase.VOTE {
-            sounds.play(.vote)
-        } else if votes(after) > votes(before) {
-            sounds.play(.vote)
-        } else if myClue(after) && !myClue(before) {
-            sounds.play(.turn)
-        } else if after.clues.count > before.clues.count {
-            sounds.play(.place)
+    /// Plays the shared cues on time; a new line replaces what was still waiting.
+    private func play(_ cues: [PenyusupTimedCue]) {
+        guard cues.contains(where: \.cue.spoken) else {
+            cues.forEach { sound($0.cue) }
+            return
+        }
+        hurry = false
+        lifetime.launch("cues") { [self] in
+            waiting = true
+            var now: Int64 = 0
+            for timed in cues {
+                while now < timed.atMs && !hurry {
+                    try await Task.sleep(for: .milliseconds(50))
+                    now += 50
+                }
+                if hurry {
+                    hurry = false
+                    now = max(now, timed.atMs)
+                }
+                sound(timed.cue)
+            }
+            waiting = false
+        }
+    }
+
+    private func sound(_ cue: PenyusupCue) {
+        switch cue {
+        case .deal: sounds.play(.card)
+        case .turn: sounds.play(.turn)
+        case .clue: sounds.play(.place)
+        case .vote: sounds.play(.vote)
+        case .unmask: sounds.play(.unmask)
+        case .escape: sounds.play(.escape)
+        case .sayLook: sounds.say(.look)
+        case .sayClue: sounds.say(.clue)
+        case .sayWho: sounds.say(.who)
+        case .sayRevote: sounds.say(.revote)
+        case .sayCaught: sounds.say(.caught)
+        case .sayEscaped: sounds.say(.escaped)
+        case .sayGuess: sounds.say(.guess)
+        case .sayWin: sounds.say(.win)
+        case .sayLose: sounds.say(.lose)
+        default: break
         }
     }
 }
@@ -386,6 +422,7 @@ struct PenyusupView: View {
         .onChange(of: table.claims.last?.n) { _, _ in model.showClaim(table.claims.last) }
         // A computer took over a seat: it may be its turn.
         .onChange(of: table.botSeats) { _, _ in model.scheduleBots() }
+        .gameMusic(.penyusup)
         .onGameRemoval { model.stop() }
         .sheet(isPresented: $showRules) { PenyusupRulesSheet() }
     }
@@ -1257,7 +1294,7 @@ private struct PeekCard: View {
         .frame(maxWidth: 460 * s)
         .clay(RoundedRectangle(cornerRadius: 20 * s))
         .onChange(of: pressing) { _, on in
-            if on { Sounds.shared.play(.peek) } else { seen = true }
+            if on { Sounds.shared.play(.card) } else { seen = true }
         }
     }
 }
