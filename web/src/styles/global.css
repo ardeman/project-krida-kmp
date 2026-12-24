@@ -386,7 +386,7 @@ h2 {
 }
 h3 { margin: 10px 0 2px; font-size: 18px; }
 
-/* Games — 7 cards: 4 + 3 on desktop, 2-col on phone */
+/* Games — 8 cards: 4 × 2 on desktop, 2-col on tablet and phone */
 .games {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -394,8 +394,10 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
 }
 .game {
   position: relative;
+  display: flex;
+  flex-direction: column;
   margin: 0;
-  padding: 16px 16px 20px;
+  padding: 8px 8px 16px;
   border: 2px solid transparent;
   border-radius: var(--radius);
   background:
@@ -404,32 +406,48 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
   box-shadow: var(--clay-shadow);
   transition: transform var(--ease), box-shadow var(--ease);
 }
-/* Painted clay cap. Taller than the corner radius, so the arc does not swallow it. */
-.game::before {
+.game > :not(.game-art) { margin-left: 8px; margin-right: 8px; }
+.game h3 { margin-top: 14px; margin-bottom: 4px; }
+/* The board on its own colour, which shows where the picture is transparent. */
+.game-art {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: calc(var(--radius) - 9px);
+  background: radial-gradient(
+    circle at 50% 30%,
+    color-mix(in srgb, #fff 30%, var(--game-accent)),
+    var(--game-accent) 60%,
+    color-mix(in srgb, #000 26%, var(--game-accent))
+  );
+}
+.game-art::after {
   content: "";
   position: absolute;
-  z-index: 0;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 54px;
-  border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, #fff 34%, var(--game-accent, var(--line))) 0%,
-    var(--game-accent, var(--line)) 42%,
-    color-mix(in srgb, #000 16%, var(--game-accent, var(--line))) 100%
-  );
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.32),
-    0 1px 0 color-mix(in srgb, #000 20%, var(--game-accent, var(--line)));
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.24), inset 0 -34px 28px -22px rgba(0, 0, 0, 0.45);
 }
-.game > * { position: relative; z-index: 1; }
-.game .voxel { filter: drop-shadow(0 7px 5px rgba(43, 33, 26, 0.22)); }
+.game-art img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 320ms ease; }
+.game .players {
+  position: absolute;
+  z-index: 1;
+  left: 8px;
+  bottom: 8px;
+  margin: 0 !important;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(24, 17, 12, 0.78);
+  color: #fff7ec !important;
+  font-size: 12px;
+  text-transform: none;
+}
 .game:hover {
   transform: translateY(-3px);
   box-shadow: var(--clay-shadow-lift);
 }
+.game:hover .game-art img { transform: scale(1.05); }
+.game:focus-within:has(a:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
 .game p, .feature p, .mode p { color: var(--muted); margin: 0; }
 .players {
   font-size: 13px;
@@ -440,8 +458,12 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
   margin: 0 0 6px !important;
 }
 
-.game-rules { margin-top: 8px !important; }
-.game-rules a { color: var(--accent); font-weight: 600; }
+/* On the bottom line of every card; the link covers the whole card. */
+.game-rules { margin-top: auto !important; padding-top: 12px; }
+.game-rules a { color: var(--accent); font-weight: 600; text-decoration: none; outline: none; }
+.game-rules a::before { content: ""; position: absolute; z-index: 2; inset: 0; border-radius: var(--radius); }
+.game-rules a::after { content: " →"; }
+.game:hover .game-rules a { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Modes */
 .modes {
@@ -601,6 +623,7 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
 }
 
 @media (max-width: 860px) {
+  .games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero {
     grid-template-columns: 1fr;
     padding-top: 12px;
@@ -611,10 +634,10 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
 }
 
 @media (max-width: 560px) {
-  .games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .games { gap: 10px; }
   .modes { grid-template-columns: 1fr; }
   .features { grid-template-columns: 1fr; }
-  .game { padding: 14px 12px 16px; }
+  .game { padding: 6px 6px 14px; }
   .footer-copy,
   .footer-doc .footer-copy {
     margin-left: 0;
@@ -658,7 +681,7 @@ h3 { margin: 10px 0 2px; font-size: 18px; }
   html { scroll-behavior: auto; }
   .hop { animation: none; }
   .pill, .game, .mode, .feature, .hero-uji a, .uji-tabs a, .uji-tabs button { transition: none; }
-  .game:hover, .mode:hover, .feature:hover, .hero-uji a:hover, .uji-tabs a:hover, .uji-tabs button:hover { transform: none; }
+  .game:hover, .game:hover .game-art img, .mode:hover, .feature:hover, .hero-uji a:hover, .uji-tabs a:hover, .uji-tabs button:hover { transform: none; }
 }
 
 .notfound {
