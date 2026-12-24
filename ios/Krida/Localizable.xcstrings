@@ -10913,6 +10913,22 @@
         }
       }
     },
+    "Win 1 impostor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win 1 impostor"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menang 1 penyusup"
+          }
+        }
+      }
+    },
     "Roll 3 sixes": {
       "localizations": {
         "en": {

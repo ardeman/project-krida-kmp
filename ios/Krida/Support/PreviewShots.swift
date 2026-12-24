@@ -88,7 +88,7 @@ enum PreviewShots {
 /// The card pictures. The build ships one per game (`card-preview-<name>`); a missing
 /// picture is still drawn once on first launch and kept in the cache.
 enum PreviewStore {
-    static let cardNames = ["congklak", "ular", "ludo", "perang", "gaple", "balok", "werewolf"]
+    static let cardNames = ["congklak", "ular", "ludo", "perang", "gaple", "balok", "werewolf", "penyusup"]
     /// Bump to drop pictures already cached on devices (3: perang kapal ships were clipped).
     private static let revision = 3
 

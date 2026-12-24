@@ -799,6 +799,7 @@
     <string name="progress_mission_win_kapal">Win 1 battleship</string>
     <string name="progress_mission_win_balok">Win 1 balok</string>
     <string name="progress_mission_win_werewolf">Win 1 werewolf</string>
+    <string name="progress_mission_win_penyusup">Win 1 impostor</string>
     <string name="progress_mission_roll_six">Roll 3 sixes</string>
     <string name="progress_mission_clear_line">Clear 2 lines</string>
     <string name="progress_mission_capture">Capture 3 times</string>

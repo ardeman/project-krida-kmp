@@ -1,7 +1,7 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-12-23.
+file in the same commit when an item is done or a new one comes up. Last updated 2026-12-24.
 
 ## Next
 
@@ -17,9 +17,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
   relay accepts the game for 3–8 seats; no online match has been played on it yet. The relay's
   weekly cup list leaves it out on purpose: a longer list changes which game each week gets, even
   mid-week, and released apps can't play it. Open: a full match between two
-  real phones (Bluetooth, Wi‑Fi, online); its own sounds; the baked menu card picture; the
-  achievements, missions and cups game lists; a playtest with people; a read-through of the word
-  packs.
+  real phones (Bluetooth, Wi‑Fi, online); its own sounds; a playtest with people; a read-through
+  of the word packs. Added 2026-12-24: two achievements (first win, 10 wins), the daily mission
+  "win 1 impostor", its place in "play every game", and the baked menu card picture. The relay
+  must be deployed with these before the app release, or it refuses the new mission's stars.
 
 - **iPhone Duo cover menu (2026-12-23):** the menu was pushed off the right edge by the camera
   gap in its top row; fixed, checked on the Duo (closed and open) and iPhone 17 simulators. Goes

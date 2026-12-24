@@ -33,6 +33,7 @@ object Missions {
         Def("win_kapal_1", Kind.WIN_GAME, "perang_kapal", 1),
         Def("win_balok_1", Kind.WIN_GAME, "balok", 1),
         Def("win_werewolf_1", Kind.WIN_GAME, "werewolf", 1),
+        Def("win_penyusup_1", Kind.WIN_GAME, "penyusup", 1),
         Def("roll_six_3", Kind.ROLL_SIX, null, 3),
         Def("clear_line_2", Kind.CLEAR_LINE, null, 2),
         Def("capture_3", Kind.CAPTURE, null, 3),

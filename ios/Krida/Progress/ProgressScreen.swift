@@ -338,6 +338,7 @@ struct ProgressScreen: View {
         case "win_kapal_1": return "Win 1 battleship"
         case "win_balok_1": return "Win 1 balok"
         case "win_werewolf_1": return "Win 1 werewolf"
+        case "win_penyusup_1": return "Win 1 impostor"
         case "roll_six_3": return "Roll 3 sixes"
         case "clear_line_2": return "Clear 2 lines"
         case "capture_3": return "Capture 3 times"
@@ -549,6 +550,7 @@ private struct AchievementBadge: View {
         case "perang_kapal": return Color(hex: 0x1B4F72)
         case "gaple": return Color(hex: 0x7B2D3B)
         case "werewolf": return Color(hex: 0x1A2332)
+        case "penyusup": return Color(hex: 0x3B2752)
         case "congklak", "balok": return Theme.wood
         default: return Theme.accent
         }
@@ -629,6 +631,10 @@ private struct AchievementBadge: View {
             rect(0.06, 0.06, 0.42, 0.42, 0.09); rect(0.06, 0.52, 0.42, 0.42, 0.09); rect(0.52, 0.52, 0.42, 0.42, 0.09)
         case "werewolf": // crescent moon
             dot(0.5, 0.5, 0.46); dot(0.7, 0.34, 0.38, cut)
+        case "penyusup": // hat over an eye mask
+            rect(0.24, 0.04, 0.52, 0.4, 0.1); rect(0.0, 0.36, 1.0, 0.13, 0.06)
+            rect(0.1, 0.58, 0.8, 0.34, 0.16)
+            dot(0.32, 0.75, 0.09, cut); dot(0.68, 0.75, 0.09, cut)
         case "play_all": // trophy
             var cup = Path()
             cup.move(to: p(0.2, 0.06)); cup.addLine(to: p(0.8, 0.06))

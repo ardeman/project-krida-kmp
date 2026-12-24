@@ -517,6 +517,7 @@ private fun missionTitle(id: String): String = stringResource(
         "win_kapal_1" -> R.string.progress_mission_win_kapal
         "win_balok_1" -> R.string.progress_mission_win_balok
         "win_werewolf_1" -> R.string.progress_mission_win_werewolf
+        "win_penyusup_1" -> R.string.progress_mission_win_penyusup
         "roll_six_3" -> R.string.progress_mission_roll_six
         "clear_line_2" -> R.string.progress_mission_clear_line
         "capture_3" -> R.string.progress_mission_capture
@@ -574,6 +575,7 @@ private fun badgeGameColor(id: String?): Color = when (id) {
     "perang_kapal" -> Color(0xFF1B4F72)
     "gaple" -> Color(0xFF7B2D3B)
     "werewolf" -> Color(0xFF1A2332)
+    "penyusup" -> Color(0xFF3B2752)
     "congklak", "balok" -> Theme.wood
     else -> Theme.accent
 }
@@ -662,6 +664,11 @@ private fun DrawScope.badgeGlyph(id: String, o: Offset, b: Float, ink: Color, cu
         }
         "werewolf" -> { // crescent moon
             dot(0.5f, 0.5f, 0.46f); dot(0.7f, 0.34f, 0.38f, cut)
+        }
+        "penyusup" -> { // hat over an eye mask
+            rect(0.24f, 0.04f, 0.52f, 0.4f, 0.1f); rect(0.0f, 0.36f, 1.0f, 0.13f, 0.06f)
+            rect(0.1f, 0.58f, 0.8f, 0.34f, 0.16f)
+            dot(0.32f, 0.75f, 0.09f, cut); dot(0.68f, 0.75f, 0.09f, cut)
         }
         "play_all" -> { // trophy
             drawPath(Path().apply {

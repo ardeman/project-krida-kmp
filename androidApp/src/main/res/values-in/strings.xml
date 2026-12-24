@@ -781,6 +781,7 @@
     <string name="progress_mission_win_kapal">Menang 1 perang kapal</string>
     <string name="progress_mission_win_balok">Menang 1 balok</string>
     <string name="progress_mission_win_werewolf">Menang 1 werewolf</string>
+    <string name="progress_mission_win_penyusup">Menang 1 penyusup</string>
     <string name="progress_mission_roll_six">Lempar 3 angka 6</string>
     <string name="progress_mission_clear_line">Hapus 2 baris</string>
     <string name="progress_mission_capture">Tangkap 3 kali</string>
