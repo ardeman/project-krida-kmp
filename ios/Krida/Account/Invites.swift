@@ -1,7 +1,8 @@
 import Foundation
 
 /// Friend invites ("Invites" in docs/protocol.md). Receiving: the inbox socket, open while
-/// the app is signed in and shows a menu; `current` is the invite to show. Sending: the host
+/// the app is signed in and in front; `current` is the invite to show, on a menu only. The
+/// same socket tells the relay whether a game is on (`playing`). Sending: the host
 /// of an online room invites a friend, and `sent` remembers it for the lobby's picker. Same
 /// behavior as Android (`account/Invites.kt`).
 @MainActor
@@ -59,7 +60,12 @@ final class Invites: ObservableObject {
     @Published var sendFailed = false
 
     /// The invite to show over the menus: the oldest one still open.
-    var current: Invite? { received.first }
+    var current: Invite? { received.first { $0.until > Date() } }
+
+    /// A game board is open (not a lobby). Told to the relay on every change and connect.
+    var playing = false {
+        didSet { if playing != oldValue { sendStatus() } }
+    }
 
     private var socket: URLSessionWebSocketTask?
     private var inbox: Task<Void, Never>?
@@ -86,6 +92,10 @@ final class Invites: ObservableObject {
         expire(id)
         guard let data = try? JSONEncoder().encode(["type": "dismiss", "id": id]), let text = String(data: data, encoding: .utf8) else { return }
         socket?.send(.string(text)) { _ in }
+    }
+
+    private func sendStatus() {
+        socket?.send(.string(#"{"type":"status","playing":\#(playing)}"#)) { _ in }
     }
 
     /// The invite's two minutes are over.
@@ -122,6 +132,8 @@ final class Invites: ObservableObject {
             let task = URLSession.shared.webSocketTask(with: request)
             socket = task
             task.resume()
+            // Queued until the socket opens. A new socket counts as not playing.
+            if playing { sendStatus() }
             let pinger = Task {
                 while !Task.isCancelled {
                     do { try await Task.sleep(for: .seconds(Self.pingSeconds)) } catch { return }

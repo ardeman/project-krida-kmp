@@ -1,3 +1,4 @@
+import type { Presence } from "./inbox";
 import {
   PARTNER_SCHEMA, partnerCode, partnerSummary, reviewPartner, reviewQueue, staffPromos, MIN_PAYOUT, HOLD_MS,
   payoutBalance, payoutHistory, validWithdrawal, requestPayout, cancelPayout, startPayout, closePayout,
@@ -1057,15 +1058,16 @@ async function getUsage(request: Request, env: TesterEnv): Promise<Response> {
   }), 200);
 }
 
-/** The app holds its inbox open on the menus. Slow or failing inboxes count as offline. */
-async function isOnline(env: TesterEnv, userId: string): Promise<boolean> {
-  if (!env.INBOXES) return false;
+/** The app holds its inbox open while in front. Slow or failing inboxes count as offline. */
+async function presenceOf(env: TesterEnv, userId: string): Promise<Presence> {
+  const offline = { online: false, playing: false };
+  if (!env.INBOXES) return offline;
   try {
     const inbox = env.INBOXES.get(env.INBOXES.idFromName(userId));
     const answer = await inbox.fetch("https://internal/online", { signal: AbortSignal.timeout(2000) });
-    return (await answer.json<{ online: boolean }>()).online;
+    return await answer.json<Presence>();
   } catch {
-    return false;
+    return offline;
   }
 }
 
@@ -1081,7 +1083,7 @@ async function postUsers(request: Request, env: TesterEnv): Promise<Response> {
     throw e;
   });
   await devicesReady;
-  const page = await usersPage(env.DB!, input, Date.now(), (id) => isOnline(env, id));
+  const page = await usersPage(env.DB!, input, Date.now(), (id) => presenceOf(env, id));
   return page ? json(page, 200) : json({ error: "bad_request" }, 400);
 }
 

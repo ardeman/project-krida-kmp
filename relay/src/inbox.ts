@@ -1,8 +1,9 @@
 /**
  * Invites inbox (online step 10c): one Durable Object per account. The app keeps a
- * WebSocket open on `/v1/inbox` while it is signed in and shows a menu, and invites from
- * friends arrive on it. An invite is kept for two minutes, so an app that opens a menu in
- * that time still gets it. Sockets hibernate; an idle inbox costs nothing. Messages are
+ * WebSocket open on `/v1/inbox` while it is signed in and in front (up to 1.0.21 only on a
+ * menu), and invites from friends arrive on it. An invite is kept for two minutes, so an app
+ * that opens in that time still gets it. The app also says whether a game is on, which stays
+ * with the socket only. Sockets hibernate; an idle inbox costs nothing. Messages are
  * documented under "Invites" in docs/protocol.md.
  */
 
@@ -11,6 +12,12 @@ export const INVITE_MS = 2 * 60_000;
 /** Devices of one account listening at once; a further one replaces the oldest. */
 const MAX_SOCKETS = 4;
 const MAX_MESSAGE = 256;
+
+/** What the owner's user list shows: the app is open, and a game is on in it. */
+export interface Presence {
+  online: boolean;
+  playing: boolean;
+}
 
 export interface Invite {
   id: string;
@@ -40,7 +47,9 @@ export class Inbox implements DurableObject {
       return Response.json({ ok: true });
     }
     if (path === "/online") {
-      return Response.json({ online: this.ctx.getWebSockets().some((ws) => ws.readyState === WebSocket.OPEN) });
+      const open = this.ctx.getWebSockets().filter((ws) => ws.readyState === WebSocket.OPEN);
+      const presence: Presence = { online: open.length > 0, playing: open.some((ws) => ws.deserializeAttachment()?.playing === true) };
+      return Response.json(presence);
     }
     if (path === "/clear") {
       for (const ws of this.ctx.getWebSockets()) closeQuietly(ws);
@@ -56,12 +65,14 @@ export class Inbox implements DurableObject {
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
-  /** The app answered an invite (Not now or Join): forget it on every device. */
+  /** An answered invite (Not now or Join) is forgotten on every device; `status` is kept with its socket. */
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     if (typeof message !== "string" || message.length > MAX_MESSAGE) return;
     try {
-      const value = JSON.parse(message) as { type?: unknown; id?: unknown };
+      const value = JSON.parse(message) as { type?: unknown; id?: unknown; playing?: unknown };
       if (value.type === "dismiss" && typeof value.id === "string") await this.end(value.id, ws);
+      // The attachment survives hibernation and goes away with the socket.
+      if (value.type === "status" && typeof value.playing === "boolean") ws.serializeAttachment({ playing: value.playing });
     } catch {
       // Not JSON; ignored.
     }

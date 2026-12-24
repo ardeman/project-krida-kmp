@@ -3,6 +3,7 @@
  * phone each signed-in session reports. The search text travels in the body, so names never
  * end up in a URL.
  */
+import type { Presence } from "./inbox";
 import { APPLE_MODELS } from "./apple-models";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -83,12 +84,14 @@ interface Row {
   plus: number | null;
 }
 
+const OFFLINE: Presence = { online: false, playing: false };
+
 /**
  * One page, newest accounts first unless `sort` says otherwise. The cursor is the last row's sort
  * value and id, so a sign-up between two pages neither repeats nor skips anyone.
  * Null when the input is malformed.
  */
-export async function usersPage(db: D1Database, input: Record<string, unknown>, now = Date.now(), online: (id: string) => Promise<boolean> = async () => false) {
+export async function usersPage(db: D1Database, input: Record<string, unknown>, now = Date.now(), presence: (id: string) => Promise<Presence> = async () => OFFLINE) {
   const text = (key: string) => (typeof input[key] === "string" ? (input[key] as string).trim() : "");
   const q = text("q").slice(0, 80);
   const [platform, provider, activity, cursor] = [text("platform"), text("provider"), text("activity"), typeof input.cursor === "string" ? input.cursor : ""];
@@ -157,10 +160,10 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
   const list = rows.results.slice(0, USERS_PAGE);
   const last = list[list.length - 1];
   // Opening the inbox notes activity at least once a day, so only recent players are asked about.
-  const onlineNow = await Promise.all(list.map((u) => u.active !== null && u.active > now - 2 * DAY_MS && online(u.id)));
+  const current = await Promise.all(list.map((u) => (u.active !== null && u.active > now - 2 * DAY_MS ? presence(u.id) : OFFLINE)));
   return {
     // Account ids stay here, except inside the cursor.
-    users: list.map(({ id: _, key: __, plus, ...user }, i) => ({ ...user, online: onlineNow[i], plus: plus === 1, plusTest: plus === 2 })),
+    users: list.map(({ id: _, key: __, plus, ...user }, i) => ({ ...user, online: current[i].online, playing: current[i].playing, plus: plus === 1, plusTest: plus === 2 })),
     next: rows.results.length > USERS_PAGE ? `${last.key}.${last.id}` : null,
     ...(total ? { total: Math.min(total.n, USERS_COUNT_MAX), more: total.n > USERS_COUNT_MAX } : {}),
   };

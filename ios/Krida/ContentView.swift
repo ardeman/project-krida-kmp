@@ -32,6 +32,8 @@ struct ContentView: View {
     @AppStorage(PenyusupSettings.seatsKey) private var penyusupTarget = PenyusupSettings.defaultPlayers
     @AppStorage(PenyusupSettings.passKey) private var penyusupPass = true
     @State private var room: NearbyRoom?
+    /// `room` shows its board, not the lobby; told by `RoomView`, which observes it.
+    @State private var roomPlaying = false
     /// Congklak's and perang kapal's computer level (0 easy, 1 medium, 2 hard).
     @AppStorage(CongklakSettings.levelKey) private var congklakLevel = 1
     @AppStorage(PerangKapalSettings.levelKey) private var kapalLevel = 1
@@ -85,8 +87,11 @@ struct ContentView: View {
     @State private var playActions = PlayActionBar()
 
     /// Board or room (lobby / connecting): keep the screen awake between turns and while waiting.
-    private var keepAwake: Bool {
-        passAndPlay != nil || ularTable != nil || ludoTable != nil || perangKapalTable != nil || gapleTable != nil || werewolfTable != nil || penyusupTable != nil || balokTable != nil || room != nil
+    private var keepAwake: Bool { localTable || room != nil }
+
+    /// A game on this phone alone is open.
+    private var localTable: Bool {
+        passAndPlay != nil || ularTable != nil || ludoTable != nil || perangKapalTable != nil || gapleTable != nil || werewolfTable != nil || penyusupTable != nil || balokTable != nil
     }
 
     /// Wide boards lock landscape while that game screen is open (same rule as Android).
@@ -127,7 +132,8 @@ struct ContentView: View {
                     room: room,
                     onExit: { self.room = nil; joining = false },
                     onLeave: { leaveRoom(room) },
-                    onRetry: { self.room = room.retry() }
+                    onRetry: { self.room = room.retry() },
+                    playing: $roomPlaying
                 )
                 .id(ObjectIdentifier(room))
             } else if creatingOnlineRoom {
@@ -370,7 +376,7 @@ struct ContentView: View {
             }
         }
         // Friend invites, over any menu screen.
-        .overlay { InviteLayer(onMenus: !keepAwake && !playingQuickMatch, onJoin: { joinInvite($0.id, code: $0.code) }) }
+        .overlay { InviteLayer(onMenus: !keepAwake && !playingQuickMatch, playing: localTable || (room != nil && roomPlaying), onJoin: { joinInvite($0.id, code: $0.code) }) }
         // A tapped invite notification joins its room, from the menus only (as links do).
         // `initial` covers a tap that launched the app.
         .onChange(of: push.opened, initial: true) { _, opened in
@@ -2296,8 +2302,13 @@ private struct RoomView: View {
     /// Back from the lobby or the connecting card.
     let onLeave: () -> Void
     let onRetry: () -> Void
+    @Binding var playing: Bool
 
     var body: some View {
+        screen.onChange(of: room.playing, initial: true) { _, on in playing = on }
+    }
+
+    @ViewBuilder private var screen: some View {
         if let table = room.congklak {
             CongklakView(table: table, onExit: onExit)
                 .id(ObjectIdentifier(table))

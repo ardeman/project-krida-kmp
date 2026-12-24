@@ -611,8 +611,8 @@ invite). The room must be waiting with a seat open and a `game` in its listing, 
 and an account may send 30 per ten minutes. The relay ends an invite early when its room
 starts, fills or closes.
 
-The invited app keeps the inbox WebSocket open while it is signed in and shows a menu. It
-carries JSON text frames. Relay → app:
+The invited app keeps the inbox WebSocket open while it is signed in and in front (up to
+1.0.21 only while it shows a menu), and shows an invite on a menu only. It carries JSON text frames. Relay → app:
 
 | Message | Fields | Meaning |
 |---|---|---|
@@ -622,7 +622,9 @@ carries JSON text frames. Relay → app:
 App → relay: `{"type":"dismiss","id":…}` when the player answers (Not now or Join); the
 invite is dropped and the account's other devices get `invite_end`. A join that answers an
 invite sends its `id` as `invite` in `hello`, so the host can show that friend as joined
-(`HostSession.joinedInvites`); rooms themselves still know nothing about accounts.
+(`HostSession.joinedInvites`). After 1.0.21 the app also sends `{"type":"status","playing":true}`
+when a game board opens (any mode, not a lobby) and `false` when it closes, and `true` again on a
+new socket opened during a game. A socket that sent none counts as not playing. The relay keeps it with the socket only. Rooms themselves still know nothing about accounts.
 Account deletion closes the inbox and drops its invites.
 
 iPhone notifications (step 10c-2, `relay/src/push.ts`): an iPhone that allowed notifications
@@ -748,10 +750,11 @@ players, 50 at a time. Body, all optional: `q` (part of a name or phone model),
 or `idle` for none in 30 days), `plus: true`, `sort`
 (`joined`, the default, `active`, both newest first, `name`, or `joined_asc`, `active_asc`,
 `name_desc`), and `cursor`, which belongs to the same `sort`. It answers `{users: [{name, provider,
-created, active, online, platform, model, os, app, plus, plusTest}], next, total, more}`: times in ms, `active` null
+created, active, online, playing, platform, model, os, app, plus, plusTest}], next, total, more}`: times in ms, `active` null
 without a session, phone fields null when not known. `next` is the cursor of the next page or null;
-`online`: the app is open on a menu now, that is, its invites
-inbox socket is open (a board or lobby closes it); nothing is stored for it. `plusTest` marks a Plus bought in a store's test mode; `plus` and the
+`online`: the app is open now, that is, its invites inbox socket is open (up to 1.0.21 a
+board or lobby closes it); `playing`: one of its sockets last sent `status` with `playing: true`.
+Neither is stored in the database. `plusTest` marks a Plus bought in a store's test mode; `plus` and the
 `plus` filter leave it out. `total` comes with the first page only and stops at 1000, with `more: true` beyond that. A bad
 value is `bad_request` (400).
 

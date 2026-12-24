@@ -372,7 +372,8 @@ entitlement state (`plus_status` and period expiry; Play Billing / App Store sti
 payment methods). Stored in Cloudflare D1 under App activity / Purchase history (App
 functionality and Account management, optional, not shared) and deleted with the account.
 Guests keep progress on device only.
-Device details (from the first release after 1.0.21): for signed-in players the app sends the phone
+Device details (from the first release after 1.0.21): for signed-in players the app also tells the
+relay while a game board is open (not which game; not stored). It sends the phone
 model, OS version and app version, kept with the session until sign-out or account deletion and shown
 to the owner only. Before that release, check both forms: on Play, App info and performance → Other
 app performance data (optional, not shared, App functionality and Analytics); on the App Store,

@@ -20,7 +20,7 @@ const relay = "https://krida-relay.ardeman.com";
 const copy = {
   id: {
     title: "User terdaftar — Krida", h1: "User terdaftar", back: "Dashboard", help: "Tentang daftar ini",
-    note: "Hanya pemain yang masuk akun. Terakhir aktif dicatat paling banyak sekali sehari, memakai WIB. Titik hijau: online sekarang, aplikasinya terbuka di menu (saat bermain atau di lobi, titik ini hilang). Titik oranye: aktif dalam 7 hari terakhir. Tipe HP, OS, dan versi aplikasi terisi setelah user membuka versi aplikasi yang mengirimnya, dan ikut terhapus saat user keluar atau menghapus akun.",
+    note: "Hanya pemain yang masuk akun. Terakhir aktif dicatat paling banyak sekali sehari, memakai WIB. Titik hijau: online sekarang, aplikasinya sedang terbuka. Titik biru: sedang bermain, baru terlihat dari versi aplikasi setelah 1.0.21; di versi lama titiknya hilang saat bermain atau di lobi. Titik oranye: aktif dalam 7 hari terakhir. Tipe HP, OS, dan versi aplikasi terisi setelah user membuka versi aplikasi yang mengirimnya, dan ikut terhapus saat user keluar atau menghapus akun.",
     search: "Cari nama atau tipe HP", filters: "Filter",
     platform: "Perangkat", anyPlatform: "Semua HP", unknown: "Belum diketahui",
     provider: "Cara masuk", anyProvider: "Semua akun",
@@ -31,7 +31,7 @@ const copy = {
   },
   en: {
     title: "Registered users — Krida", h1: "Registered users", back: "Dashboard", help: "About this list",
-    note: "Signed-in players only. Last active is noted at most once a day, in Jakarta time. Green dot: online now, with the app open on a menu (it goes away during a game or in a lobby). Orange dot: active in the last 7 days. Phone model, OS and app version appear once the player opens an app version that sends them, and go away when the player signs out or deletes the account.",
+    note: "Signed-in players only. Last active is noted at most once a day, in Jakarta time. Green dot: online now, with the app open. Blue dot: in a game, seen only from app versions after 1.0.21; on older ones the dot goes away during a game or in a lobby. Orange dot: active in the last 7 days. Phone model, OS and app version appear once the player opens an app version that sends them, and go away when the player signs out or deletes the account.",
     search: "Search name or phone model", filters: "Filters",
     platform: "Device", anyPlatform: "All phones", unknown: "Not known yet",
     provider: "Sign-in", anyProvider: "All accounts",
@@ -170,8 +170,9 @@ const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active
   #users-list :global(.users-seen) { cursor: help; }
   #users-list :global(.users-seen.is-recent::before) { background: #e0913f; }
   #users-list :global(.users-seen.is-online) { font-weight: 600; }
-  #users-list :global(.users-seen.is-online::before) { background: #4caf60; box-shadow: 0 0 0 3px color-mix(in srgb, #4caf60 28%, transparent); animation: users-online 1.8s ease-in-out infinite; }
-  @keyframes users-online { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, #4caf60 8%, transparent); } }
+  #users-list :global(.users-seen.is-online::before) { --dot: #4caf60; background: var(--dot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 28%, transparent); animation: users-online 1.8s ease-in-out infinite; }
+  #users-list :global(.users-seen.is-playing::before) { --dot: #4a90e2; }
+  @keyframes users-online { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--dot) 8%, transparent); } }
   /* One bubble for every row: rows clip what leaves them. */
   .users-hint { position: fixed; z-index: 20; width: max-content; max-width: min(260px, calc(100vw - 24px)); box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 13px; line-height: 1.4; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); pointer-events: none; }
   .users-hint[hidden] { display: none; }
@@ -266,11 +267,13 @@ const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active
         : [el("span", "users-none", t("Belum ada data", "No data yet"))];
       if (details) phone.push(el("small", "", details));
       const recent = user.active && Date.now() - user.active < 7 * 86400000;
-      const seen = el("span", "users-seen" + (user.online ? " is-online" : recent ? " is-recent" : ""), user.online ? "Online" : lastSeen(user.active));
+      const seen = el("span", "users-seen" + (user.online ? " is-online" : recent ? " is-recent" : "") + (user.playing ? " is-playing" : ""),
+        user.playing ? t("Sedang bermain", "Playing") : user.online ? "Online" : lastSeen(user.active));
       const noted = user.active ? t(" Terakhir tercatat ", " Last noted ") + dayFormat.format(user.active) + "." : "";
-      seen.dataset.hint = user.online
-        ? t("Online sekarang: aplikasinya sedang terbuka di menu.", "Online now: the app is open on a menu.")
-        : recent ? t("Aktif dalam 7 hari terakhir, tidak sedang di menu.", "Active in the last 7 days, not on a menu now.") + noted
+      seen.dataset.hint = user.playing
+        ? t("Sedang bermain: papan permainannya sedang terbuka.", "Playing: a game board is open.")
+        : user.online ? t("Online sekarang: aplikasinya sedang terbuka.", "Online now: the app is open.")
+        : recent ? t("Aktif dalam 7 hari terakhir, tidak terlihat online sekarang.", "Active in the last 7 days, not seen online now.") + noted
         : user.active ? t("Tidak aktif selama 7 hari atau lebih.", "Not active for 7 days or more.") + noted
         : t("Sudah keluar dari akunnya di semua perangkat.", "Signed out on every device.");
       const who = el("div");

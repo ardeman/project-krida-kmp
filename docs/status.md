@@ -1,7 +1,7 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-12-24.
+file in the same commit when an item is done or a new one comes up. Last updated 2026-12-25.
 
 ## Next
 
@@ -9,7 +9,8 @@ file in the same commit when an item is done or a new one comes up. Last updated
   and pages from the relay ([decisions.md](decisions.md)). The apps now send phone model, OS and app
   version while signed in; filled in only after the next app release. Relay and site deploy with
   the push on 2026-12-24, with the privacy pages updated. Open: a look with the real list; the phone
-  details from a running app. Open before the next app release: the Play Data
+  details from a running app; Online and Playing (2026-12-25, Playing needs
+  the next app release) from a running app. Open before the next app release: the Play Data
   safety and App Privacy rows in [store.md](store.md).
 
 - **Release 1.0.21 (2026-12-24):** Penyusup, the Werewolf screen and fixes, the iPhone Duo cover

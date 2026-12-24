@@ -406,18 +406,21 @@ class MainActivity : ComponentActivity() {
                         applySystemBars(showStatus = tall)
                         onDispose { }
                     }
+                    val playing = penyusup != null || balok != null || werewolf != null || gaple != null || perang != null || ludo != null || ular != null || table != null
                     // Games and rooms can sit idle between turns / while waiting for a friend;
                     // keep the screen awake so the phone doesn't sleep mid-session.
-                    val keepAwake = penyusup != null || balok != null || werewolf != null || gaple != null || perang != null || ludo != null || ular != null || table != null || r != null
+                    val keepAwake = playing || r != null
                     DisposableEffect(keepAwake) {
                         val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                         if (keepAwake) window.addFlags(flag) else window.clearFlags(flag)
                         onDispose { window.clearFlags(flag) }
                     }
-                    // Friend invites arrive while the app is signed in and shows a menu, never
-                    // over a game, a lobby or a match search (same rule as room links).
+                    // The inbox is open while the app is signed in and in front. Friend invites
+                    // show on a menu only, never over a game, a lobby or a match search (same
+                    // rule as room links).
                     val onMenus = !keepAwake && !playingQuickMatch
-                    val listening = onMenus && foreground && Account.user != null
+                    val listening = foreground && Account.user != null
+                    LaunchedEffect(playing) { Invites.playing = playing }
                     DisposableEffect(listening) {
                         if (listening) Invites.listen()
                         onDispose { Invites.stop() }

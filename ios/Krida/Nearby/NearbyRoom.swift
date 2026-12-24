@@ -53,7 +53,7 @@ final class NearbyRoom: ObservableObject {
     @Published private(set) var balok: BalokTable?
 
     /// A game table has taken over the session.
-    private var playing: Bool { congklak != nil || ular != nil || ludo != nil || perangKapal != nil || gaple != nil || werewolf != nil || penyusup != nil || balok != nil }
+    var playing: Bool { congklak != nil || ular != nil || ludo != nil || perangKapal != nil || gaple != nil || werewolf != nil || penyusup != nil || balok != nil }
 
     /// Ids of the friend invites whose guests hold a seat now (host only).
     @Published private(set) var joinedInvites: [String] = []

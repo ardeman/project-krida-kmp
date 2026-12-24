@@ -83,7 +83,7 @@ test("search, filters and the newest phone", async () => {
   assert.deepEqual([all.total, all.more, all.next], [4, false, null]);
   assert.deepEqual(all.users[1], {
     name: "Ayu", provider: "google", created: NOW - 3 * DAY, active: NOW,
-    platform: "android", model: "Google Pixel 9a", os: "16", app: "1.0.22", online: false, plus: false, plusTest: false,
+    platform: "android", model: "Google Pixel 9a", os: "16", app: "1.0.22", online: false, playing: false, plus: false, plusTest: false,
   });
   assert.deepEqual(await names({}), ["Budi 100%", "Ayu", "Dewi", "Citra"]);
   assert.deepEqual(await names({ q: "AY" }), ["Ayu"]);
@@ -165,22 +165,40 @@ test("every sort pages through everyone once, in order", async () => {
   }
 });
 
-test("online comes from the inbox, asked only for recent players", async () => {
+test("online and playing come from the inbox, asked only for recent players", async () => {
   const { raw, db } = await database();
   for (const [id, days] of [["now", 0], ["today", 0.5], ["old", 3], ["out", null]]) {
     raw.prepare("INSERT INTO users VALUES (?,?,?,?)").run(id, id, "google", NOW - 9 * DAY);
     if (days !== null) raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at) VALUES (?,?,?)").run(id, id, NOW - days * DAY);
   }
   const asked = [];
-  const page = await usersPage(db, { sort: "name" }, NOW, async (id) => (asked.push(id), id === "now"));
-  assert.deepEqual(page.users.map((u) => [u.name, u.online]), [["now", true], ["old", false], ["out", false], ["today", false]]);
+  const page = await usersPage(db, { sort: "name" }, NOW, async (id) => (asked.push(id), { online: id === "now", playing: id === "now" }));
+  assert.deepEqual(page.users.map((u) => [u.name, u.online, u.playing]), [["now", true, true], ["old", false, false], ["out", false, false], ["today", false, false]]);
   assert.deepEqual(asked.sort(), ["now", "today"]);
 
   const { Inbox } = await load("inbox");
   globalThis.WebSocket ??= { OPEN: 1 };
-  const online = async (...states) => (await (await new Inbox({ getWebSockets: () => states.map((readyState) => ({ readyState })) })
-    .fetch(new Request("https://internal/online"))).json()).online;
-  assert.deepEqual([await online(), await online(3), await online(3, 1)], [false, false, true]);
+  const socket = (readyState) => {
+    let kept = null;
+    return { readyState, serializeAttachment: (value) => (kept = structuredClone(value)), deserializeAttachment: () => kept };
+  };
+  const inbox = (...sockets) => new Inbox({ getWebSockets: () => sockets });
+  const presence = async (...sockets) => (await inbox(...sockets).fetch(new Request("https://internal/online"))).json();
+  assert.deepEqual(await presence(), { online: false, playing: false });
+  assert.deepEqual(await presence(socket(3)), { online: false, playing: false });
+  assert.deepEqual(await presence(socket(3), socket(1)), { online: true, playing: false });
+
+  const say = (ws, value) => inbox(ws).webSocketMessage(ws, JSON.stringify(value));
+  const phone = socket(1);
+  await say(phone, { type: "status", playing: true });
+  assert.deepEqual(await presence(socket(1), phone), { online: true, playing: true });
+  await say(phone, { type: "status", playing: "no" });
+  assert.equal((await presence(phone)).playing, true);
+  await say(phone, { type: "status", playing: false });
+  assert.deepEqual(await presence(phone), { online: true, playing: false });
+  const closed = socket(3);
+  await say(closed, { type: "status", playing: true });
+  assert.deepEqual(await presence(closed), { online: false, playing: false });
 });
 
 test("only the owner reads the list", async () => {

@@ -1,17 +1,18 @@
 import Shared
 import SwiftUI
 
-/// The invites inbox and its card, over the menus. The inbox is open while the app is in
-/// front, signed in and on a menu (`onMenus`): never over a game, a lobby or a match
-/// search, the same rule as room links. Same as Android (`MainActivity`, `InviteCard.kt`).
+/// The invites inbox and its card. The inbox is open while the app is in front and signed
+/// in. The card shows on a menu only (`onMenus`): never over a game, a lobby or a match
+/// search, the same rule as room links. `playing` (a board is open) goes to the relay. Same as Android (`MainActivity`, `InviteCard.kt`).
 struct InviteLayer: View {
     let onMenus: Bool
+    let playing: Bool
     let onJoin: (Invites.Invite) -> Void
     @ObservedObject private var account = Account.shared
     @ObservedObject private var invites = Invites.shared
     @Environment(\.scenePhase) private var scenePhase
 
-    private var listening: Bool { onMenus && scenePhase == .active && account.user != nil }
+    private var listening: Bool { scenePhase == .active && account.user != nil }
 
     var body: some View {
         ZStack {
@@ -32,10 +33,11 @@ struct InviteLayer: View {
         // No stop on disappear: SwiftUI rebuilds this layer when a menu screen changes (the
         // Account screen opening or closing), and the old copy's disappear comes after the
         // new copy's first `listen`, which would close the inbox for good. The layer lives
-        // as long as the app, and `listening` already closes it off the menus.
+        // as long as the app, and `listening` already closes it in the background.
         .onChange(of: listening, initial: true) { _, on in
             if on { invites.listen() } else { invites.stop() }
         }
+        .onChange(of: playing, initial: true) { _, on in invites.playing = on }
     }
 }
 

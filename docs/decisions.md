@@ -783,8 +783,10 @@ registered players for the owner only: name, sign-in method, joined, last active
 model, OS and app version. It has search and filters, and the relay answers 50 players at a time. The
 Dashboard itself stays totals only. The apps send the phone details only while signed in; they are
 kept with the session and deleted with it. Players without an account are not listed.
-Online (2026-12-25) is asked live from the invites inbox and not stored; a player in a game or lobby
-shows as not online, which only an app change could fix.
+Online (2026-12-25) is asked live from the invites inbox and not stored. After 1.0.21 the
+app keeps that inbox open during games and lobbies too and says when a board is open, shown as
+"Sedang bermain" / "Playing"; invites still show on menus only. It does not say which game. Up to
+1.0.21 a player in a game or lobby shows as not online.
 
 ### Owner mail (owner, 2026-12-19)
 

@@ -23,7 +23,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Friend invites ("Invites" in docs/protocol.md). Receiving: the inbox socket, open while
- * the app is signed in and shows a menu; [current] is the invite to show. Sending: the host
+ * the app is signed in and in front; [current] is the invite to show, on a menu only. The
+ * same socket tells the relay whether a game is on ([playing]). Sending: the host
  * of an online room invites a friend, and [sent] remembers it for the lobby's picker. Same
  * behavior as iOS (`Account/Invites.swift`).
  */
@@ -56,7 +57,15 @@ object Invites {
     private var received by mutableStateOf<List<Invite>>(emptyList())
 
     /** The invite to show over the menus: the oldest one still open. */
-    val current: Invite? get() = received.firstOrNull()
+    val current: Invite? get() = received.firstOrNull { it.until > SystemClock.elapsedRealtime() }
+
+    /** A game board is open (not a lobby). Told to the relay on every change and connect. */
+    var playing = false
+        set(value) {
+            if (field == value) return
+            field = value
+            sendStatus()
+        }
 
     /** Invites sent from this phone, by friend id. */
     var sent by mutableStateOf<Map<String, Sent>>(emptyMap())
@@ -85,6 +94,10 @@ object Invites {
     fun dismiss(id: String) {
         expire(id)
         socket?.send(buildJsonObject { put("type", "dismiss"); put("id", id) }.toString())
+    }
+
+    private fun sendStatus() {
+        socket?.send(buildJsonObject { put("type", "status"); put("playing", playing) }.toString())
     }
 
     /** The invite's two minutes are over. */
@@ -132,6 +145,8 @@ object Invites {
                 lost(webSocket, again = response?.code != 401)
             }
         })
+        // Queued until the socket opens. A new socket counts as not playing.
+        if (playing) sendStatus()
     }
 
     private fun lost(webSocket: WebSocket, again: Boolean) = main.post {
