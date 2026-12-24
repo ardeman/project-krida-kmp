@@ -6,6 +6,7 @@ export const guides = [
   { key: "perang-kapal", name: { id: "Perang kapal", en: "Battleship" }, path: { id: "cara-main-perang-kapal/", en: "en/how-to-play-battleship/" } },
   { key: "gaple", name: { id: "Gaple", en: "Gaple" }, path: { id: "cara-main-gaple/", en: "en/how-to-play-gaple/" } },
   { key: "werewolf", name: { id: "Werewolf", en: "Werewolf" }, path: { id: "cara-main-werewolf/", en: "en/how-to-play-werewolf/" } },
+  { key: "penyusup", name: { id: "Penyusup", en: "Impostor" }, path: { id: "cara-main-penyusup/", en: "en/how-to-play-impostor/" } },
   { key: "balok", name: { id: "Balok", en: "Balok" }, path: { id: "cara-main-balok/", en: "en/how-to-play-balok/" } },
 ] as const;
 

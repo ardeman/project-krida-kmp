@@ -1,0 +1,37 @@
+---
+/** One impostor round: peek at the word, clues, vote, and the impostor's last guess. */
+interface Props {
+  label: string;
+  steps: [string, string, string, string];
+}
+const { label, steps } = Astro.props;
+const x = (i: number) => 86 + i * 156;
+const fills = ["#3b2752", "#4f8a3b", "#7b2d3b", "#c9713a"];
+---
+
+<svg class="howto-board" viewBox="0 0 640 160" role="img" aria-label={label}>
+  <defs>
+    <marker id="howto-next" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#c98a3c"></path>
+    </marker>
+  </defs>
+  {steps.map((s, i) => (
+    <>
+      <circle cx={x(i)} cy="62" r="48" fill={fills[i]} />
+      <text x={x(i)} y="140" text-anchor="middle">{s}</text>
+    </>
+  ))}
+  <path d="M56 62q30-34 60 0-30 34-60 0z" fill="#f6e3a8"></path>
+  <circle cx="86" cy="62" r="10" fill="#3b2752"></circle>
+  <path d="M220 38h44a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-22l-12 12v-12h-10a8 8 0 0 1-8-8V46a8 8 0 0 1 8-8z" fill="#f4f8ea"></path>
+  <path d="M224 52H260M224 63H248" fill="none" stroke="#4f8a3b" stroke-width="5" stroke-linecap="round"></path>
+  <path d="M372 60h52v28h-52z" fill="#f7e6e0"></path>
+  <path d="M386 34h24v26h-24z" fill="#fff"></path>
+  <path d="m391 46 5 6 9-11" fill="none" stroke="#7b2d3b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+  <path d="M380 60h36" stroke="#7b2d3b" stroke-width="4" stroke-linecap="round"></path>
+  <path d="M543 52a11 11 0 1 1 16 10q-5 3-5 9" fill="none" stroke="#ffe9b8" stroke-width="7" stroke-linecap="round"></path>
+  <circle cx="554" cy="86" r="4.5" fill="#ffe9b8"></circle>
+  <g fill="none" stroke="#c98a3c" stroke-width="5" stroke-linecap="round">
+    {[0, 1, 2].map((i) => <path d={`M${x(i) + 60} 62H${x(i + 1) - 62}`} marker-end="url(#howto-next)" />)}
+  </g>
+</svg>

@@ -1,0 +1,85 @@
+---
+/** Rules as the app plays them: shared PenyusupGame and the `penyusup_*` strings. */
+import type { Lang } from "../../layouts/Base.astro";
+import HowToPage from "./HowToPage.astro";
+import Rules, { type Section } from "./Rules.astro";
+import Round from "./PenyusupRound.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const copy: Record<Lang, { page: Record<"title" | "description" | "h1" | "lead" | "appTitle" | "appText", string>; facts: [string, string][]; alt: string; steps: [string, string, string, string]; sections: Section[] }> = {
+  id: {
+    page: {
+      title: "Cara main Penyusup: tebak siapa yang tidak tahu katanya — Krida",
+      description: "Aturan main Penyusup (Impostor) untuk 3–8 orang: kata rahasia, petunjuk, voting, tebakan terakhir, dan hitungan poin. Ada tips untuk pemula.",
+      h1: "Cara main Penyusup",
+      lead: "Semua orang tahu kata rahasianya, kecuali satu: si penyusup. Bergiliran beri petunjuk, lalu temukan siapa yang cuma pura-pura tahu.",
+      appTitle: "Main Penyusup di HP",
+      appText: "Krida memilih kata dan membagikannya diam-diam. Main bergantian di satu HP, dengan teman lewat Bluetooth atau Wi‑Fi yang sama, online, atau berlatih lawan komputer. Ada delapan kategori kata, dari jajanan sampai olahraga. Gratis di Android dan iPhone.",
+    },
+    facts: [["Pemain", "3–8 orang"], ["Penyusup", "1 orang, rahasia"], ["Lama main", "3 babak"]],
+    alt: "Satu babak Penyusup: lihat kata, beri petunjuk, voting, lalu tebakan terakhir.",
+    steps: ["Lihat kata", "Petunjuk", "Voting", "Tebakan"],
+    sections: [
+      { title: "Jalannya satu babak", ordered: true, list: [
+        ["Lihat kata", "semua melihat kategori dan 12 kata yang mungkin. Tiap orang lalu mengintip kata rahasianya, tetapi penyusup hanya diberi tahu bahwa dialah penyusupnya."],
+        ["Petunjuk", "bergiliran beri satu petunjuk tentang kata itu. Dengan 3–4 pemain, tiap orang memberi dua petunjuk. Petunjuk boleh bohong."],
+        ["Voting", "diskusikan, lalu tiap orang memilih satu pemain yang dicurigai."],
+        ["Tebakan", "penyusup yang tertangkap mendapat satu kesempatan menebak kata rahasianya."],
+      ], after: "Kalau voting seri, pilih sekali lagi di antara yang seri. Seri kedua berarti penyusup lolos." },
+      { title: "Hitungan poin", list: [
+        ["Penyusup tertangkap", "1 poin untuk tiap orang yang memilihnya."],
+        ["Penyusup lolos", "2 poin untuk penyusup."],
+        ["Tertangkap, tetapi tebakannya benar", "1 poin untuk penyusup. Poin para pemilih tetap."],
+      ], after: "Poin terbanyak setelah tiga babak menang. Kalau poinnya sama, posisinya sama." },
+      { title: "Bergantian di satu HP", lead: "Tahan layar untuk mengintip kata, lepas untuk menyembunyikannya, lalu oper HP-nya. Petunjuk dan diskusi diucapkan langsung. Setelah itu semua sepakat menunjuk satu orang. Kalau tepat, setiap pemain selain penyusup mendapat 1 poin." },
+      { title: "Main tanpa aplikasi", lead: "Satu orang menjadi pemandu dan tidak ikut bermain. Ia memilih kategori dan satu kata, menulis kata itu di kertas kecil untuk semua pemain kecuali satu, dan menulis “penyusup” di kertas terakhir. Bagikan tertutup, lalu mulai memberi petunjuk." },
+      { title: "Tips untuk pemula", list: [
+        "Kalau tahu katanya, jangan beri petunjuk yang terlalu jelas. Penyusup ikut mendengarkan.",
+        "Petunjuk yang terlalu umum juga mencurigakan.",
+        "Sebagai penyusup, perhatikan petunjuk orang lain, lalu pilih yang cocok untuk beberapa kata sekaligus.",
+      ] },
+    ],
+  },
+  en: {
+    page: {
+      title: "How to play Impostor: find who doesn't know the word — Krida",
+      description: "Impostor word game rules for 3–8 players: the secret word, clues, voting, the last guess and scoring. With tips for beginners.",
+      h1: "How to play Impostor",
+      lead: "Everyone knows the secret word except one player: the impostor. Take turns giving clues, then find out who is only pretending to know.",
+      appTitle: "Play Impostor on your phone",
+      appText: "Krida picks the word and deals it in secret. Pass one phone around, play with friends over Bluetooth or the same Wi‑Fi, go online, or practise against the computer. There are eight word categories, from street food to sports. Free on Android and iPhone.",
+    },
+    facts: [["Players", "3–8"], ["Impostor", "1, secret"], ["Length", "3 rounds"]],
+    alt: "One round of Impostor: see the word, give clues, vote, then the last guess.",
+    steps: ["Word", "Clues", "Vote", "Guess"],
+    sections: [
+      { title: "How a round works", ordered: true, list: [
+        ["Word", "everyone sees the category and the 12 possible words. Each player then peeks at the secret word, but the impostor is only told that they are the impostor."],
+        ["Clues", "take turns giving one clue about the word. With 3–4 players, everyone gives two. A clue may be a lie."],
+        ["Vote", "talk it over, then everyone votes for the player they suspect."],
+        ["Guess", "a caught impostor gets one chance to guess the secret word."],
+      ], after: "If the vote is tied, vote once more between the tied players. A second tie lets the impostor escape." },
+      { title: "Scoring", list: [
+        ["Impostor caught", "1 point to everyone who voted for them."],
+        ["Impostor escapes", "2 points to the impostor."],
+        ["Caught, but guesses the word", "1 point to the impostor. The voters keep theirs."],
+      ], after: "The most points after three rounds wins. Equal points share the place." },
+      { title: "Passing one phone", lead: "Hold the screen to peek at the word, let go to hide it, then pass the phone on. Clues and discussion are spoken out loud. Then the group agrees on one player. If you are right, everyone except the impostor gets 1 point." },
+      { title: "Playing without an app", lead: "One person is the host and does not play. They pick a category and a word, write the word on a slip of paper for every player but one, and write “impostor” on the last slip. Deal them face down and start giving clues." },
+      { title: "Tips for beginners", list: [
+        "If you know the word, don't make your clue too obvious. The impostor is listening.",
+        "A clue that is too vague looks suspicious too.",
+        "As the impostor, listen to the other clues and pick one that fits several words.",
+      ] },
+    ],
+  },
+};
+const c = copy[lang];
+---
+
+<HowToPage lang={lang} guide="penyusup" facts={c.facts} {...c.page}>
+  {c.sections.map((s, i) => <Rules of={s}>{i === 0 && <Round label={c.alt} steps={c.steps} />}</Rules>)}
+</HowToPage>
