@@ -16,8 +16,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
   menu and the kept play card choices. Play: build 24 released to production, 100%. App Store:
   build 25 passed review the same day and is Ready for Distribution. The owner tests on the production
   apps. Before upload the Android release build was opened on an Android 10 emulator and started a
-  Penyusup match against computers; no real phone yet. Open: the store descriptions do not mention
-  Penyusup yet.
+  Penyusup match against computers; no real phone yet. Listing text with
+  Penyusup ([store.md](store.md)) sent 2026-12-25 in both languages: Play short and full
+  description, App Store promotional text. Open: the App Store full description, with the next
+  app version.
 
 - **Penyusup (2026-12-23):** 3–8 player impostor word game, mockup approved
   ([mockups/penyusup.md](mockups/penyusup.md)). Shared rules, 8 word packs, computers and tests

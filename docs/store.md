@@ -2,7 +2,7 @@
 
 The single source for what goes into Play Console and App Store Connect. Listing text is in
 Indonesian (the default language on both stores) with an English translation below it. Describe only what the shipped build does:
-congklak, ular tangga, ludo, perang kapal, gaple, werewolf and balok (pass-and-play, vs computer, nearby over
+congklak, ular tangga, ludo, perang kapal, gaple, werewolf, balok and penyusup (pass-and-play, vs computer, nearby over
 Bluetooth or Wi-Fi, online through the relay). Update this file when a game or a data flow is added.
 
 Privacy policy: https://krida.ardeman.com/privasi/ (Indonesian, source `web/src/pages/privasi.astro`) and https://krida.ardeman.com/en/privacy/ (English, `web/src/pages/en/privacy.astro`).
@@ -19,7 +19,7 @@ App Store metadata must not name other platforms (Guideline 2.3.10 — Bedug rej
 
 **Play short description** (≤ 80):
 
-> Congklak, ular tangga, ludo, perang kapal & gaple 3D. Main bareng di mana saja.
+> Congklak, ludo, gaple, perang kapal & Penyusup 3D. Main bareng di mana saja.
 
 **App Store subtitle** (≤ 30): Board games Nusantara 3D
 
@@ -28,11 +28,11 @@ App Store metadata must not name other platforms (Guideline 2.3.10 — Bedug rej
 
 **App Store promotional text** (≤ 170):
 
-> Congklak, ular tangga, ludo, perang kapal dan gaple dalam gaya voxel 3D. Lawan komputer, gantian di satu HP, Bluetooth, atau online — main bareng di satu meja.
+> Game baru: Penyusup! Beri petunjuk, lalu cari siapa yang tidak tahu katanya. Ada juga congklak, ludo, gaple dan lainnya dalam voxel 3D. Main bareng, dekat atau online.
 
 **Full description** (Play ≤ 4000, App Store description):
 
-> Krida menghadirkan permainan tradisional Nusantara dalam gaya voxel 3D yang hangat. Ada congklak, ular tangga, ludo, perang kapal, gaple, werewolf dan balok.
+> Krida menghadirkan permainan tradisional Nusantara dalam gaya voxel 3D yang hangat. Ada congklak, ular tangga, ludo, perang kapal, gaple, werewolf, balok dan penyusup.
 >
 > Congklak: ambil biji dari lubangmu, tabur satu per satu, kumpulkan sebanyak mungkin di lumbung. Sudah lewat lumbungmu dan mendarat di lubang kosong milikmu? Tembak! Biji di seberangnya jadi milikmu.
 >
@@ -47,6 +47,8 @@ App Store metadata must not name other platforms (Guideline 2.3.10 — Bedug rej
 > Werewolf: 5–8 pemain (Wi‑Fi / online), temukan serigala sebelum mereka menguasai desa.
 >
 > Balok: 2–4 pemain bergiliran menaruh balok di papan 8×8. Baris atau kolom penuh hilang; yang tidak bisa menaruh lagi keluar.
+>
+> Penyusup: 3–8 pemain. Semua tahu katanya kecuali satu orang. Beri petunjuk bergiliran, lalu cari penyusupnya. Bisa dimainkan bergantian di satu HP.
 >
 > CARA MAIN
 > • Lawan komputer: pilih tingkat kesulitan (congklak) atau isi kursi dengan komputer.
@@ -75,7 +77,7 @@ https://krida.ardeman.com/en/privacy/.
 
 **Play short description** (≤ 80):
 
-> Congklak, snakes & ladders, ludo, battleship & gaple in 3D. Play together anywhere.
+> Congklak, ludo, dominoes, battleship & Impostor in 3D. Play together anywhere.
 
 **App Store subtitle** (≤ 30): Indonesian board games 3D
 
@@ -84,11 +86,11 @@ https://krida.ardeman.com/en/privacy/.
 
 **App Store promotional text** (≤ 170):
 
-> Congklak, snakes & ladders, ludo, perang kapal and gaple in 3D voxel style. Computer, pass-and-play, Bluetooth, or online — play together at one table.
+> New game: Impostor! Give clues, then find who doesn't know the word. Plus congklak, ludo, dominoes and more in 3D voxel style. Play together, nearby or online.
 
 **Full description** (Play ≤ 4000, App Store description):
 
-> Krida brings traditional games from across Indonesia to life in warm 3D voxel style. Now shipping: congklak (Indonesian mancala), ular tangga (snakes and ladders), ludo, perang kapal (battleship), gaple (dominoes), werewolf and balok (block puzzle).
+> Krida brings traditional games from across Indonesia to life in warm 3D voxel style. Now shipping: congklak (Indonesian mancala), ular tangga (snakes and ladders), ludo, perang kapal (battleship), gaple (dominoes), werewolf, balok (block puzzle) and Impostor (a word game).
 >
 > Congklak: pick up the seeds from one of your holes, sow them one by one, and gather as many as you can in your store. Passed your store and landed in an empty hole on your side? Shoot! The seeds in the hole opposite are yours.
 >
@@ -103,6 +105,8 @@ https://krida.ardeman.com/en/privacy/.
 > Werewolf: 5–8 players (Wi‑Fi / online), find the wolves before they outnumber the village.
 >
 > Balok: 2–4 players take turns placing blocks on an 8×8 board. A full row or column clears; whoever can't place a piece is out.
+>
+> Impostor: 3–8 players. Everyone knows the word except one. Take turns giving clues, then find the impostor. You can play by passing one phone around.
 >
 > HOW TO PLAY
 > • Play the computer: choose a difficulty (congklak) or fill seats with computers.
