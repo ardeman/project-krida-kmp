@@ -738,6 +738,7 @@ html[data-auth="wait"] .nav [data-signed-tab],
 html[data-auth="wait"] .nav [data-signed-tab][hidden] {
   display: inline-flex !important;
 }
+html:not([data-in]) .hero-uji [data-signed-tab] { display: none; }
 /* The Stats tab shows in admin mode only. */
 html:not([data-in="admin"]) [data-admin-tab] { display: none !important; }
 /* Stats is the owner's alone; an admin keeps the copy below, as they may be a partner too. */

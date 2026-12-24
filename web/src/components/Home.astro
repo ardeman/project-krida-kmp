@@ -86,8 +86,10 @@ const copy = {
     cupRules: "Aturan piala",
     cupRulesPath: "aturan-piala/",
     uji: "Community Tester",
+    ujiShort: "Uji",
     ujiPath: "uji/",
     ajak: "Ajak Teman",
+    ajakShort: "Ajak",
     ajakPath: "ajak/",
     masuk: "Masuk",
     refLabel: "Kode undangan dari temanmu",
@@ -95,6 +97,9 @@ const copy = {
     refCopy: "Salin kode",
     refCopied: "Kode tersalin.",
     masukPath: "masuk/",
+    settings: "Pengaturan",
+    settingsPath: "pengaturan/",
+    dashboardPath: "dashboard/",
     merch: "Merch",
     merchPath: "merch/",
     changelog: "Catatan perubahan",
@@ -164,8 +169,10 @@ const copy = {
     cupRules: "Cup rules",
     cupRulesPath: "en/cup-rules/",
     uji: "Community Tester",
+    ujiShort: "Test",
     ujiPath: "en/test/",
     ajak: "Invite Friends",
+    ajakShort: "Invite",
     ajakPath: "en/invite/",
     masuk: "Sign in",
     refLabel: "Invite code from your friend",
@@ -173,6 +180,9 @@ const copy = {
     refCopy: "Copy the code",
     refCopied: "Code copied.",
     masukPath: "en/login/",
+    settings: "Settings",
+    settingsPath: "en/settings/",
+    dashboardPath: "en/dashboard/",
     merch: "Merch",
     merchPath: "en/merch/",
     changelog: "Changelog",
@@ -187,7 +197,7 @@ const games = copy.games.map((g, i) => ({ ...g, color: colors[i] }));
 const year = new Date().getFullYear();
 ---
 
-<Base title={copy.title} description={copy.description} lang={lang} alternates={alternates}>
+<Base title={copy.title} description={copy.description} lang={lang} alternates={alternates} authHint>
   <main>
     <div class="nav-wrap">
       <header class="nav">
@@ -234,11 +244,14 @@ const year = new Date().getFullYear();
           </div>
           <p class="hero-ref-hint" id="hero-ref-hint">{copy.refHint}</p>
         </div>
+        {/* Shown by session and role with the same rules as TesterNav on the account pages; signed in, its short labels too. */}
         <p class="hero-uji">
-          <a href={`${root}/${copy.ujiPath}`}>{copy.uji}</a>
-          <a href={`${root}/${copy.ajakPath}`}>{copy.ajak}</a>
+          <a href={`${root}/${copy.dashboardPath}`} data-admin-tab>Dashboard</a>
+          <a href={`${root}/${copy.ujiPath}`}><span class="guest-copy">{copy.uji}</span><span class="member-copy">{copy.ujiShort}</span></a>
+          <a href={`${root}/${copy.ajakPath}`}><span class="guest-copy">{copy.ajak}</span><span class="member-copy">{copy.ajakShort}</span></a>
           <a href={`${root}/${copy.merchPath}`}>{copy.merch}</a>
-          <a href={`${root}/${copy.masukPath}`}>{copy.masuk}</a>
+          <a href={`${root}/${copy.masukPath}`} data-guest-tab>{copy.masuk}</a>
+          <a href={`${root}/${copy.settingsPath}`} data-signed-tab>{copy.settings}</a>
         </p>
       </div>
       <div class="hero-art"><Board /></div>
@@ -339,6 +352,15 @@ const year = new Date().getFullYear();
     </footer>
   </main>
   <script is:inline>
+    // An admin who is not the owner has no Dashboard: same check as RoleLogo, from the last /me answer.
+    (function () {
+      try {
+        var token = localStorage.getItem("kridaUji");
+        var saved = JSON.parse(localStorage.getItem("kridaUjiMe") || "null");
+        var me = token && saved && saved.token === token ? saved.me : null;
+        if (me && me.owner && me.canPassword !== false) document.documentElement.dataset.role = "Admin";
+      } catch (e) {}
+    })();
     // A partner's share link lands here as /?ref=KR-XXXXXX: show the code by the
     // download buttons so the new player can enter it in the app.
     (function () {
