@@ -746,9 +746,10 @@ expiry and account deletion. A missing or malformed header changes nothing.
 players, newest first, 50 at a time. Body, all optional: `q` (part of a name or phone model),
 `platform` (`android`, `ios`, `unknown`), `provider` (`google`, `apple`), `activity` (`7`, `30` days,
 or `idle` for none in 30 days), `plus: true`, and `cursor`. It answers `{users: [{name, provider,
-created, active, platform, model, os, app, plus}], next, total, more}`: times in ms, `active` null
+created, active, platform, model, os, app, plus, plusTest}], next, total, more}`: times in ms, `active` null
 without a session, phone fields null when not known. `next` is the cursor of the next page or null;
-`total` comes with the first page only and stops at 1000, with `more: true` beyond that. A bad
+`plusTest` marks a Plus bought in a store's test mode; `plus` and the
+`plus` filter leave it out. `total` comes with the first page only and stops at 1000, with `more: true` beyond that. A bad
 value is `bad_request` (400).
 
 `GET /v1/testers/usage` (owner only; other staff get `owner_required`, 403) returns the

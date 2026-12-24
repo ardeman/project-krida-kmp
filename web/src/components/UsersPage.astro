@@ -26,7 +26,7 @@ const copy = {
     provider: "Cara masuk", anyProvider: "Semua akun",
     activity: "Aktivitas", anyActivity: "Kapan saja", active7: "Aktif 7 hari", active30: "Aktif 30 hari", idle: "Tidak aktif 30 hari",
     plus: "Plus", reset: "Hapus filter", more: "Muat lagi", retry: "Coba lagi",
-    cols: ["User", "Perangkat", "Aplikasi", "Daftar", "Terakhir aktif"],
+    cols: ["User", "Perangkat", "Bergabung", "Terakhir aktif"],
   },
   en: {
     title: "Registered users — Krida", h1: "Registered users", back: "Dashboard", help: "About this list",
@@ -36,7 +36,7 @@ const copy = {
     provider: "Sign-in", anyProvider: "All accounts",
     activity: "Activity", anyActivity: "Any time", active7: "Active 7 days", active30: "Active 30 days", idle: "Inactive 30 days",
     plus: "Plus", reset: "Clear filters", more: "Load more", retry: "Try again",
-    cols: ["User", "Device", "App", "Joined", "Last active"],
+    cols: ["User", "Device", "Joined", "Last active"],
   },
 }[lang];
 ---
@@ -58,7 +58,7 @@ const copy = {
           <span id="users-help" class="uji-tip-text" role="tooltip">{copy.note}</span>
         </span>
       </div>
-      <section class="uji-card">
+      <section class="uji-card users-card">
         <form class="users-tools" id="users-form" role="search" aria-label={copy.filters}>
           <input class="uji-field" type="search" name="q" placeholder={copy.search} aria-label={copy.search} maxlength="80" autocomplete="off" />
           <select class="uji-field" name="platform" aria-label={copy.platform}>
@@ -78,7 +78,7 @@ const copy = {
             <option value="30">{copy.active30}</option>
             <option value="idle">{copy.idle}</option>
           </select>
-          <label class="users-plus"><input type="checkbox" name="plus" /> {copy.plus}</label>
+          <label class="users-plus"><input type="checkbox" name="plus" /><span>{copy.plus}</span></label>
         </form>
         <div class="users-bar">
           <p class="uji-muted" id="users-status" role="status">&nbsp;</p>
@@ -98,32 +98,57 @@ const copy = {
 <style>
   .users-back { margin: 0 0 4px; font-size: 14px; }
   .users-back a { text-decoration: none; font-weight: 600; }
-  .users-tools { display: grid; grid-template-columns: minmax(12rem, 1fr) repeat(3, auto) auto; gap: 8px; align-items: center; }
-  .users-tools .uji-field { margin: 0; min-width: 0; }
-  .users-plus { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 6px; font-weight: 600; cursor: pointer; }
-  .users-plus input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
-  .users-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; margin: 10px 0 4px; }
+  .users-card { padding: 20px 22px 22px; }
+  .users-tools { display: grid; grid-template-columns: minmax(12rem, 1fr) 9.5rem 9.5rem 11.5rem auto; gap: 10px; }
+  .users-tools .uji-field { height: 46px; min-width: 0; margin: 0; padding: 0 14px; font-size: 15px; transition: border-color var(--ease), background var(--ease); }
+  .users-tools [type="search"] {
+    padding-left: 42px; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%239a7f69' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4 4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: 13px center; background-size: 20px;
+  }
+  .users-tools select {
+    padding-right: 36px; appearance: none; text-overflow: ellipsis; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%239a7f69' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; background-size: 20px;
+  }
+  /* A filter in use stands out from the ones left at "all". */
+  .users-tools select:not(:has(option[value=""]:checked)) { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .users-plus { position: relative; display: flex; cursor: pointer; }
+  .users-plus input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .users-plus span { flex: 1; display: grid; place-items: center; height: 46px; box-sizing: border-box; padding: 0 20px; border: 1px solid var(--line); border-radius: 12px; font-size: 15px; font-weight: 600; color: var(--muted); transition: color var(--ease), background var(--ease); }
+  .users-plus input:checked + span { color: var(--surface); background: var(--accent); border-color: var(--accent); }
+  .users-plus input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .users-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; margin: 12px 0 6px; }
   .users-bar p { margin: 0; font-size: 14px; }
   .users-bar .install-link { margin: 0; }
   .users-bar .install-link[hidden], .users-more[hidden] { display: none; }
-  .users-more { display: flex; margin: 16px auto 0; }
+  .users-more { display: flex; margin: 18px auto 0; padding: 10px 22px; }
   .users-table[aria-busy="true"] :global(.users-row:not(.is-ghost)) { opacity: 0.55; }
-  .users-table .users-head { opacity: 1 !important; }
   .users-table :global(.users-row) {
-    display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
-    gap: 4px 16px; align-items: center; padding: 11px 4px; border-top: 1px solid var(--line);
-    transition: opacity var(--ease);
+    display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
+    gap: 4px 18px; align-items: center; padding: 10px 12px; border-radius: 14px;
+    transition: opacity var(--ease), background var(--ease);
   }
-  .users-table .users-head { border-top: 0; padding: 6px 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .users-table .users-head { opacity: 1 !important; margin-bottom: 4px; padding: 9px 12px; font-size: 13px; font-weight: 600; color: var(--muted); background: color-mix(in srgb, var(--ink) 5%, transparent); }
   /* Rows off screen are neither laid out nor painted, so thousands stay smooth. */
   #users-list :global(.users-row) { content-visibility: auto; contain-intrinsic-size: auto 62px; }
+  #users-list :global(.users-row + .users-row) { box-shadow: 0 -1px 0 color-mix(in srgb, var(--line) 60%, transparent); }
+  @media (hover: hover) { #users-list :global(.users-row:not(.is-ghost):hover) { background: color-mix(in srgb, var(--accent) 9%, transparent); } }
   #users-list :global([role="cell"]) { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; font-size: 15px; }
+  #users-list :global([data-col="0"]) { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 12px; align-items: center; }
+  #users-list :global(.users-face) { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 16px; font-weight: 700;
+    color: color-mix(in srgb, hsl(var(--hue) 65% 45%) 55%, var(--ink)); background: color-mix(in srgb, hsl(var(--hue) 65% 50%) 24%, var(--surface)); }
   #users-list :global(strong) { display: block; }
   #users-list :global(small) { display: block; font-size: 13px; color: var(--muted); }
-  #users-list :global(.users-tag) { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; vertical-align: 1px;
-    color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  #users-list :global(.users-none) { font-size: 14px; color: var(--muted); }
+  #users-list :global(.users-tag) { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; vertical-align: 1px; color: var(--surface); background: var(--accent); }
+  #users-list :global(.users-tag.is-test) { color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+  #users-list :global(.users-seen) { display: inline-flex; align-items: center; gap: 8px; }
+  #users-list :global(.users-seen::before) { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 45%, transparent); }
+  #users-list :global(.users-seen.is-recent::before) { background: #4c9f5b; box-shadow: 0 0 0 3px color-mix(in srgb, #4c9f5b 22%, transparent); }
   #users-list :global(.is-ghost i) { display: block; width: 70%; height: 14px; border-radius: 99px; background: var(--line); animation: users-pulse 1.2s ease-in-out infinite alternate; }
-  #users-list :global(.users-empty) { margin: 0; padding: 32px 8px; border-top: 1px solid var(--line); text-align: center; color: var(--muted); }
+  #users-list :global(.is-ghost .users-face) { width: 40px; height: 40px; border-radius: 50%; background: var(--line); }
+  #users-list :global(.users-empty) { margin: 0; padding: 44px 8px; text-align: center; color: var(--muted); }
   @keyframes users-pulse { to { opacity: 0.45; } }
   @media (prefers-reduced-motion: reduce) { #users-list :global(.is-ghost i) { animation: none; } }
   @media (max-width: 860px) {
@@ -131,14 +156,16 @@ const copy = {
     .users-tools [type="search"] { grid-column: 1 / -1; }
   }
   @media (max-width: 640px) {
-    /* A card per player: name and last activity on top, the phone and the rest under it. */
+    /* A card per player: name and last activity on top, the phone under the name. */
+    .users-card { padding: 16px 14px 18px; }
     .users-table .users-head { display: none; }
-    .users-table :global(.users-row) { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 2px; }
-    #users-list :global([data-col="1"]) { grid-column: 1; grid-row: 2; }
-    #users-list :global([data-col="2"]) { grid-column: 2; grid-row: 2; text-align: end; }
-    #users-list :global([data-col="3"]) { display: none; }
-    #users-list :global([data-col="4"]) { grid-column: 2; grid-row: 1; text-align: end; }
-    #users-list :global(.users-row) { contain-intrinsic-size: auto 96px; }
+    .users-table :global(.users-row) { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 4px; }
+    #users-list :global([data-col="1"]) { grid-column: 1 / -1; grid-row: 2; padding-left: 52px; font-size: 14px; }
+    #users-list :global([data-col="2"]) { display: none; }
+    #users-list :global([data-col="3"]) { grid-column: 2; grid-row: 1; font-size: 14px; }
+    /* Nothing known about the phone: no line for it. */
+    #users-list :global([data-col="1"]:has(.users-none)) { display: none; }
+    #users-list :global(.users-row) { contain-intrinsic-size: auto 84px; }
   }
   @media (min-width: 641px) { #users-list :global(.users-joined) { display: none; } }
 </style>
@@ -166,6 +193,15 @@ const copy = {
       if (text !== undefined) node.textContent = text;
       return node;
     };
+    // The initial on a colour of its own, the same on every visit.
+    const face = (name) => {
+      const node = el("span", "users-face", (Array.from(name.trim())[0] || "?").toLocaleUpperCase());
+      let hue = 0;
+      for (const letter of name) hue = (hue * 31 + letter.codePointAt(0)) % 360;
+      node.style.setProperty("--hue", hue);
+      node.setAttribute("aria-hidden", "true");
+      return node;
+    };
     const lastSeen = (at) => {
       if (!at) return t("Sudah keluar", "Signed out");
       const days = Math.round((Date.parse(dayKey.format(Date.now())) - Date.parse(dayKey.format(at))) / 86400000);
@@ -186,24 +222,30 @@ const copy = {
       node.setAttribute("role", "row");
       const name = el("strong", "", user.name || "—");
       if (user.plus) name.append(el("span", "users-tag", "Plus"));
+      // Bought in a store's test mode: nobody paid.
+      else if (user.plusTest) name.append(el("span", "users-tag is-test", t("Plus (tes)", "Plus (test)")));
       const joined = dayFormat.format(user.created);
       const via = el("small", "", user.provider === "apple" ? "Apple" : "Google");
-      via.append(el("span", "users-joined", " · " + t("daftar ", "joined ") + joined));
+      via.append(el("span", "users-joined", " · " + joined));
       const system = user.platform
         ? (user.platform === "ios" && /^iPad/.test(user.model || "") ? "iPadOS" : systems[user.platform]) + (user.os ? " " + user.os : "")
         : "";
-      const phone = user.model
-        ? [el("span", "", user.model), el("small", "", system)]
-        : [el("span", system ? "" : "uji-muted", system || "—")];
-      const seen = el("span", user.active ? "" : "uji-muted", lastSeen(user.active));
+      const details = [user.model && system, user.app && "Krida " + user.app].filter(Boolean).join(" · ");
+      const phone = user.platform
+        ? [el("span", "", user.model || (user.platform === "ios" ? "iPhone / iPad" : system))]
+        : [el("span", "users-none", t("Belum ada data", "No data yet"))];
+      if (details) phone.push(el("small", "", details));
+      const seen = el("span", "users-seen" + (user.active && Date.now() - user.active < 7 * 86400000 ? " is-recent" : ""), lastSeen(user.active));
       if (user.active) seen.title = dayFormat.format(user.active);
-      node.append(cell(0, name, via), cell(1, ...phone), cell(2, el("span", user.app ? "" : "uji-muted", user.app || "—")), cell(3, joined), cell(4, seen));
+      const who = el("div");
+      who.append(name, via);
+      node.append(cell(0, face(user.name || ""), who), cell(1, ...phone), cell(2, joined), cell(3, seen));
       return node;
     };
     const ghosts = () => Array.from({ length: 8 }, () => {
       const node = el("div", "users-row is-ghost");
       node.setAttribute("aria-hidden", "true");
-      for (let i = 0; i < 5; i++) { const part = cell(i); part.append(el("i")); node.append(part); }
+      for (let i = 0; i < 4; i++) { const part = cell(i); if (!i) part.append(el("i", "users-face")); part.append(el("i")); node.append(part); }
       return node;
     });
 

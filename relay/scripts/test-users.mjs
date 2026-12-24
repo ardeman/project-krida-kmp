@@ -39,7 +39,7 @@ const TABLES = `CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT, provider TEX
   CREATE INDEX users_created ON users (created_at);
   CREATE TABLE push_tokens (token TEXT, user_id TEXT);
   CREATE INDEX push_tokens_user ON push_tokens (user_id);
-  CREATE TABLE plus (user_id TEXT PRIMARY KEY, status TEXT, period_end INTEGER);`;
+  CREATE TABLE plus (user_id TEXT PRIMARY KEY, status TEXT, period_end INTEGER, test INTEGER);`;
 
 async function database() {
   const raw = new DatabaseSync(":memory:");
@@ -74,15 +74,16 @@ test("search, filters and the newest phone", async () => {
   await saveDevice(db, "a1", parseDevice("ios;iPhone18,3;27.1;1.0.22"));
   await saveDevice(db, "a2", parseDevice("android;Google Pixel 9a;16;1.0.22"));
   raw.exec("INSERT INTO push_tokens VALUES ('t','c')");
-  raw.prepare("INSERT INTO plus VALUES (?,?,?)").run("b", "active", NOW + DAY);
-  raw.prepare("INSERT INTO plus VALUES (?,?,?)").run("c", "active", NOW - DAY);
+  raw.prepare("INSERT INTO plus VALUES (?,?,?,?)").run("b", "active", NOW + DAY, 0);
+  raw.prepare("INSERT INTO plus VALUES (?,?,?,?)").run("c", "active", NOW - DAY, 0);
+  raw.prepare("INSERT INTO plus VALUES (?,?,?,?)").run("d", "active", NOW + DAY, 1);
 
   const names = async (input) => (await usersPage(db, input, NOW)).users.map((u) => u.name);
   const all = await usersPage(db, {}, NOW);
   assert.deepEqual([all.total, all.more, all.next], [4, false, null]);
   assert.deepEqual(all.users[1], {
     name: "Ayu", provider: "google", created: NOW - 3 * DAY, active: NOW,
-    platform: "android", model: "Google Pixel 9a", os: "16", app: "1.0.22", plus: false,
+    platform: "android", model: "Google Pixel 9a", os: "16", app: "1.0.22", plus: false, plusTest: false,
   });
   assert.deepEqual(await names({}), ["Budi 100%", "Ayu", "Dewi", "Citra"]);
   assert.deepEqual(await names({ q: "AY" }), ["Ayu"]);
@@ -95,7 +96,8 @@ test("search, filters and the newest phone", async () => {
   assert.deepEqual(await names({ provider: "apple" }), ["Citra"]);
   assert.deepEqual(await names({ activity: "7" }), ["Budi 100%", "Ayu"]);
   assert.deepEqual(await names({ activity: "idle" }), ["Dewi", "Citra"]);
-  assert.deepEqual(await names({ plus: true }), ["Budi 100%"]);
+  assert.deepEqual(await names({ plus: true }), ["Budi 100%"]); // Not Dewi, whose Plus is a store test.
+  assert.deepEqual(all.users.map((u) => [u.plus, u.plusTest]), [[true, false], [false, false], [false, true], [false, false]]);
   assert.deepEqual(await names({ provider: "google", activity: "7", q: "a" }), ["Ayu"]);
   for (const bad of [{ platform: "web" }, { provider: "x" }, { activity: "9" }, { cursor: "1' OR 1" }]) {
     assert.equal(await usersPage(db, bad, NOW), null);

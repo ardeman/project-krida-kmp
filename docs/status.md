@@ -14,7 +14,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 - **Release 1.0.21 (2026-12-24):** Penyusup, the Werewolf screen and fixes, the iPhone Duo cover
   menu and the kept play card choices. Play: build 24 released to production, 100%. App Store:
-  build 25 waiting for review, goes on sale once approved. The owner tests on the production
+  build 25 passed review the same day and is Ready for Distribution. The owner tests on the production
   apps. Before upload the Android release build was opened on an Android 10 emulator and started a
   Penyusup match against computers; no real phone yet. Open: the store descriptions do not mention
   Penyusup yet.

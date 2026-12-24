@@ -54,7 +54,8 @@ const PHONE = `LEFT JOIN sessions d ON d.token_hash = (
   ORDER BY ${USED} DESC LIMIT 1)`;
 /** Only iPhones and iPads store a push token, so one tells the platform of an older app. */
 const PLATFORM = `COALESCE(d.platform, CASE WHEN EXISTS (SELECT 1 FROM push_tokens p WHERE p.user_id = u.id) THEN 'ios' END)`;
-const PLUS = `EXISTS (SELECT 1 FROM plus x WHERE x.user_id = u.id AND x.status IN ('active', 'grace')
+/** 1 for a running Plus, 2 for one bought in a store's test mode, null without one. */
+const PLUS = `(SELECT CASE WHEN x.test = 1 THEN 2 ELSE 1 END FROM plus x WHERE x.user_id = u.id AND x.status IN ('active', 'grace')
   AND (x.period_end IS NULL OR x.period_end > ?))`;
 
 interface Row {
@@ -67,7 +68,7 @@ interface Row {
   model: string | null;
   os: string | null;
   app: string | null;
-  plus: number;
+  plus: number | null;
 }
 
 /**
@@ -110,7 +111,7 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
     args.push(now - days * DAY_MS);
   }
   if (input.plus === true) {
-    where.push(PLUS);
+    where.push(`${PLUS} = 1`);
     args.push(now);
   }
 
@@ -142,7 +143,7 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
   const last = list[list.length - 1];
   return {
     // Account ids stay here, except inside the cursor.
-    users: list.map(({ id: _, plus, ...user }) => ({ ...user, plus: plus === 1 })),
+    users: list.map(({ id: _, plus, ...user }) => ({ ...user, plus: plus === 1, plusTest: plus === 2 })),
     next: rows.results.length > USERS_PAGE ? `${last.created}.${last.id}` : null,
     ...(total ? { total: Math.min(total.n, USERS_COUNT_MAX), more: total.n > USERS_COUNT_MAX } : {}),
   };
