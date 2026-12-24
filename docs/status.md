@@ -18,10 +18,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   weekly cup list leaves it out on purpose: a longer list changes which game each week gets, even
   mid-week, and released apps can't play it. Open: a full match between two
   real phones (Bluetooth, Wi‑Fi, online); a listen to its own voice lines, effects and music loop
-  (added 2026-12-24, not yet heard by the owner or on a phone); a playtest with people; a
-  read-through of the word packs. Added 2026-12-24: two achievements (first win, 10 wins), the daily mission
+  (added 2026-12-24, not yet heard by the owner or on a phone); a playtest with people.
+  Word packs read through 2026-12-24: eight clue lists corrected (for example, an owl has a tail
+  and basketball is not one against one). Added 2026-12-24: two achievements (first win, 10 wins), the daily mission
   "win 1 impostor", its place in "play every game", and the baked menu card picture. The relay
-  must be deployed with these before the app release, or it refuses the new mission's stars.
+  was deployed with these on 2026-12-24.
 
 - **Werewolf screen tidied (2026-12-24):** same layout as Penyusup on Android and iOS (header with
   day, phase and time; village; action card), slim name plates, role icons and colours, all claims
