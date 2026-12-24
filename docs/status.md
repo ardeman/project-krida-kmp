@@ -5,6 +5,13 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 ## Next
 
+- **Release 1.0.21 (2026-12-24):** Penyusup, the Werewolf screen and fixes, the iPhone Duo cover
+  menu and the kept play card choices. Play: build 24 released to production, 100%. App Store:
+  build 25 waiting for review, goes on sale once approved. The owner tests on the production
+  apps. Before upload the Android release build was opened on an Android 10 emulator and started a
+  Penyusup match against computers; no real phone yet. Open: the store descriptions do not mention
+  Penyusup yet.
+
 - **Penyusup (2026-12-23):** 3–8 player impostor word game, mockup approved
   ([mockups/penyusup.md](mockups/penyusup.md)). Shared rules, 8 word packs, computers and tests
   are done, and so are the 3D night market and its motions
@@ -31,18 +38,18 @@ file in the same commit when an item is done or a new one comes up. Last updated
   successor (iOS, in released apps too), the village outgrew its panel when an iPhone turned
   mid-game, and the 3D scene went blank in Penyusup when an iPhone Duo was folded or unfolded.
   Checked on the iPhone 17 and iPhone Duo simulators (closed and open, 5 and 8 seats) and Android
-  emulators (5 seats, tall and wide); Penyusup plates with 8 seats on both. Goes out with the next
-  app release. Open: real phones; 8-seat Werewolf on Android; turning an Android device mid-game
+  emulators (5 seats, tall and wide); Penyusup plates with 8 seats on both. Released in
+  1.0.21. Open: real phones; 8-seat Werewolf on Android; turning an Android device mid-game
   (the Pixel emulator crashes on rotation).
 
 - **iPhone Duo cover menu (2026-12-23):** the menu was pushed off the right edge by the camera
-  gap in its top row; fixed, checked on the Duo (closed and open) and iPhone 17 simulators. Goes
-  out with the next app release.
+  gap in its top row; fixed, checked on the Duo (closed and open) and iPhone 17 simulators. Released
+  in 1.0.21.
 
 - **Play card choices kept (2026-12-23):** the computer's level and the seats in congklak
   and perang kapal, and the pawn colour against computers, now stay after the app is closed,
   like the rules already did. Android and iOS build; closed and reopened on the iPhone 17
-  simulator. Goes out with the next app release. Open: the same on Android.
+  simulator. Released in 1.0.21. Open: the same on Android.
 
 - **Debug installs beside the store app (2026-12-20):** install scripts put
   `com.ardeman.krida.debug` (Krida Debug) on the phone, with a DEBUG banner on the icon
