@@ -1,87 +1,87 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "In Gaple, leftover pips add up to 250. The previous hand's winner opens the next hand. You can turn the match off.": {
+    "New game: Impostor, for 3–8 players. Everyone knows the word except one. Give clues, then find the impostor.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Gaple, leftover pips add up to 250. The previous hand's winner opens the next hand. You can turn the match off."
+            "value": "New game: Impostor, for 3–8 players. Everyone knows the word except one. Give clues, then find the impostor."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Di Gaple, poin sisa dijumlah sampai 250. Pemenang ronde sebelumnya membuka ronde berikutnya. Pertandingan ini bisa dimatikan."
+            "value": "Game baru: Penyusup, untuk 3–8 pemain. Semua tahu katanya kecuali satu orang. Beri petunjuk, lalu cari penyusupnya."
           }
         }
       }
     },
-    "If the last Gaple tile fits both ends, those points are doubled.": {
+    "Play Impostor by passing one phone around, against computers, with friends nearby, or online.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If the last Gaple tile fits both ends, those points are doubled."
+            "value": "Play Impostor by passing one phone around, against computers, with friends nearby, or online."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kalau kartu Gaple terakhir cocok di kedua ujung, poinnya dikali 2."
+            "value": "Penyusup bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online."
           }
         }
       }
     },
-    "With partners, the winning Gaple team scores both teams' leftover pips.": {
+    "A tidier Werewolf screen: roles, claims and the Ready button are in view right away.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With partners, the winning Gaple team scores both teams' leftover pips."
+            "value": "A tidier Werewolf screen: roles, claims and the Ready button are in view right away."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kalau main berpasangan, tim Gaple yang menang dapat sisa mata kedua tim."
+            "value": "Layar Werewolf lebih rapi: peran, klaim, dan tombol Siap langsung terlihat."
           }
         }
       }
     },
-    "Player avatars on the seat cards stay fully visible. The score or other mark sits above the avatar.": {
+    "In Werewolf, a fallen Hunter or Sheriff can pick a target or successor again.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Player avatars on the seat cards stay fully visible. The score or other mark sits above the avatar."
+            "value": "In Werewolf, a fallen Hunter or Sheriff can pick a target or successor again."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avatar pemain di kartu kursi tetap terlihat utuh. Skor atau tanda lain ada di atas avatar."
+            "value": "Di Werewolf, Pemburu dan Kepala desa yang gugur bisa memilih sasaran atau pengganti lagi."
           }
         }
       }
     },
-    "Computers wait a moment before they move.": {
+    "The computer level and number of seats are kept after you close the app.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Computers wait a moment before they move."
+            "value": "The computer level and number of seats are kept after you close the app."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Komputer menunggu sebentar sebelum jalan."
+            "value": "Level komputer dan jumlah kursi tetap tersimpan setelah aplikasi ditutup."
           }
         }
       }

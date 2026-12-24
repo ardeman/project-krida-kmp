@@ -35,11 +35,11 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "In Gaple, leftover pips add up to 250. The previous hand's winner opens the next hand. You can turn the match off.",
-        "If the last Gaple tile fits both ends, those points are doubled.",
-        "Computers wait a moment before they move.",
-        "Player avatars on the seat cards stay fully visible. The score or other mark sits above the avatar.",
-        "With partners, the winning Gaple team scores both teams' leftover pips.",
+        "New game: Impostor, for 3–8 players. Everyone knows the word except one. Give clues, then find the impostor.",
+        "Play Impostor by passing one phone around, against computers, with friends nearby, or online.",
+        "A tidier Werewolf screen: roles, claims and the Ready button are in view right away.",
+        "In Werewolf, a fallen Hunter or Sheriff can pick a target or successor again.",
+        "The computer level and number of seats are kept after you close the app.",
     ]
 }
 

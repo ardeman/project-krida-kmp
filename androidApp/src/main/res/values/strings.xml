@@ -103,11 +103,11 @@
     <string name="whats_new_title">What\'s New</string>
     <string name="whats_new_got_it">Got it</string>
     <string-array name="whats_new_bullets">
-        <item>In Gaple, leftover pips add up to 250. The previous hand\'s winner opens the next hand. You can turn the match off.</item>
-        <item>If the last Gaple tile fits both ends, those points are doubled.</item>
-        <item>Computers wait a moment before they move.</item>
-        <item>Player avatars on the seat cards stay fully visible. The score or other mark sits above the avatar.</item>
-        <item>With partners, the winning Gaple team scores both teams\' leftover pips.</item>
+        <item>New game: Impostor, for 3–8 players. Everyone knows the word except one. Give clues, then find the impostor.</item>
+        <item>Play Impostor by passing one phone around, against computers, with friends nearby, or online.</item>
+        <item>A tidier Werewolf screen: roles, claims and the Ready button are in view right away.</item>
+        <item>In Werewolf, a fallen Hunter or Sheriff can pick a target or successor again.</item>
+        <item>The computer level and number of seats are kept after you close the app.</item>
     </string-array>
     <string name="menu_more">More options below</string>
     <string name="hint">Hint (watch an ad)</string>

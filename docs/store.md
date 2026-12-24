@@ -181,10 +181,26 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.20`, Android `versionCode` `23` / iOS build `24` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.21`, Android `versionCode` `24` / iOS build `25` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
+
+### What’s New — 1.0.21 (id)
+
+> Game baru: Penyusup, untuk 3–8 pemain. Semua tahu katanya kecuali satu orang. Beri petunjuk, lalu cari penyusupnya.
+> Penyusup bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online.
+> Layar Werewolf lebih rapi: peran, klaim, dan tombol Siap langsung terlihat.
+> Di Werewolf, Pemburu dan Kepala desa yang gugur bisa memilih sasaran atau pengganti lagi.
+> Level komputer dan jumlah kursi tetap tersimpan setelah aplikasi ditutup.
+
+### What’s New — 1.0.21 (en-US)
+
+> New game: Impostor, for 3–8 players. Everyone knows the word except one. Give clues, then find the impostor.
+> Play Impostor by passing one phone around, against computers, with friends nearby, or online.
+> A tidier Werewolf screen: roles, claims and the Ready button are in view right away.
+> In Werewolf, a fallen Hunter or Sheriff can pick a target or successor again.
+> The computer level and number of seats are kept after you close the app.
 
 ### What’s New — 1.0.20 (id)
 
@@ -227,7 +243,7 @@ notes go on the store form.
 ### App Store “What’s New”
 
 The App Store text and the in-app What's New card on iOS (`WhatsNew.swift`) must not mention
-Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). The 1.0.20 lines
+Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). The 1.0.21 lines
 above name no platform, so both stores use them as they are.
 
 **Graphics:** shipping files in `docs/brand/store/` (Play icon 512×512, feature graphic

@@ -11,6 +11,24 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.21 (Android build 24 / iOS build 25) — 2026-12-24
+
+### id
+
+- Game baru: Penyusup, untuk 3–8 pemain. Semua tahu katanya kecuali satu orang. Beri petunjuk, lalu cari penyusupnya.
+- Penyusup bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online.
+- Layar Werewolf lebih rapi: peran, klaim, dan tombol Siap langsung terlihat.
+- Di Werewolf, Pemburu dan Kepala desa yang gugur bisa memilih sasaran atau pengganti lagi.
+- Level komputer dan jumlah kursi tetap tersimpan setelah aplikasi ditutup.
+
+### en-US
+
+- New game: Impostor, for 3–8 players. Everyone knows the word except one. Give clues, then find the impostor.
+- Play Impostor by passing one phone around, against computers, with friends nearby, or online.
+- A tidier Werewolf screen: roles, claims and the Ready button are in view right away.
+- In Werewolf, a fallen Hunter or Sheriff can pick a target or successor again.
+- The computer level and number of seats are kept after you close the app.
+
 ## 1.0.20 (Android build 23 / iOS build 24) — 2026-12-19
 
 App Store 1.0.19 was still waiting for review, so that submission was withdrawn. The App Store goes from 1.0.17 to 1.0.20. Play 1.0.19 was already public.
