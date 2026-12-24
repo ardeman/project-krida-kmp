@@ -776,6 +776,14 @@ verified store orders, and one daily total per game. Amounts stay empty when the
 without an account are not counted as people. Admin sign-in lands on the dashboard and its tab comes
 first; admins who are not the owner go on to the tester page.
 
+### Registered users for the owner (owner, 2026-12-24)
+
+A page of its own (`/dashboard/user/`, `/en/dashboard/users/`), linked from the Dashboard, lists
+registered players for the owner only: name, sign-in method, joined, last active, Plus, and the phone
+model, OS and app version. It has search and filters, and the relay answers 50 players at a time. The
+Dashboard itself stays totals only. The apps send the phone details only while signed in; they are
+kept with the session and deleted with it. Players without an account are not listed.
+
 ### Owner mail (owner, 2026-12-19)
 
 The owner is not mailed for each new invite code or tester report. Once a day the relay

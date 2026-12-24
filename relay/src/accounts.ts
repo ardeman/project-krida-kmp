@@ -28,6 +28,7 @@ import {
 } from "./stars";
 import { TESTER_FRAME, UJI_REDEEM_SCHEMA, issueLinkCode, noteGoogleEmail, testerGameUser } from "./uji-redeem";
 import { tellOwner } from "./testers";
+import { ensureDeviceColumns, parseDevice, saveDevice } from "./users";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const STATE_MS = 10 * 60_000;
@@ -150,6 +151,15 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   if (path === "/v1/me" && method === "GET") {
     const user = await authed(db, request);
     if (!user) return fail(401, "unauthorized");
+    // The apps name their phone here, at launch and after sign-in (src/users.ts).
+    const device = parseDevice(request.headers.get("X-Krida-Device"));
+    if (device) {
+      try {
+        await saveDevice(db, await sha256(bearer(request)!), device);
+      } catch (e) {
+        logError("device", e);
+      }
+    }
     const prizePoints = await prizePointsBalance(db, user.id);
     // partnerOpen: the account can still take a Krida Partner code before buying.
     return json({ user: publicUser(user), prizePoints, partnerOpen: await canClaimPartner(db, user.id) });
@@ -1218,6 +1228,7 @@ async function ensureSchema(db: D1Database): Promise<void> {
   if (!(sessionInfo.results ?? []).some((r) => r.name === "last_used")) {
     await db.prepare("ALTER TABLE sessions ADD COLUMN last_used INTEGER").run();
   }
+  await ensureDeviceColumns(db);
   await ensurePlusTest(db);
   // For the daily clean-up and the owner's usage page (usage.ts); after the column exists.
   await db.batch([

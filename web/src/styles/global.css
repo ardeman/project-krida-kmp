@@ -1445,6 +1445,7 @@ details.uji-report > .install-link.uji-unlink { margin-top: 12px; }
 }
 .stats-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .stats-title h1 { margin-bottom: 0; }
+.stats-title .stats-users { flex: none; margin: 0 0 0 auto; text-decoration: none; }
 .uji-card .dash-title { margin: 24px 0 0; }
 .uji-card .dash-title:first-child { margin-top: 0; }
 /* Dashboard only: roomier on wide screens, a slimmer card on phones so tiles keep their width. */

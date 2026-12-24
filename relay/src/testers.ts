@@ -11,6 +11,7 @@ import {
 import { backfillAppleOrders, backfillPlayOrders, backfillPlusTests, ensurePlusTest } from "./plus";
 import { ensureOrders } from "./orders";
 import { usageReport, type GameUsage } from "./usage";
+import { ensureDeviceColumns, usersPage } from "./users";
 /**
  * Tester ledger for the marketing site (`/uji/`, `/ajak/`, and the EN paths).
  *
@@ -67,6 +68,7 @@ const STEP_UP_MINUTES = 15;
 const EMAIL_CODE_TRIES = 5;
 
 let schemaReady: Promise<void> | undefined;
+let devicesReady: Promise<void> | undefined;
 
 export function cleanName(raw: unknown): string {
   return String(raw ?? "")
@@ -992,6 +994,7 @@ export async function handleTesters(request: Request, env: TesterEnv, url: URL):
   if (path === "/v1/testers" && request.method === "GET") return getCredits(env);
   if (path === "/v1/testers/me" && request.method === "GET") return getMe(request, env);
   if (path === "/v1/testers/usage" && request.method === "GET") return getUsage(request, env);
+  if (path === "/v1/testers/users" && request.method === "POST") return postUsers(request, env);
   if (path === "/v1/testers/login" && request.method === "POST") return postLogin(request, env);
   if (path === "/v1/testers/logout" && request.method === "POST") return postLogout(request, env);
   if (path === "/v1/testers/reports" && request.method === "POST") return postReport(request, env);
@@ -1050,6 +1053,22 @@ async function getUsage(request: Request, env: TesterEnv): Promise<Response> {
     const answer = await stats.get(stats.idFromName("global")).fetch(new Request("https://internal/usage"));
     return answer.json<GameUsage>();
   }), 200);
+}
+
+/** The owner's list of registered players, one filtered page at a time. */
+async function postUsers(request: Request, env: TesterEnv): Promise<Response> {
+  const actor = await sessionActor(request, env);
+  if (!actor) return json({ error: "login" }, 401);
+  if (!("owner" in actor)) return json({ error: "owner_required" }, 403);
+  const input = await request.json<Record<string, unknown>>().catch(() => null);
+  if (!input || typeof input !== "object") return json({ error: "bad_request" }, 400);
+  devicesReady ??= ensureDeviceColumns(env.DB!).catch((e) => {
+    devicesReady = undefined;
+    throw e;
+  });
+  await devicesReady;
+  const page = await usersPage(env.DB!, input);
+  return page ? json(page, 200) : json({ error: "bad_request" }, 400);
 }
 
 /** Every site account is a partner: its invite code is made the first time it is needed. */

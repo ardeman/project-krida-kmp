@@ -1,0 +1,176 @@
+/** The owner's list of registered players and the phone each session reports (src/users.ts). */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+
+async function load(name) {
+  const source = (await build({
+    entryPoints: [fileURLToPath(new URL(`../src/${name}.ts`, import.meta.url))], bundle: true, write: false, format: "esm",
+    external: ["node:*", "cloudflare:*"],
+  })).outputFiles[0].text;
+  return import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
+}
+const { parseDevice, ensureDeviceColumns, saveDevice, usersPage, USERS_PAGE, USERS_COUNT_MAX } = await load("users");
+const { handleTesters } = await load("testers");
+const { handleAccounts } = await load("accounts");
+
+const DAY = 86_400_000;
+const NOW = Date.parse("2026-12-24T12:00:00Z");
+
+function d1(raw) {
+  return {
+    prepare(sql) {
+      const query = (...args) => ({
+        first: async () => raw.prepare(sql).get(...args) ?? null,
+        all: async () => ({ results: raw.prepare(sql).all(...args) }),
+        run: async () => raw.prepare(sql).run(...args),
+      });
+      return { ...query(), bind: query };
+    },
+    batch: (statements) => Promise.all(statements.map((s) => s.run())),
+  };
+}
+
+const TABLES = `CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT, provider TEXT, created_at INTEGER);
+  CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, user_id TEXT, created_at INTEGER, last_used INTEGER);
+  CREATE INDEX sessions_user ON sessions (user_id);
+  CREATE INDEX users_created ON users (created_at);
+  CREATE TABLE push_tokens (token TEXT, user_id TEXT);
+  CREATE INDEX push_tokens_user ON push_tokens (user_id);
+  CREATE TABLE plus (user_id TEXT PRIMARY KEY, status TEXT, period_end INTEGER);`;
+
+async function database() {
+  const raw = new DatabaseSync(":memory:");
+  raw.exec(TABLES);
+  const db = d1(raw);
+  await ensureDeviceColumns(db);
+  await ensureDeviceColumns(db); // Safe to run again.
+  return { raw, db };
+}
+
+test("the device header is read strictly", () => {
+  assert.deepEqual(parseDevice("ios;iPhone18,3;27.2.1;1.0.22"), { platform: "ios", model: "iPhone 17", os: "27.2.1", app: "1.0.22" });
+  assert.deepEqual(parseDevice("android;Google Pixel 9a;16;1.0.22-debug"), { platform: "android", model: "Google Pixel 9a", os: "16", app: "1.0.22-debug" });
+  assert.equal(parseDevice("ios;iPhone99,1;30.0;2.0").model, "iPhone99,1");
+  for (const bad of [null, "", "ios", "web;Mac;1;1", "ios;;27;1", "ios;a;b;c", "ios;a;27;1;x", "android;" + "x".repeat(300) + ";16;1"]) {
+    assert.equal(parseDevice(bad), null, String(bad));
+  }
+});
+
+test("search, filters and the newest phone", async () => {
+  const { raw, db } = await database();
+  const user = raw.prepare("INSERT INTO users VALUES (?,?,?,?)");
+  user.run("a", "Ayu", "google", NOW - 3 * DAY);
+  user.run("b", "Budi 100%", "google", NOW - 2 * DAY);
+  user.run("c", "Citra", "apple", NOW - 90 * DAY);
+  user.run("d", "Dewi", "google", NOW - 80 * DAY);
+  const session = raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at,last_used) VALUES (?,?,?,?)");
+  session.run("a1", "a", NOW - 3 * DAY, NOW - 2 * DAY);
+  session.run("a2", "a", NOW - 3 * DAY, NOW);
+  session.run("b1", "b", NOW - 2 * DAY, null);
+  session.run("c1", "c", NOW - 90 * DAY, NOW - 40 * DAY);
+  await saveDevice(db, "a1", parseDevice("ios;iPhone18,3;27.1;1.0.22"));
+  await saveDevice(db, "a2", parseDevice("android;Google Pixel 9a;16;1.0.22"));
+  raw.exec("INSERT INTO push_tokens VALUES ('t','c')");
+  raw.prepare("INSERT INTO plus VALUES (?,?,?)").run("b", "active", NOW + DAY);
+  raw.prepare("INSERT INTO plus VALUES (?,?,?)").run("c", "active", NOW - DAY);
+
+  const names = async (input) => (await usersPage(db, input, NOW)).users.map((u) => u.name);
+  const all = await usersPage(db, {}, NOW);
+  assert.deepEqual([all.total, all.more, all.next], [4, false, null]);
+  assert.deepEqual(all.users[1], {
+    name: "Ayu", provider: "google", created: NOW - 3 * DAY, active: NOW,
+    platform: "android", model: "Google Pixel 9a", os: "16", app: "1.0.22", plus: false,
+  });
+  assert.deepEqual(await names({}), ["Budi 100%", "Ayu", "Dewi", "Citra"]);
+  assert.deepEqual(await names({ q: "AY" }), ["Ayu"]);
+  assert.deepEqual(await names({ q: "pixel" }), ["Ayu"]);
+  assert.deepEqual(await names({ q: "%" }), ["Budi 100%"]);
+  assert.deepEqual(await names({ q: "_" }), []);
+  assert.deepEqual(await names({ platform: "ios" }), ["Citra"]);
+  assert.deepEqual(await names({ platform: "android" }), ["Ayu"]);
+  assert.deepEqual(await names({ platform: "unknown" }), ["Budi 100%", "Dewi"]);
+  assert.deepEqual(await names({ provider: "apple" }), ["Citra"]);
+  assert.deepEqual(await names({ activity: "7" }), ["Budi 100%", "Ayu"]);
+  assert.deepEqual(await names({ activity: "idle" }), ["Dewi", "Citra"]);
+  assert.deepEqual(await names({ plus: true }), ["Budi 100%"]);
+  assert.deepEqual(await names({ provider: "google", activity: "7", q: "a" }), ["Ayu"]);
+  for (const bad of [{ platform: "web" }, { provider: "x" }, { activity: "9" }, { cursor: "1' OR 1" }]) {
+    assert.equal(await usersPage(db, bad, NOW), null);
+  }
+});
+
+test("pages neither repeat nor skip, and stay quick with 20,000 players", async () => {
+  const { raw, db } = await database();
+  raw.exec("BEGIN");
+  const user = raw.prepare("INSERT INTO users VALUES (?,?,?,?)");
+  const session = raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at,last_used,platform,model) VALUES (?,?,?,?,?,?)");
+  for (let i = 0; i < 20_000; i++) {
+    // Many share a millisecond, so the id has to break ties.
+    user.run(`u${i}`, `Player ${i}`, "google", NOW - Math.floor(i / 7) * 1000);
+    session.run(`s${i}`, `u${i}`, NOW, null, i % 2 ? "ios" : "android", i % 2 ? "iPhone 17" : "Pixel 9a");
+  }
+  raw.exec("COMMIT");
+  const seen = new Set();
+  let cursor;
+  for (let i = 0; i < 10; i++) {
+    const page = await usersPage(db, { cursor }, NOW);
+    assert.equal(page.users.length, USERS_PAGE);
+    assert.equal("total" in page, i === 0);
+    if (!i) assert.deepEqual([page.total, page.more], [USERS_COUNT_MAX, true]);
+    page.users.forEach((u) => seen.add(u.name));
+    cursor = page.next;
+    user.run(`new${i}`, `New ${i}`, "google", NOW + i); // Someone signs up in between.
+  }
+  assert.equal(seen.size, 10 * USERS_PAGE);
+  const started = performance.now();
+  assert.equal((await usersPage(db, { q: "Player 19999" }, NOW)).users.length, 1);
+  await usersPage(db, { platform: "ios", activity: "7" }, NOW);
+  assert.ok(performance.now() - started < 2000);
+  const plan = raw.prepare("EXPLAIN QUERY PLAN SELECT id FROM users u WHERE (u.created_at, u.id) < (1, 'a') ORDER BY u.created_at DESC, u.id DESC LIMIT 51").all();
+  assert.match(plan.map((r) => r.detail).join(), /users_created/);
+});
+
+test("only the owner reads the list", async () => {
+  const raw = new DatabaseSync(":memory:");
+  raw.exec(TABLES);
+  raw.exec("ALTER TABLE users ADD COLUMN extra TEXT");
+  const env = { DB: d1(raw) };
+  const post = async (token, body = "{}") => {
+    const url = new URL("https://example.org/v1/testers/users");
+    return handleTesters(new Request(url, { method: "POST", body, headers: token ? { authorization: `Bearer ${token}` } : {} }), env, url);
+  };
+  assert.equal((await post()).status, 401);
+  raw.exec(`INSERT INTO uji_people (id,name,contact,points,created_at,role) VALUES ('P','P','p@example.org',0,datetime('now'),'admin')`);
+  const session = raw.prepare("INSERT INTO uji_sessions (token,person_id,created_at) VALUES (?,?,datetime('now'))");
+  session.run("A".repeat(32), "P");
+  session.run("B".repeat(32), "owner");
+  assert.equal((await post("A".repeat(32))).status, 403);
+  assert.equal((await post("B".repeat(32), "nope")).status, 400);
+  const answer = await post("B".repeat(32));
+  assert.equal(answer.status, 200);
+  assert.deepEqual(await answer.json(), { users: [], next: null, total: 0, more: false });
+});
+
+test("GET /v1/me saves the phone with the session, and works without the header", async () => {
+  const raw = new DatabaseSync(":memory:");
+  const env = { DB: d1(raw) };
+  const url = new URL("https://example.org/v1/me");
+  const token = "T".repeat(43);
+  const me = (headers = {}) => handleAccounts(new Request(url, { headers: { Authorization: `Bearer ${token}`, ...headers } }), env, url);
+  assert.equal((await me({ "X-Krida-Device": "ios;iPhone18,3;27.2;1.0.22" })).status, 401);
+  raw.prepare("INSERT INTO users (id,provider,sub,name,created_at) VALUES ('u','google','s','Ayu',?)").run(NOW);
+  const hash = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
+  for (const form of [hash.toString("hex"), hash.toString("base64url"), hash.toString("base64")]) {
+    raw.prepare("INSERT OR IGNORE INTO sessions (token_hash,user_id,created_at,last_used) VALUES (?,'u',?,?)").run(form, Date.now(), Date.now());
+  }
+  const phone = () => raw.prepare("SELECT model, os FROM sessions WHERE platform IS NOT NULL").all().map((r) => ({ ...r }));
+  assert.equal((await me()).status, 200);
+  assert.deepEqual(phone(), []);
+  assert.equal((await me({ "X-Krida-Device": "ios;iPhone18,3;27.2;1.0.22" })).status, 200);
+  assert.deepEqual(phone(), [{ model: "iPhone 17", os: "27.2" }]);
+  assert.equal((await me()).status, 200); // An older app does not erase it.
+  assert.deepEqual(phone(), [{ model: "iPhone 17", os: "27.2" }]);
+});

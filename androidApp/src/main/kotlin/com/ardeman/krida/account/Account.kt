@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
@@ -12,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ardeman.krida.core.account.Avatar
 import com.ardeman.krida.core.protocol.Krida
+import com.ardeman.krida.update.WhatsNew
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -61,7 +63,20 @@ object Account {
     internal val API = Krida.RELAY_URL.replaceFirst("ws", "http")
     internal val JSON_TYPE = "application/json".toMediaType()
 
+    private const val DEVICE_HEADER = "X-Krida-Device"
+
     private lateinit var app: Context
+
+    /** This phone for the owner's user list: "android;model;os;app" (docs/protocol.md). */
+    private val device: String by lazy {
+        val maker = Build.MANUFACTURER.orEmpty().replaceFirstChar { it.uppercase() }
+        val model = Build.MODEL.orEmpty()
+        val name = if (model.startsWith(maker, ignoreCase = true)) model else "$maker $model"
+        // OkHttp refuses a header with anything but printable ASCII, and ";" parts the fields.
+        listOf("android", name, Build.VERSION.RELEASE.orEmpty(), WhatsNew.marketingVersion(app))
+            .joinToString(";") { part -> part.filter { it in ' '..'~' && it != ';' }.trim().take(60) }
+    }
+
     private val main = Handler(Looper.getMainLooper())
     private val http by lazy { OkHttpClient() }
     private var token: String? = null
@@ -126,7 +141,7 @@ object Account {
         user = token?.let { decodeUser(prefs().getString(KEY_USER, null)) }
         // A session ended elsewhere (deleted account) signs this phone out; offline keeps it.
         val saved = token ?: return
-        send(Request.Builder().url("$API/v1/me").header("Authorization", "Bearer $saved").build()) { code, body ->
+        send(Request.Builder().url("$API/v1/me").header("Authorization", "Bearer $saved").header(DEVICE_HEADER, device).build()) { code, body ->
             if (token != saved) return@send
             if (code == 401) {
                 clear()
@@ -350,7 +365,7 @@ object Account {
     }
 
     private fun fetchPartnerOpen(session: String) {
-        send(Request.Builder().url("$API/v1/me").header("Authorization", "Bearer $session").build()) { status, body ->
+        send(Request.Builder().url("$API/v1/me").header("Authorization", "Bearer $session").header(DEVICE_HEADER, device).build()) { status, body ->
             if (token == session && status == 200) {
                 partnerOpen = body?.get("partnerOpen")?.jsonPrimitive?.booleanOrNull == true
             }

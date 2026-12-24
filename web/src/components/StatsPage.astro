@@ -15,16 +15,17 @@ const home = lang === "en" ? `${root}/en/` : `${root}/`;
 const uji = lang === "en" ? `${root}/en/test/` : `${root}/uji/`;
 const login = lang === "en" ? `${root}/en/login/` : `${root}/masuk/`;
 const alternates = { id: "dashboard/", en: "en/dashboard/" };
+const users = lang === "en" ? `${root}/en/dashboard/users/` : `${root}/dashboard/user/`;
 const relay = "https://krida-relay.ardeman.com";
 const copy = {
   id: {
     title: "Dashboard — Krida", h1: "Dashboard", loading: "Memuat…",
-    help: "Tentang angka ini",
+    help: "Tentang angka ini", users: "User terdaftar",
     note: "Hari memakai WIB. Uang hanya dari pesanan yang sudah dicek ke toko. Pajak dan hasil toko tampil kalau toko mengirim angkanya.",
   },
   en: {
     title: "Dashboard — Krida", h1: "Dashboard", loading: "Loading…",
-    help: "About these numbers",
+    help: "About these numbers", users: "Registered users",
     note: "Days use Jakarta time. Money comes only from orders already checked with the store. Tax and store proceeds show when the store sends them.",
   },
 }[lang];
@@ -44,6 +45,7 @@ const copy = {
           <button type="button" class="uji-tip-btn" aria-label={copy.help} aria-expanded="false" aria-controls="stats-help">?</button>
           <span id="stats-help" class="uji-tip-text" role="tooltip"><span id="stats-help-text">{copy.note}</span></span>
         </span>
+        <a class="install-link stats-users" href={users}>{copy.users}</a>
       </div>
       <section class="uji-card" id="uji-usage" aria-live="polite">
         <p class="uji-muted">{copy.loading}</p>

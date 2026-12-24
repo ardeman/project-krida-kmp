@@ -423,12 +423,23 @@ final class Account: NSObject, ObservableObject {
         PlusStore.shared.syncWithAccount()
     }
 
+    /// This phone for the owner's user list: "ios;model;os;app" (docs/protocol.md). The model is
+    /// Apple's identifier, such as "iPhone18,3"; the relay knows its shop name.
+    private static let device: String = {
+        var system = utsname()
+        uname(&system)
+        let machine = withUnsafeBytes(of: &system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        let model = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? machine
+        return ["ios", model, UIDevice.current.systemVersion, WhatsNew.marketingVersion].joined(separator: ";")
+    }()
+
     /// The status and body, or nil when the relay wasn't reached.
     func send(_ method: String, _ path: String, token: String? = nil, body: [String: String]? = nil) async -> (Int, Data)? {
         guard let url = URL(string: Self.api + path) else { return nil }
         var request = URLRequest(url: url)
         request.httpMethod = method
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if method == "GET", path == "/v1/me" { request.setValue(Self.device, forHTTPHeaderField: "X-Krida-Device") }
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try? JSONEncoder().encode(body)

@@ -460,7 +460,7 @@ creation time. For Partner codes we compare the provider email if supplied but d
 | `GET /v1/auth/apple/start` | `?challenge=` as for Google, a site target as below | 302 to Apple (`form_post`, no scope, `nonce` = `state`) |
 | `POST /v1/auth/apple/callback` | Apple's form post: `state`, `id_token` (audience: the Services ID) | 302 to the site page it started from with `#code=…` (or `#error=apple_unavailable\|cancelled\|expired\|failed`) |
 | `POST /v1/auth/exchange` | `{code, verifier}` | `{token, user}` |
-| `GET /v1/me` | `Authorization: Bearer <token>` | `{user}`, or 401 |
+| `GET /v1/me` | `Authorization: Bearer <token>`, optional `X-Krida-Device` | `{user}`, or 401 |
 | `PATCH /v1/me` | Bearer, `{name?, avatar?}` | `{user}`; or `bad_name` / `bad_avatar` (400) |
 | `POST /v1/auth/signout` | Bearer | 204; ends that session |
 | `DELETE /v1/me` | Bearer | 204; deletes the account, its sessions, friend code and friendships |
@@ -737,6 +737,20 @@ For the owner (not admins), `GET /v1/testers/me` adds `merchOrders`: pending mer
 with shipping details, account age in days, prize balance and the weekly cups that paid
 merch points (`{cup, place, points, field, sharedIp}`). `POST /v1/testers/merch` with
 `{id, status: "shipped" | "cancelled"}` (owner, step-up) closes one; a cancel refunds.
+`X-Krida-Device` on `GET /v1/me` is optional: `platform;model;os;app`, printable ASCII, for example
+`android;Google Pixel 9a;16;1.0.22` or `ios;iPhone18,3;27.2.1;1.0.22`. The relay keeps it on the
+session (Apple identifiers as shop names, `relay/src/apple-models.ts`), so it goes with sign-out,
+expiry and account deletion. A missing or malformed header changes nothing.
+
+`POST /v1/testers/users` (owner only; other staff get `owner_required`, 403) lists registered
+players, newest first, 50 at a time. Body, all optional: `q` (part of a name or phone model),
+`platform` (`android`, `ios`, `unknown`), `provider` (`google`, `apple`), `activity` (`7`, `30` days,
+or `idle` for none in 30 days), `plus: true`, and `cursor`. It answers `{users: [{name, provider,
+created, active, platform, model, os, app, plus}], next, total, more}`: times in ms, `active` null
+without a session, phone fields null when not known. `next` is the cursor of the next page or null;
+`total` comes with the first page only and stops at 1000, with `more: true` beyond that. A bad
+value is `bad_request` (400).
+
 `GET /v1/testers/usage` (owner only; other staff get `owner_required`, 403) returns the
 owner dashboard as totals, with no player data: `{today, days, accounts: {total, active7, active30,
 created: [{day, count}]}, plus: {play, apple, test}, games: {online, played, days: [{day, games}],
