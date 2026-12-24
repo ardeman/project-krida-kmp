@@ -25,6 +25,7 @@ const copy = {
     platform: "Perangkat", anyPlatform: "Semua HP", unknown: "Belum diketahui",
     provider: "Cara masuk", anyProvider: "Semua akun",
     activity: "Aktivitas", anyActivity: "Kapan saja", active7: "Aktif 7 hari", active30: "Aktif 30 hari", idle: "Tidak aktif 30 hari",
+    sort: "Urutkan", sorts: ["Terbaru bergabung", "Terlama bergabung", "Baru saja aktif", "Paling lama tidak aktif", "Nama A–Z", "Nama Z–A"],
     plus: "Plus", reset: "Hapus filter", more: "Muat lagi", retry: "Coba lagi",
     cols: ["User", "Perangkat", "Bergabung", "Terakhir aktif"],
   },
@@ -35,10 +36,14 @@ const copy = {
     platform: "Device", anyPlatform: "All phones", unknown: "Not known yet",
     provider: "Sign-in", anyProvider: "All accounts",
     activity: "Activity", anyActivity: "Any time", active7: "Active 7 days", active30: "Active 30 days", idle: "Inactive 30 days",
+    sort: "Sort", sorts: ["Newest first", "Oldest first", "Recently active", "Longest inactive", "Name A–Z", "Name Z–A"],
     plus: "Plus", reset: "Clear filters", more: "Load more", retry: "Try again",
     cols: ["User", "Device", "Joined", "Last active"],
   },
 }[lang];
+const sorts = ["joined", "joined_asc", "active", "active_asc", "name", "name_desc"];
+// Per column: the order of the first click, and of the second.
+const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active", "active_asc"]];
 ---
 
 <Base title={copy.title} description={copy.title} lang={lang} alternates={alternates} authHint>
@@ -79,6 +84,9 @@ const copy = {
             <option value="idle">{copy.idle}</option>
           </select>
           <label class="users-plus"><input type="checkbox" name="plus" /><span>{copy.plus}</span></label>
+          <select class="uji-field users-sort" name="sort" aria-label={copy.sort}>
+            {sorts.map((sort, i) => <option value={sort}>{copy.sorts[i]}</option>)}
+          </select>
         </form>
         <div class="users-bar">
           <p class="uji-muted" id="users-status" role="status">&nbsp;</p>
@@ -86,7 +94,11 @@ const copy = {
         </div>
         <div class="users-table" id="users-table" role="table" aria-label={copy.h1} aria-busy="true">
           <div class="users-row users-head" role="row">
-            {copy.cols.map((col) => <span role="columnheader">{col}</span>)}
+            {copy.cols.map((col, i) => (
+              <span role="columnheader">
+                {columns[i] ? <button type="button" data-sort={columns[i].join(" ")}>{col}</button> : col}
+              </span>
+            ))}
           </div>
           <div id="users-list" role="rowgroup"></div>
         </div>
@@ -112,12 +124,21 @@ const copy = {
     background-repeat: no-repeat; background-position: right 10px center; background-size: 20px;
   }
   /* A filter in use stands out from the ones left at "all". */
-  .users-tools select:not(:has(option[value=""]:checked)) { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .users-tools select:not(.users-sort, :has(option[value=""]:checked)) { border-color: var(--accent); color: var(--accent); font-weight: 600; }
   .users-plus { position: relative; display: flex; cursor: pointer; }
   .users-plus input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   .users-plus span { flex: 1; display: grid; place-items: center; height: 46px; box-sizing: border-box; padding: 0 20px; border: 1px solid var(--line); border-radius: 12px; font-size: 15px; font-weight: 600; color: var(--muted); transition: color var(--ease), background var(--ease); }
   .users-plus input:checked + span { color: var(--surface); background: var(--accent); border-color: var(--accent); }
   .users-plus input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+  /* Wide screens sort from the column titles. */
+  .users-tools .users-sort { display: none; }
+  .users-head button { display: inline-flex; align-items: center; gap: 6px; margin: -6px -8px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .users-head button::after { content: "↕"; opacity: 0.45; }
+  .users-head [aria-sort="ascending"] button::after { content: "↑"; opacity: 1; }
+  .users-head [aria-sort="descending"] button::after { content: "↓"; opacity: 1; }
+  .users-head [aria-sort] button { color: var(--accent); }
+  .users-head button:hover { color: var(--accent); }
+  .users-head button:focus-visible { outline: 2px solid var(--accent); }
   .users-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; margin: 12px 0 6px; }
   .users-bar p { margin: 0; font-size: 14px; }
   .users-bar .install-link { margin: 0; }
@@ -159,6 +180,7 @@ const copy = {
     /* A card per player: name and last activity on top, the phone under the name. */
     .users-card { padding: 16px 14px 18px; }
     .users-table .users-head { display: none; }
+    .users-tools .users-sort { display: block; grid-column: 1 / -1; }
     .users-table :global(.users-row) { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 4px; }
     #users-list :global([data-col="1"]) { grid-column: 1 / -1; grid-row: 2; padding-left: 52px; font-size: 14px; }
     #users-list :global([data-col="2"]) { display: none; }
@@ -265,6 +287,15 @@ const copy = {
       if (data.get("plus")) input.plus = true;
       return input;
     };
+    const sortBy = form.elements.sort;
+    const heads = Array.from(table.querySelectorAll("[data-sort]"));
+    const markSort = () => {
+      for (const head of heads) {
+        const cellNode = head.parentElement;
+        if (!head.dataset.sort.split(" ").includes(sortBy.value)) cellNode.removeAttribute("aria-sort");
+        else cellNode.setAttribute("aria-sort", ["name", "joined_asc", "active_asc"].includes(sortBy.value) ? "ascending" : "descending");
+      }
+    };
     const say = () => {
       const all = capped ? num(total) + "+" : num(total);
       status.textContent = shown
@@ -277,6 +308,9 @@ const copy = {
       const control = running = new AbortController();
       const input = filters();
       reset.hidden = !Object.keys(input).length;
+      const filtered = Object.keys(input).length > 0;
+      if (sortBy.value !== "joined") input.sort = sortBy.value;
+      markSort();
       if (!fresh) input.cursor = next;
       table.setAttribute("aria-busy", "true");
       more.disabled = true;
@@ -300,7 +334,7 @@ const copy = {
             capped = page.more;
             list.replaceChildren(...rows);
             if (!rows.length) {
-              list.append(el("p", "users-empty", Object.keys(input).length
+              list.append(el("p", "users-empty", filtered
                 ? t("Tidak ada user yang cocok. Ubah kata pencarian atau filternya.", "No matching users. Change the search or the filters.")
                 : t("Belum ada user terdaftar.", "No registered users yet.")));
             }
@@ -344,7 +378,19 @@ const copy = {
       // Typing waits for a pause; a filter applies at once.
       typing = setTimeout(() => load(true), event.target.name === "q" ? 300 : 0);
     });
-    reset.addEventListener("click", () => { form.reset(); clearTimeout(typing); load(true); form.elements.q.focus(); });
+    reset.addEventListener("click", () => {
+      const kept = sortBy.value;
+      form.reset();
+      sortBy.value = kept;
+      clearTimeout(typing); load(true); form.elements.q.focus(); });
+    for (const head of heads) {
+      head.addEventListener("click", () => {
+        const [first, second] = head.dataset.sort.split(" ");
+        sortBy.value = sortBy.value === first ? second : first;
+        clearTimeout(typing);
+        load(true);
+      });
+    }
     more.addEventListener("click", () => load(more.textContent === more.dataset.retry ? failedFresh : false));
     load(true);
   })();

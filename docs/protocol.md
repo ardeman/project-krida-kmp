@@ -743,9 +743,11 @@ session (Apple identifiers as shop names, `relay/src/apple-models.ts`), so it go
 expiry and account deletion. A missing or malformed header changes nothing.
 
 `POST /v1/testers/users` (owner only; other staff get `owner_required`, 403) lists registered
-players, newest first, 50 at a time. Body, all optional: `q` (part of a name or phone model),
+players, 50 at a time. Body, all optional: `q` (part of a name or phone model),
 `platform` (`android`, `ios`, `unknown`), `provider` (`google`, `apple`), `activity` (`7`, `30` days,
-or `idle` for none in 30 days), `plus: true`, and `cursor`. It answers `{users: [{name, provider,
+or `idle` for none in 30 days), `plus: true`, `sort`
+(`joined`, the default, `active`, both newest first, `name`, or `joined_asc`, `active_asc`,
+`name_desc`), and `cursor`, which belongs to the same `sort`. It answers `{users: [{name, provider,
 created, active, platform, model, os, app, plus, plusTest}], next, total, more}`: times in ms, `active` null
 without a session, phone fields null when not known. `next` is the cursor of the next page or null;
 `plusTest` marks a Plus bought in a store's test mode; `plus` and the

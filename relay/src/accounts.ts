@@ -1234,6 +1234,7 @@ async function ensureSchema(db: D1Database): Promise<void> {
   await db.batch([
     db.prepare("CREATE INDEX IF NOT EXISTS sessions_active ON sessions (COALESCE(last_used, created_at), user_id)"),
     db.prepare("CREATE INDEX IF NOT EXISTS users_created ON users (created_at)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS users_name ON users (name COLLATE NOCASE, id)"),
   ]);
 }
 

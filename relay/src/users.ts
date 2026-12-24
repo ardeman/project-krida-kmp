@@ -58,7 +58,19 @@ const PLATFORM = `COALESCE(d.platform, CASE WHEN EXISTS (SELECT 1 FROM push_toke
 const PLUS = `(SELECT CASE WHEN x.test = 1 THEN 2 ELSE 1 END FROM plus x WHERE x.user_id = u.id AND x.status IN ('active', 'grace')
   AND (x.period_end IS NULL OR x.period_end > ?))`;
 
+const ACTIVE = `(SELECT MAX(${USED}) FROM sessions s WHERE s.user_id = u.id)`;
+/** What a page can be sorted by; the id settles ties. Signed-out players count as least active. */
+const SORTS: Record<string, { key: string; dir: "ASC" | "DESC"; text?: boolean }> = {
+  joined: { key: "u.created_at", dir: "DESC" },
+  joined_asc: { key: "u.created_at", dir: "ASC" },
+  active: { key: `COALESCE(${ACTIVE}, 0)`, dir: "DESC" },
+  active_asc: { key: `COALESCE(${ACTIVE}, 0)`, dir: "ASC" },
+  name: { key: "u.name COLLATE NOCASE", dir: "ASC", text: true },
+  name_desc: { key: "u.name COLLATE NOCASE", dir: "DESC", text: true },
+};
+
 interface Row {
+  key: string | number;
   id: string;
   name: string;
   provider: string;
@@ -72,14 +84,17 @@ interface Row {
 }
 
 /**
- * One page, newest accounts first. The cursor is the last row's date and id, so page 200 costs
- * the same as page 1 and a sign-up in between neither repeats nor skips anyone.
+ * One page, newest accounts first unless `sort` says otherwise. The cursor is the last row's sort
+ * value and id, so a sign-up between two pages neither repeats nor skips anyone.
  * Null when the input is malformed.
  */
 export async function usersPage(db: D1Database, input: Record<string, unknown>, now = Date.now()) {
   const text = (key: string) => (typeof input[key] === "string" ? (input[key] as string).trim() : "");
   const q = text("q").slice(0, 80);
-  const [platform, provider, activity, cursor] = [text("platform"), text("provider"), text("activity"), text("cursor")];
+  const [platform, provider, activity, cursor] = [text("platform"), text("provider"), text("activity"), typeof input.cursor === "string" ? input.cursor : ""];
+  const sortName = text("sort") || "joined";
+  if (!Object.hasOwn(SORTS, sortName)) return null;
+  const sort = SORTS[sortName];
   const where: string[] = [];
   const args: (string | number)[] = [];
   let phone = false;
@@ -124,18 +139,18 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
   const pageWhere = [...where];
   const pageArgs = [...args];
   if (cursor) {
-    const at = /^(\d{1,16})\.([\w-]{1,64})$/.exec(cursor);
-    if (!at) return null;
-    pageWhere.push("(u.created_at, u.id) < (?, ?)");
-    pageArgs.push(Number(at[1]), at[2]);
+    const at = /^(.{0,200})\.([\w-]{1,64})$/s.exec(cursor);
+    if (!at || (!sort.text && !/^\d{1,16}$/.test(at[1]))) return null;
+    pageWhere.push(`(${sort.key}, u.id) ${sort.dir === "ASC" ? ">" : "<"} (?, ?)`);
+    pageArgs.push(sort.text ? at[1] : Number(at[1]), at[2]);
   }
   const [rows, total] = await Promise.all([
     db.prepare(
-      `SELECT u.id, u.name, u.provider, u.created_at AS created,
-         (SELECT MAX(${USED}) FROM sessions s WHERE s.user_id = u.id) AS active,
+      `SELECT ${sort.key} AS key, u.id, u.name, u.provider, u.created_at AS created,
+         ${ACTIVE} AS active,
          ${PLATFORM} AS platform, d.model, d.os, d.app, ${PLUS} AS plus
        FROM users u ${PHONE} ${filter(pageWhere)}
-       ORDER BY u.created_at DESC, u.id DESC LIMIT ${USERS_PAGE + 1}`,
+       ORDER BY ${sort.key} ${sort.dir}, u.id ${sort.dir} LIMIT ${USERS_PAGE + 1}`,
     ).bind(now, ...pageArgs).all<Row>(),
     count,
   ]);
@@ -143,8 +158,8 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
   const last = list[list.length - 1];
   return {
     // Account ids stay here, except inside the cursor.
-    users: list.map(({ id: _, plus, ...user }) => ({ ...user, plus: plus === 1, plusTest: plus === 2 })),
-    next: rows.results.length > USERS_PAGE ? `${last.created}.${last.id}` : null,
+    users: list.map(({ id: _, key: __, plus, ...user }) => ({ ...user, plus: plus === 1, plusTest: plus === 2 })),
+    next: rows.results.length > USERS_PAGE ? `${last.key}.${last.id}` : null,
     ...(total ? { total: Math.min(total.n, USERS_COUNT_MAX), more: total.n > USERS_COUNT_MAX } : {}),
   };
 }

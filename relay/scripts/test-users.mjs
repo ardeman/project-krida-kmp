@@ -99,7 +99,12 @@ test("search, filters and the newest phone", async () => {
   assert.deepEqual(await names({ plus: true }), ["Budi 100%"]); // Not Dewi, whose Plus is a store test.
   assert.deepEqual(all.users.map((u) => [u.plus, u.plusTest]), [[true, false], [false, false], [false, true], [false, false]]);
   assert.deepEqual(await names({ provider: "google", activity: "7", q: "a" }), ["Ayu"]);
-  for (const bad of [{ platform: "web" }, { provider: "x" }, { activity: "9" }, { cursor: "1' OR 1" }]) {
+  assert.deepEqual(await names({ sort: "joined_asc" }), ["Citra", "Dewi", "Ayu", "Budi 100%"]);
+  assert.deepEqual(await names({ sort: "active" }), ["Ayu", "Budi 100%", "Citra", "Dewi"]);
+  assert.deepEqual(await names({ sort: "active_asc" }), ["Dewi", "Citra", "Budi 100%", "Ayu"]);
+  assert.deepEqual(await names({ sort: "name" }), ["Ayu", "Budi 100%", "Citra", "Dewi"]);
+  assert.deepEqual(await names({ sort: "name_desc", provider: "google" }), ["Dewi", "Budi 100%", "Ayu"]);
+  for (const bad of [{ sort: "id" }, { sort: "constructor" }, { sort: "active", cursor: "x.a" }, { platform: "web" }, { provider: "x" }, { activity: "9" }, { cursor: "1' OR 1" }]) {
     assert.equal(await usersPage(db, bad, NOW), null);
   }
 });
@@ -133,6 +138,31 @@ test("pages neither repeat nor skip, and stay quick with 20,000 players", async 
   assert.ok(performance.now() - started < 2000);
   const plan = raw.prepare("EXPLAIN QUERY PLAN SELECT id FROM users u WHERE (u.created_at, u.id) < (1, 'a') ORDER BY u.created_at DESC, u.id DESC LIMIT 51").all();
   assert.match(plan.map((r) => r.detail).join(), /users_created/);
+});
+
+test("every sort pages through everyone once, in order", async () => {
+  const { raw, db } = await database();
+  for (let i = 0; i < 173; i++) {
+    // Shared names in mixed case, a dot and a leading space, shared times, and some signed out.
+    raw.prepare("INSERT INTO users VALUES (?,?,?,?)").run(`u${i}`, [" a.b", "Ayu", "ayu", "BUDI", "citra"][i % 5], "google", NOW - (i % 9) * DAY);
+    if (i % 4) raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at) VALUES (?,?,?)").run(`s${i}`, `u${i}`, NOW - (i % 6) * DAY);
+  }
+  for (const [sort, value] of [["joined", (u) => u.created], ["active", (u) => u.active ?? 0], ["name", (u) => u.name.toLowerCase()]]) {
+    for (const down of [false, true]) {
+      const name = sort === "name" ? (down ? "name_desc" : "name") : down ? sort : `${sort}_asc`;
+      const all = [];
+      let cursor;
+      do {
+        const page = await usersPage(db, { sort: name, cursor }, NOW);
+        all.push(...page.users);
+        cursor = page.next;
+      } while (cursor);
+      assert.equal(all.length, 173, name);
+      const values = all.map(value);
+      const sorted = [...values].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      assert.deepEqual(values, down ? sorted.reverse() : sorted, name);
+    }
+  }
 });
 
 test("only the owner reads the list", async () => {
