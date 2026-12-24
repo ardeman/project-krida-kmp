@@ -281,10 +281,10 @@ struct ContentView: View {
             if args.contains("-openWerewolf") {
                 game = .werewolf
                 let you = String(localized: "You", bundle: .app)
-                let bots = ComputerNames.pick(4, avoiding: [you])
+                let bots = ComputerNames.pick(WerewolfSettings.target - 1, avoiding: [you])
                 werewolfTable = WerewolfHostTable.vsComputer(
                     you: you,
-                    players: 5,
+                    players: WerewolfSettings.target,
                     computerName: { n in bots[n - 1] })
             }
         }

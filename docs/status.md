@@ -23,6 +23,17 @@ file in the same commit when an item is done or a new one comes up. Last updated
   "win 1 impostor", its place in "play every game", and the baked menu card picture. The relay
   must be deployed with these before the app release, or it refuses the new mission's stars.
 
+- **Werewolf screen tidied (2026-12-24):** same layout as Penyusup on Android and iOS (header with
+  day, phase and time; village; action card), slim name plates, role icons and colours, all claims
+  and Ready visible without scrolling, fallen roles on the result card. Plate placement is shared
+  with Penyusup (`SeatPlates`). Also fixed: a fallen Hunter or Sheriff could not pick a target or
+  successor (iOS, in released apps too), the village outgrew its panel when an iPhone turned
+  mid-game, and the 3D scene went blank in Penyusup when an iPhone Duo was folded or unfolded.
+  Checked on the iPhone 17 and iPhone Duo simulators (closed and open, 5 and 8 seats) and Android
+  emulators (5 seats, tall and wide); Penyusup plates with 8 seats on both. Goes out with the next
+  app release. Open: real phones; 8-seat Werewolf on Android; turning an Android device mid-game
+  (the Pixel emulator crashes on rotation).
+
 - **iPhone Duo cover menu (2026-12-23):** the menu was pushed off the right edge by the camera
   gap in its top row; fixed, checked on the Duo (closed and open) and iPhone 17 simulators. Goes
   out with the next app release.
@@ -250,7 +261,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Menu card is the baked village (`card-preview-werewolf`), like the other games.
   **Board seat indicators** (2026-12-10): seat strip removed; compact nameplates above each
   villager on Android + iOS. Night/vote/hunter picks tap those nameplates (bottom chip row
-  gone). Open: confirm on phone that peeks/votes via board chips feel right at 5–8 seats.
+  gone); made slimmer 2026-12-24 (see "Werewolf screen tidied" above). Open: confirm on phone that peeks/votes via board chips feel right at 5–8 seats.
   **Dawn / death once** (2026-12-10): pending bodies until dawn/lynch beat; dawn plays on
   first post-night step (hunter/election/discuss) so election does not re-kill; dawn VO once.
 - **What’s New after update:** once-per-marketing-version home card done 2026-11-16

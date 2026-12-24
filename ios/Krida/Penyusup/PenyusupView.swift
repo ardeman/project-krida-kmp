@@ -68,7 +68,7 @@ final class PenyusupGameModel: ObservableObject {
     @Published private(set) var talking: ClaimEvent?
     /// Seat whose newest clue plate is lit.
     @Published private(set) var speaking = -1
-    @Published private(set) var spots: [PenyusupSpot] = []
+    @Published private(set) var spots: [SeatSpot] = []
     /// Saved once per match; the card redraws more often than that.
     @Published private(set) var note: GameRecords.Note?
 
@@ -593,42 +593,6 @@ private struct MarketPanel: View {
         .clipShape(RoundedRectangle(cornerRadius: 20 * s))
         .contentShape(Rectangle())
         .onTapGesture { if model.beating { model.skipBeat() } }
-    }
-}
-
-private struct PlateSpot: LayoutValueKey {
-    static let defaultValue: PenyusupSpot? = nil
-}
-
-private struct PlateWidth: LayoutValueKey {
-    static let defaultValue: CGFloat = 104
-}
-
-/// Centres each plate over (or under) its seat, kept inside the scene.
-private struct PlateLayout: Layout {
-    let edge: CGFloat
-    /// Seven or eight plates only fit when the outer ones step aside.
-    let aside: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        proposal.replacingUnspecifiedDimensions()
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for view in subviews {
-            guard let spot = view[PlateSpot.self] else { continue }
-            let offer = ProposedViewSize(width: view[PlateWidth.self], height: nil)
-            let size = view.sizeThatFits(offer)
-            let x = spot.point.x - size.width / 2 + CGFloat(spot.side) * aside
-            let y = spot.below ? spot.point.y + edge : spot.point.y - size.height
-            view.place(
-                at: CGPoint(
-                    x: bounds.minX + min(max(x, edge), max(edge, bounds.width - size.width - edge)),
-                    y: bounds.minY + min(max(y, edge), max(edge, bounds.height - size.height - edge))
-                ),
-                proposal: offer
-            )
-        }
     }
 }
 

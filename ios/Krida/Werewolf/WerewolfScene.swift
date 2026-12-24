@@ -38,8 +38,9 @@ final class WerewolfScene {
     var beating: Bool { animator.beating }
     var onBeatEnded: (() -> Void)?
     /// Screen points for each seat's HUD nameplate (view coordinates).
-    var onLabelsProjected: (([CGPoint]) -> Void)?
-    private(set) var labelPoints: [CGPoint] = []
+    var onLabelsProjected: (([SeatSpot]) -> Void)?
+    private(set) var labelPoints: [SeatSpot] = []
+    private var projectedSize: CGSize = .zero
     private var labelSeatCount = 0
 
     init() {
@@ -125,9 +126,17 @@ final class WerewolfScene {
             onLabelsProjected?(labelPoints)
             return
         }
+        projectedSize = view.bounds.size
+        let edge = village.RING_RADIUS * 0.8
         labelPoints = (0..<n).map { seat in
-            let a = Self.vec(village.seatLabelAnchor(seat: Int32(seat), count: Int32(n)))
-            return view.project(a) ?? .zero
+            let p = Self.vec(village.seatPos(seat: Int32(seat), count: Int32(n), radiusScale: 1))
+            // Plates over the front row would hide the villagers behind it.
+            let below = p.z > village.RING_RADIUS * 0.4
+            let at = below ? p : Self.vec(village.seatLabelAnchor(seat: Int32(seat), count: Int32(n)))
+            return SeatSpot(
+                point: view.project(at) ?? .zero, below: below,
+                side: below ? 0 : p.x < -edge ? -1 : p.x > edge ? 1 : 0
+            )
         }
         onLabelsProjected?(labelPoints)
     }
@@ -191,7 +200,7 @@ final class WerewolfScene {
         if abs(camera.camera.fieldOfViewInDegrees - fov) > 0.1 {
             camera.camera.fieldOfViewInDegrees = fov
             projectLabels()
-        } else if labelPoints.count != labelSeatCount {
+        } else if labelPoints.count != labelSeatCount || projectedSize != size {
             projectLabels()
         }
     }

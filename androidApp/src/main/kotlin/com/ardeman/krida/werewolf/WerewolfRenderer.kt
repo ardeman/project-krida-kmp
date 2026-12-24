@@ -1,5 +1,6 @@
 package com.ardeman.krida.werewolf
 
+import com.ardeman.krida.ui.SeatSpot
 import android.view.TextureView
 import com.ardeman.krida.congklak.GlbWriter
 import com.ardeman.krida.core.games.WerewolfState
@@ -71,7 +72,7 @@ class WerewolfRenderer(textureView: TextureView) : VoxelStage(textureView, Werew
     var onBeatEnded: (() -> Unit)? = null
 
     /** Screen pixels (origin top-left) for each seat's HUD nameplate anchor. */
-    var onLabelsProjected: ((List<FloatArray>) -> Unit)? = null
+    var onLabelsProjected: ((List<SeatSpot>) -> Unit)? = null
 
     private var labelSeatCount = 0
 
@@ -110,8 +111,13 @@ class WerewolfRenderer(textureView: TextureView) : VoxelStage(textureView, Werew
         }
         onLabelsProjected?.invoke(
             List(n) { seat ->
-                val a = WerewolfVillage.seatLabelAnchor(seat, n)
-                project(a[0], a[1], a[2]).let { floatArrayOf(it[0], it[1]) }
+                val p = WerewolfVillage.seatPos(seat, n)
+                // Plates over the front row would hide the villagers behind it.
+                val below = p[2] > WerewolfVillage.RING_RADIUS * 0.4f
+                val at = if (below) p else WerewolfVillage.seatLabelAnchor(seat, n)
+                val s = project(at[0], at[1], at[2])
+                val edge = WerewolfVillage.RING_RADIUS * 0.8f
+                SeatSpot(s[0], s[1], below, if (below) 0 else if (p[0] < -edge) -1 else if (p[0] > edge) 1 else 0)
             },
         )
     }

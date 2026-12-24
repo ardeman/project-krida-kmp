@@ -9793,38 +9793,6 @@
         }
       }
     },
-    "Use claim chips and emotes. Tap Ready when you are done talking — vote opens early if everyone living is ready, or when time ends.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use claim chips and emotes. Tap Ready when you are done talking — vote opens early if everyone living is ready, or when time ends."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pakai klaim dan reaksi. Ketuk Siap jika diskusinya sudah cukup — voting dibuka lebih awal jika semua yang hidup siap, atau saat waktu habis."
-          }
-        }
-      }
-    },
-    "Ready %lld / %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready %lld / %lld"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Siap %lld / %lld"
-          }
-        }
-      }
-    },
     "You're ready": {
       "localizations": {
         "en": {
@@ -9837,38 +9805,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kamu siap"
-          }
-        }
-      }
-    },
-    "Claims": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claims"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klaim"
-          }
-        }
-      }
-    },
-    "Who?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Who?"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Siapa?"
           }
         }
       }
@@ -14836,6 +14772,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Babak berikutnya"
+          }
+        }
+      }
+    },
+    "werewolf.role_wolf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werewolf"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serigala"
+          }
+        }
+      }
+    },
+    "Result": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Result"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasil"
+          }
+        }
+      }
+    },
+    "Heal tonight’s victim?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heal tonight’s victim?"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sembuhkan korban malam ini?"
+          }
+        }
+      }
+    },
+    "Tap a claim to speak, then Ready.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a claim to speak, then Ready."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ketuk klaim untuk bicara, lalu Siap."
+          }
+        }
+      }
+    },
+    "Sheriff": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheriff"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kepala desa"
           }
         }
       }

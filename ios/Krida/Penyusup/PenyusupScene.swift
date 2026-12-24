@@ -4,14 +4,6 @@ import Shared
 import SwiftUI
 import UIKit
 
-/// Where a seat's name plate goes, in view points: over the head, or under the feet in front.
-/// `side` is −1 or 1 for the outermost seats, whose plates can move outward.
-struct PenyusupSpot: Equatable {
-    let point: CGPoint
-    let below: Bool
-    let side: Int
-}
-
 /// RealityKit night market for Penyusup. Fixed camera; every pose comes from the shared
 /// `PenyusupMarketAnimator`, this class copies matrices onto entities and dims the lights.
 /// Port of Android's `PenyusupRenderer`.
@@ -41,7 +33,7 @@ final class PenyusupScene {
     var beating: Bool { animator.playing >= 0 }
     /// The last queued motion ended (or was skipped).
     var onBeatEnded: (() -> Void)?
-    var onSpots: (([PenyusupSpot]) -> Void)?
+    var onSpots: (([SeatSpot]) -> Void)?
     private var projectedSize: CGSize = .zero
 
     init(reduceMotion: Bool = UIAccessibility.isReduceMotionEnabled) {
@@ -157,7 +149,7 @@ final class PenyusupScene {
             // Plates over the front row would hide the faces behind it.
             let below = p.z > market.RING_RADIUS * 0.4
             let at = below ? p : Self.vec(market.seatLabelAnchor(seat: seat, count: n, mySeat: Int32(me)))
-            return PenyusupSpot(
+            return SeatSpot(
                 point: view.project(at) ?? .zero, below: below,
                 side: below ? 0 : p.x < -edge ? -1 : p.x > edge ? 1 : 0
             )

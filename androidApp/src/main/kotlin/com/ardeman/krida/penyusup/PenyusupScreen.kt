@@ -1,5 +1,7 @@
 package com.ardeman.krida.penyusup
 
+import com.ardeman.krida.ui.SeatSpot
+import com.ardeman.krida.ui.atSpot
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -619,7 +621,7 @@ private fun MarketScene(
                     selectable = seat in selectable,
                     speaking = speaking == seat || said != null,
                     onTap = { onTap(seat) },
-                    modifier = Modifier.zIndex(if (said != null) 1f else 0f).atSpot(spot, crowded = state.players >= 7),
+                    modifier = Modifier.zIndex(if (said != null) 1f else 0f).atSpot(spot, aside = if (state.players >= 7) 40.dp else 0.dp),
                 )
             }
         } else {
@@ -628,21 +630,6 @@ private fun MarketScene(
                 Modifier.align(Alignment.BottomEnd).padding(10.dp), tint = Theme.muted,
             )
         }
-    }
-}
-
-/** Centres a plate over (or under) a seat, kept inside the scene. */
-private fun Modifier.atSpot(spot: SeatSpot, crowded: Boolean) = layout { measurable, constraints ->
-    val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-    layout(constraints.maxWidth, constraints.maxHeight) {
-        val edge = 4.dp.roundToPx()
-        // Seven or eight plates only fit when the outer ones step aside.
-        val x = spot.x.toInt() - p.width / 2 + if (crowded) spot.side * 40.dp.roundToPx() else 0
-        val y = if (spot.below) spot.y.toInt() + edge else spot.y.toInt() - p.height
-        p.place(
-            x.coerceIn(edge, maxOf(edge, constraints.maxWidth - p.width - edge)),
-            y.coerceIn(edge, maxOf(edge, constraints.maxHeight - p.height - edge)),
-        )
     }
 }
 

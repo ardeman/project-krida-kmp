@@ -157,15 +157,42 @@ struct RealityBoardHost: UIViewRepresentable {
     let view: ARView
 
     func makeUIView(context: Context) -> UIView {
-        let host = UIView()
+        let host = FillingHost(content: view)
         host.isUserInteractionEnabled = false
         host.backgroundColor = .clear
-        view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        host.addSubview(view)
         return host
     }
 
     func updateUIView(_ uiView: UIView, context: Context) {
-        view.frame = uiView.bounds
+        uiView.setNeedsLayout()
+    }
+
+    /// Sizes the scene in the layout pass. An autoresizing mask adds each change on top of a
+    /// frame set too early, so turning the phone mid-game left the scene larger than its panel.
+    /// When a layout change swaps hosts, the one on screen takes the scene back: SwiftUI can
+    /// make the new host before the old one is gone, and the scene must not stay with the old.
+    private final class FillingHost: UIView {
+        private let content: UIView
+
+        init(content: UIView) {
+            self.content = content
+            super.init(frame: .zero)
+            addSubview(content)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError() }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            setNeedsLayout()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard window != nil else { return }
+            if content.superview !== self { addSubview(content) }
+            content.frame = bounds
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.ardeman.krida.penyusup
 
+import com.ardeman.krida.ui.SeatSpot
 import android.view.TextureView
 import com.ardeman.krida.congklak.GlbWriter
 import com.ardeman.krida.core.games.PenyusupMarket
@@ -62,12 +63,6 @@ private object PenyusupGlb {
         return glb.build()
     }
 }
-
-/**
- * Where a seat's name plate goes, in screen pixels: over the head, or under the feet in front.
- * [side] is −1 or 1 for the outermost seats, whose plates can move outward.
- */
-data class SeatSpot(val x: Float, val y: Float, val below: Boolean, val side: Int)
 
 /**
  * Filament night market for Penyusup. Fixed camera; every pose comes from the shared

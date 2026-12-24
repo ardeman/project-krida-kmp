@@ -1,6 +1,12 @@
 import Shared
 import SwiftUI
 
+private func tr(_ key: String.LocalizationValue) -> String { String(localized: key, bundle: .app) }
+
+// The plates sit on the scene, so they keep one look in light and dark, day and night.
+private let plateFace = Color(hex: 0x1A2332)
+private let plateInk = Color(hex: 0xF6EADC)
+
 /// Night is quiet and tense, both ballots pulse, and the rest of the day is lighter.
 func werewolfMusic(_ phase: String) -> Sounds.Music {
     switch phase {
@@ -76,6 +82,11 @@ final class WerewolfGameModel: ObservableObject {
     var alive: Bool { state.alive.indices.contains(me) && state.alive[me].boolValue }
     var myRole: String { state.roles.indices.contains(me) ? state.roles[me] : "" }
     var acting: Bool { game.actingSeats(state: ruleState).contains { $0.intValue == me } }
+    /// The Hunter's shot and a fallen Sheriff's successor are picked by a player who is out.
+    var lastPick: Bool {
+        acting && (state.phase == WerewolfPhase.shared.HUNTER || state.phase == WerewolfPhase.shared.SUCCESSOR)
+    }
+    var canPlay: Bool { alive || lastPick }
     var finished: Bool { state.phase == WerewolfPhase.shared.FINISHED || state.winnerSide != nil }
 
     private var ruleState: WerewolfState { table.authority ?? state }
@@ -149,6 +160,10 @@ final class WerewolfGameModel: ObservableObject {
             }
         }
 
+        guard !finished else {
+            phaseSeconds = 0
+            return
+        }
         lifetime.launch("phase") { [self] in
             let total = phaseTotal()
             var left = total
@@ -195,11 +210,11 @@ final class WerewolfGameModel: ObservableObject {
             scheduleBot()
             return
         }
-        guard acting, alive else { return }
+        guard acting, canPlay else { return }
         auto = true
         lifetime.launch("auto") { [self] in
             try await Task.sleep(for: .seconds(Double(Krida.shared.AUTO_PLAY_MS) / 1000))
-            guard acting, alive else { return }
+            guard acting, canPlay else { return }
             if let move = game.timeoutMove(state: ruleState, seat: Int32(me), random: KotlinRandom.companion) {
                 _ = table.act(seat: me, move: move)
             }
@@ -223,7 +238,7 @@ final class WerewolfGameModel: ObservableObject {
     }
 
     func pickTarget(_ seat: Int) {
-        guard acting, alive else { return }
+        guard acting, canPlay else { return }
         selectedTarget = seat
         sounds.play(.tap)
     }
@@ -437,7 +452,9 @@ private struct WerewolfBoardView: View {
     @State private var showRules = false
     @State private var confirmingLeave = false
     @State private var village = WerewolfVillageHolder()
-    @State private var labelPoints: [CGPoint] = []
+    @State private var labelPoints: [SeatSpot] = []
+    /// A claim waiting for its player: tap one on the board.
+    @State private var asking: String?
     @State private var beating = false
     /// Seats whose Eliminated nameplate is held until their dawn/lynch beat ends.
     @State private var beatingSinks: Set<Int> = []
@@ -448,12 +465,9 @@ private struct WerewolfBoardView: View {
     @Environment(\.uiScale) private var s
     @Environment(\.punchHole) private var hole
     @Environment(\.tallWindow) private var tall
-    @Environment(\.islandEdge) private var islandEdge
     /// Safe area of the stage. Same source Ludo uses for the island side.
     @State private var sideInsets = EdgeInsets()
-    /// Small extra air on the island side. The safe area plus the HUD island inset already
-    /// clear the pill; a 72pt gap here left a wide empty band beside the seats.
-    private var islandRailGap: CGFloat { islandEdge == nil ? 0 : 8 * s }
+    private var side: CGFloat { (tall ? 16 : 24) * s }
     let onExit: () -> Void
 
     init(table: WerewolfTable, onExit: @escaping () -> Void) {
@@ -464,14 +478,6 @@ private struct WerewolfBoardView: View {
 
     private var state: WerewolfState { model.state }
     private var night: Bool { state.phase == WerewolfPhase.shared.NIGHT }
-    /// Day/night ink follows the phase, not system appearance (day sky is always light).
-    private var boardInk: Color { night ? Color(hex: 0xF6EADC) : Color(hex: 0x2B1D14) }
-    private var boardMuted: Color { night ? Color(hex: 0xB7A593) : Color(hex: 0x5A4537) }
-    private var boardSurface: Color { night ? Color(hex: 0x243044).opacity(0.92) : Color(hex: 0xFFFBF5) }
-    /// Day chips are white with a stronger rim so they don’t melt into the cream panel.
-    private var boardChip: Color { night ? Color.white.opacity(0.22) : Color.white }
-    private var boardLine: Color { night ? Color.white.opacity(0.4) : Color(hex: 0x8B6F52) }
-
     var body: some View {
         GeometryReader { outer in
             board
@@ -481,51 +487,33 @@ private struct WerewolfBoardView: View {
     }
 
     private var board: some View {
-        ZStack {
-            atmosphere
-            Group {
-                if tall {
-                    VStack(alignment: .leading, spacing: 10 * s) {
-                        HStack {
-                            CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
-                                .clearPunchHole(hole, .topLeading, already: 24 * s)
-                            Text(String(localized: "Werewolf", bundle: .app))
-                                .font(Theme.font(18 * s, .black))
-                                .padding(.leading, 12 * s)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                            Spacer(minLength: 0)
-                            HStack(spacing: 8 * s) {
-                                SoundToggles()
-                                CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
-                            }
+        ZStack(alignment: .top) {
+            Theme.backdropGradient
+            VStack(spacing: 8 * s) {
+                header
+                    .clearPunchHole(hole, .topLeading, already: side)
+                    .clearTopCamera(hole, already: side)
+                    .zIndex(1)
+                Group {
+                    if tall {
+                        VStack(spacing: 8 * s) {
+                            villagePanel
+                            sidePanel.frame(maxWidth: .infinity).frame(height: 340 * s)
                         }
-                        .zIndex(1)
-                        .clearTopCamera(hole, already: 24 * s)
-                        if table.canEmote {
-                            EmoteHud(canEmote: true, emotes: table.emotes, playerName: seatName, onSend: table.sendEmote, s: s, opensRight: true)
-                                .clearTopCamera(hole, already: 24 * s)
+                    } else {
+                        HStack(spacing: 10 * s) {
+                            villagePanel
+                            sidePanel.frame(maxHeight: .infinity).frame(width: 282 * s)
                         }
-                        centerPanel
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .dropBelowTopCamera(hole)
-                        rightColumn
-                    }
-                } else {
-                    HStack(alignment: .top, spacing: 0) {
-                        leftColumn
-                            .padding(.leading, islandEdge == .leading ? islandRailGap : 0)
-                        Spacer(minLength: 12 * s)
-                        centerPanel.frame(maxWidth: .infinity, maxHeight: .infinity)
-                        Spacer(minLength: 12 * s)
-                        rightColumn
-                            .padding(.trailing, islandEdge == .trailing ? islandRailGap : 0)
                     }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .liftAbovePunchHole(hole, already: 12 * s)
+                .dropBelowTopCamera(hole)
             }
-            .padding(.horizontal, 24 * s)
-            .padding(.vertical, 14 * s)
-            .gameHudSafePadding(tall: tall, scale: s, horizontal: 24 * s, vertical: 14 * s, geometry: sideInsets)
+            .padding(.horizontal, side)
+            .padding(.vertical, 12 * s)
+            .gameHudSafePadding(tall: tall, scale: s, horizontal: side, vertical: 12 * s, geometry: sideInsets)
             notices
             if model.showRole { roleCard }
             if model.finished, winBeatDone {
@@ -542,13 +530,14 @@ private struct WerewolfBoardView: View {
         // this the stage's inset and the HUD's stack into a wide empty band.
         .ignoresSafeArea()
         .finalePush(finale)
-        .foregroundStyle(boardInk)
+        .foregroundStyle(Theme.ink)
         .onAppear {
             village.scene.onLabelsProjected = { labelPoints = $0 }
             syncVillage()
         }
         .onChange(of: villageSyncKey) { _, _ in syncVillage() }
         .onChange(of: beating) { _, _ in syncVillage() }
+        .onChange(of: state.phase) { _, _ in asking = nil }
         // Claim chips: the speaker hops with a bubble on the village and the others turn to look.
         .onChange(of: table.claims.last?.n) { _, _ in
             guard let claim = table.claims.last else { return }
@@ -623,13 +612,6 @@ private struct WerewolfBoardView: View {
         deathBadgeHold(state: state, played: playedBeats, beating: beating, beatingSinks: beatingSinks)
     }
 
-    private var atmosphere: some View {
-        let top = night ? Color(hex: 0x1A2332) : Color(hex: 0xB9D4EF)
-        let bottom = night ? Color(hex: 0x0F1520) : Color(hex: 0xF3E6D2)
-        return LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
-            .ignoresSafeArea()
-    }
-
     private func exit() {
         village.scene.onLabelsProjected = nil
         village.scene.destroy()
@@ -646,21 +628,29 @@ private struct WerewolfBoardView: View {
         seat == table.mySeat ? String(localized: "You", bundle: .app) : table.name(seat)
     }
 
-    private var leftColumn: some View {
-        VStack(alignment: .leading, spacing: 8 * s) {
+    private var header: some View {
+        HStack(spacing: 8 * s) {
             CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
-            Text(String(localized: "Werewolf", bundle: .app)).font(Theme.font(16 * s, .black))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            Text(phaseTitle).font(Theme.font(11 * s, .bold)).foregroundStyle(boardMuted).lineLimit(2)
-            Text(String(localized: "Day \(state.day)", bundle: .app))
-                .font(Theme.font(11 * s, .bold))
-                .foregroundStyle(boardMuted)
-            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(tr("Werewolf")).font(Theme.font(18 * s, .black)).minimumScaleFactor(0.7)
+                Text("\(tr("Day \(state.day)")) · \(headline)")
+                    .font(Theme.font(12 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                    .minimumScaleFactor(0.8)
+            }
+            .lineLimit(1)
+            .padding(.leading, 4 * s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !model.finished {
+                TurnTimer(
+                    seconds: model.phaseSeconds, total: model.phaseTotal(), auto: model.auto,
+                    size: 44, onResume: model.resumeManual
+                )
+            }
+            EmoteHud(canEmote: table.canEmote, emotes: table.emotes, playerName: seatName, onSend: table.sendEmote, s: s)
+            SoundToggles()
+            CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
         }
-        // The rail is too narrow to step aside from a corner camera: start below it.
-        .dropBelowPunchHole(hole, already: 14 * s)
-        .frame(width: 72 * s, alignment: .leading)
     }
 
     /// Distinct seat tints so bots aren’t a wall of identical computer icons.
@@ -674,12 +664,14 @@ private struct WerewolfBoardView: View {
 
     /// Living seats the local player may tap on the board, or nil when not picking.
     private var boardPickSeats: Set<Int>? {
-        guard model.acting, !beating else { return nil }
+        guard !beating, model.canPlay, asking != nil || model.acting else { return nil }
         let living = Set((0..<Int(state.players)).filter {
             state.alive.indices.contains($0) && state.alive[$0].boolValue
         })
         let me = model.me
         switch state.phase {
+        case WerewolfPhase.shared.DISCUSS:
+            return asking == nil ? nil : living.subtracting([me])
         case WerewolfPhase.shared.NIGHT:
             switch model.myRole {
             case WerewolfRole.shared.WITCH:
@@ -704,6 +696,12 @@ private struct WerewolfBoardView: View {
 
     private func boardPick(_ seat: Int) {
         guard let seats = boardPickSeats, seats.contains(seat) else { return }
+        if state.phase == WerewolfPhase.shared.DISCUSS {
+            if let asking { table.sendClaim(asking, target: seat) }
+            asking = nil
+            Sounds.shared.play(.tap)
+            return
+        }
         model.pickTarget(seat)
         if model.myRole == WerewolfRole.shared.WITCH, state.phase == WerewolfPhase.shared.NIGHT {
             model.confirmWitch()
@@ -712,96 +710,73 @@ private struct WerewolfBoardView: View {
         }
     }
 
-    /// Compact chip above a villager; same data as the old left-rail seat tile.
-    private func seatNameplate(
-        _ seat: Int,
-        selectable: Bool,
-        selected: Bool,
-        dimmed: Bool,
-        showEliminated: Bool
-    ) -> some View {
+    /// One line over a villager's head (or under the front row's feet): face, name, number and
+    /// marks. Gold rim only on seats this player can pick now.
+    private func seatPlate(_ seat: Int) -> some View {
         let alive = state.alive.indices.contains(seat) && state.alive[seat].boolValue
         // Keep the plate looking “living” until the sink beat finishes (matches the 3D body).
-        let lookAlive = alive || !showEliminated
-        let sheriff = state.sheriff?.intValue == seat
-        let voted = seatHasVoted(seat)
-        let acting = WerewolfGame.shared.actingSeats(state: state).contains { $0.intValue == seat }
-        let bot = table.botSeats.contains(seat)
-        let avatar = table.players.avatar(of: seat)
+        let out = !alive && !holdEliminated.contains(seat)
+        let selectable = boardPickSeats?.contains(seat) == true
+        let selected = model.selectedTarget == seat
         let shape = RoundedRectangle(cornerRadius: 10 * s)
-        let number = "\(seat + 1)"
-        let rim = selected || selectable || voted || (acting && lookAlive)
-        return VStack(spacing: 1 * s) {
-            HStack(spacing: 3 * s) {
-                if bot {
-                    BotFace(avatar: avatar, size: 22)
-                        .opacity(lookAlive ? 1 : 0.35)
-                } else if let avatar {
-                    AvatarBadge(avatar: avatar, size: 22)
-                        .opacity(lookAlive ? 1 : 0.35)
-                } else {
-                    Text(number)
-                        .font(Theme.font(11 * s, .black))
-                        .foregroundStyle(Color(hex: 0xFFF6E8).opacity(lookAlive ? 1 : 0.5))
-                        .frame(width: 22 * s, height: 22 * s)
-                        .background(seatTint(seat).opacity(lookAlive ? 1 : 0.45), in: Circle())
-                        .overlay(Circle().stroke(boardLine, lineWidth: 1))
-                }
-                if bot || avatar != nil {
-                    Text(number)
-                        .font(Theme.font(8 * s, .black))
-                        .foregroundStyle(Color.white)
-                        .padding(.horizontal, 2 * s)
-                        .background(seatTint(seat), in: Capsule())
-                }
-                if sheriff && lookAlive {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 9 * s))
-                        .foregroundStyle(Theme.gold)
-                }
-            }
-            Text(seatName(seat))
-                .font(Theme.font(10 * s, .bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-            if table.canEmote {
-                LinkDots(bars: table.linkBySeat[seat] ?? 0, s: s)
-            }
-            // Own role, or a seat the Seer just peeked — under the name, not in the action strip.
-            if let role = knownRole(on: seat), !model.finished {
-                Text(roleName(role))
-                    .font(Theme.font(8 * s, .bold))
-                    .foregroundStyle(Theme.accent)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            if voted {
-                Text(String(localized: "Voted", bundle: .app))
-                    .font(Theme.font(8 * s, .semibold))
-                    .foregroundStyle(Theme.accent)
-            }
-            if showEliminated {
-                Text(String(localized: "Eliminated", bundle: .app))
-                    .font(Theme.font(8 * s, .semibold))
-                    .foregroundStyle(boardMuted)
-            }
+        let mine = seat == table.mySeat && !model.myRole.isEmpty
+        let act = {
+            if selectable { boardPick(seat) } else if mine { model.showRole = true }
         }
-        .padding(.horizontal, 5 * s)
-        .padding(.vertical, 4 * s)
-        .frame(maxWidth: 88 * s)
-        .background(
-            (selected ? Theme.accent.opacity(0.55) : (selectable || voted || acting ? boardChip : boardSurface))
-                .opacity(dimmed ? 0.45 : (lookAlive ? 0.94 : 0.72)),
-            in: shape
-        )
-        .overlay(shape.stroke(rim ? Theme.accent : boardLine, lineWidth: rim ? 2 : 1))
-        .accessibilityLabel("\(number), \(seatName(seat))")
-        .onTapGesture {
-            if selectable {
-                boardPick(seat)
-            } else if seat == table.mySeat, !model.myRole.isEmpty {
-                model.showRole = true
+        return VStack(spacing: 0) {
+            HStack(spacing: 4 * s) {
+                if state.players < 7 { seatFace(seat, size: 16) }
+                Text(seatName(seat)).font(Theme.font(11 * s, .black)).strikethrough(out)
+                Text(verbatim: "\(seat + 1)").font(Theme.font(9 * s, .black)).opacity(0.7)
+                if state.sheriff?.intValue == seat, !out {
+                    Image(systemName: "star.fill").font(.system(size: 9 * s)).foregroundStyle(Theme.gold)
+                        .accessibilityLabel(tr("Sheriff"))
+                }
+                if seatHasVoted(seat) {
+                    Text(verbatim: "✓").font(Theme.font(11 * s, .black)).foregroundStyle(Theme.gold)
+                        .accessibilityLabel(tr("Voted"))
+                }
+                if out { Color.clear.frame(width: 0, height: 0).accessibilityLabel(tr("Eliminated")) }
             }
+            // A seat the Seer just peeked; the player's own role is in the panel.
+            if state.seerPeekTarget?.intValue == seat, let role = state.seerPeekRole, !role.isEmpty, !model.finished {
+                Text(roleName(role)).font(Theme.font(10 * s, .bold)).foregroundStyle(Theme.gold)
+            }
+            if table.canEmote { LinkDots(bars: table.linkBySeat[seat] ?? 0, s: s) }
+        }
+        .lineLimit(1)
+        .foregroundStyle(plateInk)
+        .padding(.horizontal, 6 * s)
+        .padding(.vertical, 3 * s)
+        .background(selected ? Theme.accent : plateFace.opacity(0.9), in: shape)
+        .overlay(shape.strokeBorder(
+            selected ? .white : selectable ? Theme.gold : .white.opacity(0.35),
+            lineWidth: selected || selectable ? 2 : 1
+        ))
+        .opacity(out ? 0.6 : 1)
+        .contentShape(shape)
+        .onTapGesture(perform: act)
+        .allowsHitTesting(selectable || mine)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selectable || mine ? .isButton : [])
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityAction(.default, act)
+    }
+
+    /// The seat's picture, or its number on the seat colour.
+    @ViewBuilder
+    private func seatFace(_ seat: Int, size: CGFloat) -> some View {
+        let avatar = table.players.avatar(of: seat)
+        if table.botSeats.contains(seat) {
+            BotFace(avatar: avatar, size: size)
+        } else if let avatar {
+            AvatarBadge(avatar: avatar, size: size)
+        } else {
+            Image(systemName: "person.fill")
+                .font(.system(size: size * 0.55 * s))
+                .foregroundStyle(.white)
+                .frame(width: size * s, height: size * s)
+                .background(seatTint(seat), in: Circle())
         }
     }
 
@@ -815,231 +790,205 @@ private struct WerewolfBoardView: View {
         return (state.votes[seat] as? KotlinInt) != nil
     }
 
-    private var centerPanel: some View {
-        let dawnBeat = beating
-            && state.phase != WerewolfPhase.shared.NIGHT
-            && state.phase != WerewolfPhase.shared.VOTE
-            && state.phase != WerewolfPhase.shared.FINISHED
-        let headline = dawnBeat
-            ? String(localized: "Dawn", bundle: .app)
-            : phaseHeadline
-        // Tall: dedicated ring band; claims scroll under it (sim check buried the ring).
-        let actionMax: CGFloat = tall ? 168 * s : 160 * s
-        let ringMin: CGFloat = tall ? 140 * s : 120 * s
+    private var headline: String {
+        let phase = WerewolfPhase.shared
+        let dawn = beating && ![phase.NIGHT, phase.VOTE, phase.FINISHED].contains(state.phase)
+        return dawn ? tr("Dawn") : phaseTitle
+    }
+
+    private var villagePanel: some View {
+        let crowded = state.players >= 7
         return ZStack(alignment: .bottomTrailing) {
-            VStack(spacing: 6 * s) {
-                // One header line so the village gets the height.
-                HStack(spacing: 8 * s) {
-                    Text(headline).font(Theme.font(20 * s, .black))
-                    Text("·").font(Theme.font(13 * s, .bold)).foregroundStyle(boardMuted)
-                    Text(String(localized: "Day \(state.day)", bundle: .app))
-                        .font(Theme.font(13 * s, .bold))
-                        .foregroundStyle(boardMuted)
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                GeometryReader { geo in
-                    ZStack {
-                        RealityBoardHost(view: village.scene.view)
-                            .allowsHitTesting(false)
-                        ForEach(Array(labelPoints.enumerated()), id: \.offset) { seat, point in
-                            if seat < Int(state.players) {
-                                let picks = boardPickSeats
-                                let canPick = picks?.contains(seat) == true
-                                // Grow up from the head, stopping at the village's top edge
-                                // so role and vote rows cannot cover the phase heading.
-                                let anchorY = point.y - 4 * s
-                                seatNameplate(
-                                    seat,
-                                    selectable: canPick,
-                                    selected: model.selectedTarget == seat,
-                                    dimmed: picks != nil && !canPick,
-                                    showEliminated: !(state.alive.indices.contains(seat) && state.alive[seat].boolValue)
-                                        && !holdEliminated.contains(seat)
-                                )
-                                .fixedSize()
-                                .alignmentGuide(.bottom) { min($0.height, anchorY) }
-                                .frame(width: 0, height: 0, alignment: .bottom)
-                                .position(x: point.x, y: anchorY)
-                            }
-                        }
-                    }
-                    .onAppear { village.scene.projectLabels() }
-                    .onChange(of: geo.size) { _, _ in village.scene.projectLabels() }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .frame(minHeight: ringMin)
-                // Kept in layout during beats (hidden) so the village never changes size mid-beat.
-                ScrollView {
-                    VStack(spacing: 6 * s) {
-                        if let body = phaseBody {
-                            Text(body)
-                                .font(Theme.font(14 * s, .semibold))
-                                .foregroundStyle(boardMuted)
-                                .multilineTextAlignment(.center)
-                        }
-                        dawnBanner
-                        actionArea
+            RealityBoardHost(view: village.scene.view).allowsHitTesting(false)
+            PlateLayout(edge: 4 * s, aside: crowded ? 28 * s : 0) {
+                ForEach(Array(labelPoints.enumerated()), id: \.offset) { seat, spot in
+                    if seat < Int(state.players) {
+                        seatPlate(seat)
+                            .layoutValue(key: PlateSpot.self, value: spot)
+                            .layoutValue(key: PlateWidth.self, value: (crowded ? 92 : 112) * s)
                     }
                 }
-                // Fixed band so short phases do not grow the village (FOV would zoom in/out).
-                .frame(height: actionMax)
-                .opacity(beating ? 0 : 1)
-                .allowsHitTesting(!beating)
             }
-            .padding(16 * s)
             if beating {
-                Button(action: skipVillageBeat) {
-                    Text(String(localized: "Skip", bundle: .app))
-                }
-                .buttonStyle(SecondaryButtonStyle(height: 40 * s, tint: boardMuted))
-                .padding(12 * s)
+                Button(action: skipVillageBeat) { Text(tr("Skip")) }
+                    .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
+                    .padding(10 * s)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LinearGradient(
+            colors: night ? [Color(hex: 0x1A2332), Color(hex: 0x0F1520)] : [Color(hex: 0xB9D4EF), Color(hex: 0xF3E6D2)],
+            startPoint: .top, endPoint: .bottom
+        ))
+        .clipShape(RoundedRectangle(cornerRadius: 20 * s))
         .contentShape(Rectangle())
         .onTapGesture { if beating { skipVillageBeat() } }
-        .background(
-            LinearGradient(
-                colors: [
-                    night ? Color(hex: 0x1A2332) : Color(hex: 0xB9D4EF),
-                    night ? Color(hex: 0x0F1520) : Color(hex: 0xF3E6D2),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            ),
-            in: RoundedRectangle(cornerRadius: 20 * s)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 20 * s).stroke(boardLine, lineWidth: 1.5))
-        .clipShape(RoundedRectangle(cornerRadius: 20 * s))
+    }
+
+    // MARK: The panel beside (or under) the village
+
+    private var sidePanel: some View {
+        VStack(alignment: .leading, spacing: 6 * s) {
+            HStack(spacing: 8 * s) {
+                if !model.myRole.isEmpty { roleTag }
+                Spacer(minLength: 0)
+                if !beating { dawnNote }
+            }
+            if beating || model.finished {
+                heading(headline)
+                Spacer(minLength: 0)
+            } else if !model.canPlay {
+                heading(tr("You died"))
+                claimFeed
+            } else {
+                actions
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(14 * s)
+        .clay(RoundedRectangle(cornerRadius: 20 * s))
+    }
+
+    /// This player's role; tap for what it does.
+    private var roleTag: some View {
+        Button { model.showRole = true } label: {
+            HStack(spacing: 5 * s) {
+                Image(systemName: roleIcon(model.myRole)).font(.system(size: 13 * s, weight: .bold))
+                Text(roleName(model.myRole)).font(Theme.font(14 * s, .black)).lineLimit(1)
+            }
+            .foregroundStyle(roleColor(model.myRole))
+            .frame(minHeight: 22 * s)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityHint(tr("Your role"))
     }
 
     @ViewBuilder
-    private var dawnBanner: some View {
-        if !state.lastDeaths.isEmpty, state.phase != WerewolfPhase.shared.NIGHT {
-            let names = state.lastDeaths.map { table.name($0.intValue) }.joined(separator: ", ")
-            Text(String(localized: "Dawn · \(names) eliminated", bundle: .app))
-                .font(Theme.font(13 * s, .bold))
-                .foregroundStyle(Color.white)
-                .padding(.horizontal, 12 * s)
-                .padding(.vertical, 6 * s)
-                .background(Color(hex: 0xC0392B), in: Capsule())
-        } else if state.phase == WerewolfPhase.shared.DISCUSS, state.lastDeaths.isEmpty, state.day > 0 {
-            Text(String(localized: "Peaceful night", bundle: .app))
-                .font(Theme.font(13 * s, .bold))
-                .foregroundStyle(boardInk)
-                .padding(.horizontal, 12 * s)
-                .padding(.vertical, 6 * s)
-                .background(boardChip, in: Capsule())
+    private var dawnNote: some View {
+        // "You died" already covers this player.
+        let fallen = state.lastDeaths.map(\.intValue).filter { $0 != model.me }
+        if !fallen.isEmpty, !night {
+            let names = fallen.map(table.name).joined(separator: ", ")
+            Text(tr("Dawn · \(names) eliminated"))
+                .font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.error)
+                .lineLimit(1).minimumScaleFactor(0.7)
+        } else if state.phase == WerewolfPhase.shared.DISCUSS, state.lastDeaths.isEmpty {
+            Text(tr("Peaceful night")).font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted).lineLimit(1)
         }
     }
 
+    private func heading(_ text: String) -> some View {
+        Text(text).font(Theme.font(17 * s, .black)).lineLimit(2)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+    }
+
+    private func secondary(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { label(title) }.buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
+    }
+
     @ViewBuilder
-    private var actionArea: some View {
-        if !model.alive {
-            Text(String(localized: "You died", bundle: .app)).font(Theme.font(16 * s, .black))
-        } else if state.phase == WerewolfPhase.shared.DISCUSS {
-            let living = (0..<Int(state.players)).filter {
-                state.alive.indices.contains($0) && state.alive[$0].boolValue
-            }
-            let readyCount = living.filter { state.isDiscussReady(seat: Int32($0)) }.count
-            Text(String(localized: "Use claim chips and emotes. Tap Ready when you are done talking — vote opens early if everyone living is ready, or when time ends.", bundle: .app))
-                .font(Theme.font(14 * s, .semibold))
-                .foregroundStyle(boardMuted)
-                .multilineTextAlignment(.center)
-            Text(String(localized: "Ready \(readyCount) / \(living.count)", bundle: .app))
-                .font(Theme.font(12 * s, .bold))
-                .foregroundStyle(boardMuted)
-            if model.alive {
-                if state.isDiscussReady(seat: Int32(model.me)) {
-                    Text(String(localized: "You're ready", bundle: .app))
-                        .font(Theme.font(14 * s, .bold))
-                } else {
-                    Button(String(localized: "Ready", bundle: .app)) { model.markDiscussReady() }
-                        .buttonStyle(PrimaryButtonStyle(height: 44))
-                }
-            }
-            if table.canClaim, model.alive {
-                ClaimChipsView(table: table, me: model.me, ink: boardInk, muted: boardMuted, chip: boardChip, line: boardLine, s: s)
-            }
-        } else if state.phase == WerewolfPhase.shared.VOTE || state.phase == WerewolfPhase.shared.SHERIFF_ELECT {
-            let living = (0..<Int(state.players)).filter {
-                state.alive.indices.contains($0) && state.alive[$0].boolValue
-            }
-            let cast = living.filter { seatHasVoted($0) }.count
-            Text(String(localized: "Voted \(cast) / \(living.count)", bundle: .app))
-                .font(Theme.font(12 * s, .bold))
-                .foregroundStyle(boardMuted)
-            if model.acting {
-                Text(actionPrompt).font(Theme.font(14 * s, .bold))
-                Text(String(localized: "Tap a name on the board to choose.", bundle: .app))
-                    .font(Theme.font(12 * s, .semibold))
-                    .foregroundStyle(boardMuted)
-                if canAbstain {
-                    boardSecondary(String(localized: "Abstain", bundle: .app)) { model.abstain() }
-                }
-            } else {
-                Text(String(localized: "Waiting for others…", bundle: .app))
-                    .font(Theme.font(14 * s, .semibold))
-                    .foregroundStyle(boardMuted)
-            }
-        } else if !model.acting {
-            Text(String(localized: "Waiting for others…", bundle: .app))
-                .font(Theme.font(14 * s, .semibold))
-                .foregroundStyle(boardMuted)
-        } else if model.myRole == WerewolfRole.shared.WITCH && state.phase == WerewolfPhase.shared.NIGHT {
-            witchActions
+    private var actions: some View {
+        let phase = WerewolfPhase.shared
+        if state.phase == phase.DISCUSS {
+            discussion
         } else {
-            Text(actionPrompt).font(Theme.font(14 * s, .bold))
-            Text(String(localized: "Tap a name on the board to choose.", bundle: .app))
-                .font(Theme.font(12 * s, .semibold))
-                .foregroundStyle(boardMuted)
-            HStack(spacing: 10 * s) {
-                if canAbstain {
-                    boardSecondary(String(localized: "Abstain", bundle: .app)) { model.abstain() }
-                }
-                if state.phase == WerewolfPhase.shared.NIGHT {
-                    boardSecondary(String(localized: "Pass tonight", bundle: .app)) { model.skipNight() }
+            let voting = state.phase == phase.VOTE || state.phase == phase.SHERIFF_ELECT
+            let witch = night && model.acting && model.myRole == WerewolfRole.shared.WITCH
+            let healing = witch && state.witchHealLeft && model.witchHealChoice == nil
+            if !model.acting {
+                heading(tr("Waiting for others…"))
+            } else if witch {
+                heading(healing ? tr("Heal tonight’s victim?") : state.witchPoisonLeft ? tr("Poison someone") : headline)
+            } else {
+                heading(actionPrompt)
+            }
+            if boardPickSeats != nil { note(tr("Tap a name on the board to choose.")) }
+            if voting {
+                let living = livingSeats
+                note(tr("Voted \(living.filter(seatHasVoted).count) / \(living.count)"))
+            }
+            if night { Spacer(minLength: 0) } else { claimFeed }
+            if model.acting {
+                if healing {
+                    Button { decideHeal(true) } label: { label(tr("Heal the victim")) }.buttonStyle(PrimaryButtonStyle())
+                    secondary(tr("Skip heal")) { decideHeal(false) }
+                } else if witch, state.witchPoisonLeft {
+                    secondary(tr("Skip poison")) {
+                        model.witchPoisonTarget = -1
+                        model.confirmWitch()
+                    }
+                } else if night {
+                    secondary(tr("Pass tonight")) { model.skipNight() }
+                } else if state.phase == phase.VOTE {
+                    secondary(tr("Abstain")) { model.abstain() }
                 }
             }
         }
     }
 
-    private func boardSecondary(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(title, action: action)
-            .font(Theme.font(16 * s))
-            .foregroundStyle(boardInk)
-            .padding(.horizontal, 18 * s)
-            .frame(height: 44 * s)
-            .background(boardChip, in: RoundedRectangle(cornerRadius: 14 * s))
-            .overlay(RoundedRectangle(cornerRadius: 14 * s).stroke(boardLine, lineWidth: 1.5))
+    private var livingSeats: [Int] {
+        (0..<Int(state.players)).filter { state.alive.indices.contains($0) && state.alive[$0].boolValue }
     }
 
-    private var witchActions: some View {
-        let needHeal = state.witchHealLeft && model.witchHealChoice == nil
-        return VStack(spacing: 8 * s) {
-            if needHeal {
-                Text(String(localized: "Heal the victim", bundle: .app)).font(Theme.font(13 * s, .bold))
-                HStack(spacing: 10 * s) {
-                    boardSecondary(String(localized: "Heal the victim", bundle: .app)) {
-                        model.setWitchHeal(true)
-                        if !state.witchPoisonLeft { model.confirmWitch() }
-                    }
-                    boardSecondary(String(localized: "Skip heal", bundle: .app)) {
-                        model.setWitchHeal(false)
-                        if !state.witchPoisonLeft { model.confirmWitch() }
-                    }
+    private func decideHeal(_ heal: Bool) {
+        model.setWitchHeal(heal)
+        if !state.witchPoisonLeft { model.confirmWitch() }
+    }
+
+    @ViewBuilder
+    private var discussion: some View {
+        let living = livingSeats
+        let ready = living.filter { state.isDiscussReady(seat: Int32($0)) }.count
+        if asking != nil {
+            Text(tr("About whom? Tap a player.")).font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.accent)
+        }
+        if table.claims.isEmpty {
+            note(tr("Tap a claim to speak, then Ready."))
+            Spacer(minLength: 0)
+        } else {
+            claimFeed
+        }
+        if table.canClaim { claimChips }
+        if state.isDiscussReady(seat: Int32(model.me)) {
+            Text("\(tr("You're ready")) · \(ready) / \(living.count)")
+                .font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.muted)
+                .frame(maxWidth: .infinity).frame(height: 44 * s)
+        } else {
+            Button { model.markDiscussReady() } label: { label("\(tr("Ready")) · \(ready) / \(living.count)") }
+                .buttonStyle(PrimaryButtonStyle())
+        }
+    }
+
+    /// Two a row, so all eight show without scrolling.
+    private var claimChips: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5 * s), count: 2), spacing: 5 * s) {
+            ForEach(Array(WerewolfClaims.shared.ALL), id: \.id) { item in
+                let on = asking == item.id
+                Button {
+                    Sounds.shared.play(.tap)
+                    asking = item.needsTarget && !on ? item.id : nil
+                    if !item.needsTarget { table.sendClaim(item.id) }
+                } label: {
+                    Text(claimLine(item.id, target: "…"))
+                        .font(Theme.font(12 * s, .bold))
+                        .foregroundStyle(on ? .white : Theme.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 6 * s)
+                        .frame(maxWidth: .infinity, minHeight: 36 * s)
+                        .background(on ? Theme.accent : Theme.chip, in: RoundedRectangle(cornerRadius: 10 * s))
                 }
-            } else if state.witchPoisonLeft {
-                Text(String(localized: "Poison someone", bundle: .app)).font(Theme.font(13 * s, .bold))
-                Text(String(localized: "Tap a name on the board to choose.", bundle: .app))
-                    .font(Theme.font(12 * s, .semibold))
-                    .foregroundStyle(boardMuted)
-                boardSecondary(String(localized: "Skip poison", bundle: .app)) {
-                    model.witchPoisonTarget = -1
-                    model.confirmWitch()
-                }
-            } else {
-                boardSecondary(String(localized: "Pass tonight", bundle: .app)) { model.skipNight() }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -1050,81 +999,29 @@ private struct WerewolfBoardView: View {
         return namedSeat(seatName(seat), seat)
     }
 
-    private var rightColumn: some View {
-        VStack(alignment: tall ? .center : .trailing, spacing: 8 * s) {
-            if !tall {
-                HStack(spacing: 8 * s) {
-                    SoundToggles()
-                    CircleIconButton(systemImage: "questionmark", label: "How to play") { showRules = true }
-                }
-                .zIndex(1)
-                if table.canEmote {
-                    EmoteHud(canEmote: true, emotes: table.emotes, playerName: seatName, onSend: table.sendEmote, s: s)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                }
-            }
-            claimFeed
-                .frame(maxHeight: tall ? 120 * s : .infinity)
-            TurnTimer(
-                seconds: model.phaseSeconds,
-                total: model.phaseTotal(),
-                auto: model.auto,
-                size: 44,
-                ink: boardInk,
-                onResume: model.resumeManual
-            )
-            .clearPunchHole(hole, .bottomTrailing, already: 24 * s)
-        }
-        .frame(width: tall ? nil : 136 * s)
-        .frame(maxWidth: tall ? .infinity : nil)
-    }
-
-    @ViewBuilder
+    /// Everything said so far, newest at the bottom.
     private var claimFeed: some View {
-        if table.claims.isEmpty {
-            // Tall: give the free height to the village instead of an empty feed.
-            if tall { Color.clear.frame(height: 0) } else { Spacer(minLength: 0) }
-        } else {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .trailing, spacing: 4 * s) {
-                        ForEach(table.claims) { event in
-                            let speaker = shortSeatName(event.seat)
-                            let target = event.target.map(shortSeatName)
-                            let bot = table.botSeats.contains(event.seat)
-                            let avatar = table.players.avatar(of: event.seat)
-                            HStack(alignment: .top, spacing: 4 * s) {
-                                if bot {
-                                    BotFace(avatar: avatar, size: 16)
-                                } else if let avatar {
-                                    AvatarBadge(avatar: avatar, size: 16)
-                                }
-                                Text(seatTagged("\(speaker): \(claimLine(event.claimId, target: target))", muted: boardMuted))
-                                    .font(Theme.font(11 * s, .bold))
-                                    .foregroundStyle(boardInk)
-                                    .multilineTextAlignment(.leading)
-                            }
-                            .padding(.horizontal, 8 * s)
-                            .padding(.vertical, 6 * s)
-                            .background(boardSurface, in: RoundedRectangle(cornerRadius: 10 * s))
-                            .id(event.id)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 3 * s) {
+                    ForEach(table.claims) { event in
+                        let line = claimLine(event.claimId, target: event.target.map(shortSeatName))
+                        HStack(alignment: .top, spacing: 5 * s) {
+                            seatFace(event.seat, size: 14)
+                            Text(seatTagged("\(shortSeatName(event.seat)): \(line)", muted: Theme.muted))
+                                .font(Theme.font(12 * s, .bold))
+                                .multilineTextAlignment(.leading)
                         }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .onAppear {
-                    if let id = table.claims.last?.id {
-                        proxy.scrollTo(id, anchor: .bottom)
+                        .id(event.id)
                     }
                 }
-                .onChange(of: table.claims.last?.n) { _, _ in
-                    if let id = table.claims.last?.id {
-                        withAnimation(.easeOut(duration: 0.2)) {
-                            proxy.scrollTo(id, anchor: .bottom)
-                        }
-                    }
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .onAppear { if let id = table.claims.last?.id { proxy.scrollTo(id, anchor: .bottom) } }
+            .onChange(of: table.claims.last?.n) { _, _ in
+                guard let id = table.claims.last?.id else { return }
+                withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id, anchor: .bottom) }
             }
         }
     }
@@ -1144,27 +1041,33 @@ private struct WerewolfBoardView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 12 * s)
+        .padding(.top, 12 * s + (tall ? PortraitEars.band(geometryTop: sideInsets.top, scale: s) : 0))
+        .allowsHitTesting(false)
     }
 
     private var roleCard: some View {
         ZStack {
             Color.black.opacity(0.35).ignoresSafeArea()
             VStack(spacing: 10 * s) {
-                Text(String(localized: "Your role", bundle: .app)).font(Theme.font(20 * s, .black))
-                Text(roleName(model.myRole)).font(Theme.font(18 * s, .bold))
+                Text(tr("Your role")).font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.muted)
+                Image(systemName: roleIcon(model.myRole))
+                    .font(.system(size: 28 * s, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 60 * s, height: 60 * s)
+                    .background(roleColor(model.myRole), in: Circle())
+                    .accessibilityHidden(true)
+                Text(roleName(model.myRole)).font(Theme.font(22 * s, .black)).foregroundStyle(roleColor(model.myRole))
                 Text(roleBlurb(model.myRole))
-                    .font(Theme.font(13 * s, .semibold))
+                    .font(Theme.font(14 * s, .bold))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
-                Button(String(localized: "Done", bundle: .app)) { model.showRole = false }
+                Button { model.showRole = false } label: { Text(tr("Done")).frame(maxWidth: .infinity) }
                     .buttonStyle(PrimaryButtonStyle())
             }
             .padding(24 * s)
             .frame(maxWidth: 360 * s)
-            // Theme.surface + Theme.ink (not boardInk): finished/day ink is dark and vanishes on a dark card.
             .foregroundStyle(Theme.ink)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20 * s))
+            .clay(RoundedRectangle(cornerRadius: 20 * s))
             // Same inset as HostLeaveConfirm / Ludo — maxWidth alone fills a portrait phone.
             .padding(.horizontal, 24 * s)
         }
@@ -1206,6 +1109,20 @@ private struct WerewolfBoardView: View {
             Text(mine ? String(localized: "You won", bundle: .app) : String(localized: "You lost", bundle: .app))
                 .font(Theme.font(15 * s, .bold))
                 .foregroundStyle(Theme.muted)
+            // Who the fallen were, wrapped so eight players still fit a wide phone.
+            FlowRow(spacing: 6 * s) {
+                ForEach(state.revealed.indices.filter { state.revealed[$0] is String }, id: \.self) { seat in
+                    let role = state.revealed[seat] as? String ?? ""
+                    HStack(spacing: 4 * s) {
+                        Image(systemName: roleIcon(role)).font(.system(size: 11 * s, weight: .bold))
+                        Text("\(seatName(seat)) · \(roleName(role))").font(Theme.font(12 * s, .bold)).lineLimit(1)
+                    }
+                    .foregroundStyle(roleColor(role))
+                    .padding(.horizontal, 8 * s)
+                    .padding(.vertical, 4 * s)
+                    .background(Theme.chip, in: RoundedRectangle(cornerRadius: 8 * s))
+                }
+            }
         } buttons: {
             HStack(spacing: 10 * s) {
                 Button(action: requestExit) { Text("Menu").frame(maxWidth: .infinity) }
@@ -1233,27 +1150,23 @@ private struct WerewolfBoardView: View {
         }
     }
 
-    private var canAbstain: Bool {
-        state.phase == WerewolfPhase.shared.VOTE
-    }
-
-    private var actionPrompt: LocalizedStringKey {
+    private var actionPrompt: String {
         switch state.phase {
         case WerewolfPhase.shared.NIGHT: roleActionPrompt
-        case WerewolfPhase.shared.VOTE: "Vote to lynch"
-        case WerewolfPhase.shared.SHERIFF_ELECT: "Vote for Sheriff"
-        case WerewolfPhase.shared.HUNTER: "Shoot someone"
-        case WerewolfPhase.shared.SUCCESSOR: "Name a successor"
-        default: "Pick a target"
+        case WerewolfPhase.shared.VOTE: tr("Vote to lynch")
+        case WerewolfPhase.shared.SHERIFF_ELECT: tr("Vote for Sheriff")
+        case WerewolfPhase.shared.HUNTER: tr("Shoot someone")
+        case WerewolfPhase.shared.SUCCESSOR: tr("Name a successor")
+        default: tr("Pick a target")
         }
     }
 
-    private var roleActionPrompt: LocalizedStringKey {
+    private var roleActionPrompt: String {
         switch model.myRole {
-        case WerewolfRole.shared.WEREWOLF: "Pick a victim"
-        case WerewolfRole.shared.SEER: "Peek at someone"
-        case WerewolfRole.shared.DOCTOR: "Protect someone"
-        default: "Pick a target"
+        case WerewolfRole.shared.WEREWOLF: tr("Pick a victim")
+        case WerewolfRole.shared.SEER: tr("Peek at someone")
+        case WerewolfRole.shared.DOCTOR: tr("Protect someone")
+        default: tr("Pick a target")
         }
     }
 
@@ -1265,33 +1178,42 @@ private struct WerewolfBoardView: View {
         case WerewolfPhase.shared.SHERIFF_ELECT: String(localized: "Election", bundle: .app)
         case WerewolfPhase.shared.HUNTER: String(localized: "Hunter", bundle: .app)
         case WerewolfPhase.shared.SUCCESSOR: String(localized: "Successor", bundle: .app)
+        case WerewolfPhase.shared.FINISHED: tr("Result")
         default: ""
         }
-    }
-
-    private var phaseHeadline: String { phaseTitle }
-
-    private var phaseBody: String? { nil }
-
-    /// Role shown under a nameplate: own card, or a seat this Seer has peeked.
-    private func knownRole(on seat: Int) -> String? {
-        if seat == table.mySeat, !model.myRole.isEmpty { return model.myRole }
-        if state.seerPeekTarget?.intValue == seat,
-           let role = state.seerPeekRole, !role.isEmpty {
-            return role
-        }
-        return nil
     }
 }
 
 private func roleName(_ id: String) -> String {
     switch id {
-    case WerewolfRole.shared.WEREWOLF: String(localized: "Werewolf", bundle: .app)
+    case WerewolfRole.shared.WEREWOLF: tr("werewolf.role_wolf")
     case WerewolfRole.shared.SEER: String(localized: "Seer", bundle: .app)
     case WerewolfRole.shared.DOCTOR: String(localized: "Doctor", bundle: .app)
     case WerewolfRole.shared.HUNTER: String(localized: "Hunter", bundle: .app)
     case WerewolfRole.shared.WITCH: String(localized: "Witch", bundle: .app)
     default: String(localized: "Villager", bundle: .app)
+    }
+}
+
+private func roleIcon(_ id: String) -> String {
+    switch id {
+    case WerewolfRole.shared.WEREWOLF: "pawprint.fill"
+    case WerewolfRole.shared.SEER: "eye.fill"
+    case WerewolfRole.shared.DOCTOR: "cross.fill"
+    case WerewolfRole.shared.HUNTER: "scope"
+    case WerewolfRole.shared.WITCH: "flask.fill"
+    default: "house.fill"
+    }
+}
+
+private func roleColor(_ id: String) -> Color {
+    switch id {
+    case WerewolfRole.shared.WEREWOLF: Color(light: 0xB83227, dark: 0xE0705F)
+    case WerewolfRole.shared.SEER: Color(light: 0x6A4BA8, dark: 0xA98BE0)
+    case WerewolfRole.shared.DOCTOR: Color(light: 0x2F7344, dark: 0x6DC28C)
+    case WerewolfRole.shared.HUNTER: Color(light: 0x8A5A14, dark: 0xD9A04A)
+    case WerewolfRole.shared.WITCH: Color(light: 0x1F6E7A, dark: 0x5FB9C6)
+    default: Color(light: 0x4A5D78, dark: 0x9DB2D0)
     }
 }
 
@@ -1437,90 +1359,6 @@ private func claimLine(_ id: String, target: String?) -> String {
     }
 }
 
-private struct ClaimChipsView: View {
-    @ObservedObject var table: WerewolfTable
-    let me: Int
-    let ink: Color
-    let muted: Color
-    let chip: Color
-    let line: Color
-    let s: CGFloat
-    @State private var pending: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6 * s) {
-            Text(String(localized: "Claims", bundle: .app))
-                .font(Theme.font(12 * s, .bold))
-                .foregroundStyle(muted)
-            if let pending, WerewolfClaims.shared.needsTarget(id: pending) {
-                Text(String(localized: "Who?", bundle: .app))
-                    .font(Theme.font(12 * s, .bold))
-                targetRow(for: pending)
-                Button(String(localized: "Done", bundle: .app)) { self.pending = nil }
-                    .font(Theme.font(16 * s))
-                    .foregroundStyle(ink)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 44 * s)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 14 * s))
-                    .overlay(RoundedRectangle(cornerRadius: 14 * s).stroke(line, lineWidth: 1.5))
-            } else {
-                chipFlow
-            }
-        }
-    }
-
-    private var chipFlow: some View {
-        let items = Array(WerewolfClaims.shared.ALL)
-        let rows = stride(from: 0, to: items.count, by: 2).map { Array(items[$0..<min($0 + 2, items.count)]) }
-        return VStack(alignment: .leading, spacing: 6 * s) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                HStack(spacing: 6 * s) {
-                    ForEach(row, id: \.id) { item in
-                        Button {
-                            if item.needsTarget {
-                                pending = item.id
-                            } else {
-                                table.sendClaim(item.id)
-                            }
-                        } label: {
-                            Text(claimLine(item.id, target: "…"))
-                                .font(Theme.font(11 * s, .bold))
-                                .foregroundStyle(ink)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                .padding(.horizontal, 10 * s)
-                                .padding(.vertical, 8 * s)
-                                .frame(maxWidth: .infinity)
-                                .background(chip, in: RoundedRectangle(cornerRadius: 10 * s))
-                                .overlay(RoundedRectangle(cornerRadius: 10 * s).stroke(line, lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
-    }
-
-    private func targetRow(for claimId: String) -> some View {
-        let living = (0..<Int(table.latest.players)).filter { seat in
-            guard table.latest.alive.indices.contains(seat), table.latest.alive[seat].boolValue else { return false }
-            return seat != me
-        }
-        return SeatChipGrid(table: table, seats: living, ink: ink, muted: muted, chip: chip, line: line, s: s) { seat in
-            table.sendClaim(claimId, target: seat)
-            pending = nil
-        } label: { seat in
-            if seat == me {
-                String(localized: "You", bundle: .app)
-            } else if table.botSeats.contains(seat) {
-                "\(seat + 1)"
-            } else {
-                namedSeat(table.name(seat), seat)
-            }
-        }
-    }
-}
-
 // Private-use marks around a seat tag; stripped from names so a typed "#3" stays plain.
 private let tagOpen: Character = "\u{E000}"
 private let tagClose: Character = "\u{E001}"
@@ -1551,56 +1389,4 @@ private func seatTagged(_ text: String, muted: Color) -> AttributedString {
     }
     result += AttributedString(run)
     return result
-}
-
-/// Face + short label chips that pack across Claims “Who?”, votes, and night.
-private struct SeatChipGrid: View {
-    let table: WerewolfTable
-    let seats: [Int]
-    let ink: Color
-    let muted: Color
-    let chip: Color
-    let line: Color
-    let s: CGFloat
-    let onChoose: (Int) -> Void
-    let label: (Int) -> String
-
-    var body: some View {
-        LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 56 * s), spacing: 6 * s)],
-            spacing: 6 * s
-        ) {
-            ForEach(seats, id: \.self) { seat in
-                Button {
-                    onChoose(seat)
-                } label: {
-                    HStack(spacing: 4 * s) {
-                        chipFace(seat)
-                        Text(seatTagged(label(seat), muted: muted))
-                            .font(Theme.font(12 * s, .bold))
-                            .foregroundStyle(ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 8 * s)
-                    .padding(.vertical, 6 * s)
-                    .background(chip, in: RoundedRectangle(cornerRadius: 10 * s))
-                    .overlay(RoundedRectangle(cornerRadius: 10 * s).stroke(line, lineWidth: 1.5))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder
-    private func chipFace(_ seat: Int) -> some View {
-        let avatar = table.players.avatar(of: seat)
-        if table.botSeats.contains(seat) {
-            BotFace(avatar: avatar, size: 18)
-        } else if let avatar {
-            AvatarBadge(avatar: avatar, size: 18)
-        }
-    }
 }
