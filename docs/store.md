@@ -399,10 +399,18 @@ to the owner only. Before that release, check both forms: on Play, App info and 
 app performance data (optional, not shared, App functionality and Analytics); on the App Store,
 Other Data → Other Data Types under **Data Linked to You** (App Functionality, Analytics). The rows are
 the agent's reading of the forms, not checked with a store.
+Email address: only when a player signs in with Google through a partner code or the site link, the
+relay reads the address to match the accounts and refuse self-referrals. It stores no address, only a
+hash for up to 15 minutes. On Play: Personal info → Email address, collected, not shared, not
+ephemeral, optional, Fraud prevention and Account management.
+Purchases: the relay keeps store order ids and Plus status per account. On Play: Financial info →
+Purchase history, collected, not shared, optional, App functionality and Account management.
+
+The Play form was filled with all of the above on 2026-12-25 for 1.0.22 and saved to Publishing
+overview, not sent for review.
 
 Not collected by us: personal info other than the optional account's name, id and avatar
-choice (no email, phone), financial info (Play Billing handles payment; the app keeps only an
-on-device "ads removed" flag), messages/chat, contacts, uploaded photos or files, health, web
+choice and the email check above (no phone), payment details (Play Billing handles payment), messages/chat, contacts, uploaded photos or files, health, web
 history, precise location, device IDs for the relay. Game data sent over Bluetooth or Wi-Fi
 for nearby play goes device to device and never leaves the players' devices, so nearby play
 is not "collected".

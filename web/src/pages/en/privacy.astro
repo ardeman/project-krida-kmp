@@ -121,7 +121,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         collect:
       </p>
       <ul>
-        <li>the device's advertising ID (Advertising ID on Android);</li>
+        <li>the device's advertising ID (Advertising ID on Android, or IDFA on iPhone if you allow tracking);</li>
         <li>IP address and the approximate location derived from it;</li>
         <li>device and app information, such as model, system version, and language;</li>
         <li>interactions with ads, such as impressions and clicks;</li>
@@ -129,8 +129,13 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
       </ul>
       <p>
         In regions that require it (such as the European Union and the United Kingdom), Krida shows Google's consent
-        form before any ad loads, and you can change your choice at any time from the app. On iPhone, Krida does not
-        request tracking permission (App Tracking Transparency), so the iPhone advertising ID (IDFA) is not used.
+        form before any ad loads, and you can change your choice at any time from the app.
+      </p>
+      <p>
+        On iPhone, before ads load, iOS may ask whether Krida can track you (App Tracking Transparency). If you
+        allow it, Google can use the iPhone advertising ID (IDFA) for personalized ads. If you decline, the IDFA is
+        not used; ads still show and Krida plays the same as before. You can change this choice in iOS Settings
+        under Privacy &amp; Security, Tracking.
       </p>
       <p>
         You can reset your advertising ID or turn off personalized ads in your device settings. Google explains how
@@ -144,6 +149,13 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
       <p>
         Google Play or the App Store handles payments for Remove Ads and Krida Plus.
         Krida sends purchase receipts to its server for verification. We do not receive card details.
+      </p>
+      <p>
+        For each verified purchase we record the store, order ID, product, purchase time, status, and the currency
+        and amounts (price, tax and net proceeds, when available). We use this record to count sales and refunds. It
+        does not hold your name or account ID, and it stays after account deletion. For Krida Plus we also keep the
+        subscription status, product, transaction ID or a fingerprint of it, and end date with your account. That
+        subscription data is deleted when you delete your account.
       </p>
       <h2>Invite Friends</h2>
       <p>
