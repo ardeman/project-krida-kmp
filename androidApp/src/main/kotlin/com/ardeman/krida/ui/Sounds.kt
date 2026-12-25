@@ -100,6 +100,9 @@ object Sounds {
         Card(R.raw.sfx_card, 0.7f),
         Unmask(R.raw.sfx_unmask, 0.9f),
         Escape(R.raw.sfx_escape, 0.9f),
+        // Kata Berantai: a word linked onto the chain, a life lost.
+        Link(R.raw.sfx_link, 0.8f),
+        Life(R.raw.sfx_life, 0.8f),
     }
 
     /** Each line in Indonesian and in English; [english] picks which one is spoken. */
@@ -159,6 +162,16 @@ object Sounds {
         Caught(R.raw.vo_caught, R.raw.vo_caught_en),
         Escaped(R.raw.vo_escaped, R.raw.vo_escaped_en),
         Guess(R.raw.vo_guess, R.raw.vo_guess_en),
+        KataLife(R.raw.vo_kata_life, R.raw.vo_kata_life_en),
+        KataOut(R.raw.vo_kata_out, R.raw.vo_kata_out_en),
+        KataFood(R.raw.vo_kata_food, R.raw.vo_kata_food_en),
+        KataAnimals(R.raw.vo_kata_animals, R.raw.vo_kata_animals_en),
+        KataPlants(R.raw.vo_kata_plants, R.raw.vo_kata_plants_en),
+        KataPlaces(R.raw.vo_kata_places, R.raw.vo_kata_places_en),
+        KataThings(R.raw.vo_kata_things, R.raw.vo_kata_things_en),
+        KataJobs(R.raw.vo_kata_jobs, R.raw.vo_kata_jobs_en),
+        KataSports(R.raw.vo_kata_sports, R.raw.vo_kata_sports_en),
+        KataNature(R.raw.vo_kata_nature, R.raw.vo_kata_nature_en),
     }
 
     /** Background loops: the menu's gamelan, one per game, and werewolf's moods. */
@@ -174,6 +187,7 @@ object Sounds {
         WerewolfDay(R.raw.bgm_werewolf_day),
         WerewolfVote(R.raw.bgm_werewolf_vote),
         Penyusup(R.raw.bgm_penyusup),
+        KataBerantai(R.raw.bgm_kata_berantai),
     }
 
     private const val PREFS = "sounds"

@@ -91,6 +91,9 @@ final class KataGameModel: ObservableObject {
     /// Saved once per match; the card redraws more often than that.
     @Published private(set) var note: GameRecords.Note?
 
+    /// The last seconds of one's own turn are heard.
+    private static let hurrySeconds = 5
+
     let table: KataTable
     private let lifetime = GameLifetime()
     private let sounds = Sounds.shared
@@ -106,6 +109,7 @@ final class KataGameModel: ObservableObject {
         turnKey = Self.key(table.state)
         table.onUpdate = { [weak self] in self?.update() }
         sync()
+        play(KataCues.shared.opening(state: table.state), category: table.state.category)
     }
 
     private var state: KataState { table.state }
@@ -137,16 +141,39 @@ final class KataGameModel: ObservableObject {
     }
 
     private func sound(_ old: KataState, _ next: KataState) {
-        if finished {
-            if old.phase != KataPhase.shared.FINISHED { sounds.play(.out) }
-        } else if next.round != old.round {
-            typed = ""
-            sounds.play(next.ended == KataEnd.shared.MISS && next.round > 1 ? .out : .card)
-        } else if next.chain.count > old.chain.count {
-            if table.isMine(Int(old.turn)) { typed = "" }
-            sounds.play(mine && !passing ? .turn : .place)
-        } else if playing, old.phase == KataPhase.shared.INTRO, mine, !passing {
-            sounds.play(.turn)
+        if next.round != old.round || (next.chain.count > old.chain.count && table.isMine(Int(old.turn))) { typed = "" }
+        play(KataCues.shared.between(before: old, after: next, me: Int32(me)), category: next.category)
+    }
+
+    /// Plays the shared cues on time; a newer state cancels the ones still waiting.
+    private func play(_ cues: [KataTimedCue], category: String) {
+        lifetime.cancel("cues")
+        guard !cues.isEmpty else { return }
+        lifetime.launch("cues") { [self] in
+            var now: Int64 = 0
+            for timed in cues {
+                if timed.atMs > now { try await Task.sleep(for: .milliseconds(Int(timed.atMs - now))) }
+                now = timed.atMs
+                guard lifetime.active else { return }
+                sound(timed.cue, category: category)
+            }
+        }
+    }
+
+    private func sound(_ cue: KataCue, category: String) {
+        switch cue {
+        case .deal: sounds.play(.card)
+        case .turn: sounds.play(.turn)
+        case .link: sounds.play(.link)
+        case .life: sounds.play(.life)
+        case .sayTurn: sounds.say(.yourTurn)
+        case .sayLife: sounds.say(.kataLife)
+        case .sayOut: sounds.say(.kataOut)
+        // A category from a newer app version has no line.
+        case .sayCategory: if let line = Sounds.Line(rawValue: "vo_kata_\(category)") { sounds.say(line) }
+        case .sayWin: sounds.say(.win)
+        case .sayLose: sounds.say(.lose)
+        default: break
         }
     }
 
@@ -181,6 +208,7 @@ final class KataGameModel: ObservableObject {
             while seconds > 0 {
                 try await Task.sleep(for: .seconds(1))
                 seconds -= 1
+                if mine, (1...Self.hurrySeconds).contains(seconds) { sounds.play(.step) }
             }
             guard lifetime.active else { return }
             if !playing {
@@ -325,7 +353,7 @@ struct KataView: View {
             if new.count > limit { model.typed = String(new.prefix(limit)) }
             if table.refused != nil { table.refused = nil }
         }
-        .gameMusic(.ludo)
+        .gameMusic(.kataBerantai)
         .onGameRemoval { model.stop() }
         .sheet(isPresented: $showRules) { KataRulesSheet(lang: state.lang) }
     }

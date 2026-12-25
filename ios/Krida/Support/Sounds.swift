@@ -22,6 +22,7 @@ final class Sounds: ObservableObject {
         case domino = "sfx_domino", shuffle = "sfx_shuffle"
         case gong = "sfx_gong", kendang = "sfx_kendang", flourish = "sfx_flourish"
         case card = "sfx_card", unmask = "sfx_unmask", escape = "sfx_escape"
+        case link = "sfx_link", life = "sfx_life"
     }
 
     enum Line: String, CaseIterable {
@@ -44,6 +45,10 @@ final class Sounds: ObservableObject {
         case lineClear = "vo_line_clear", combo = "vo_combo", noRoom = "vo_no_room"
         case look = "vo_look", clue = "vo_clue", who = "vo_who", revote = "vo_revote"
         case caught = "vo_caught", escaped = "vo_escaped", guess = "vo_guess"
+        case kataLife = "vo_kata_life", kataOut = "vo_kata_out"
+        case kataFood = "vo_kata_food", kataAnimals = "vo_kata_animals", kataPlants = "vo_kata_plants"
+        case kataPlaces = "vo_kata_places", kataThings = "vo_kata_things", kataJobs = "vo_kata_jobs"
+        case kataSports = "vo_kata_sports", kataNature = "vo_kata_nature"
     }
 
     /// Background loops: the menu's gamelan, one per game, and werewolf's moods.
@@ -52,6 +57,7 @@ final class Sounds: ObservableObject {
         case ularTangga = "bgm_ular_tangga", perangKapal = "bgm_perang_kapal", balok = "bgm_balok"
         case werewolfNight = "bgm_werewolf_night", werewolfDay = "bgm_werewolf_day"
         case werewolfVote = "bgm_werewolf_vote", penyusup = "bgm_penyusup"
+        case kataBerantai = "bgm_kata_berantai"
     }
 
     private static let musicVolume: Float = 0.35
@@ -111,6 +117,7 @@ final class Sounds: ObservableObject {
         .place: 0.5, .shatter: 0.9, .out: 0.8, .domino: 0.6, .shuffle: 0.7,
         .gong: 1, .kendang: 0.9, .flourish: 0.9,
         .card: 0.7, .unmask: 0.9, .escape: 0.9,
+        .link: 0.8, .life: 0.8,
     ]
 
     func play(_ effect: Effect) {

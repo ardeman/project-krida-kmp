@@ -17,8 +17,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Shared rules, eight bilingual word lists, computers and tests are done; Android and iOS have the
   screens for pass the phone, computers, nearby and online. Checked on one Pixel 9a emulator and one
   iPhone 18 Pro simulator only: keyboard tall and wide, 8 seats, a refused word, a lost life, and the start of a Wi‑Fi match
-  between the two. Open: any match between real phones, a native
-  speaker's pass over the word lists, the web game list and guide.
+  between the two. Open: any match between real phones, a listen
+  to its own voice lines, effects and music (added 2026-12-25), a native speaker's pass over the
+  word lists, the web game list and guide.
 
 - **Release 1.0.22 (prepared 2026-12-25, not released):** version numbers (Android 25, iOS 26),
   What's New in the apps, [changelog.md](changelog.md) and the store text are ready; nothing sent to

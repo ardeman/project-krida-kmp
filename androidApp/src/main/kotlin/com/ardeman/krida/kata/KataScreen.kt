@@ -70,6 +70,8 @@ import com.ardeman.krida.account.SeatAvatar
 import com.ardeman.krida.account.avatarOf
 import com.ardeman.krida.account.frameOf
 import com.ardeman.krida.ads.Ads
+import com.ardeman.krida.core.games.KataCue
+import com.ardeman.krida.core.games.KataCues
 import com.ardeman.krida.core.games.KataEnd
 import com.ardeman.krida.core.games.KataPhase
 import com.ardeman.krida.core.games.KataRefusal
@@ -147,6 +149,37 @@ private fun linked(word: String, first: Boolean = false) = buildAnnotatedString 
     withStyle(accent) { append(word.takeLast(1)) }
 }
 
+/** The last seconds of one's own turn are heard. */
+private const val HURRY_SECONDS = 5
+
+private fun playCue(cue: KataCue, category: String) {
+    when (cue) {
+        KataCue.DEAL -> Sounds.play(Sounds.Effect.Card)
+        KataCue.TURN -> Sounds.play(Sounds.Effect.Turn)
+        KataCue.LINK -> Sounds.play(Sounds.Effect.Link)
+        KataCue.LIFE -> Sounds.play(Sounds.Effect.Life)
+        KataCue.SAY_TURN -> Sounds.say(Sounds.Line.YourTurn)
+        KataCue.SAY_LIFE -> Sounds.say(Sounds.Line.KataLife)
+        KataCue.SAY_OUT -> Sounds.say(Sounds.Line.KataOut)
+        KataCue.SAY_CATEGORY -> categoryLine(category)?.let { Sounds.say(it) }
+        KataCue.SAY_WIN -> Sounds.say(Sounds.Line.Win)
+        KataCue.SAY_LOSE -> Sounds.say(Sounds.Line.Lose)
+    }
+}
+
+/** A category from a newer app version has no line. */
+private fun categoryLine(id: String): Sounds.Line? = when (id) {
+    "food" -> Sounds.Line.KataFood
+    "animals" -> Sounds.Line.KataAnimals
+    "plants" -> Sounds.Line.KataPlants
+    "places" -> Sounds.Line.KataPlaces
+    "things" -> Sounds.Line.KataThings
+    "jobs" -> Sounds.Line.KataJobs
+    "sports" -> Sounds.Line.KataSports
+    "nature" -> Sounds.Line.KataNature
+    else -> null
+}
+
 /**
  * This screen pads itself for the keyboard. Without this the system also pans the window to
  * show the text field, and the word card leaves the screen.
@@ -187,7 +220,7 @@ fun KataScreen(table: KataTable, onExit: () -> Unit) {
     val covered = passing && playing && !ready
     val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
-    GameMusic(Sounds.Music.Ludo)
+    GameMusic(Sounds.Music.KataBerantai)
 
     // The turn clock. The host's also opens rounds and ends the turn of a phone that stays silent.
     val turnConnected = table.isConnected(state.turn)
@@ -199,6 +232,7 @@ fun KataScreen(table: KataTable, onExit: () -> Unit) {
         while (seconds > 0) {
             delay(1000L)
             seconds -= 1
+            if (mine && seconds in 1..HURRY_SECONDS && lifetime.active) Sounds.play(Sounds.Effect.Step)
         }
         if (!lifetime.active) return@LaunchedEffect
         when {
@@ -222,17 +256,15 @@ fun KataScreen(table: KataTable, onExit: () -> Unit) {
     LaunchedEffect(state) {
         val old = before
         before = state
-        when {
-            finished && old.phase != KataPhase.FINISHED -> Sounds.play(Sounds.Effect.Out)
-            state.round != old.round -> {
-                typed = ""
-                Sounds.play(if (state.ended == KataEnd.MISS && state.round > 1) Sounds.Effect.Out else Sounds.Effect.Card)
-            }
-            state.chain.size > old.chain.size -> {
-                if (table.isMine(old.turn)) typed = ""
-                Sounds.play(if (mine && !passing) Sounds.Effect.Turn else Sounds.Effect.Place)
-            }
-            playing && old.phase == KataPhase.INTRO && mine && !passing -> Sounds.play(Sounds.Effect.Turn)
+        if (state.round != old.round || (state.chain.size > old.chain.size && table.isMine(old.turn))) typed = ""
+        // A newer state cancels the cues still waiting.
+        val cues = if (old === state) KataCues.opening(state) else KataCues.between(old, state, me)
+        var now = 0L
+        for (timed in cues) {
+            delay(timed.atMs - now)
+            now = timed.atMs
+            if (!lifetime.active) return@LaunchedEffect
+            playCue(timed.cue, state.category)
         }
     }
     LaunchedEffect(table.refused) { if (table.refused != null) Sounds.play(Sounds.Effect.Miss) }
