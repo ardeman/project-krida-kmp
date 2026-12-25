@@ -316,6 +316,11 @@ struct KataView: View {
         .onChange(of: model.covered) { _, covered in if covered { typing = false } }
         .onChange(of: model.finished) { _, done in if done { typing = false } }
         .onChange(of: model.typed) { _, new in
+            // The keyboard stays up between turns, but only the player whose turn it is types.
+            guard model.canSend else {
+                if !new.isEmpty { model.typed = "" }
+                return
+            }
             let limit = Int(KataWords.shared.MAX_WORD_LENGTH)
             if new.count > limit { model.typed = String(new.prefix(limit)) }
             if table.refused != nil { table.refused = nil }
@@ -404,8 +409,8 @@ struct KataView: View {
         }
     }
 
-    /// The text field stays up between turns so the keyboard does not jump; a word can be typed
-    /// ahead but only sent on one's own turn.
+    /// The text field stays up between turns so the keyboard does not jump; what is
+    /// typed outside one's own turn is ignored.
     private var entry: some View {
         let shape = RoundedRectangle(cornerRadius: 14 * s)
         let letter = state.letter.uppercased()

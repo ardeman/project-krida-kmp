@@ -306,7 +306,13 @@ fun KataScreen(table: KataTable, onExit: () -> Unit) {
                     } else {
                         Entry(
                             table, state, typed, enabled = mine && ready, focus = focus,
-                            onType = { typed = it.take(KataWords.MAX_WORD_LENGTH); table.clearRefused() },
+                            onType = {
+                                // The keyboard stays up between turns, but only the player whose turn it is types.
+                                if (mine && ready) {
+                                    typed = it.take(KataWords.MAX_WORD_LENGTH)
+                                    table.clearRefused()
+                                }
+                            },
                             onSend = ::send, onGiveUp = { if (mine && ready) table.giveUp() },
                         )
                     }
@@ -488,8 +494,8 @@ private fun refusalText(refused: KataRefused, letter: String): String? = when (r
 }
 
 /**
- * The text field stays up between turns so the keyboard does not jump; a word can be typed
- * ahead but only sent on one's own turn.
+ * The text field stays up between turns so the keyboard does not jump; what is
+ * typed outside one's own turn is ignored.
  */
 @Composable
 private fun Entry(
