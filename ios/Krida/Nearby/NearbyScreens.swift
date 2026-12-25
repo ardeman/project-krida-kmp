@@ -15,6 +15,9 @@ extension View {
     }
 }
 
+/// `.id` of the card with the room code boxes: `NearbyFrame` scrolls it above the keyboard.
+let codeCardId = "code-card"
+
 /// Back button, title and the "Nearby" or "Online" line, over the screen's cards.
 struct NearbyFrame<Content: View>: View {
     let title: Text
@@ -83,16 +86,23 @@ struct NearbyFrame<Content: View>: View {
                 // A scroll view clips at its edges, so the content gets room for the clay
                 // shadows inside it and the scroll view grows by the same amount. At the top it
                 // grows only into the gap below the title, so cards never cover the header.
-                ScrollView {
-                    VStack(spacing: 14 * s) { content }
-                        .frame(maxWidth: .infinity)
-                        .padding([.horizontal, .bottom], Clay.cardRoom * s)
-                        .padding(.top, 10 * s + cameraGap)
+                ScrollViewReader { scroll in
+                    ScrollView {
+                        VStack(spacing: 14 * s) { content }
+                            .frame(maxWidth: .infinity)
+                            .padding([.horizontal, .bottom], Clay.cardRoom * s)
+                            .padding(.top, 10 * s + cameraGap)
+                    }
+                    .onChange(of: keyboard) { _, height in
+                        guard height > 0 else { return }
+                        // After this pass, once the scroll view has its shorter height. Screens
+                        // without a code card have no such id and stay where they are.
+                        DispatchQueue.main.async {
+                            withAnimation(.easeOut(duration: 0.25)) { scroll.scrollTo(codeCardId, anchor: .bottom) }
+                        }
+                    }
                 }
                 .scrollDismissesKeyboard(.interactively)
-                // The stage already ignores the keyboard. A second avoidance pass pulls a
-                // focused field out of its card and leaves the peach showing.
-                .ignoresSafeArea(.keyboard)
                 .padding([.horizontal, .bottom], -Clay.cardRoom * s)
                 .padding(.top, -10 * s)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -105,6 +115,10 @@ struct NearbyFrame<Content: View>: View {
             .frame(width: outer.size.width, height: outer.size.height, alignment: .top)
         }
         .ignoresSafeArea(.container, edges: [.top, .bottom])
+        // The space below the scroll view already clears the keyboard. A second avoidance pass
+        // pulls a focused field out of its card and leaves the peach showing. Not on the scroll
+        // view itself: it would grow back under the keys.
+        .ignoresSafeArea(.keyboard)
     }
 
     private var wideBody: some View {
@@ -725,6 +739,7 @@ struct JoinScreen: View {
             .padding(18 * s)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .nearbyCard(s)
+            .id(codeCardId)
         }
     }
 

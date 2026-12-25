@@ -147,6 +147,7 @@ struct JoinOnlineRoomView: View {
             .padding(18 * s)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .nearbyCard(s)
+            .id(codeCardId)
         }
     }
 }
