@@ -298,10 +298,13 @@ private struct WinFinaleOverlay: View {
     private func bannerView(_ t: Float, width: CGFloat, height: CGFloat) -> some View {
         let c = F.shared
         if reduceMotion || t >= c.PUSH_END {
-            let pop = reduceMotion ? 1 : easeOutBack(min(max((t - c.PUSH_END) / 0.35, 0), 1))
-            let riseU = reduceMotion ? 1 : min(max((t - c.BREAK_END) / (c.BUILD_END - c.BREAK_END), 0), 1)
-            let rise = 1 - (1 - riseU) * (1 - riseU)
-            let scale = CGFloat((0.4 + 0.6 * pop) * (1 - 0.25 * rise))
+            let pop: Float = reduceMotion ? 1 : easeOutBack(min(max((t - c.PUSH_END) / 0.35, 0), 1))
+            let riseU: Float = reduceMotion ? 1 : min(max((t - c.BREAK_END) / (c.BUILD_END - c.BREAK_END), 0), 1)
+            let rise: Float = 1 - (1 - riseU) * (1 - riseU)
+            // Typed steps: Xcode 26 can't type-check this as one expression.
+            let grow: Float = 0.4 + 0.6 * pop
+            let shrink: Float = 1 - 0.25 * rise
+            let scale = CGFloat(grow * shrink)
             Text(banner)
                 .font(Theme.font(30 * s, .black))
                 .foregroundStyle(Theme.ink)
