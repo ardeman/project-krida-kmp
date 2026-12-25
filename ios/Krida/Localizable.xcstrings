@@ -1,87 +1,87 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "New game: Impostor, for 3–8 players. Everyone knows the word except one. Give clues, then find the impostor.": {
+    "New game: Word Chain, for 2–8 players. Start each word with the last letter of the one before, and stay in the category.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New game: Impostor, for 3–8 players. Everyone knows the word except one. Give clues, then find the impostor."
+            "value": "New game: Word Chain, for 2–8 players. Start each word with the last letter of the one before, and stay in the category."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Game baru: Penyusup, untuk 3–8 pemain. Semua tahu katanya kecuali satu orang. Beri petunjuk, lalu cari penyusupnya."
+            "value": "Game baru: Kata Berantai, untuk 2–8 pemain. Sambung kata dari huruf terakhir kata sebelumnya, sesuai kategorinya."
           }
         }
       }
     },
-    "Play Impostor by passing one phone around, against computers, with friends nearby, or online.": {
+    "You get 15 seconds a turn. Run out of time and you lose a life. The last one left wins.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Play Impostor by passing one phone around, against computers, with friends nearby, or online."
+            "value": "You get 15 seconds a turn. Run out of time and you lose a life. The last one left wins."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Penyusup bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online."
+            "value": "Waktumu 15 detik tiap giliran. Kehabisan waktu, nyawamu berkurang satu. Yang bertahan terakhir menang."
           }
         }
       }
     },
-    "A tidier Werewolf screen: roles, claims and the Ready button are in view right away.": {
+    "Play Word Chain by passing one phone around, against computers, with friends nearby, or online.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A tidier Werewolf screen: roles, claims and the Ready button are in view right away."
+            "value": "Play Word Chain by passing one phone around, against computers, with friends nearby, or online."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Layar Werewolf lebih rapi: peran, klaim, dan tombol Siap langsung terlihat."
+            "value": "Kata Berantai bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online."
           }
         }
       }
     },
-    "In Werewolf, a fallen Hunter or Sheriff can pick a target or successor again.": {
+    "Pick Indonesian words, English words, or both.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Werewolf, a fallen Hunter or Sheriff can pick a target or successor again."
+            "value": "Pick Indonesian words, English words, or both."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Di Werewolf, Pemburu dan Kepala desa yang gugur bisa memilih sasaran atau pengganti lagi."
+            "value": "Pilih kata bahasa Indonesia, Inggris, atau keduanya."
           }
         }
       }
     },
-    "The computer level and number of seats are kept after you close the app.": {
+    "In Werewolf, who acts at night is better hidden from the other players.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The computer level and number of seats are kept after you close the app."
+            "value": "In Werewolf, who acts at night is better hidden from the other players."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Level komputer dan jumlah kursi tetap tersimpan setelah aplikasi ditutup."
+            "value": "Di Werewolf, siapa yang beraksi di malam hari kini lebih tersembunyi dari pemain lain."
           }
         }
       }

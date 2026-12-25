@@ -97,11 +97,11 @@
     <string name="whats_new_title">Yang Baru</string>
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">
-        <item>Game baru: Penyusup, untuk 3–8 pemain. Semua tahu katanya kecuali satu orang. Beri petunjuk, lalu cari penyusupnya.</item>
-        <item>Penyusup bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online.</item>
-        <item>Layar Werewolf lebih rapi: peran, klaim, dan tombol Siap langsung terlihat.</item>
-        <item>Di Werewolf, Pemburu dan Kepala desa yang gugur bisa memilih sasaran atau pengganti lagi.</item>
-        <item>Level komputer dan jumlah kursi tetap tersimpan setelah aplikasi ditutup.</item>
+        <item>Game baru: Kata Berantai, untuk 2–8 pemain. Sambung kata dari huruf terakhir kata sebelumnya, sesuai kategorinya.</item>
+        <item>Waktumu 15 detik tiap giliran. Kehabisan waktu, nyawamu berkurang satu. Yang bertahan terakhir menang.</item>
+        <item>Kata Berantai bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online.</item>
+        <item>Pilih kata bahasa Indonesia, Inggris, atau keduanya.</item>
+        <item>Di Werewolf, siapa yang beraksi di malam hari kini lebih tersembunyi dari pemain lain.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
     <string name="hint">Petunjuk (tonton iklan)</string>

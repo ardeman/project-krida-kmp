@@ -2,7 +2,7 @@
 
 The single source for what goes into Play Console and App Store Connect. Listing text is in
 Indonesian (the default language on both stores) with an English translation below it. Describe only what the shipped build does:
-congklak, ular tangga, ludo, perang kapal, gaple, werewolf, balok and penyusup (pass-and-play, vs computer, nearby over
+congklak, ular tangga, ludo, perang kapal, gaple, werewolf, balok, penyusup and kata berantai (pass-and-play, vs computer, nearby over
 Bluetooth or Wi-Fi, online through the relay). Update this file when a game or a data flow is added.
 
 Privacy policy: https://krida.ardeman.com/privasi/ (Indonesian, source `web/src/pages/privasi.astro`) and https://krida.ardeman.com/en/privacy/ (English, `web/src/pages/en/privacy.astro`).
@@ -19,7 +19,7 @@ App Store metadata must not name other platforms (Guideline 2.3.10 — Bedug rej
 
 **Play short description** (≤ 80):
 
-> Congklak, ludo, gaple, perang kapal & Penyusup 3D. Main bareng di mana saja.
+> Congklak, ludo, gaple, Penyusup & Kata Berantai. Main bareng di mana saja.
 
 **App Store subtitle** (≤ 30): Board games Nusantara 3D
 
@@ -28,11 +28,11 @@ App Store metadata must not name other platforms (Guideline 2.3.10 — Bedug rej
 
 **App Store promotional text** (≤ 170):
 
-> Game baru: Penyusup! Beri petunjuk, lalu cari siapa yang tidak tahu katanya. Ada juga congklak, ludo, gaple dan lainnya dalam voxel 3D. Main bareng, dekat atau online.
+> Game baru: Kata Berantai! Sambung kata dari huruf terakhir sebelum waktu habis. Ada juga congklak, ludo, gaple dan lainnya dalam voxel 3D. Main bareng, dekat atau online.
 
 **Full description** (Play ≤ 4000, App Store description):
 
-> Krida menghadirkan permainan tradisional Nusantara dalam gaya voxel 3D yang hangat. Ada congklak, ular tangga, ludo, perang kapal, gaple, werewolf, balok dan penyusup.
+> Krida menghadirkan permainan tradisional Nusantara dalam gaya voxel 3D yang hangat. Ada congklak, ular tangga, ludo, perang kapal, gaple, werewolf, balok, penyusup dan kata berantai.
 >
 > Congklak: ambil biji dari lubangmu, tabur satu per satu, kumpulkan sebanyak mungkin di lumbung. Sudah lewat lumbungmu dan mendarat di lubang kosong milikmu? Tembak! Biji di seberangnya jadi milikmu.
 >
@@ -49,6 +49,8 @@ App Store metadata must not name other platforms (Guideline 2.3.10 — Bedug rej
 > Balok: 2–4 pemain bergiliran menaruh balok di papan 8×8. Baris atau kolom penuh hilang; yang tidak bisa menaruh lagi keluar.
 >
 > Penyusup: 3–8 pemain. Semua tahu katanya kecuali satu orang. Beri petunjuk bergiliran, lalu cari penyusupnya. Bisa dimainkan bergantian di satu HP.
+>
+> Kata Berantai: 2–8 pemain. Sebut kata yang diawali huruf terakhir kata sebelumnya dan sesuai kategorinya, dalam 15 detik. Kehabisan waktu, nyawamu berkurang. Bisa memakai kata bahasa Indonesia, Inggris, atau keduanya.
 >
 > CARA MAIN
 > • Lawan komputer: pilih tingkat kesulitan (congklak) atau isi kursi dengan komputer.
@@ -77,7 +79,7 @@ https://krida.ardeman.com/en/privacy/.
 
 **Play short description** (≤ 80):
 
-> Congklak, ludo, dominoes, battleship & Impostor in 3D. Play together anywhere.
+> Congklak, ludo, dominoes, Impostor & Word Chain. Play together anywhere.
 
 **App Store subtitle** (≤ 30): Indonesian board games 3D
 
@@ -86,11 +88,11 @@ https://krida.ardeman.com/en/privacy/.
 
 **App Store promotional text** (≤ 170):
 
-> New game: Impostor! Give clues, then find who doesn't know the word. Plus congklak, ludo, dominoes and more in 3D voxel style. Play together, nearby or online.
+> New game: Word Chain! Link words by their last letter before time runs out. Plus congklak, ludo, dominoes and more in 3D voxel style. Play together, nearby or online.
 
 **Full description** (Play ≤ 4000, App Store description):
 
-> Krida brings traditional games from across Indonesia to life in warm 3D voxel style. Now shipping: congklak (Indonesian mancala), ular tangga (snakes and ladders), ludo, perang kapal (battleship), gaple (dominoes), werewolf, balok (block puzzle) and Impostor (a word game).
+> Krida brings traditional games from across Indonesia to life in warm 3D voxel style. Now shipping: congklak (Indonesian mancala), ular tangga (snakes and ladders), ludo, perang kapal (battleship), gaple (dominoes), werewolf, balok (block puzzle), Impostor and Word Chain (word games).
 >
 > Congklak: pick up the seeds from one of your holes, sow them one by one, and gather as many as you can in your store. Passed your store and landed in an empty hole on your side? Shoot! The seeds in the hole opposite are yours.
 >
@@ -107,6 +109,8 @@ https://krida.ardeman.com/en/privacy/.
 > Balok: 2–4 players take turns placing blocks on an 8×8 board. A full row or column clears; whoever can't place a piece is out.
 >
 > Impostor: 3–8 players. Everyone knows the word except one. Take turns giving clues, then find the impostor. You can play by passing one phone around.
+>
+> Word Chain: 2–8 players. Say a word that starts with the last letter of the one before and fits the category, within 15 seconds. Run out of time and you lose a life. Play with Indonesian words, English words, or both.
 >
 > HOW TO PLAY
 > • Play the computer: choose a difficulty (congklak) or fill seats with computers.
@@ -185,10 +189,26 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.21`, Android `versionCode` `24` / iOS build `25` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.22` (not released yet), Android `versionCode` `25` / iOS build `26` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
+
+### What’s New — 1.0.22 (id)
+
+> Game baru: Kata Berantai, untuk 2–8 pemain. Sambung kata dari huruf terakhir kata sebelumnya, sesuai kategorinya.
+> Waktumu 15 detik tiap giliran. Kehabisan waktu, nyawamu berkurang satu. Yang bertahan terakhir menang.
+> Kata Berantai bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online.
+> Pilih kata bahasa Indonesia, Inggris, atau keduanya.
+> Di Werewolf, siapa yang beraksi di malam hari kini lebih tersembunyi dari pemain lain.
+
+### What’s New — 1.0.22 (en-US)
+
+> New game: Word Chain, for 2–8 players. Start each word with the last letter of the one before, and stay in the category.
+> You get 15 seconds a turn. Run out of time and you lose a life. The last one left wins.
+> Play Word Chain by passing one phone around, against computers, with friends nearby, or online.
+> Pick Indonesian words, English words, or both.
+> In Werewolf, who acts at night is better hidden from the other players.
 
 ### What’s New — 1.0.21 (id)
 
@@ -247,7 +267,7 @@ notes go on the store form.
 ### App Store “What’s New”
 
 The App Store text and the in-app What's New card on iOS (`WhatsNew.swift`) must not mention
-Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). The 1.0.21 lines
+Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). The 1.0.22 lines
 above name no platform, so both stores use them as they are.
 
 **Graphics:** shipping files in `docs/brand/store/` (Play icon 512×512, feature graphic
@@ -280,7 +300,7 @@ online rooms). Leave the Account screen without signing in to review gameplay.
 Paste into App Review Information → Notes (and into Reply to App Review when rejected
 for sign-in, ATT, or IAP):
 
-> Sign-in is optional. Krida does not require an account to play. All five games work
+> Sign-in is optional. Krida does not require an account to play. Every game works
 > fully without signing in (vs computer, pass-and-play, nearby Bluetooth/Wi-Fi, and
 > online rooms via code / public lobby / quick match). Optional Sign in with Apple or
 > Google only unlocks friends and invites. There is no username/password login, so a

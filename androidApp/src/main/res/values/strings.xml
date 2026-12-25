@@ -103,11 +103,11 @@
     <string name="whats_new_title">What\'s New</string>
     <string name="whats_new_got_it">Got it</string>
     <string-array name="whats_new_bullets">
-        <item>New game: Impostor, for 3–8 players. Everyone knows the word except one. Give clues, then find the impostor.</item>
-        <item>Play Impostor by passing one phone around, against computers, with friends nearby, or online.</item>
-        <item>A tidier Werewolf screen: roles, claims and the Ready button are in view right away.</item>
-        <item>In Werewolf, a fallen Hunter or Sheriff can pick a target or successor again.</item>
-        <item>The computer level and number of seats are kept after you close the app.</item>
+        <item>New game: Word Chain, for 2–8 players. Start each word with the last letter of the one before, and stay in the category.</item>
+        <item>You get 15 seconds a turn. Run out of time and you lose a life. The last one left wins.</item>
+        <item>Play Word Chain by passing one phone around, against computers, with friends nearby, or online.</item>
+        <item>Pick Indonesian words, English words, or both.</item>
+        <item>In Werewolf, who acts at night is better hidden from the other players.</item>
     </string-array>
     <string name="menu_more">More options below</string>
     <string name="hint">Hint (watch an ad)</string>

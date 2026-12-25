@@ -11,6 +11,24 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.22 (Android build 25 / iOS build 26) — not released yet
+
+### id
+
+- Game baru: Kata Berantai, untuk 2–8 pemain. Sambung kata dari huruf terakhir kata sebelumnya, sesuai kategorinya.
+- Waktumu 15 detik tiap giliran. Kehabisan waktu, nyawamu berkurang satu. Yang bertahan terakhir menang.
+- Kata Berantai bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online.
+- Pilih kata bahasa Indonesia, Inggris, atau keduanya.
+- Di Werewolf, siapa yang beraksi di malam hari kini lebih tersembunyi dari pemain lain.
+
+### en-US
+
+- New game: Word Chain, for 2–8 players. Start each word with the last letter of the one before, and stay in the category.
+- You get 15 seconds a turn. Run out of time and you lose a life. The last one left wins.
+- Play Word Chain by passing one phone around, against computers, with friends nearby, or online.
+- Pick Indonesian words, English words, or both.
+- In Werewolf, who acts at night is better hidden from the other players.
+
 ## 1.0.21 (Android build 24 / iOS build 25) — 2026-12-24
 
 ### id

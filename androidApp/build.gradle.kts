@@ -21,8 +21,8 @@ android {
         applicationId = "com.ardeman.krida"
         minSdk = 26
         targetSdk = 36
-        versionCode = 24
-        versionName = "1.0.21"
+        versionCode = 25
+        versionName = "1.0.22"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

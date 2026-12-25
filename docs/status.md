@@ -17,8 +17,15 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Shared rules, eight bilingual word lists, computers and tests are done; Android and iOS have the
   screens for pass the phone, computers, nearby and online. Checked on one Pixel 9a emulator and one
   iPhone 18 Pro simulator only: keyboard tall and wide, 8 seats, a refused word, a lost life, and the start of a Wi‑Fi match
-  between the two. Open: any match between real phones, deploying the relay (before the apps are released), a native
-  speaker's pass over the word lists, store text, the web game list and guide.
+  between the two. Open: any match between real phones, a native
+  speaker's pass over the word lists, the web game list and guide.
+
+- **Release 1.0.22 (prepared 2026-12-25, not released):** version numbers (Android 25, iOS 26),
+  What's New in the apps, [changelog.md](changelog.md) and the store text are ready; nothing sent to
+  a store. The live listings keep the 1.0.21 text until the release. Open before upload: Kata
+  Berantai between real phones, one Werewolf night on several phones, the Play Data safety and App
+  Privacy rows. On release day: the date in the changelog and the 1.0.22 notes on both web
+  changelog pages (a push publishes those, so they were left out).
 
 - **Release 1.0.21 (2026-12-24):** Penyusup, the Werewolf screen and fixes, the iPhone Duo cover
   menu and the kept play card choices. Play: build 24 released to production, 100%. App Store:

@@ -35,11 +35,11 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "New game: Impostor, for 3–8 players. Everyone knows the word except one. Give clues, then find the impostor.",
-        "Play Impostor by passing one phone around, against computers, with friends nearby, or online.",
-        "A tidier Werewolf screen: roles, claims and the Ready button are in view right away.",
-        "In Werewolf, a fallen Hunter or Sheriff can pick a target or successor again.",
-        "The computer level and number of seats are kept after you close the app.",
+        "New game: Word Chain, for 2–8 players. Start each word with the last letter of the one before, and stay in the category.",
+        "You get 15 seconds a turn. Run out of time and you lose a life. The last one left wins.",
+        "Play Word Chain by passing one phone around, against computers, with friends nearby, or online.",
+        "Pick Indonesian words, English words, or both.",
+        "In Werewolf, who acts at night is better hidden from the other players.",
     ]
 }
 
