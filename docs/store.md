@@ -406,8 +406,8 @@ ephemeral, optional, Fraud prevention and Account management.
 Purchases: the relay keeps store order ids and Plus status per account. On Play: Financial info →
 Purchase history, collected, not shared, optional, App functionality and Account management.
 
-The Play form was filled with all of the above on 2026-12-25 for 1.0.22 and saved to Publishing
-overview, not sent for review.
+The Play form was filled with all of the above on 2026-12-25 and sent for review with 1.0.22 on
+2026-12-26.
 
 Not collected by us: personal info other than the optional account's name, id and avatar
 choice and the email check above (no phone), payment details (Play Billing handles payment), messages/chat, contacts, uploaded photos or files, health, web

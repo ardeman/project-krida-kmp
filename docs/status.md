@@ -25,12 +25,12 @@ file in the same commit when an item is done or a new one comes up. Last updated
   to its own voice lines, effects and music (added 2026-12-25), a native speaker's pass over the
   word lists, the web game list and guide.
 
-- **Release 1.0.22 (prepared 2026-12-25, not released):** version numbers (Android 25, iOS 26),
-  What's New in the apps, [changelog.md](changelog.md) and the store text are ready; nothing sent to
-  a store. The live listings keep the 1.0.21 text until the release. Open before upload: Kata
-  Berantai between real phones, one Werewolf night on several phones, the Play Data safety and App
-  Privacy rows. On release day: the date in the changelog and the 1.0.22 notes on both web
-  changelog pages (a push publishes those, so they were left out).
+- **Release 1.0.22 (sent 2026-12-26):** Kata Berantai, the other apps card, quieter Werewolf nights.
+  Play: build 25 sent to production at 100% with the new listing text and the Data safety form;
+  live once Google approves. App Store: build 26 submitted, released on approval. The owner chose to
+  release without real-phone tests. Open: confirm both are live; on the App Store release day add
+  Other Data Types to App Privacy ([store.md](store.md)); Kata Berantai between real phones and one
+  Werewolf night on several phones.
 
 - **Release 1.0.21 (2026-12-24):** Penyusup, the Werewolf screen and fixes, the iPhone Duo cover
   menu and the kept play card choices. Play: build 24 released to production, 100%. App Store:
