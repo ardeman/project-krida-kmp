@@ -109,6 +109,10 @@ guest's `state` payload is a **per-seat view**: opponent ships are omitted until
 the same view for the local seat before drawing. Older peers that somehow joined a perang
 kapal room would see the filtered JSON only; the `protocol` version is unchanged.
 
+In every game with per-seat views `turn` is computed from the view that guest gets, never from
+the full state, so it cannot name a seat the view hides. When the view does not show who acts,
+`turn` is the game's fallback (0), as it already is when nobody has to act.
+
 Gaple uses the same per-seat views: each guest's `state` carries only its own hand in
 `hands` (the others are empty lists until `roundOver`, when every hand is shown), `handCounts`
 for everyone, and never the set-aside tiles (`aside`). Every played tile is public, so `last`
@@ -196,6 +200,13 @@ sends `{"done":true}` to mark ready; when every living seat is ready (or the hos
 sends `{"advance":true}` from seat 0), the phase becomes `vote` and `discussReady` clears.
 Older peers ignore the field and still wait for the timer; the `protocol` version is
 unchanged.
+
+A Werewolf guest must not learn who holds a night role, so its messages leave that out:
+`nightDone` is true only for its own seat and, for wolves, their teammates (false for another
+seat means not known), and `last` is sent only to the seat that made the move, by day too.
+`turn` is worked out from the guest's own view (see below), so it is 0 at night for a guest
+with nothing to do. Released guests use none of these for other seats; the `protocol` version
+is unchanged. Hosts from before this change still send them, so guests must not show them.
 
 ## BLE framing
 

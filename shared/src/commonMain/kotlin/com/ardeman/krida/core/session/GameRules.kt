@@ -43,13 +43,17 @@ interface GameRules<S, M> {
  * Games where each seat must not see the full board (fog of war). [HostSession] sends
  * [viewFor] to each remote peer and keeps the true state on the host. The host UI should
  * also call [viewFor] for the local seat before drawing.
+ *
+ * Each guest's `turn` is [GameRules.currentTurn] of its view, so that function must work on a
+ * view and a view must not show who acts when that is secret.
  */
 interface PrivateStateRules<S, M> {
     fun viewFor(state: S, seat: Int): S
 
     /**
      * Move to put in `last` for [viewer], or null to omit it (e.g. an opponent's ship
-     * placement would leak coordinates).
+     * placement would leak coordinates). `last` also names [actor], so omit the move when
+     * who made it is secret.
      */
     fun viewMove(move: M, actor: Int, viewer: Int): M?
 }
