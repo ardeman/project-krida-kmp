@@ -27,8 +27,8 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 - **Release 1.0.22 (sent 2026-12-26):** Kata Berantai, the other apps card, quieter Werewolf nights.
   Play: build 25 sent to production at 100% with the new listing text and the Data safety form;
-  live once Google approves. App Store: build 26 submitted, released on approval. The owner chose to
-  release without real-phone tests. Open: confirm both are live; on the App Store release day add
+  live on Google Play since 2026-12-26. App Store: build 26 submitted, released on approval. The owner chose to
+  release without real-phone tests. Open: confirm the App Store release and on that day add
   Other Data Types to App Privacy ([store.md](store.md)); Kata Berantai between real phones and one
   Werewolf night on several phones.
 
