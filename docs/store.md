@@ -453,6 +453,18 @@ Under **Data Linked to You** (only for players who sign in):
 Contact Info → Name and Identifiers → User ID, both for App Functionality. The app offers
 in-app account deletion (App Review guideline 5.1.1(v)).
 
+Also linked, not used for tracking. Email Address and Purchase History were published on
+2026-12-26; Other Data Types still has to be added when 1.0.22 goes on sale:
+
+| Data | Purposes | When |
+|---|---|---|
+| Contact Info → Email Address (partner code sign-in; Apple counts a hash) | App Functionality | Published 2026-12-26 |
+| Purchases → Purchase History (Plus status per account) | App Functionality | Published 2026-12-26 |
+| Other Data → Other Data Types (phone model, OS, app version) | App Functionality, Analytics | With 1.0.22; Apple wants the label to match the version on sale |
+
+Connect keeps no draft for an app on sale: the last button of each data type is **Publish** and
+goes live at once.
+
 ### In-App Purchase (`hapus_iklan`) — submit with the app version
 
 App Review 2.1(b) requires the Remove-ads product in the same submission as the binary:
