@@ -457,9 +457,10 @@ Real users will try online play first; don't push for these, ask whether feedbac
   Connect; 25.9 MB installed, which is the kind of number the App Store page shows) and
   about 14.8 MB on arm64 Android. After 1.0.14 the music moved to HE-AAC 48 kbps and the
   menu card pictures to WebP (2026-12-15): about 13.5 MB and 12.7 MB expected. Open: listen
-  to a music loop restart on both phones before release, then measure the next build. More
-  to save: the iOS app icon renditions (about 2.7 MB per device in 1.0.11) and voice lines at
-  40 kbps (about 0.4 MB).
+  to a music loop restart on both phones before release, then measure the next build. 1.0.22
+  first measured 15.2 MB on iPhone 17 (Xcode thinning report) and 14.2 MB on arm64 Android; voice
+  lines at 40 kbps saved 0.8 MB but sounded broken on the owner's iPhone (2026-12-25), so they stay
+  at 64 kbps. More to save: the iOS app icon renditions (about 2.7 MB per device in 1.0.11).
 - **Google Play rules for 2027** (checked against Google's help pages 2026-12-15):
   - **Open, by 2027-01-27:** fill in the precise-location declaration (owner, Play Console;
     text in [store.md](store.md)). The location button rule only covers target API 37+.

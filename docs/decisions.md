@@ -121,7 +121,8 @@ in the same commit as the code.
 - Indonesian and English. Indonesian devices get Indonesian; every other locale gets English.
   The app also has an ID | EN picker beside the sound toggles. The website is Indonesian at `/`
   and English at `/en/`.
-- Voice lines exist in both languages (same voice) and switch live with the in-app language.
+- Voice lines exist in both languages (same voice) and switch live with the in-app language. They
+  stay mono AAC at 64 kbps: re-encoded to 40 kbps they sounded broken (owner, 2026-12-25).
 - **Music follows the moment (owner, 2026-12-10):** the gamelan loop stays on the menus; each
   game has its own calm loop, and werewolf switches between night, day and vote loops. Tracks
   crossfade, and the music dips while a voice line plays. Twelve HE-AAC loops at 48 kbps, about 4.5 MB in total (smaller
@@ -132,6 +133,8 @@ in the same commit as the code.
 - **Kata Berantai sounds (owner, 2026-12-25):** its own loop, ten narrator lines in both languages (a
   lost life, out of lives, the eight categories) and two effects. When each plays is shared code
   (`KataCues`); the last five seconds of one's own turn tick.
+  The loop's highs are cut from the ElevenLabs file, because they crackled on a phone speaker:
+  `treble=g=-14:f=5000:t=q:w=0.6,bass=g=5:f=140:t=q:w=0.6` in ffmpeg, before the loop crossfade.
 
 ## Congklak
 
