@@ -33,7 +33,7 @@ function d1(raw) {
   };
 }
 
-const TABLES = `CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT, provider TEXT, created_at INTEGER);
+const TABLES = `CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT, provider TEXT, created_at INTEGER, avatar TEXT DEFAULT '', picture TEXT);
   CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, user_id TEXT, created_at INTEGER, last_used INTEGER);
   CREATE INDEX sessions_user ON sessions (user_id);
   CREATE INDEX users_created ON users (created_at);
@@ -61,7 +61,7 @@ test("the device header is read strictly", () => {
 
 test("search, filters and the newest phone", async () => {
   const { raw, db } = await database();
-  const user = raw.prepare("INSERT INTO users VALUES (?,?,?,?)");
+  const user = raw.prepare("INSERT INTO users (id,name,provider,created_at) VALUES (?,?,?,?)");
   user.run("a", "Ayu", "google", NOW - 3 * DAY);
   user.run("b", "Budi 100%", "google", NOW - 2 * DAY);
   user.run("c", "Citra", "apple", NOW - 90 * DAY);
@@ -83,7 +83,7 @@ test("search, filters and the newest phone", async () => {
   assert.deepEqual([all.total, all.more, all.next], [4, false, null]);
   assert.deepEqual(all.users[1], {
     name: "Ayu", provider: "google", created: NOW - 3 * DAY, active: NOW,
-    platform: "android", model: "Google Pixel 9a", os: "16", app: "1.0.22", online: false, playing: false, plus: false, plusTest: false,
+    platform: "android", model: "Google Pixel 9a", os: "16", app: "1.0.22", avatar: "1-8-0", online: false, playing: false, plus: false, plusTest: false,
   });
   assert.deepEqual(await names({}), ["Budi 100%", "Ayu", "Dewi", "Citra"]);
   assert.deepEqual(await names({ q: "AY" }), ["Ayu"]);
@@ -112,7 +112,7 @@ test("search, filters and the newest phone", async () => {
 test("pages neither repeat nor skip, and stay quick with 20,000 players", async () => {
   const { raw, db } = await database();
   raw.exec("BEGIN");
-  const user = raw.prepare("INSERT INTO users VALUES (?,?,?,?)");
+  const user = raw.prepare("INSERT INTO users (id,name,provider,created_at) VALUES (?,?,?,?)");
   const session = raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at,last_used,platform,model) VALUES (?,?,?,?,?,?)");
   for (let i = 0; i < 20_000; i++) {
     // Many share a millisecond, so the id has to break ties.
@@ -144,7 +144,7 @@ test("every sort pages through everyone once, in order", async () => {
   const { raw, db } = await database();
   for (let i = 0; i < 173; i++) {
     // Shared names in mixed case, a dot and a leading space, shared times, and some signed out.
-    raw.prepare("INSERT INTO users VALUES (?,?,?,?)").run(`u${i}`, [" a.b", "Ayu", "ayu", "BUDI", "citra"][i % 5], "google", NOW - (i % 9) * DAY);
+    raw.prepare("INSERT INTO users (id,name,provider,created_at) VALUES (?,?,?,?)").run(`u${i}`, [" a.b", "Ayu", "ayu", "BUDI", "citra"][i % 5], "google", NOW - (i % 9) * DAY);
     if (i % 4) raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at) VALUES (?,?,?)").run(`s${i}`, `u${i}`, NOW - (i % 6) * DAY);
   }
   for (const [sort, value] of [["joined", (u) => u.created], ["active", (u) => u.active ?? 0], ["name", (u) => u.name.toLowerCase()]]) {
@@ -168,7 +168,7 @@ test("every sort pages through everyone once, in order", async () => {
 test("online and playing come from the inbox, asked only for recent players", async () => {
   const { raw, db } = await database();
   for (const [id, days] of [["now", 0], ["today", 0.5], ["old", 3], ["out", null]]) {
-    raw.prepare("INSERT INTO users VALUES (?,?,?,?)").run(id, id, "google", NOW - 9 * DAY);
+    raw.prepare("INSERT INTO users (id,name,provider,created_at) VALUES (?,?,?,?)").run(id, id, "google", NOW - 9 * DAY);
     if (days !== null) raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at) VALUES (?,?,?)").run(id, id, NOW - days * DAY);
   }
   const asked = [];
@@ -241,4 +241,18 @@ test("GET /v1/me saves the phone with the session, and works without the header"
   assert.deepEqual(phone(), [{ model: "iPhone 17", os: "27.2" }]);
   assert.equal((await me()).status, 200); // An older app does not erase it.
   assert.deepEqual(phone(), [{ model: "iPhone 17", os: "27.2" }]);
+});
+
+test("each player comes with the avatar the app shows", async () => {
+  const { raw, db } = await database();
+  const user = raw.prepare("INSERT INTO users (id,name,provider,created_at,avatar,picture) VALUES (?,?,'google',?,?,?)");
+  const photo = "https://lh3.googleusercontent.com/a/x=s96-c";
+  user.run("mix", "Mix", NOW, "3-1-13", photo);
+  user.run("photo", "Photo", NOW - 1, "g", photo);
+  user.run("user-abc", "None", NOW - 2, "", photo);
+  user.run("user-xyz", "Bad", NOW - 3, "g", "https://example.com/x.png");
+  const { users } = await usersPage(db, {}, NOW);
+  // The last two match Avatar.defaultMix in shared/ (AvatarTest).
+  assert.deepEqual(users.map((u) => u.avatar), ["3-1-13", photo, "0-0-12", "9-0-2"]);
+  assert.ok(users.every((u) => !("picture" in u) && !("id" in u)));
 });

@@ -3,6 +3,7 @@
  * phone each signed-in session reports. The search text travels in the body, so names never
  * end up in a URL.
  */
+import { defaultMix, resolvedAvatar } from "./avatar";
 import type { Presence } from "./inbox";
 import { APPLE_MODELS } from "./apple-models";
 
@@ -75,6 +76,8 @@ interface Row {
   id: string;
   name: string;
   provider: string;
+  avatar: string | null;
+  picture: string | null;
   created: number;
   active: number | null;
   platform: string | null;
@@ -149,7 +152,7 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
   }
   const [rows, total] = await Promise.all([
     db.prepare(
-      `SELECT ${sort.key} AS key, u.id, u.name, u.provider, u.created_at AS created,
+      `SELECT ${sort.key} AS key, u.id, u.name, u.provider, u.avatar, u.picture, u.created_at AS created,
          ${ACTIVE} AS active,
          ${PLATFORM} AS platform, d.model, d.os, d.app, ${PLUS} AS plus
        FROM users u ${PHONE} ${filter(pageWhere)}
@@ -163,7 +166,7 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
   const current = await Promise.all(list.map((u) => (u.active !== null && u.active > now - 2 * DAY_MS ? presence(u.id) : OFFLINE)));
   return {
     // Account ids stay here, except inside the cursor.
-    users: list.map(({ id: _, key: __, plus, ...user }, i) => ({ ...user, online: current[i].online, playing: current[i].playing, plus: plus === 1, plusTest: plus === 2 })),
+    users: list.map(({ id, key: _, plus, avatar, picture, ...user }, i) => ({ ...user, avatar: resolvedAvatar(avatar ?? "", picture) ?? defaultMix(id), online: current[i].online, playing: current[i].playing, plus: plus === 1, plusTest: plus === 2 })),
     next: rows.results.length > USERS_PAGE ? `${last.key}.${last.id}` : null,
     ...(total ? { total: Math.min(total.n, USERS_COUNT_MAX), more: total.n > USERS_COUNT_MAX } : {}),
   };

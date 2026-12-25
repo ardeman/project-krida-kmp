@@ -48,6 +48,9 @@ class AvatarTest {
         assertEquals(a, b)
         assertNotEquals(a.background, a.symbol)
         assertNotEquals(a, Avatar.defaultMix("user-xyz"))
+        // The relay computes the same mix for the owner's user list (relay/src/avatar.ts).
+        assertEquals("0-0-12", a.encode())
+        assertEquals("9-0-2", Avatar.defaultMix("user-xyz").encode())
     }
 
     @Test

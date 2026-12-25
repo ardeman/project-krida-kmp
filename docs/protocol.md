@@ -769,8 +769,9 @@ players, 50 at a time. Body, all optional: `q` (part of a name or phone model),
 or `idle` for none in 30 days), `plus: true`, `sort`
 (`joined`, the default, `active`, both newest first, `name`, or `joined_asc`, `active_asc`,
 `name_desc`), and `cursor`, which belongs to the same `sort`. It answers `{users: [{name, provider,
-created, active, online, playing, platform, model, os, app, plus, plusTest}], next, total, more}`: times in ms, `active` null
-without a session, phone fields null when not known. `next` is the cursor of the next page or null;
+avatar, created, active, online, playing, platform, model, os, app, plus, plusTest}], next, total, more}`: times in ms, `active` null
+without a session, phone fields null when not known. `avatar` is what the app shows: a mix, the Google
+picture URL the player chose, or the account's default mix. `next` is the cursor of the next page or null;
 `online`: the app is open now, that is, its invites inbox socket is open (up to 1.0.21 a
 board or lobby closes it); `playing`: one of its sockets last sent `status` with `playing: true`.
 Neither is stored in the database. `plusTest` marks a Plus bought in a store's test mode; `plus` and the

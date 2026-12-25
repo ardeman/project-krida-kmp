@@ -12,6 +12,7 @@ import { PARTNER_SCHEMA, attachPartner, attribution, canClaimPartner, claimPartn
  * Apple's keys. The website signs in with Apple through the same relay (a Services ID
  * grouped under the app's App ID, so Apple gives the same user id as in the app).
  */
+import { googlePicture, parseMix, resolvedAvatar } from "./avatar";
 import type { Env } from "./index";
 import { INVITE_MS, type Invite } from "./inbox";
 import { logError } from "./log";
@@ -39,8 +40,6 @@ const DEBUG_APP_REDIRECT = "krida-debug://auth";
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
-/** Only this host may appear as a Google picture URL returned to other phones. */
-const GOOGLE_PICTURE_HOST = "lh3.googleusercontent.com";
 const APPLE_ISSUER = "https://appleid.apple.com";
 const APPLE_AUTH_URL = "https://appleid.apple.com/auth/authorize";
 const APPLE_JWKS_URL = "https://appleid.apple.com/auth/keys";
@@ -50,10 +49,6 @@ const JWKS_TTL_MS = 60 * 60_000;
 /** Same alphabet as RoomCode in shared/; friend codes are 8 chars. */
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const FRIEND_CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/;
-/** Avatar mix: shape 0–11, colour 0–13, background ≠ symbol. Same rules as shared Avatar. */
-const AVATAR_MIX_RE = /^(\d{1,2})-(\d{1,2})-(\d{1,2})$/;
-const AVATAR_SHAPES = 12;
-const AVATAR_COLOURS = 14;
 const FRIENDS_MAX = 100;
 /** Adds by code per account in one window, so codes cannot be guessed in bulk. */
 const ADD_TRIES = 20;
@@ -1254,33 +1249,6 @@ function publicFriend(row: { id: string; name: string; avatar?: string; picture?
   const avatar = resolvedAvatar(row.avatar ?? "", row.picture ?? null);
   if (avatar) out.avatar = avatar;
   return out;
-}
-
-/** Wire avatar: the mix string, or the Google picture URL when the player chose `g`. */
-function resolvedAvatar(avatar: string, picture: string | null): string | undefined {
-  if (avatar === "g") return googlePicture(picture) ?? undefined;
-  return parseMix(avatar) ? avatar : undefined;
-}
-
-function parseMix(value: string): string | null {
-  const m = AVATAR_MIX_RE.exec(value);
-  if (!m) return null;
-  const shape = Number(m[1]);
-  const background = Number(m[2]);
-  const symbol = Number(m[3]);
-  if (shape >= AVATAR_SHAPES || background >= AVATAR_COLOURS || symbol >= AVATAR_COLOURS) return null;
-  if (background === symbol) return null;
-  return value;
-}
-
-function googlePicture(raw: unknown): string | null {
-  if (typeof raw !== "string" || !raw.startsWith("https://")) return null;
-  try {
-    if (new URL(raw).hostname !== GOOGLE_PICTURE_HOST) return null;
-  } catch {
-    return null;
-  }
-  return raw;
 }
 
 function cleanName(raw: unknown): string {

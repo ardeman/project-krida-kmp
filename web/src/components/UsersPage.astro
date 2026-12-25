@@ -160,6 +160,7 @@ const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active
   #users-list :global([data-col="0"]) { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 12px; align-items: center; }
   #users-list :global(.users-face) { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 16px; font-weight: 700;
     color: color-mix(in srgb, hsl(var(--hue) 65% 45%) 55%, var(--ink)); background: color-mix(in srgb, hsl(var(--hue) 65% 50%) 24%, var(--surface)); }
+  #users-list :global(.users-face > *) { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
   #users-list :global(strong) { display: block; }
   #users-list :global(small) { display: block; font-size: 13px; color: var(--muted); }
   #users-list :global(.users-none) { font-size: 14px; color: var(--muted); }
@@ -224,13 +225,46 @@ const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active
       if (text !== undefined) node.textContent = text;
       return node;
     };
-    // The initial on a colour of its own, the same on every visit.
-    const face = (name) => {
-      const node = el("span", "users-face", (Array.from(name.trim())[0] || "?").toLocaleUpperCase());
+    // The initial on a colour of its own, the same on every visit. Shown when there is no avatar to draw.
+    const initial = (node, name) => {
       let hue = 0;
       for (const letter of name) hue = (hue * 31 + letter.codePointAt(0)) % 360;
       node.style.setProperty("--hue", hue);
+      node.textContent = (Array.from(name.trim())[0] || "?").toLocaleUpperCase();
+    };
+    // The colours and shapes of `Avatar` in shared/ and `AvatarBadge` in the apps.
+    const colours = ["#c9783a", "#d9534f", "#3b8fd9", "#e0a82e", "#5b6bd6", "#e8833a", "#d65ba6", "#6daa3c", "#c8475b", "#9a5bd0", "#2e9e8f", "#5f7480", "#2b1d14", "#ffffff"];
+    const spin = (count, shape) => Array.from({ length: count }, (_, i) => `<g transform="rotate(${i * 360 / count})">${shape}</g>`).join("");
+    const shapes = [
+      (bg) => `<g transform="rotate(25)"><ellipse rx="8" ry="11"/><path d="M-2-8Q3 0-1 8" fill="none" stroke="${bg}" stroke-width="2"/></g>`,
+      (bg) => `<rect x="-10" y="-10" width="20" height="20" rx="5"/><g fill="${bg}">${[[-5, -5], [5, -5], [0, 0], [-5, 5], [5, 5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2"/>`).join("")}</g>`,
+      (_, fg) => `<path d="M0-12 8-2 0 8-8-2Z"/><path d="M0 8Q4 11 0 14" fill="none" stroke="${fg}" stroke-width="2"/>`,
+      () => `<path d="M${Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 5.2 : 12, a = i * Math.PI / 5 - Math.PI / 2; return (r * Math.cos(a)).toFixed(2) + " " + (r * Math.sin(a)).toFixed(2); }).join("L")}Z"/>`,
+      (bg) => `<circle r="11"/><circle cx="5" cy="-2" r="9" fill="${bg}"/>`,
+      (_, fg) => `<circle r="6"/>` + spin(8, `<path d="M0-9V-12.5" stroke="${fg}" stroke-width="2.4" stroke-linecap="round"/>`),
+      (bg) => spin(5, `<circle cy="-6.5" r="5"/>`) + `<circle r="3.2" fill="${bg}"/>`,
+      (bg) => `<path d="M-9 9Q-10-9 9-10 10 9-9 9Z"/><path d="M-9 9 4-4" stroke="${bg}" stroke-width="2"/>`,
+      () => `<path d="M0 10C-14 0-10-11-4-10-1-10 0-7 0-6 0-7 1-10 4-10 10-11 14 0 0 10Z"/>`,
+      () => `<path d="M-11 8-12-6-5 0 0-9 5 0 12-6 11 8Z"/>`,
+      () => `<path d="M0-12C6-3 9 1 9 5 9 10 4.5 14 0 14-4.5 14-9 10-9 5-9 1-6-3 0-12Z"/>`,
+      () => `<path d="M-13 9-4-7 1 1 5-4 13 9Z"/>`,
+    ];
+    const face = (name, avatar) => {
+      const node = el("span", "users-face");
       node.setAttribute("aria-hidden", "true");
+      const mix = /^(\d{1,2})-(\d{1,2})-(\d{1,2})$/.exec(avatar || "");
+      const [shape, bg, fg] = mix ? [shapes[mix[1]], colours[mix[2]], colours[mix[3]]] : [];
+      if (shape && bg && fg) {
+        node.innerHTML = `<svg viewBox="-30.6 -30.6 61.2 61.2" style="background:${bg}" fill="${fg}">${shape(bg, fg)}</svg>`;
+      } else if ((avatar || "").startsWith("https://lh3.googleusercontent.com/")) {
+        const photo = el("img");
+        photo.alt = "";
+        photo.loading = "lazy";
+        photo.referrerPolicy = "no-referrer";
+        photo.onerror = () => initial(node, name);
+        photo.src = avatar;
+        node.append(photo);
+      } else initial(node, name);
       return node;
     };
     const lastSeen = (at) => {
@@ -278,7 +312,7 @@ const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active
         : t("Sudah keluar dari akunnya di semua perangkat.", "Signed out on every device.");
       const who = el("div");
       who.append(name, via);
-      node.append(cell(0, face(user.name || ""), who), cell(1, ...phone), cell(2, joined), cell(3, seen));
+      node.append(cell(0, face(user.name || "", user.avatar), who), cell(1, ...phone), cell(2, joined), cell(3, seen));
       return node;
     };
     const ghosts = () => Array.from({ length: 8 }, () => {
