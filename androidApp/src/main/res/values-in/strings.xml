@@ -104,6 +104,10 @@
         <item>Di Werewolf, siapa yang beraksi di malam hari kini lebih tersembunyi dari pemain lain.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
+    <string name="more_apps_title">Aplikasi lain dari Ardeman</string>
+    <string name="more_apps_cobalagi">Belajar coding sambil bermain</string>
+    <string name="more_apps_bedug">Jadwal salat, Al-Qur’an, dan zikir</string>
+    <string name="more_apps_bilahaksara">Petualangan aksi dunia terbuka</string>
     <string name="hint">Petunjuk (tonton iklan)</string>
     <string name="hint_free">Petunjuk</string>
     <string name="language">Bahasa</string>

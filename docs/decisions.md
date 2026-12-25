@@ -808,3 +808,11 @@ sends one digest, and only when something is new since the previous digest. A da
 nothing new sends no mail. A partner withdrawal request and a new merch order still mail
 at once: each waits on the owner's confirmation. Admin step-up codes and the relay watch
 are unchanged.
+
+### Other apps card in the menu (owner, 2026-12-26)
+
+The menu's play column ends with a "More apps from Ardeman" / "Aplikasi lain dari Ardeman" card
+that opens the store pages of the owner's other apps: Coba Lagi, Bedug and Bilah Aksara. It is
+Krida's own card, not an ad: no ad account, no tracking. An app not in that platform's store yet
+opens its website instead (Bedug on Android, Bilah Aksara on both). The card is hidden for
+players without ads (Remove ads or Plus).

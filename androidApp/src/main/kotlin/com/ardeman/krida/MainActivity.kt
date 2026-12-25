@@ -65,6 +65,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import com.ardeman.krida.ui.MoreAppsCard
 import com.ardeman.krida.ui.PlaySettings
 import com.ardeman.krida.ui.Segmented
 import com.ardeman.krida.ui.Clay
@@ -862,6 +863,7 @@ class MainActivity : ComponentActivity() {
                         ) {
                             LastRoom.current?.let { RejoinCard(it) }
                             PlayCard(game, playActions)
+                            if (!Ads.removed) MoreAppsCard()
                         }
                         Row(
                             Modifier.padding(horizontal = frameSide(true)),
@@ -926,6 +928,7 @@ class MainActivity : ComponentActivity() {
                             MenuScroll(Modifier.weight(1f)) {
                                 LastRoom.current?.let { RejoinCard(it) }
                                 PlayCard(game, playActions)
+                                if (!Ads.removed) MoreAppsCard()
                             }
                             Ads.Banner(trailing = { RemoveAdsButton() })
                         }

@@ -724,6 +724,7 @@ struct ContentView: View {
                 VStack(spacing: 10 * s) {
                     if let saved = lastRoom.current { rejoinCard(saved) }
                     playCard
+                    if !ads.removed { MoreAppsCard() }
                 }
                 .frame(maxWidth: .infinity)
                 // Room for the clay glow and shade; the negative padding below keeps the layout.

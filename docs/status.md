@@ -13,6 +13,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
   the next app release) from a running app. Open before the next app release: the Play Data
   safety and App Privacy rows in [store.md](store.md).
 
+- **Other apps card (2026-12-26):** last in the menu's play column ([decisions.md](decisions.md)).
+  Checked on a Pixel 9a emulator (tall) and an iPhone 17e simulator (tall and wide). Open: swap
+  the website for the store link when Bedug (Android) and Bilah Aksara (both) are listed.
+
 - **Kata Berantai (2026-12-25):** 2–8 player word chain ([kata-berantai.md](kata-berantai.md)).
   Shared rules, eight bilingual word lists, computers and tests are done; Android and iOS have the
   screens for pass the phone, computers, nearby and online. Checked on one Pixel 9a emulator and one
