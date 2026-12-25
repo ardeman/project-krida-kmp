@@ -562,7 +562,8 @@ class HostSession<S, M>(
                 peer,
                 Message.State(
                     seq = seq,
-                    turn = rules.currentTurn(s),
+                    // From the guest's own view: the full state could name a hidden actor.
+                    turn = rules.currentTurn(view),
                     finished = rules.isFinished(s),
                     state = Codec.json.encodeToJsonElement(rules.stateSerializer, view),
                     players = players,

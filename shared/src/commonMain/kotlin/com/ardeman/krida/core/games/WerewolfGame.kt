@@ -47,7 +47,10 @@ data class WerewolfState(
     val witchHeal: Boolean? = null,
     val witchHealLeft: Boolean = true,
     val witchPoisonLeft: Boolean = true,
-    /** Seats that locked in their night action (or have none). */
+    /**
+     * Seats that locked in their night action. Views show only the own seat and, for wolves,
+     * their teammates; false for any other seat means "not known".
+     */
     val nightDone: List<Boolean> = emptyList(),
     /** Seer-only: last peek target and role (stripped for others in [WerewolfGame.viewFor]). */
     val seerPeekTarget: Int? = null,
@@ -243,12 +246,20 @@ object WerewolfGame : GameRules<WerewolfState, WerewolfMove>, PrivateStateRules<
                     else -> -1
                 }
             },
+            // Only night roles ever lock in, so another seat's flag would give its role away.
+            nightDone = state.nightDone.mapIndexed { i, done ->
+                done && (i == seat || (wolf && state.roles.getOrNull(i) == WerewolfRole.WEREWOLF))
+            },
             witchHeal = if (state.roles.getOrNull(seat) == WerewolfRole.WITCH) state.witchHeal else null,
         )
     }
 
+    /**
+     * Another seat's move is left out whole: `last` names the actor, and a night actor has a
+     * night role. What a day move changes is public in the state.
+     */
     override fun viewMove(move: WerewolfMove, actor: Int, viewer: Int): WerewolfMove? =
-        if (actor == viewer) move else WerewolfMove(advance = move.advance)
+        move.takeIf { actor == viewer }
 
     /** Close night for anyone still pending (timer). */
     fun timeoutMove(state: WerewolfState, seat: Int, random: Random): WerewolfMove? {
