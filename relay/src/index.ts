@@ -7,7 +7,7 @@ import { checkLimits, type LimitsEnv } from "./limits";
 import { logError, logFailure, logThrows, route, takeProblems } from "./log";
 /**
  * Krida online relay: one Durable Object per room forwards bytes between the host phone
- * and up to seven guest sockets (eight players for Werewolf and Penyusup). It knows no game rules; the
+ * and up to seven guest sockets (eight players for Werewolf, Penyusup and Kata Berantai). It knows no game rules; the
  * host stays authoritative.
  * Framing is documented under "Online relay" in docs/protocol.md.
  * 
@@ -77,7 +77,7 @@ const KIND_KICK = 0x04;
 const BROADCAST = 0;
 const HOST_PEER = 0;
 
-/** Host + guests; Werewolf and Penyusup allow 8 players so up to 7 guest sockets. */
+/** Host + guests; Werewolf, Penyusup and Kata Berantai allow 8 players so up to 7 guest sockets. */
 const MAX_GUESTS = 7;
 const MAX_MESSAGE = 64 * 1024;
 /** How long a room waits for its host to come back (the protocol's reconnect grace). */

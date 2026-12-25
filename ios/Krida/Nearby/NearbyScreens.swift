@@ -44,20 +44,10 @@ struct NearbyFrame<Content: View>: View {
         .background(Theme.backdropGradient)
         .foregroundStyle(Theme.ink)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-            let next = Self.keyboardCover(note)
+            let next = KeyboardCover.height(note)
             if next != keyboard { keyboard = next }
         }
         .edgeSwipeBack(interactive: swipePeek, onBack)
-    }
-
-    /// Height of [note]'s keyboard that overlaps the key window. Zero when it is hidden or floating clear of the bottom.
-    private static func keyboardCover(_ note: Notification) -> CGFloat {
-        guard let raw = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return 0 }
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? scenes.first?.windows.first
-        guard let window else { return 0 }
-        let frame = window.convert(raw, from: nil)
-        return max(0, window.bounds.maxY - frame.minY)
     }
 
     /// Portrait: back + title + place line on one ear row (same level as home die / Krida / crown).
@@ -183,6 +173,7 @@ func gameTitle(_ game: String?) -> Text {
     case GapleGame.shared.id: Text("Gaple")
     case WerewolfGame.shared.id: Text("Werewolf")
     case PenyusupSettings.gameId: Text("Impostor")
+    case KataSettings.gameId: Text(kataText("title"))
     case BalokGame.shared.id: Text("Balok")
     case CongklakGame.shared.id: Text("Congklak")
     default: Text("Join a room")
@@ -386,7 +377,7 @@ struct RoomLobby: View {
             .multilineTextAlignment(.center)
             // "How to play" with the host's options, so a guest knows the rules before the start.
             // Older hosts send none; the game's own Rules button has them then.
-            if room.congklakOptions != nil || room.ularOptions != nil || room.ludoOptions != nil || room.balokOptions != nil || room.perangKapalOptions != nil || room.gapleOptions != nil {
+            if room.congklakOptions != nil || room.ularOptions != nil || room.ludoOptions != nil || room.balokOptions != nil || room.perangKapalOptions != nil || room.gapleOptions != nil || room.kataOptions != nil {
                 Button { showRules = true } label: { Text("How to play") }
                     .buttonStyle(SecondaryButtonStyle())
             }
@@ -404,6 +395,8 @@ struct RoomLobby: View {
                 PerangKapalRulesSheet(hitPlaysAgain: options.hitPlaysAgain)
             } else if let options = room.gapleOptions {
                 GapleRulesSheet(partners: options.partners, drawing: options.draw, match: options.match)
+            } else if let options = room.kataOptions {
+                KataRulesSheet(lang: options.lang)
             }
         }
     }

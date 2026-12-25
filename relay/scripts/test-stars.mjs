@@ -15,6 +15,13 @@ const old = (raw, stars, more = {}) => raw.prepare("INSERT INTO progress VALUES 
 /** Moves today's credits to an earlier day. */
 const nextDay = (raw) => raw.prepare("UPDATE star_log SET day = '2000-01-01'").run();
 
+test("a finished kata berantai game is worth stars like any other", async () => {
+  const { raw, call } = await relay();
+  old(raw, 0);
+  assert.equal((await grant(call, "finish:kata_berantai:game-000001", { xp: 25, stars: 5 })).status, 200);
+  assert.equal((await grant(call, `claim:win_kata_1:${today}`)).status, 200);
+});
+
 test("a finished penyusup game is worth stars like any other", async () => {
   const { call } = await relay();
   await sync(call, 0);
@@ -67,7 +74,7 @@ test("unknown, undated and excess grants are refused", async () => {
     "", "free", "finish:1", "finish:chess:game-000001", "claim:made_up:" + today,
     "claim:play_any_1:2020-01-01", "ad:2020-01-01:1", `ad:${today}:4`, `ad:${today}:0`, "opening:stars",
   ]) assert.equal((await grant(call, key, { xp: 25, stars: 50 })).status, 400, key);
-  for (const id of ["play_any_1", "win_penyusup_1", "roll_six_3", "capture_3"]) await grant(call, `claim:${id}:${today}`);
+  for (const id of ["play_any_1", "win_kata_1", "roll_six_3", "capture_3"]) await grant(call, `claim:${id}:${today}`);
   assert.equal(await balance(call), 30, "three missions a day");
 });
 

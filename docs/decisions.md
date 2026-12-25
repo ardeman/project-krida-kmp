@@ -514,6 +514,13 @@ in the same commit as the code.
   gets +1 and the voters keep their point. Mockup and rules:
   [mockups/penyusup.md](mockups/penyusup.md).
 
+- **Kata Berantai / Word Chain** (2026-12-25): the owner set the game: 2–8 players, a word from the
+  last letter, no repeats, 15 seconds, a missed turn costs a life, last one standing wins, a new
+  category each round. Defaults chosen while building, open to change: words are checked against a
+  list inside the app; a refused word costs no life; three lives, two from five players; quick
+  match takes Indonesian and English; a drawn screen without a 3D scene, because the keyboard covers
+  half of it; not in the weekly cup. Details: [kata-berantai.md](kata-berantai.md).
+
 ## Progression and subscription
 
 - **Plan (owner, 2026-12-12):** animations, free rewards, cosmetics, ranked play, a

@@ -13,6 +13,13 @@ file in the same commit when an item is done or a new one comes up. Last updated
   the next app release) from a running app. Open before the next app release: the Play Data
   safety and App Privacy rows in [store.md](store.md).
 
+- **Kata Berantai (2026-12-25):** 2–8 player word chain ([kata-berantai.md](kata-berantai.md)).
+  Shared rules, eight bilingual word lists, computers and tests are done; Android and iOS have the
+  screens for pass the phone, computers, nearby and online. Checked on one Pixel 9a emulator and one
+  iPhone 18 Pro simulator only: keyboard tall and wide, 8 seats, a refused word, a lost life. Open:
+  any match between phones, deploying the relay (before the apps are released), a native
+  speaker's pass over the word lists, store text, the web game list and guide.
+
 - **Release 1.0.21 (2026-12-24):** Penyusup, the Werewolf screen and fixes, the iPhone Duo cover
   menu and the kept play card choices. Play: build 24 released to production, 100%. App Store:
   build 25 passed review the same day and is Ready for Distribution. The owner tests on the production

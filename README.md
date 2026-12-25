@@ -138,6 +138,8 @@ and the relay; cross-phone checks remain open. **Werewolf** (5–8, Wi‑Fi/onli
 is coded on shared / Android / iOS with relay capacity for 8; device checks open.
 **Penyusup / Impostor** (3–8) is coded on shared / Android / iOS with relay support;
 matches between real phones are open.
+**Kata Berantai / Word Chain** (2–8) is coded on shared / Android / iOS with relay support, not
+released; matches between real phones are open. Rules: [docs/kata-berantai.md](docs/kata-berantai.md).
 **Balok** (8×8, 2–4) has shared rules, a this-phone screen, and nearby / online rooms on Android and iOS.
 
 Skeleton + protocol v1 + congklak rules (`shared/.../games/CongklakGame.kt`, rule variant

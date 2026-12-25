@@ -248,6 +248,7 @@ internal fun gameTitle(game: String?) = when (game) {
     GapleGame.id -> stringResource(R.string.gaple_title)
     WerewolfGame.id -> stringResource(R.string.werewolf_title)
     "penyusup" -> stringResource(R.string.penyusup_title)
+    "kata_berantai" -> stringResource(R.string.kata_title)
     BalokGame.id -> stringResource(R.string.balok_title)
     CongklakGame.id -> stringResource(R.string.congklak_title)
     else -> stringResource(R.string.nearby_join_title)
@@ -487,7 +488,8 @@ private fun LobbyRules(room: NearbyRoom) {
     val balok = if (room.game == BalokGame.id) LobbyOptions.balok(options) else null
     val kapal = if (room.game == PerangKapalGame.id) LobbyOptions.perangKapal(options) else null
     val gaple = if (room.game == GapleGame.id) LobbyOptions.gaple(options) else null
-    if (congklak == null && ular == null && balok == null && kapal == null && gaple == null) return // older host: the game's Rules button has them
+    val kata = if (room.game == "kata_berantai") LobbyOptions.kataBerantai(options) else null
+    if (congklak == null && ular == null && balok == null && kapal == null && gaple == null && kata == null) return // older host: the game's Rules button has them
     SecondaryButton(stringResource(R.string.congklak_rules_title), onClick = { show = true })
     if (show) {
         congklak?.let { CongklakRulesDialog(it.tembakAfterStore, it.storeEndsTurn) { show = false } }
@@ -495,6 +497,7 @@ private fun LobbyRules(room: NearbyRoom) {
         balok?.let { BalokRulesSheet(it.clearPlaysAgain) { show = false } }
         kapal?.let { PerangKapalRulesSheet(it.hitPlaysAgain) { show = false } }
         gaple?.let { GapleRulesSheet(it.partners, it.draw, it.match) { show = false } }
+        kata?.let { com.ardeman.krida.kata.KataRulesSheet(it.lang) { show = false } }
     }
 }
 

@@ -121,7 +121,7 @@ class ProgressionTest {
 
     @Test
     fun achievementCatalogSize() {
-        // 8 first + 8 wins10 + play_all + streak_7
-        assertEquals(18, Achievements.ALL.size)
+        // 9 first + 9 wins10 + play_all + streak_7
+        assertEquals(20, Achievements.ALL.size)
     }
 }

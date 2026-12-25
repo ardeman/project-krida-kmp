@@ -20,6 +20,7 @@ object Achievements {
 
     private val GAMES = listOf(
         "congklak", "ludo", "ular_tangga", "gaple", "perang_kapal", "balok", "werewolf", "penyusup",
+        "kata_berantai",
     )
 
     val ALL: List<Def> = buildList {

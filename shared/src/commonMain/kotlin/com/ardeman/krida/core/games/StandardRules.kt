@@ -19,6 +19,8 @@ object StandardRules {
     val werewolf: WerewolfGame get() = WerewolfGame
     /** Penyusup with clue chips; spoken clues are only for one phone. */
     val penyusup: PenyusupRules get() = PenyusupRules()
+    /** Kata berantai with words of both languages, since strangers may not share one. */
+    val kataBerantai: KataRules get() = KataRules(KataOptions(KataLang.BOTH))
     /** Balok with the turn passing after every placement, line clears included. */
     val balok: BalokRules get() = BalokRules(BalokOptions())
 }

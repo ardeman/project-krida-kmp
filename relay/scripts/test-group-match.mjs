@@ -339,7 +339,7 @@ test('werewolf humans-only works at five', async t => {
 test('seat limits per game; unknown games are refused', () => {
   const ranges = {
     congklak: [2, 2], perang_kapal: [2, 2], ular_tangga: [2, 4], ludo: [2, 4], gaple: [2, 4], balok: [2, 4],
-    werewolf: [5, 8], penyusup: [3, 8],
+    werewolf: [5, 8], penyusup: [3, 8], kata_berantai: [2, 8],
   };
   for (const [game, [min, max]] of Object.entries(ranges)) {
     for (let n = 0; n <= 9; n++) assert.equal(validSeats(game, n), n >= min && n <= max, `${game} ${n}`);

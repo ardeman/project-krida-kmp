@@ -57,6 +57,7 @@ private struct InviteCard: View {
         case GapleGame.shared.id: String(localized: "Gaple", bundle: .app)
         case WerewolfGame.shared.id: String(localized: "Werewolf", bundle: .app)
         case PenyusupSettings.gameId: String(localized: "Impostor", bundle: .app)
+        case KataSettings.gameId: kataText("title")
         default: String(localized: "Congklak", bundle: .app)
         }
     }

@@ -35,11 +35,11 @@ const FINISH_XP = 10;
 const WIN_XP = 25;
 const DAY_MS = 86_400_000;
 
-const GAMES = "congklak|ludo|ular_tangga|gaple|perang_kapal|balok|werewolf|penyusup";
+const GAMES = "congklak|ludo|ular_tangga|gaple|perang_kapal|balok|werewolf|penyusup|kata_berantai";
 const FINISH_KEY = new RegExp(`^finish:(${GAMES}):[A-Za-z0-9-]{8,64}$`);
 const DOUBLE_KEY = /^double:[A-Za-z0-9-]{8,64}$/;
 const CLAIM_KEY =
-  /^claim:(play_any_1|win_any_1|win_(?:congklak|ludo|ular|gaple|kapal|balok|werewolf|penyusup)_1|roll_six_3|clear_line_2|capture_3|play_online_1):(\d{4}-\d{2}-\d{2})$/;
+  /^claim:(play_any_1|win_any_1|win_(?:congklak|ludo|ular|gaple|kapal|balok|werewolf|penyusup|kata)_1|roll_six_3|clear_line_2|capture_3|play_online_1):(\d{4}-\d{2}-\d{2})$/;
 const STREAK_KEY = /^streak:(\d{4}-\d{2}-\d{2})$/;
 const AD_KEY = /^ad:(\d{4}-\d{2}-\d{2}):([1-9]\d?)$/;
 

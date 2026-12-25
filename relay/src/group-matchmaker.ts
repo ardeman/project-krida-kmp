@@ -27,7 +27,7 @@ const VOTE_MS = 15_000;
 const SEATS = new Map<string, readonly [number, number]>([
   ["congklak", [2, 2]], ["perang_kapal", [2, 2]],
   ["ular_tangga", [2, 4]], ["ludo", [2, 4]], ["gaple", [2, 4]], ["balok", [2, 4]],
-  ["werewolf", [5, 8]], ["penyusup", [3, 8]],
+  ["werewolf", [5, 8]], ["penyusup", [3, 8]], ["kata_berantai", [2, 8]],
 ]);
 /** True when [game] is known and can be played with [seats] players. */
 export function validSeats(game: string, seats: number): boolean {

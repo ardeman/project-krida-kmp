@@ -28,6 +28,7 @@ Kursi sisa diisi komputer.
 | 6 | Ludo (2–4) | Belum dicek di HP | ☐ | ☐ | ☐ |
 | 7 | Congklak (2) | Timer belum dicek antar-HP | ☐ | ☐ | ☐ |
 | 8 | Ular Tangga (2–4) | Room Bluetooth sudah pernah dicek | ☐ | ☐ | ☐ |
+| 9 | Kata Berantai (2–8) | Game baru, belum rilis, belum pernah di HP | ☐ 2–4 kursi | ☐ 5+ kursi | ☐ relay baru dulu |
 
 ## Cek khusus
 
@@ -35,6 +36,12 @@ Kursi sisa diisi komputer.
 - ☐ Kata dan peran hanya terlihat oleh pemiliknya, juga saat oper HP.
 - ☐ Petunjuk, voting dan tebakan kata penyusup menghasilkan pemenang yang benar.
 - ☐ Suara, efek dan musik enak didengar.
+
+**Kata Berantai**
+- ☐ Keyboard asli (Gboard, Samsung, iOS): kolom kata tidak tertutup, tegak dan miring; tombol kirim di keyboard jalan.
+- ☐ Kata ditolak tidak mengurangi nyawa; alasannya hanya muncul di HP pengirim.
+- ☐ Waktu habis di HP tamu mengurangi satu nyawa saja, juga saat sinyal lambat.
+- ☐ Pemain yang keluar digantikan komputer setelah 15 detik.
 
 **2. Werewolf**
 - ☐ Peran rahasia tidak terlihat di HP lain.

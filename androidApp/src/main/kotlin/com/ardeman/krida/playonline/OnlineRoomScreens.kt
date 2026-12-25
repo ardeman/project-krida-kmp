@@ -15,6 +15,7 @@ import com.ardeman.krida.core.games.GapleGame
 import com.ardeman.krida.core.games.LudoGame
 import com.ardeman.krida.core.games.UlarTanggaGame
 import com.ardeman.krida.core.games.WerewolfGame
+import com.ardeman.krida.kata.KataSettings
 import com.ardeman.krida.penyusup.PenyusupSettings
 import com.ardeman.krida.werewolf.WerewolfSettings
 import com.ardeman.krida.core.session.RoomCode
@@ -130,6 +131,7 @@ private fun RoomPlayerCount(game: String, seats: Int, onChange: (Int) -> Unit) {
 internal fun defaultSeats(game: String) = when {
     werewolfGame(game) -> WerewolfSettings.MAX_SEATS
     game == "penyusup" -> PenyusupSettings.DEFAULT_SEATS
+    game == "kata_berantai" -> KataSettings.DEFAULT_SEATS
     fourSeatGame(game) -> 4
     else -> 2
 }
@@ -143,6 +145,7 @@ internal fun werewolfGame(game: String) = game == WerewolfGame.id
 internal fun bigTable(game: String): IntRange? = when {
     werewolfGame(game) -> WerewolfSettings.MIN_SEATS..WerewolfSettings.MAX_SEATS
     game == "penyusup" -> PenyusupSettings.MIN_SEATS..PenyusupSettings.MAX_SEATS
+    game == "kata_berantai" -> KataSettings.MIN_SEATS..KataSettings.MAX_SEATS
     else -> null
 }
 

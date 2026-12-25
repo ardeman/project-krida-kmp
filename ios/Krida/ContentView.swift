@@ -12,6 +12,7 @@ struct ContentView: View {
     @State private var gapleTable: GapleTable?
     @State private var werewolfTable: WerewolfTable?
     @State private var penyusupTable: PenyusupTable?
+    @State private var kataTable: KataTable?
     @State private var balokTable: BalokTable?
     /// The game on the left card; the play card follows it.
     @State private var game: MenuGame = .congklak
@@ -30,6 +31,8 @@ struct ContentView: View {
     @AppStorage("balok.level") private var balokLevel = 1
     /// Penyusup: table size, and one phone passed around (true) or computers (false).
     @AppStorage(PenyusupSettings.seatsKey) private var penyusupTarget = PenyusupSettings.defaultPlayers
+    @AppStorage(KataSettings.seatsKey) private var kataTarget = KataSettings.defaultPlayers
+    @AppStorage(KataSettings.passKey) private var kataPass = false
     @AppStorage(PenyusupSettings.passKey) private var penyusupPass = true
     @State private var room: NearbyRoom?
     /// `room` shows its board, not the lobby; told by `RoomView`, which observes it.
@@ -91,7 +94,7 @@ struct ContentView: View {
 
     /// A game on this phone alone is open.
     private var localTable: Bool {
-        passAndPlay != nil || ularTable != nil || ludoTable != nil || perangKapalTable != nil || gapleTable != nil || werewolfTable != nil || penyusupTable != nil || balokTable != nil
+        passAndPlay != nil || ularTable != nil || ludoTable != nil || perangKapalTable != nil || gapleTable != nil || werewolfTable != nil || penyusupTable != nil || kataTable != nil || balokTable != nil
     }
 
     /// Wide boards lock landscape while that game screen is open (same rule as Android).
@@ -123,6 +126,9 @@ struct ContentView: View {
                     .id(ObjectIdentifier(table))
             } else if let table = penyusupTable {
                 PenyusupView(table: table) { penyusupTable = nil }
+                    .id(ObjectIdentifier(table))
+            } else if let table = kataTable {
+                KataView(table: table) { kataTable = nil }
                     .id(ObjectIdentifier(table))
             } else if let table = balokTable {
                 BalokView(table: table) { balokTable = nil }
@@ -199,6 +205,8 @@ struct ContentView: View {
                             }
                         } else if quickMatchGame == PenyusupSettings.gameId {
                             startPenyusup(passPhone: false, players: count)
+                        } else if quickMatchGame == KataSettings.gameId {
+                            startKata(passPhone: false, players: count, rules: StandardRules.shared.kataBerantai)
                         } else {
                             startVsComputer(.normal)
                         }
@@ -302,6 +310,14 @@ struct ContentView: View {
                 startPenyusup(passPhone: pass, players: PenyusupSettings.target)
             }
         }
+        .onAppear {
+            let args = ProcessInfo.processInfo.arguments
+            let pass = args.contains("-openKataPass")
+            if pass || args.contains("-openKata") {
+                game = .kata
+                startKata(passPhone: pass, players: KataSettings.target, rules: KataSettings.rules)
+            }
+        }
         .onAppear { if ProcessInfo.processInfo.arguments.contains("-openGaple") { game = .gaple; startGaple() } }
         .onAppear { if ProcessInfo.processInfo.arguments.contains("-openBalok") { game = .balok; startBalok() } }
         .onAppear {
@@ -330,10 +346,11 @@ struct ContentView: View {
             let args = ProcessInfo.processInfo.arguments
             if let index = args.firstIndex(of: "-openQuickMatch"), args.indices.contains(index + 1) {
                 let selected = args[index + 1]
-                if [CongklakGame.shared.id, UlarTanggaGame.shared.id, LudoGame.shared.id, PerangKapalGame.shared.id, GapleGame.shared.id, WerewolfGame.shared.id, PenyusupSettings.gameId].contains(selected) {
+                if [CongklakGame.shared.id, UlarTanggaGame.shared.id, LudoGame.shared.id, PerangKapalGame.shared.id, GapleGame.shared.id, WerewolfGame.shared.id, PenyusupSettings.gameId, KataSettings.gameId].contains(selected) {
                     quickMatchGame = selected
                     quickMatchTarget = selected == WerewolfGame.shared.id ? WerewolfSettings.target
                         : selected == PenyusupSettings.gameId ? PenyusupSettings.defaultPlayers
+                        : selected == KataSettings.gameId ? KataSettings.defaultPlayers
                         : selected == CongklakGame.shared.id || selected == PerangKapalGame.shared.id ? 2 : 4
                     playingQuickMatch = true
                 }
@@ -470,7 +487,7 @@ struct ContentView: View {
     private var activeScreens: [String] {
         var keys: [String] = []
         if FinaleDemo.places != nil || passAndPlay != nil || ularTable != nil || ludoTable != nil
-            || perangKapalTable != nil || gapleTable != nil || werewolfTable != nil || penyusupTable != nil || balokTable != nil {
+            || perangKapalTable != nil || gapleTable != nil || werewolfTable != nil || penyusupTable != nil || kataTable != nil || balokTable != nil {
             keys.append("game")
         }
         if room != nil { keys.append("room") }
@@ -507,7 +524,7 @@ struct ContentView: View {
 
     /// No game, lobby or search is up; links and notifications only apply here.
     private var onMenus: Bool {
-        passAndPlay == nil && ularTable == nil && ludoTable == nil && perangKapalTable == nil && gapleTable == nil && werewolfTable == nil && penyusupTable == nil && balokTable == nil && room == nil
+        passAndPlay == nil && ularTable == nil && ludoTable == nil && perangKapalTable == nil && gapleTable == nil && werewolfTable == nil && penyusupTable == nil && kataTable == nil && balokTable == nil && room == nil
             && !creatingOnlineRoom && !playingQuickMatch
     }
 
@@ -810,6 +827,7 @@ struct ContentView: View {
         case GapleGame.shared.id: String(localized: "Gaple", bundle: .app)
         case WerewolfGame.shared.id: String(localized: "Werewolf", bundle: .app)
         case PenyusupSettings.gameId: String(localized: "Impostor", bundle: .app)
+        case KataSettings.gameId: kataText("title")
         default: String(localized: "Congklak", bundle: .app)
         }
         return HStack(spacing: 8 * s) {
@@ -846,6 +864,7 @@ struct ContentView: View {
         let gaple = game == .gaple
         let werewolf = game == .werewolf
         let penyusup = game == .penyusup
+        let kata = game == .kata
         let balok = game == .balok
         let multi = ular || ludo
         // A room with other phones, over Bluetooth, Wi‑Fi, or the internet.
@@ -855,8 +874,8 @@ struct ContentView: View {
         let seats = balok ? balokSeats : gaple ? gapleSeats : kapal ? kapalSeats : ludo ? ludoSeats : ular ? ularSeats : congklakSeats
         let computers = seats.filter { $0 == .computer }.count
         let people = seats.filter { $0 == .person }.count
-        // Always the four logo colours, even when the game has only two seats. Werewolf and Penyusup have none.
-        let colorCount = werewolf || penyusup ? 0 : 4
+        // Always the four logo colours, even when the game has only two seats. Werewolf, Penyusup and Kata berantai have none.
+        let colorCount = werewolf || penyusup || kata ? 0 : 4
         let seatColors: [Int] = colorCount > 0
             ? LocalSeats.shared.colors(seats: seats, personColor: Int32(people == 1 ? personColor : -1), colorCount: Int32(colorCount)).map(\.intValue)
             : []
@@ -908,6 +927,20 @@ struct ContentView: View {
                     )
                 }
             }
+            if kata && !nearby {
+                SettingRow(label: "How to play") {
+                    Segmented(options: [(false, "Against computers", nil), (true, "Pass the phone", nil)], selection: $kataPass, label: "How to play")
+                }
+            }
+            if kata {
+                SettingRow(label: "Players") {
+                    Segmented(
+                        options: (KataSettings.minPlayers...kataMax).map { ($0, LocalizedStringKey("\($0)"), nil) },
+                        selection: Binding(get: { kataSeats }, set: { kataTarget = $0 }),
+                        label: "Players"
+                    )
+                }
+            }
             // In a nearby room everyone who joins plays, up to 4.
             if balok && !nearby {
                 SettingRow(label: "Players") {
@@ -930,7 +963,7 @@ struct ContentView: View {
                         gapleSeatsText = LocalSeats.shared.encode(seats: GapleSettings.tap(seats, index: i))
                     }
                 }
-            } else if !nearby && !werewolf && !penyusup && !balok {
+            } else if !nearby && !werewolf && !penyusup && !kata && !balok {
                 SettingRow(label: "Players") {
                     SeatTiles(
                         seats: seats,
@@ -954,9 +987,12 @@ struct ContentView: View {
             }
             // What this choice means. The buttons that start a game sit on the board preview.
             // Online rules move to the Create room screen.
-            SettingRow(label: !multi && !gaple && !werewolf && !penyusup && !nearby && computers > 0 ? "Level" : nil) {
+            SettingRow(label: !multi && !gaple && !werewolf && !penyusup && !kata && !nearby && computers > 0 ? "Level" : nil) {
                 VStack(alignment: .leading, spacing: 8 * s) {
-                    if online {
+                    if kata {
+                        detail(online ? "kata.detail_online" : nearby ? "kata.detail_nearby"
+                            : kataPass ? "kata.detail_pass" : "kata.detail_computer")
+                    } else if online {
                         detail(werewolf ? "Up to 8 phones over the internet, each role hidden on its phone"
                             : penyusup ? "3–8 players online; the word is only on each phone"
                             : gaple ? "Up to 4 phones over the internet, each hand on its own phone"
@@ -1045,6 +1081,12 @@ struct ContentView: View {
 
     private var penyusupSeats: Int { min(PenyusupSettings.clamp(penyusupTarget), penyusupMax) }
 
+    private var kataMax: Int {
+        place == .nearby && nearbyLink == .bluetooth ? KataSettings.maxBluetoothPlayers : KataSettings.maxPlayers
+    }
+
+    private var kataSeats: Int { min(KataSettings.clamp(kataTarget), kataMax) }
+
     private var gapleSeats: [LocalSeat] { GapleSettings.seats(gapleSeatsText) }
 
     private var congklakSeats: [LocalSeat] { CongklakSettings.seats(congklakSeatsText) }
@@ -1066,6 +1108,7 @@ struct ContentView: View {
         case .gaple: GapleGame.shared.id
         case .werewolf: WerewolfGame.shared.id
         case .penyusup: PenyusupSettings.gameId
+        case .kata: KataSettings.gameId
         case .balok: BalokGame.shared.id
         case .ularTangga: UlarTanggaGame.shared.id
         case .congklak: CongklakGame.shared.id
@@ -1078,6 +1121,7 @@ struct ContentView: View {
         if id == GapleGame.shared.id { return .gaple }
         if id == WerewolfGame.shared.id { return .werewolf }
         if id == PenyusupSettings.gameId { return .penyusup }
+        if id == KataSettings.gameId { return .kata }
         if id == BalokGame.shared.id { return .balok }
         if id == UlarTanggaGame.shared.id { return .ularTangga }
         return .congklak
@@ -1089,6 +1133,7 @@ struct ContentView: View {
         if id == GapleGame.shared.id { return .gaple }
         if id == WerewolfGame.shared.id { return .werewolf }
         if id == PenyusupSettings.gameId { return .penyusup }
+        if id == KataSettings.gameId { return .kata }
         if id == BalokGame.shared.id { return .balok }
         if id == UlarTanggaGame.shared.id { return .ularTangga }
         return .congklak
@@ -1101,6 +1146,7 @@ struct ContentView: View {
         case .gaple: .gaple
         case .werewolf: .werewolf
         case .penyusup: .penyusup
+        case .kata: .kata
         case .balok: .balok
         case .ularTangga: .ularTangga
         case .congklak: .congklak
@@ -1124,9 +1170,12 @@ struct ContentView: View {
         if place == .phone && game == .penyusup {
             return startPenyusup(passPhone: penyusupPass, players: penyusupSeats)
         }
+        if place == .phone && game == .kata {
+            return startKata(passPhone: kataPass, players: kataSeats, rules: KataSettings.rules)
+        }
         if place == .nearby {
             let useLan = game == .werewolf || nearbyLink == .wifi
-            room = NearbyRoom.host(game: roomGame(gameId(game)), lan: useLan, seats: game == .penyusup ? penyusupSeats : nil)
+            room = NearbyRoom.host(game: roomGame(gameId(game)), lan: useLan, seats: game == .penyusup ? penyusupSeats : game == .kata ? kataSeats : nil)
             return
         }
         if game == .balok { return startBalok() }
@@ -1145,6 +1194,16 @@ struct ContentView: View {
         let you = String(localized: "You", bundle: .app)
         let bots = ComputerNames.pick(players - 1, avoiding: [you])
         penyusupTable = PenyusupHostTable.vsComputer(you: you, players: players) { n in bots[n - 1] }
+    }
+
+    private func startKata(passPhone: Bool, players: Int, rules: KataRules) {
+        if passPhone {
+            kataTable = KataHostTable.passPhone(players: players) { n in String(localized: "Player \(n)", bundle: .app) }
+            return
+        }
+        let you = String(localized: "You", bundle: .app)
+        let bots = ComputerNames.pick(players - 1, avoiding: [you])
+        kataTable = KataHostTable.vsComputer(you: you, players: players, rules: rules) { n in bots[n - 1] }
     }
 
     private func startVsComputer(_ level: CongklakBot.Level) {
@@ -1518,7 +1577,7 @@ private struct SeatTiles: View {
 
 /// A small label above its control; no label keeps the rows' spacing. Same as Android.
 /// Which game's rule controls the play card and the online create screen show.
-enum RoomRules { case congklak, ularTangga, ludo, perangKapal, gaple, werewolf, penyusup, balok }
+enum RoomRules { case congklak, ularTangga, ludo, perangKapal, gaple, werewolf, penyusup, balok, kata }
 
 /// The game's rule options (ular tangga, ludo and congklak chips), saved as they change: on the
 /// play card for this phone and nearby, on Create room online. Who goes first is a dice-off.
@@ -1532,6 +1591,9 @@ struct GameRoomOptions: View {
     @AppStorage(GapleSettings.matchKey) private var gapleMatch = true
     @AppStorage(PenyusupSettings.passKey) private var penyusupPass = true
     @AppStorage(PenyusupSettings.levelKey) private var penyusupLevel = 1
+    @AppStorage(KataSettings.passKey) private var kataPass = false
+    @AppStorage(KataSettings.levelKey) private var kataLevel = 1
+    @AppStorage(KataSettings.langKey) private var kataLang = ""
 
     var body: some View {
         switch rules {
@@ -1576,6 +1638,24 @@ struct GameRoomOptions: View {
                     Segmented(options: [(0, "Easy", nil), (1, "Medium", nil), (2, "Hard", nil)], selection: $penyusupLevel, label: "Level")
                 }
                 RuleHint(text: "No typing — clues and quick talk are ready-made chips.")
+            }
+        case .kata:
+            Group {
+                SettingRow(label: "kata.lang") {
+                    Segmented(
+                        options: [
+                            (KataLang.shared.ID, "kata.lang_id", nil), (KataLang.shared.EN, "kata.lang_en", nil),
+                            (KataLang.shared.BOTH, "kata.lang_both", nil),
+                        ],
+                        selection: Binding(get: { KataSettings.lang(kataLang) }, set: { kataLang = $0 }), label: "kata.lang"
+                    )
+                }
+                if !onPhone || !kataPass {
+                    SettingRow(label: "Level") {
+                        Segmented(options: [(0, "Easy", nil), (1, "Medium", nil), (2, "Hard", nil)], selection: $kataLevel, label: "Level")
+                    }
+                }
+                RuleHint(text: "kata.hint")
             }
         case .balok:
             SettingRow(label: "Rules") { BalokOptionChips() }
@@ -1644,7 +1724,7 @@ struct Segmented<T: Hashable>: View {
 
 /// The games the left card switches between, until the game list exists. Same as Android.
 enum MenuGame: CaseIterable {
-    case congklak, ularTangga, ludo, perangKapal, gaple, werewolf, penyusup, balok
+    case congklak, ularTangga, ludo, perangKapal, gaple, werewolf, penyusup, balok, kata
 
     var title: LocalizedStringKey {
         switch self {
@@ -1655,6 +1735,7 @@ enum MenuGame: CaseIterable {
         case .gaple: "Gaple"
         case .werewolf: "Werewolf"
         case .penyusup: "Impostor"
+        case .kata: "kata.title"
         case .balok: "Balok"
         }
     }
@@ -1668,6 +1749,7 @@ enum MenuGame: CaseIterable {
         case .gaple: GapleGame.shared.id
         case .werewolf: WerewolfGame.shared.id
         case .penyusup: PenyusupSettings.gameId
+        case .kata: KataSettings.gameId
         case .balok: BalokGame.shared.id
         }
     }
@@ -1676,6 +1758,7 @@ enum MenuGame: CaseIterable {
         case .congklak, .perangKapal: "2 players"
         case .werewolf: "5–8 players"
         case .penyusup: "3–8 players"
+        case .kata: "kata.card_players"
         default: "2–4 players"
         }
     }
@@ -1688,6 +1771,7 @@ enum MenuGame: CaseIterable {
         case .gaple: "Match the ends, empty your hand."
         case .werewolf: "Find the wolves before they outnumber the village."
         case .penyusup: "One player doesn't know the word. Find them."
+        case .kata: "kata.card_tagline"
         case .balok: "Clear a full line."
         }
     }
@@ -1700,6 +1784,7 @@ enum MenuGame: CaseIterable {
         case .gaple: Color(hex: 0x7B2D3B)
         case .werewolf: Color(hex: 0x1A2332)
         case .penyusup: Color(hex: 0x3B2752)
+        case .kata: Color(hex: 0x1F6B63)
         case .balok: Theme.wood
         }
     }
@@ -1712,6 +1797,7 @@ enum MenuGame: CaseIterable {
         case .gaple: Color(hex: 0x5A1F2B)
         case .werewolf: Color(hex: 0x121A26)
         case .penyusup: Color(hex: 0x2A1B3C)
+        case .kata: Color(hex: 0x154B45)
         case .balok: Theme.woodShadow
         }
     }
@@ -1914,6 +2000,7 @@ private struct GameCardFace: View {
                 case .gaple: GaplePreview(onReady: onReady)
                 case .werewolf: WerewolfPreview(onReady: onReady)
                 case .penyusup: PenyusupPreview(onReady: onReady)
+                case .kata: KataPreview(onReady: onReady)
                 case .balok: BalokPreview(onReady: onReady)
                 }
             }
@@ -2329,6 +2416,9 @@ private struct RoomView: View {
                 .id(ObjectIdentifier(table))
         } else if let table = room.penyusup {
             PenyusupView(table: table, onExit: onExit)
+                .id(ObjectIdentifier(table))
+        } else if let table = room.kata {
+            KataView(table: table, onExit: onExit)
                 .id(ObjectIdentifier(table))
         } else if let table = room.balok {
             BalokView(table: table, onExit: onExit)

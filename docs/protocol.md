@@ -190,6 +190,14 @@ seat's vote is -2 (voted, hidden); -1 is an abstention and null means not voted.
 `clue`, `vote`, `guess`, `accuse`, `done`, or `advance` (seat 0 only, the host timer). This is a new
 game id; the `protocol` version is unchanged.
 
+Kata berantai (`kata_berantai`, 2–8 seats) `state` names its `category` by id; `opener` and
+`chain[].word` are the words themselves, so a guest never needs the same word list. `phase` is
+`intro`, `play` or `finished`; `lang` is `id`, `en` or `both`. `used` is always empty for guests. A
+move sets one of `word`, `miss` (the player gives up or ran out of time; seat 0 may send it for a
+late turn) or `advance` (seat 0 only, ends the intro). `invalid` reasons are `need_word`,
+`wrong_letter`, `word_used`, `wrong_category` and `not_listed`. The lobby options carry `lang`.
+This is a new game id; the `protocol` version is unchanged.
+
 Werewolf `state` may carry `discussReady` (optional boolean list, default empty): during
 `discuss`, which living seats have marked ready to open the lynch vote early. A living seat
 sends `{"done":true}` to mark ready; when every living seat is ready (or the host timer
@@ -228,7 +236,7 @@ Connect with a WebSocket to `wss://krida-relay.ardeman.com/v1/rooms/<CODE>`:
   key; only the same key can connect as host again (rejoin). A new host socket with the right
   key replaces an old one.
 - Guest: `?role=guest`. Allowed once a host has claimed the room, up to 7 guest sockets
-  (Werewolf and Penyusup rooms may hold 8 players; other games stay at their own seat caps).
+  (Werewolf, Penyusup and Kata berantai rooms may hold 8 players; other games stay at their own seat caps).
 
 Every WebSocket message is binary, one whole protocol message per frame:
 

@@ -52,6 +52,8 @@ A change to one side usually needs the same change in the file on the same row.
 | Penyusup screen | `penyusup/PenyusupScreen.kt` | `Penyusup/PenyusupView.swift` |
 | Penyusup table + settings | `penyusup/PenyusupTable.kt`, `PenyusupSettings.kt` | `Penyusup/PenyusupTable.swift` |
 | Penyusup night market | `penyusup/PenyusupRenderer.kt` (+ shared `PenyusupMarket`) | `Penyusup/PenyusupScene.swift`, `PenyusupPreview.swift` |
+| Kata berantai screen + preview | `kata/KataScreen.kt` | `Kata/KataView.swift` |
+| Kata berantai table + settings | `kata/KataTable.kt`, `KataSettings.kt` | `Kata/KataTable.swift` |
 | Werewolf menu preview | (in screen / MainActivity) | `Werewolf/WerewolfPreview.swift` |
 | Balok screen | `balok/BalokScreen.kt` | `Balok/BalokView.swift` |
 | Balok board | `balok/BalokRenderer.kt` (+ shared `BalokBoard`) | `Balok/BalokScene.swift` |

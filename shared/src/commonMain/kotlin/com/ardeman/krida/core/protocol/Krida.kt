@@ -99,6 +99,12 @@ object Krida {
     const val PENYUSUP_VOTE_MS: Long = 45_000L
     /** Penyusup second vote after a tie, and the caught impostor's guess. */
     const val PENYUSUP_SHORT_MS: Long = 15_000L
+    /** Kata berantai: a player's time to enter a word. */
+    const val KATA_TURN_MS: Long = 15_000L
+    /** Kata berantai: the new category and how the last round ended, before the first turn. */
+    const val KATA_INTRO_MS: Long = 5_000L
+    /** Extra time the host leaves another phone before ending its turn, for a slow link. */
+    const val KATA_LATE_MS: Long = 2_000L
     /**
      * Once a player on this phone lets a turn timer run out, the phone plays their later turns
      * (rolls, picks, moves) after this short pause instead of a full countdown, until that

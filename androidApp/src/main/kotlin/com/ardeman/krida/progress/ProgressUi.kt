@@ -517,6 +517,7 @@ private fun missionTitle(id: String): String = stringResource(
         "win_kapal_1" -> R.string.progress_mission_win_kapal
         "win_balok_1" -> R.string.progress_mission_win_balok
         "win_werewolf_1" -> R.string.progress_mission_win_werewolf
+        "win_kata_1" -> R.string.progress_mission_win_kata
         "win_penyusup_1" -> R.string.progress_mission_win_penyusup
         "roll_six_3" -> R.string.progress_mission_roll_six
         "clear_line_2" -> R.string.progress_mission_clear_line
@@ -548,6 +549,7 @@ private fun gameName(id: String): String = stringResource(
         "balok" -> R.string.balok_title
         "werewolf" -> R.string.werewolf_title
         "penyusup" -> R.string.penyusup_title
+        "kata_berantai" -> R.string.kata_title
         else -> R.string.app_name
     },
 )
@@ -576,6 +578,7 @@ private fun badgeGameColor(id: String?): Color = when (id) {
     "gaple" -> Color(0xFF7B2D3B)
     "werewolf" -> Color(0xFF1A2332)
     "penyusup" -> Color(0xFF3B2752)
+    "kata_berantai" -> Color(0xFF1F6B63)
     "congklak", "balok" -> Theme.wood
     else -> Theme.accent
 }
@@ -669,6 +672,11 @@ private fun DrawScope.badgeGlyph(id: String, o: Offset, b: Float, ink: Color, cu
             rect(0.24f, 0.04f, 0.52f, 0.4f, 0.1f); rect(0.0f, 0.36f, 1.0f, 0.13f, 0.06f)
             rect(0.1f, 0.58f, 0.8f, 0.34f, 0.16f)
             dot(0.32f, 0.75f, 0.09f, cut); dot(0.68f, 0.75f, 0.09f, cut)
+        }
+        "kata_berantai" -> { // two speech tiles, linked
+            rect(0.0f, 0.1f, 0.62f, 0.4f, 0.12f); rect(0.38f, 0.5f, 0.62f, 0.4f, 0.12f)
+            dot(0.16f, 0.3f, 0.06f, cut); dot(0.31f, 0.3f, 0.06f, cut); dot(0.46f, 0.3f, 0.06f, cut)
+            dot(0.54f, 0.7f, 0.06f, cut); dot(0.69f, 0.7f, 0.06f, cut); dot(0.84f, 0.7f, 0.06f, cut)
         }
         "play_all" -> { // trophy
             drawPath(Path().apply {
