@@ -370,6 +370,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 ## Device checks the owner hasn't done yet
 
+Short two-phone checklist for every game, riskiest first (Indonesian):
+[device-checklist.md](device-checklist.md).
+
 Real users will try online play first; don't push for these, ask whether feedback came in.
 
 - Online: iOS ↔ Android room, rejoin (steps 4–5), public Create/Join and quick match,
