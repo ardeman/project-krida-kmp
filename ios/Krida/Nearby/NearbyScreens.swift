@@ -417,6 +417,9 @@ struct RoomLobby: View {
         return HStack(spacing: 12 * s) {
             VStack(alignment: .leading, spacing: 2 * s) {
                 Text("Players · \(count) of \(room.maxPlayers)").font(Theme.font(17 * s, .black)).lineLimit(1)
+                if let options = room.kataOptions {
+                    Text(verbatim: kataLangLine(options.lang)).font(Theme.font(13 * s, .black)).foregroundStyle(Theme.accent).lineLimit(2)
+                }
                 Text(hint).font(Theme.font(12 * s, .bold)).foregroundStyle(Theme.muted).lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

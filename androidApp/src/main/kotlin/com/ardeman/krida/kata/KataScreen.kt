@@ -276,8 +276,8 @@ fun KataScreen(table: KataTable, onExit: () -> Unit) {
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                stringResource(R.string.kata_round, state.round, categoryTitle(state.category)),
-                                style = Theme.font(12, FontWeight.Bold, Theme.muted), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                stringResource(R.string.kata_round, state.round, categoryTitle(state.category)) + "\u00a0· " + kataLangName(state.lang),
+                                style = Theme.font(12, FontWeight.Bold, Theme.muted), maxLines = 2, overflow = TextOverflow.Ellipsis,
                             )
                         }
                         if (table.canEmote) {
@@ -351,7 +351,7 @@ fun KataScreen(table: KataTable, onExit: () -> Unit) {
                 onConfirm = { confirmingLeave = false; exit() },
             )
         }
-        if (showRules) KataRulesSheet { showRules = false }
+        if (showRules) KataRulesSheet(state.lang) { showRules = false }
     }
 }
 
@@ -425,7 +425,8 @@ private fun WordCard(
         ) {
             if (intro) {
                 if (state.ended != null) Ended(table, state)
-                Text(stringResource(R.string.kata_new_category), style = Theme.font(12, FontWeight.Bold, Theme.muted))
+                val fresh = stringResource(R.string.kata_new_category)
+                Text(if (tight) fresh + " · " + kataLangName(state.lang) else fresh, style = Theme.font(12, FontWeight.Bold, Theme.muted))
                 Text(
                     categoryTitle(state.category), style = Theme.font(if (roomy) 26 else 20, FontWeight.Black, Theme.accent),
                     textAlign = TextAlign.Center,
@@ -443,7 +444,7 @@ private fun WordCard(
                         textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (tight) Text(categoryTitle(state.category), style = Theme.font(12, FontWeight.Bold, Theme.muted), maxLines = 1)
+                if (tight) Text(categoryTitle(state.category) + " · " + kataLangName(state.lang), style = Theme.font(12, FontWeight.Bold, Theme.muted), maxLines = 1)
                 Text(linked(state.word), style = Theme.font(if (roomy) 34 else 26, FontWeight.Black, Theme.ink), textAlign = TextAlign.Center)
                 Text(
                     stringResource(R.string.kata_next_letter, state.letter.uppercase()),
@@ -621,7 +622,7 @@ fun KataRulesSheet(lang: String? = null, onDismiss: () -> Unit) {
             Text(stringResource(R.string.kata_rules_title), style = Theme.font(20, FontWeight.Black, Theme.ink))
             lang?.let {
                 Text(
-                    stringResource(R.string.kata_lang) + ": " + stringResource(kataLangLabel(it)),
+                    kataLangLine(it),
                     style = Theme.font(14, FontWeight.Black, Theme.accent),
                 )
             }
@@ -643,3 +644,12 @@ fun kataLangLabel(lang: String): Int = when (lang) {
     com.ardeman.krida.core.games.KataLang.EN -> R.string.kata_lang_en
     else -> R.string.kata_lang_both
 }
+
+/** The words a room takes, readable without the setting's label: "Both" is spelled out. */
+@Composable
+fun kataLangName(lang: String): String =
+    stringResource(if (kataLangLabel(lang) == R.string.kata_lang_both) R.string.kata_lang_mixed else kataLangLabel(lang))
+
+/** "Words: Indonesian", for the lobby and the rules. */
+@Composable
+fun kataLangLine(lang: String): String = stringResource(R.string.kata_lang) + ": " + kataLangName(lang)

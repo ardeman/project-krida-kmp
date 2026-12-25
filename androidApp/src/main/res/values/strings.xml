@@ -989,6 +989,7 @@
     <string name="kata_detail_computer">You against computers. 15 seconds per word.</string>
     <string name="kata_detail_nearby">2–8 phones over Wi‑Fi, 2–4 over Bluetooth</string>
     <string name="kata_detail_online">2–8 players online, 15 seconds per word</string>
+    <string name="kata_lang_mixed">Indonesian + English</string>
     <string name="kata_round">Round %1$d · %2$s</string>
     <string name="kata_new_category">New category</string>
     <string name="kata_first_word">First word: %1$s</string>

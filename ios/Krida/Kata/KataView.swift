@@ -15,6 +15,14 @@ func kataText(_ key: String, _ args: CVarArg...) -> String {
     return args.isEmpty ? format : String(format: format, arguments: args)
 }
 
+/// The words a room takes, readable without the setting's label: "Both" is spelled out.
+func kataLangName(_ lang: String) -> String {
+    kataText(lang == KataLang.shared.BOTH ? "lang_mixed" : "lang_" + lang)
+}
+
+/// "Words: Indonesian", for the lobby and the rules.
+func kataLangLine(_ lang: String) -> String { kataText("lang") + ": " + kataLangName(lang) }
+
 @MainActor
 private func categoryTitle(_ id: String) -> String {
     KataWords.shared.byId(id: id)?.title.forLanguage(language: Language.shared.code.rawValue) ?? ""
@@ -314,7 +322,7 @@ struct KataView: View {
         }
         .gameMusic(.ludo)
         .onGameRemoval { model.stop() }
-        .sheet(isPresented: $showRules) { KataRulesSheet() }
+        .sheet(isPresented: $showRules) { KataRulesSheet(lang: state.lang) }
     }
 
     private func focus() {
@@ -361,8 +369,9 @@ struct KataView: View {
             CircleIconButton(systemImage: "chevron.left", label: "Back to menu", action: requestExit)
             VStack(alignment: .leading, spacing: 0) {
                 Text(kataText("title")).font(Theme.font(18 * s, .black)).minimumScaleFactor(0.7)
-                Text(kataText("round", Int(state.round), categoryTitle(state.category)))
+                Text(verbatim: kataText("round", Int(state.round), categoryTitle(state.category)) + "\u{00a0}· " + kataLangName(state.lang))
                     .font(Theme.font(12 * s, .bold))
+                    .lineLimit(2)
                     .foregroundStyle(Theme.muted)
                     .minimumScaleFactor(0.8)
             }
@@ -607,7 +616,7 @@ private struct KataWordCard: View {
                 Text(kataText("example", example)).font(Theme.font(12 * s, .bold)).foregroundStyle(Theme.muted)
             }
         }
-        Text(kataText("new_category")).font(Theme.font(12 * s, .bold)).foregroundStyle(Theme.muted)
+        Text(verbatim: kataText("new_category") + (tight ? " · " + kataLangName(state.lang) : "")).font(Theme.font(12 * s, .bold)).foregroundStyle(Theme.muted)
         Text(categoryTitle(state.category)).font(Theme.font((roomy ? 26 : 20) * s, .black)).foregroundStyle(Theme.accent)
         Text(kataText("first_word", state.opener)).font(Theme.font(15 * s, .bold))
         Text(mine ? kataText("you_start") : kataText("starts", table.name(table.turn)))
@@ -631,7 +640,7 @@ private struct KataWordCard: View {
             Text(trail).font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.muted).lineLimit(2)
         }
         if tight {
-            Text(categoryTitle(state.category)).font(Theme.font(12 * s, .bold)).foregroundStyle(Theme.muted).lineLimit(1)
+            Text(verbatim: categoryTitle(state.category) + " · " + kataLangName(state.lang)).font(Theme.font(12 * s, .bold)).foregroundStyle(Theme.muted).lineLimit(1)
         }
         Text(linked(state.word)).font(Theme.font((roomy ? 34 : 26) * s, .black)).minimumScaleFactor(0.6)
         Text(kataText("next_letter", state.letter.uppercased())).font(Theme.font(15 * s, .black)).foregroundStyle(Theme.accent)
@@ -692,7 +701,7 @@ struct KataRulesSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10 * s) {
                     if let lang {
-                        Text(verbatim: kataText("lang") + ": " + kataText("lang_" + lang)).foregroundStyle(Theme.accent)
+                        Text(verbatim: kataLangLine(lang)).foregroundStyle(Theme.accent)
                     }
                     ForEach(["rule_word", "rule_category", "rule_time", "rule_round", "rule_win", "rule_list"], id: \.self) {
                         Text(kataText($0))

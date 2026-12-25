@@ -514,6 +514,11 @@ private fun PlayersHeader(room: NearbyRoom, onLeave: () -> Unit, onInvite: (() -
     Row(Modifier.fillMaxWidth().heightIn44(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.nearby_players_title, count, room.maxPlayers), style = Theme.font(17, FontWeight.Black, Theme.ink), maxLines = 1)
+            if (room.game == "kata_berantai") {
+                LobbyOptions.kataBerantai(room.lobbyOptions)?.let {
+                    Text(com.ardeman.krida.kata.kataLangLine(it.lang), style = Theme.font(13, FontWeight.Black, Theme.accent), maxLines = 2)
+                }
+            }
             Text(stringResource(hint), style = Theme.font(12, FontWeight.Bold, Theme.muted), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (room.isHost) {

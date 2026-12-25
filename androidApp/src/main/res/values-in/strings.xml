@@ -971,6 +971,7 @@
     <string name="kata_detail_computer">Kamu lawan komputer. 15 detik per kata.</string>
     <string name="kata_detail_nearby">2–8 HP lewat Wi‑Fi, 2–4 lewat Bluetooth</string>
     <string name="kata_detail_online">2–8 pemain online, 15 detik per kata</string>
+    <string name="kata_lang_mixed">Indonesia + Inggris</string>
     <string name="kata_round">Babak %1$d · %2$s</string>
     <string name="kata_new_category">Kategori baru</string>
     <string name="kata_first_word">Kata pertama: %1$s</string>

@@ -25,7 +25,7 @@ with no network and every player is judged the same. The host's phone checks. Up
 case, spaces and hyphens don't matter: "Nasi Goreng" and "nasigoreng" are one word.
 
 The room's language is Indonesian, English or both. It starts as the app's language; quick match
-always takes both.
+always takes both. The lobby and the game screen always show it, so guests know which words count.
 
 A refused player is told why: wrong first letter, already used, on the list of another category, or
 not on the list. After a missed turn the game shows one answer that would have counted.

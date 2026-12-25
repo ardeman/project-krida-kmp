@@ -14957,6 +14957,22 @@
           }
         }
       }
+    },    "kata.lang_mixed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indonesian + English"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indonesia + Inggris"
+          }
+        }
+      }
     },
     "kata.lang_en": {
       "extractionState": "manual",

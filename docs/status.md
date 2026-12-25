@@ -16,8 +16,8 @@ file in the same commit when an item is done or a new one comes up. Last updated
 - **Kata Berantai (2026-12-25):** 2–8 player word chain ([kata-berantai.md](kata-berantai.md)).
   Shared rules, eight bilingual word lists, computers and tests are done; Android and iOS have the
   screens for pass the phone, computers, nearby and online. Checked on one Pixel 9a emulator and one
-  iPhone 18 Pro simulator only: keyboard tall and wide, 8 seats, a refused word, a lost life. Open:
-  any match between phones, deploying the relay (before the apps are released), a native
+  iPhone 18 Pro simulator only: keyboard tall and wide, 8 seats, a refused word, a lost life, and the start of a Wi‑Fi match
+  between the two. Open: any match between real phones, deploying the relay (before the apps are released), a native
   speaker's pass over the word lists, store text, the web game list and guide.
 
 - **Release 1.0.21 (2026-12-24):** Penyusup, the Werewolf screen and fixes, the iPhone Duo cover

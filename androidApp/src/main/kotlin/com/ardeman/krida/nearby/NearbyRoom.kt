@@ -51,6 +51,7 @@ import com.ardeman.krida.core.session.GuestJoin
 import com.ardeman.krida.core.session.GuestSession
 import kotlinx.serialization.json.JsonElement
 import com.ardeman.krida.core.session.HostSession
+import com.ardeman.krida.core.session.LobbyOptionRules
 import com.ardeman.krida.core.session.RoomCode
 import com.ardeman.krida.core.session.SavedRoom
 import com.ardeman.krida.core.session.SeatColorRules
@@ -267,6 +268,7 @@ class NearbyRoom private constructor(
         val session = HostSession(rules, transport, roomCode = code, maxSeats = maxPlayers)
         session.ranked = online && ranked
         colorCount = session.colorCount
+        lobbyOptions = (rules as? LobbyOptionRules)?.lobbyOptions
         session.onPlayersChanged = { list ->
             players = list
             joinedInvites = session.joinedInvites

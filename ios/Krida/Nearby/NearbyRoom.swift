@@ -173,6 +173,7 @@ final class NearbyRoom: ObservableObject {
         let session = HostSession<S, M>(rules: rules, transport: transport, roomCode: code, maxSeats: Int32(maxPlayers))
         session.ranked = online && ranked
         colorCount = Int(session.colorCount)
+        if game == KataSettings.gameId, let rules = rules as? KataRules { kataOptions = rules.options }
         session.onPlayersChanged = { [weak self, weak session] list in
             guard let self, let session else { return }
             self.players = list
