@@ -67,6 +67,9 @@ npm run smoke                            # host + guests test client against the
 # Deploys from CI: .github/workflows/relay.yml on push to main (relay/ changes) or by hand
 ```
 
+`.github/workflows/apps.yml` makes debug builds of both apps when app or shared code changes. It
+signs and deploys nothing.
+
 ## Landing page hosting (GitHub Pages)
 
 `.github/workflows/pages.yml` builds `web/` and deploys it on every push to `main`.
