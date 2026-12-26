@@ -815,8 +815,8 @@ The menu's play column ends with a "More apps from Ardeman" / "Aplikasi lain dar
 that opens the store pages of the owner's other apps: Coba Lagi, Bedug, Bilah Aksara and
 Catat Saja (added the same day; a web app, so it always opens its website). It is
 Krida's own card, not an ad: no ad account, no tracking. An app not in that platform's store yet
-opens its website instead (Bedug on Android, Bilah Aksara on both). The card is hidden for
-players without ads (Remove ads or Plus).
+opens its website instead (Bedug on Android, Bilah Aksara on both). Everyone sees it,
+players without ads (Remove ads or Plus) included, since it is no ad (owner, same day).
 
 The list is shared by all of the owner's apps instead of being written into each one (same day):
 `https://ardeman.com/apps/v1.json`, from `public/apps/` in the profile project

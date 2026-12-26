@@ -863,7 +863,7 @@ class MainActivity : ComponentActivity() {
                         ) {
                             LastRoom.current?.let { RejoinCard(it) }
                             PlayCard(game, playActions)
-                            if (!Ads.removed) MoreAppsCard()
+                            MoreAppsCard()
                         }
                         Row(
                             Modifier.padding(horizontal = frameSide(true)),
@@ -928,7 +928,7 @@ class MainActivity : ComponentActivity() {
                             MenuScroll(Modifier.weight(1f)) {
                                 LastRoom.current?.let { RejoinCard(it) }
                                 PlayCard(game, playActions)
-                                if (!Ads.removed) MoreAppsCard()
+                                MoreAppsCard()
                             }
                             Ads.Banner(trailing = { RemoveAdsButton() })
                         }
