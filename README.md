@@ -156,7 +156,7 @@ Bot seats in the shared core: `HostSession.addBot` / `stepBot` and `CongklakBot`
 normal, hard). Android and iOS play congklak vs computer (Mudah / Sedang / Sulit). Both apps
 have the reworked UI (two-column home, turn pills, gold rings on playable holes, result card).
 Sound on both: seed clicks while sowing, "Tembak!" ("Shoot!") on a capture, turn and result
-voice lines in the app language (`vo_*_en.m4a` for English), and looping gamelan music, each switched off on its own from home or the board.
+voice lines in the app language (`vo_*_en.m4a` for English), and looping music on Indonesian instruments (one song per game, such as funk, ska, light rock and dangdut; calmer in Congklak and Werewolf), each switched off on its own from home or the board.
 Audio is made in Pamer Studio (`../project-pamerstudio-node/krida`, `npm start` → krida): `scripts/export.mjs` / `install-audio.mjs`. App Store / Play screenshots use the shared editor at `../project-pamerstudio-node/store-screenshots/` (`npm start` → store-screenshots).
 Ads on both (AdMob behind the UMP consent form; `androidApp/.../ads/`, `ios/Krida/Ads/`): a
 banner on the home screen, an interstitial every 2nd finished game, and a rewarded ad

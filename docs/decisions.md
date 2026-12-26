@@ -123,18 +123,33 @@ in the same commit as the code.
   and English at `/en/`.
 - Voice lines exist in both languages (same voice) and switch live with the in-app language. They
   stay mono AAC at 64 kbps: re-encoded to 40 kbps they sounded broken (owner, 2026-12-25).
-- **Music follows the moment (owner, 2026-12-10):** the gamelan loop stays on the menus; each
-  game has its own calm loop, and werewolf switches between night, day and vote loops. Tracks
-  crossfade, and the music dips while a voice line plays. Twelve HE-AAC loops at 48 kbps, about 4.5 MB in total (smaller
-  downloads, owner, 2026-12-15); encode new ones the same way: `afconvert -f m4af -d aach -b 48000`.
-- **Penyusup sounds (owner, 2026-12-24):** its own night market loop, seven narrator lines in both
+- **Music follows the moment (owner, 2026-12-10):** each game has its loop and werewolf switches
+  between night, day and vote loops. Tracks crossfade, and the music dips while a voice line plays.
+  HE-AAC loops at 48 kbps (smaller downloads, owner, 2026-12-15); encode new ones the same way:
+  `afconvert -f m4af -d aach -b 48000`.
+- **One song per game, on Indonesian instruments (owner, 2026-12-26):** no two games share a loop.
+  Each keeps a popular theme but is played on traditional instruments only (no synths, electric
+  guitar or drum kit):
+  - menu and lobby: city pop on Sundanese angklung, kacapi and calung
+  - Ular Tangga: funk on Betawi gambang kromong
+  - Ludo: ska on Minahasan kolintang and tifa
+  - Perang Kapal: light rock on Batak hasapi and taganing
+  - Balok: light dubstep on Balinese jegog and gangsa
+  - Kata Berantai: boom bap on Minang talempong, gandang and saluang
+  - Gaple: kopdut on ketipung, gambus and suling
+  - Penyusup: a sneaky spy swing on a keroncong ensemble
+  - Congklak: calm Javanese siter and gender
+  - Werewolf: gong and rebab at night, sasando and tifa by day, bedug for the vote
+
+  Few layers, short motifs and gaps: full songs in the same styles were "cool but not game music".
+  A loop with a beat is cut on the bar (Pamer Studio's `krida/scripts/beat-loop.mjs`), never faded
+  over itself.
+- **Penyusup sounds (owner, 2026-12-24):** seven narrator lines in both
   languages (same voice) and three effects. When each plays is shared code (`PenyusupCues`); the
   reveal waits for the motion so the sound never gives the result away.
-- **Kata Berantai sounds (owner, 2026-12-25):** its own loop, ten narrator lines in both languages (a
+- **Kata Berantai sounds (owner, 2026-12-25):** ten narrator lines in both languages (a
   lost life, out of lives, the eight categories) and two effects. When each plays is shared code
   (`KataCues`); the last five seconds of one's own turn tick.
-  The loop's highs are cut from the ElevenLabs file, because they crackled on a phone speaker:
-  `treble=g=-14:f=5000:t=q:w=0.6,bass=g=5:f=140:t=q:w=0.6` in ffmpeg, before the loop crossfade.
 
 ## Congklak
 

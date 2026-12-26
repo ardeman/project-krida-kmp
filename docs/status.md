@@ -15,6 +15,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 - **Ludo's throw for the play order (fixed 2026-12-26, next release):** on both platforms the die
   now flies for it, and the first player's countdown waits for the board to show.
+- **Livelier music (2026-12-26):** all twelve loops are new in both apps, one per game, on Indonesian instruments ([decisions.md](decisions.md)), for the
+  next release. Open: a listen on both phones, above all where a loop starts over and whether the
+  bass stays clean on the speaker; then change "gamelan music" in the store text
+  ([store.md](store.md)) for that release.
 
 - **Other apps card (2026-12-26):** last in the menu's play column ([decisions.md](decisions.md)).
   Shipped in 1.0.22 with three fixed apps. For the next release: Catat Saja, the shared list from

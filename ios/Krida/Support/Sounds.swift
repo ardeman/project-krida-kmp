@@ -51,9 +51,9 @@ final class Sounds: ObservableObject {
         case kataSports = "vo_kata_sports", kataNature = "vo_kata_nature"
     }
 
-    /// Background loops: the menu's gamelan, one per game, and werewolf's moods.
+    /// Background loops: the menu's, one per game, and werewolf's moods.
     enum Music: String {
-        case menu = "bgm", congklak = "bgm_congklak", gaple = "bgm_gaple", ludo = "bgm_ludo"
+        case menu = "bgm_menu", congklak = "bgm_congklak", gaple = "bgm_gaple", ludo = "bgm_ludo"
         case ularTangga = "bgm_ular_tangga", perangKapal = "bgm_perang_kapal", balok = "bgm_balok"
         case werewolfNight = "bgm_werewolf_night", werewolfDay = "bgm_werewolf_day"
         case werewolfVote = "bgm_werewolf_vote", penyusup = "bgm_penyusup"

@@ -174,9 +174,9 @@ object Sounds {
         KataNature(R.raw.vo_kata_nature, R.raw.vo_kata_nature_en),
     }
 
-    /** Background loops: the menu's gamelan, one per game, and werewolf's moods. */
+    /** Background loops: the menu's, one per game, and werewolf's moods. */
     enum class Music(val res: Int) {
-        Menu(R.raw.bgm),
+        Menu(R.raw.bgm_menu),
         Congklak(R.raw.bgm_congklak),
         Gaple(R.raw.bgm_gaple),
         Ludo(R.raw.bgm_ludo),
