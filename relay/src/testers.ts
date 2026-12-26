@@ -785,6 +785,8 @@ function escapeHtml(text: string): string {
 /**
  * The look every Krida mail shares. Tables and inline styles, because mail apps drop most other
  * CSS. Colors and fonts match web/src/styles/global.css; an app that blocks web fonts shows Georgia.
+ * The logo is the icon tile, not the wordmark: its own background stays readable when a mail app
+ * darkens the page.
  * `body` is HTML; the rest is escaped here. `preview` is the line the inbox list shows.
  */
 function mailPage(title: string, sub: string, preview: string, body: string): string {
@@ -807,6 +809,7 @@ function mailPage(title: string, sub: string, preview: string, body: string): st
 <div style="display:none;max-height:0;overflow:hidden">${escapeHtml(preview)}</div>
 <table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" style="background:#f7d7b5;color:#2b211a;font-family:ui-rounded,'SF Pro Rounded',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"><tr><td align="center" style="padding:24px 14px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;text-align:left"><tr><td>
+<div style="padding:0 4px 14px"><img src="${SITE}/apple-touch-icon.png" width="52" height="52" alt="Krida" style="display:block;border:0;border-radius:13px;font-size:15px;font-weight:700"></div>
 <div style="padding:0 4px;font-family:Fraunces,Georgia,serif;font-size:26px;line-height:32px;font-weight:600">${escapeHtml(title)}</div>
 <div class="soft" style="padding:2px 4px 16px;font-size:13px;line-height:19px;color:#5a4537">${escapeHtml(sub)}</div>
 ${body}

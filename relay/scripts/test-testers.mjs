@@ -573,6 +573,7 @@ test("the owner digest is sent only when something is new", async () => {
   await worker.tellOwner(env, "Pesanan merch baru", { main: "Sari <i>", sub: "mug" }, "/merch/");
   assert.equal(sent[2].text, "Pesanan merch baru\n\nSari <i> · mug\n\nhttps://krida.ardeman.com/merch/");
   assert.match(sent[2].html, /Sari &lt;i&gt;/);
+  for (const mail of sent) assert.match(mail.html, /<img src="https:\/\/krida\.ardeman\.com\/apple-touch-icon\.png"[^>]* alt="Krida"/);
   assert.match(sent[2].html, /href="https:\/\/krida\.ardeman\.com\/merch\/"/);
 
   const mime = worker.mailMime("a@example.org", "b@example.org", "Halo", "teks é", "<p>é</p>");
