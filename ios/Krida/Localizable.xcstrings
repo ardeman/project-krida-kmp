@@ -17,54 +17,6 @@
         }
       }
     },
-    "Learn to code through play": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Learn to code through play"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belajar coding sambil bermain"
-          }
-        }
-      }
-    },
-    "Open-world action adventure": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open-world action adventure"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Petualangan aksi dunia terbuka"
-          }
-        }
-      }
-    },
-    "Prayer times, Quran and dhikr": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prayer times, Quran and dhikr"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jadwal salat, Al-Qur’an, dan zikir"
-          }
-        }
-      }
-    },
     "New game: Word Chain, for 2–8 players. Start each word with the last letter of the one before, and stay in the category.": {
       "extractionState": "manual",
       "localizations": {

@@ -812,7 +812,16 @@ are unchanged.
 ### Other apps card in the menu (owner, 2026-12-26)
 
 The menu's play column ends with a "More apps from Ardeman" / "Aplikasi lain dari Ardeman" card
-that opens the store pages of the owner's other apps: Coba Lagi, Bedug and Bilah Aksara. It is
+that opens the store pages of the owner's other apps: Coba Lagi, Bedug, Bilah Aksara and
+Catat Saja (added the same day; a web app, so it always opens its website). It is
 Krida's own card, not an ad: no ad account, no tracking. An app not in that platform's store yet
 opens its website instead (Bedug on Android, Bilah Aksara on both). The card is hidden for
 players without ads (Remove ads or Plus).
+
+The list is shared by all of the owner's apps instead of being written into each one (same day):
+`https://ardeman.com/apps/v1.json`, from `public/apps/` in the profile project
+(`project-profile-nextjs`, whose README explains the fields). Krida asks for it at most once a
+day, sends no player data, and keeps the last good copy; `MoreApps.BUNDLED` in `shared/` shows
+until then. Adding an app or changing a link, label or status needs no Krida release. Each app
+has a status tag per platform with fixed labels: Rilis/Released, Beta, Uji tertutup/Closed test,
+Web. With more than four apps the list scrolls inside its card and category filters show.

@@ -14,8 +14,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   safety and App Privacy rows in [store.md](store.md).
 
 - **Other apps card (2026-12-26):** last in the menu's play column ([decisions.md](decisions.md)).
-  Checked on a Pixel 9a emulator (tall) and an iPhone 17e simulator (tall and wide). Open: swap
-  the website for the store link when Bedug (Android) and Bilah Aksara (both) are listed.
+  Shipped in 1.0.22 with three fixed apps. For the next release: Catat Saja, the shared list from
+  ardeman.com, status tags, scrolling and category filters; checked on a Pixel 9a emulator and an
+  iPhone 17e simulator (tall) with a local test list. The list is online since
+  2026-12-26 and the iPhone simulator fetched it; Android's live fetch is not checked yet. When Bedug (Android) or Bilah Aksara is listed in a
+  store, change its link and status there, not here.
 
 - **Kata Berantai (2026-12-25):** 2–8 player word chain ([kata-berantai.md](kata-berantai.md)).
   Shared rules, eight bilingual word lists, computers and tests are done; Android and iOS have the
