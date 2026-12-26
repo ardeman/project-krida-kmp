@@ -87,10 +87,14 @@ final class AppUpdate: ObservableObject {
 
     private static func fetchStoreVersion() async throws -> String? {
         let bundleId = Bundle.main.bundleIdentifier ?? "com.ardeman.krida"
-        guard let url = URL(string: "https://itunes.apple.com/lookup?bundleId=\(bundleId)") else {
+        // Apple's CDN keeps an answer for up to a day, so a release would show late. A new address
+        // each time gets a fresh one.
+        let fresh = Int(Date().timeIntervalSince1970)
+        guard let url = URL(string: "https://itunes.apple.com/lookup?bundleId=\(bundleId)&t=\(fresh)") else {
             return nil
         }
-        let (data, _) = try await URLSession.shared.data(from: url)
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        let (data, _) = try await URLSession.shared.data(for: request)
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let results = json["results"] as? [[String: Any]],
               let first = results.first,

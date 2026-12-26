@@ -34,12 +34,13 @@ file in the same commit when an item is done or a new one comes up. Last updated
   to its own voice lines, effects and music (added 2026-12-25), a native speaker's pass over the
   word lists, the web game list and guide.
 
-- **Release 1.0.23 (sent 2026-12-26):** one song per game, Ludo's play-order throw, the fuller list
-  of other apps. Play: build 26 sent to production at 100% with the new listing text. App Store: 1.0.22
-  was withdrawn while waiting for review and build 27 submitted in its place, released on approval; its
-  What's New also carries the 1.0.22 lines, since iPhone players never got that version. Not tried on
-  real phones. Open: confirm both stores show it; on the App Store day add Other Data Types to App
-  Privacy ([store.md](store.md)).
+- **iPhone update check (fixed 2026-12-27, next release):** Apple's CDN kept answering the old version
+  for up to a day, so the app missed a new release; it now asks for a fresh answer every time.
+
+- **Release 1.0.23 (2026-12-26):** one song per game, Ludo's play-order throw, the fuller list of other
+  apps. Live on both stores since 2026-12-26: Play build 26, App Store build 27, which replaced
+  1.0.22 there (its What's New also carries the 1.0.22 lines). App Privacy got Other Data
+  Types on 2026-12-27. Open: a try on real phones.
 
 - **Release 1.0.22 (2026-12-26, Google Play only):** Kata Berantai, the other apps card, quieter
   Werewolf nights. Build 25, live on Google Play since 2026-12-26 with the Data safety form. Open: Kata
