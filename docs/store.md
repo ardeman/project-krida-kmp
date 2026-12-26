@@ -60,7 +60,7 @@ App Store metadata must not name other platforms (Guideline 2.3.10 — Bedug rej
 >
 > KENAPA KRIDA
 > • Papan voxel 3D dengan animasi yang jelas.
-> • Suara, sorakan, dan musik gamelan, masing-masing bisa dimatikan.
+> • Suara, sorakan, dan musik dengan bunyi alat musik Indonesia, masing-masing bisa dimatikan.
 > • Petunjuk langkah dari komputer level Sulit saat kamu bingung (congklak).
 > • Bahasa Indonesia atau Inggris.
 > • Ringan dan hemat ruang.
@@ -120,7 +120,7 @@ https://krida.ardeman.com/en/privacy/.
 >
 > WHY KRIDA
 > • A 3D voxel board with clear animation.
-> • Seed sounds, calls and gamelan music, each of which can be turned off.
+> • Seed sounds, calls and music with the sound of Indonesian instruments, each of which can be turned off.
 > • Move hints from the Hard computer when you're stuck (congklak).
 > • Play in English or Indonesian.
 > • Light and small to download.
@@ -189,26 +189,22 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.22`, Android `versionCode` `25` / iOS build `26` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.23`, Android `versionCode` `26` / iOS build `27` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
 
-### What’s New — 1.0.22 (id)
+### What’s New — 1.0.23 (id)
 
-> Game baru: Kata Berantai, untuk 2–8 pemain. Sambung kata dari huruf terakhir kata sebelumnya, sesuai kategorinya.
-> Waktumu 15 detik tiap giliran. Kehabisan waktu, nyawamu berkurang satu. Yang bertahan terakhir menang.
-> Kata Berantai bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online.
-> Pilih kata bahasa Indonesia, Inggris, atau keduanya.
-> Di Werewolf, siapa yang beraksi di malam hari kini lebih tersembunyi dari pemain lain.
+> Musik baru: setiap game punya lagunya sendiri, dengan bunyi alat musik Indonesia seperti angklung, kolintang, talempong, dan sasando.
+> Di Ludo, dadu untuk menentukan urutan main kini terlempar ke papan, dan waktu pemain pertama baru berjalan setelah papannya tampil.
+> Daftar aplikasi lain dari Ardeman di menu kini lebih lengkap, dengan keterangan status tiap aplikasi.
 
-### What’s New — 1.0.22 (en-US)
+### What’s New — 1.0.23 (en-US)
 
-> New game: Word Chain, for 2–8 players. Start each word with the last letter of the one before, and stay in the category.
-> You get 15 seconds a turn. Run out of time and you lose a life. The last one left wins.
-> Play Word Chain by passing one phone around, against computers, with friends nearby, or online.
-> Pick Indonesian words, English words, or both.
-> In Werewolf, who acts at night is better hidden from the other players.
+> New music: every game has its own song, with the sound of Indonesian instruments such as angklung, kolintang, talempong and sasando.
+> In Ludo, the dice throw that sets the play order now lands on the board, and the first player’s time starts once the board shows.
+> The list of other apps from Ardeman in the menu is fuller, with a status for each app.
 
 ### What’s New — 1.0.21 (id)
 

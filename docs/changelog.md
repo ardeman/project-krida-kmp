@@ -11,6 +11,20 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.23 (Android build 26 / iOS build 27) — 2026-12-26
+
+### id
+
+- Musik baru: setiap game punya lagunya sendiri, dengan bunyi alat musik Indonesia seperti angklung, kolintang, talempong, dan sasando.
+- Di Ludo, dadu untuk menentukan urutan main kini terlempar ke papan, dan waktu pemain pertama baru berjalan setelah papannya tampil.
+- Daftar aplikasi lain dari Ardeman di menu kini lebih lengkap, dengan keterangan status tiap aplikasi.
+
+### en-US
+
+- New music: every game has its own song, with the sound of Indonesian instruments such as angklung, kolintang, talempong and sasando.
+- In Ludo, the dice throw that sets the play order now lands on the board, and the first player’s time starts once the board shows.
+- The list of other apps from Ardeman in the menu is fuller, with a status for each app.
+
 ## 1.0.22 (Android build 25 / iOS build 26) — 2026-12-26
 
 ### id

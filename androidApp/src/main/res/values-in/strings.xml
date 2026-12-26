@@ -97,11 +97,9 @@
     <string name="whats_new_title">Yang Baru</string>
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">
-        <item>Game baru: Kata Berantai, untuk 2–8 pemain. Sambung kata dari huruf terakhir kata sebelumnya, sesuai kategorinya.</item>
-        <item>Waktumu 15 detik tiap giliran. Kehabisan waktu, nyawamu berkurang satu. Yang bertahan terakhir menang.</item>
-        <item>Kata Berantai bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online.</item>
-        <item>Pilih kata bahasa Indonesia, Inggris, atau keduanya.</item>
-        <item>Di Werewolf, siapa yang beraksi di malam hari kini lebih tersembunyi dari pemain lain.</item>
+        <item>Musik baru: setiap game punya lagunya sendiri, dengan bunyi alat musik Indonesia seperti angklung, kolintang, talempong, dan sasando.</item>
+        <item>Di Ludo, dadu untuk menentukan urutan main kini terlempar ke papan, dan waktu pemain pertama baru berjalan setelah papannya tampil.</item>
+        <item>Daftar aplikasi lain dari Ardeman di menu kini lebih lengkap, dengan keterangan status tiap aplikasi.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
     <string name="more_apps_title">Aplikasi lain dari Ardeman</string>

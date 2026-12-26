@@ -35,11 +35,9 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "New game: Word Chain, for 2–8 players. Start each word with the last letter of the one before, and stay in the category.",
-        "You get 15 seconds a turn. Run out of time and you lose a life. The last one left wins.",
-        "Play Word Chain by passing one phone around, against computers, with friends nearby, or online.",
-        "Pick Indonesian words, English words, or both.",
-        "In Werewolf, who acts at night is better hidden from the other players.",
+        "New music: every game has its own song, with the sound of Indonesian instruments such as angklung, kolintang, talempong and sasando.",
+        "In Ludo, the dice throw that sets the play order now lands on the board, and the first player’s time starts once the board shows.",
+        "The list of other apps from Ardeman in the menu is fuller, with a status for each app.",
     ]
 }
 

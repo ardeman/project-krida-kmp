@@ -17,87 +17,53 @@
         }
       }
     },
-    "New game: Word Chain, for 2–8 players. Start each word with the last letter of the one before, and stay in the category.": {
+    "New music: every game has its own song, with the sound of Indonesian instruments such as angklung, kolintang, talempong and sasando.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New game: Word Chain, for 2–8 players. Start each word with the last letter of the one before, and stay in the category."
+            "value": "New music: every game has its own song, with the sound of Indonesian instruments such as angklung, kolintang, talempong and sasando."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Game baru: Kata Berantai, untuk 2–8 pemain. Sambung kata dari huruf terakhir kata sebelumnya, sesuai kategorinya."
+            "value": "Musik baru: setiap game punya lagunya sendiri, dengan bunyi alat musik Indonesia seperti angklung, kolintang, talempong, dan sasando."
           }
         }
       }
     },
-    "You get 15 seconds a turn. Run out of time and you lose a life. The last one left wins.": {
+    "In Ludo, the dice throw that sets the play order now lands on the board, and the first player’s time starts once the board shows.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You get 15 seconds a turn. Run out of time and you lose a life. The last one left wins."
+            "value": "In Ludo, the dice throw that sets the play order now lands on the board, and the first player’s time starts once the board shows."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waktumu 15 detik tiap giliran. Kehabisan waktu, nyawamu berkurang satu. Yang bertahan terakhir menang."
+            "value": "Di Ludo, dadu untuk menentukan urutan main kini terlempar ke papan, dan waktu pemain pertama baru berjalan setelah papannya tampil."
           }
         }
       }
     },
-    "Play Word Chain by passing one phone around, against computers, with friends nearby, or online.": {
+    "The list of other apps from Ardeman in the menu is fuller, with a status for each app.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Play Word Chain by passing one phone around, against computers, with friends nearby, or online."
+            "value": "The list of other apps from Ardeman in the menu is fuller, with a status for each app."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kata Berantai bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online."
-          }
-        }
-      }
-    },
-    "Pick Indonesian words, English words, or both.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick Indonesian words, English words, or both."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pilih kata bahasa Indonesia, Inggris, atau keduanya."
-          }
-        }
-      }
-    },
-    "In Werewolf, who acts at night is better hidden from the other players.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In Werewolf, who acts at night is better hidden from the other players."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Di Werewolf, siapa yang beraksi di malam hari kini lebih tersembunyi dari pemain lain."
+            "value": "Daftar aplikasi lain dari Ardeman di menu kini lebih lengkap, dengan keterangan status tiap aplikasi."
           }
         }
       }
