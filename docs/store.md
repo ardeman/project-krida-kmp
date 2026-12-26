@@ -263,7 +263,7 @@ notes go on the store form.
 ### App Store “What’s New”
 
 The App Store text and the in-app What's New card on iOS (`WhatsNew.swift`) must not mention
-Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). The 1.0.22 lines
+Android: Apple rejected 1.0.14 for it on 2026-12-15 (guideline 2.3.10). The 1.0.23 lines
 above name no platform, so both stores use them as they are.
 
 **Graphics:** shipping files in `docs/brand/store/` (Play icon 512×512, feature graphic
@@ -450,13 +450,13 @@ Contact Info → Name and Identifiers → User ID, both for App Functionality. T
 in-app account deletion (App Review guideline 5.1.1(v)).
 
 Also linked, not used for tracking. Email Address and Purchase History were published on
-2026-12-26; Other Data Types still has to be added when 1.0.22 goes on sale:
+2026-12-26; Other Data Types still has to be added when 1.0.23 goes on sale (it replaced 1.0.22 on the App Store):
 
 | Data | Purposes | When |
 |---|---|---|
 | Contact Info → Email Address (partner code sign-in; Apple counts a hash) | App Functionality | Published 2026-12-26 |
 | Purchases → Purchase History (Plus status per account) | App Functionality | Published 2026-12-26 |
-| Other Data → Other Data Types (phone model, OS, app version) | App Functionality, Analytics | With 1.0.22; Apple wants the label to match the version on sale |
+| Other Data → Other Data Types (phone model, OS, app version) | App Functionality, Analytics | With 1.0.23; Apple wants the label to match the version on sale |
 
 Connect keeps no draft for an app on sale: the last button of each data type is **Publish** and
 goes live at once.

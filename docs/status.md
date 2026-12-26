@@ -13,15 +13,14 @@ file in the same commit when an item is done or a new one comes up. Last updated
   the next app release) from a running app. Open before the next app release: the Play Data
   safety and App Privacy rows in [store.md](store.md).
 
-- **Ludo's throw for the play order (fixed 2026-12-26, next release):** on both platforms the die
+- **Ludo's throw for the play order (fixed 2026-12-26, in 1.0.23):** on both platforms the die
   now flies for it, and the first player's countdown waits for the board to show.
-- **Livelier music (2026-12-26):** all twelve loops are new in both apps, one per game, on Indonesian instruments ([decisions.md](decisions.md)), for the
-  next release. Open: a listen on both phones, above all where a loop starts over and whether the
-  bass stays clean on the speaker; then change "gamelan music" in the store text
-  ([store.md](store.md)) for that release.
+- **Livelier music (2026-12-26):** all twelve loops are new in both apps, one per game, on Indonesian instruments ([decisions.md](decisions.md)), in
+  1.0.23, store text included. Open: a listen on both phones, above all where a loop starts over and
+  whether the bass stays clean on the speaker.
 
 - **Other apps card (2026-12-26):** last in the menu's play column ([decisions.md](decisions.md)).
-  Shipped in 1.0.22 with three fixed apps. For the next release: Catat Saja, the shared list from
+  Shipped in 1.0.22 with three fixed apps. Added in 1.0.23: Catat Saja, the shared list from
   ardeman.com, status tags, scrolling and category filters; checked on a Pixel 9a emulator and an
   iPhone 17e simulator (tall) with a local test list. The list is online since
   2026-12-26 and the iPhone simulator fetched it; Android's live fetch is not checked yet. When Bedug (Android) or Bilah Aksara is listed in a
@@ -35,12 +34,16 @@ file in the same commit when an item is done or a new one comes up. Last updated
   to its own voice lines, effects and music (added 2026-12-25), a native speaker's pass over the
   word lists, the web game list and guide.
 
-- **Release 1.0.22 (sent 2026-12-26):** Kata Berantai, the other apps card, quieter Werewolf nights.
-  Play: build 25 sent to production at 100% with the new listing text and the Data safety form;
-  live on Google Play since 2026-12-26. App Store: build 26 submitted, released on approval. The owner chose to
-  release without real-phone tests. Open: confirm the App Store release and on that day add
-  Other Data Types to App Privacy ([store.md](store.md)); Kata Berantai between real phones and one
-  Werewolf night on several phones.
+- **Release 1.0.23 (sent 2026-12-26):** one song per game, Ludo's play-order throw, the fuller list
+  of other apps. Play: build 26 sent to production at 100% with the new listing text. App Store: 1.0.22
+  was withdrawn while waiting for review and build 27 submitted in its place, released on approval; its
+  What's New also carries the 1.0.22 lines, since iPhone players never got that version. Not tried on
+  real phones. Open: confirm both stores show it; on the App Store day add Other Data Types to App
+  Privacy ([store.md](store.md)).
+
+- **Release 1.0.22 (2026-12-26, Google Play only):** Kata Berantai, the other apps card, quieter
+  Werewolf nights. Build 25, live on Google Play since 2026-12-26 with the Data safety form. Open: Kata
+  Berantai between real phones and one Werewolf night on several phones.
 
 - **Release 1.0.21 (2026-12-24):** Penyusup, the Werewolf screen and fixes, the iPhone Duo cover
   menu and the kept play card choices. Play: build 24 released to production, 100%. App Store:
