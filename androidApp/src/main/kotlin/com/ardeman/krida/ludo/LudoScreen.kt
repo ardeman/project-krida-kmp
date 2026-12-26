@@ -405,7 +405,8 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
         while (rollSeconds > 0) {
             delay(1000L)
             if (!canRollNow) return@LaunchedEffect
-            if (holdingNow) continue
+            // The first player's time starts once the board shows.
+            if (holdingNow || loading()) continue
             val next = rollSeconds - 1
             rollSeconds = next
             if (next == 0 && canRollNow && !holdingNow) {

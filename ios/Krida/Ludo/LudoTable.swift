@@ -44,9 +44,10 @@ class LudoTable: ObservableObject {
 
     fileprivate func deliver(_ state: LudoState, seq: Int32) {
         guard active else { return }
-        // Rebroadcasts keep seq, and a restart's first state has no roll yet; only a roll
-        // right after the shown state animates.
-        let fresh = seq == self.seq + 1 && state.lastRoll != nil
+        // Rebroadcasts keep seq, and a restart's first state has no throw yet; only a throw
+        // right after the shown state animates, the ones for the play order included.
+        let thrown = state.lastRoll != nil || state.openingRolls.contains { $0.contains { $0.intValue != 0 } }
+        let fresh = seq == self.seq + 1 && thrown
         self.seq = seq
         latest = state
         onUpdate?(LudoUpdate(state: state, fresh: fresh))

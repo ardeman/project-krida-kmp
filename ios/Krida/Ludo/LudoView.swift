@@ -181,7 +181,8 @@ final class LudoGameModel: ObservableObject {
                     rollSeconds = 0
                     return
                 }
-                if pressing { continue }
+                // The first player's time starts once the board shows.
+                if pressing || loading { continue }
                 let next = rollSeconds - 1
                 rollSeconds = next
                 if next == 0, canRoll, !pressing {
@@ -363,6 +364,9 @@ final class LudoGameModel: ObservableObject {
                 placeAll(next)
                 recallDie(for: next)
                 try await Task.sleep(for: .seconds(0.18))
+                state = next
+                version += 1
+                announce(next)
             } else if update.fresh, let seat = next.lastSeat?.intValue, let roll = next.lastRoll?.intValue {
                 scene.showPickRings([])
                 let origin = table.isLocal(seat) ? nil : playerOrigins[seat]

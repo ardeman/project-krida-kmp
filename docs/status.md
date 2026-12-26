@@ -13,6 +13,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
   the next app release) from a running app. Open before the next app release: the Play Data
   safety and App Privacy rows in [store.md](store.md).
 
+- **Ludo's throw for the play order (fixed 2026-12-26, next release):** on both platforms the die
+  now flies for it, and the first player's countdown waits for the board to show.
+
 - **Other apps card (2026-12-26):** last in the menu's play column ([decisions.md](decisions.md)).
   Shipped in 1.0.22 with three fixed apps. For the next release: Catat Saja, the shared list from
   ardeman.com, status tags, scrolling and category filters; checked on a Pixel 9a emulator and an

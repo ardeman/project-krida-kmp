@@ -67,7 +67,10 @@ abstract class LudoTable {
 
     protected fun deliver(state: LudoState, seq: Int) {
         if (!active) return
-        val fresh = seq == this.seq + 1 && state.lastRoll != null
+        // Rebroadcasts keep seq, and a restart's first state has no throw yet; only a throw
+        // right after the shown state animates, the ones for the play order included.
+        val thrown = state.lastRoll != null || state.openingRolls.any { round -> round.any { it != 0 } }
+        val fresh = seq == this.seq + 1 && thrown
         this.seq = seq
         latest = state
         onUpdate?.invoke(LudoUpdate(state, fresh))
