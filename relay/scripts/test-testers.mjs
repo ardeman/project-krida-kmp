@@ -559,11 +559,28 @@ test("the owner digest is sent only when something is new", async () => {
   assert.equal(sent.length, 1);
 
   raw.prepare(`INSERT INTO uji_reports (id, person_id, device, summary, detail, status, created_at)
-    VALUES ('r1', 'a', 'android', 'Papan macet', 'Setelah langkah ketiga', 'pending', ?)`).run(
+    VALUES ('r1', 'a', 'android', 'Papan <b>macet', 'Setelah langkah ketiga', 'pending', ?)`).run(
     new Date(later + 3000).toISOString().slice(0, 19).replace("T", " "),
   );
   await worker.sendOwnerReport(env, later + 4000);
   assert.equal(sent.length, 2);
-  assert.match(sent[1].text, /Papan macet/);
+  assert.match(sent[1].text, /Papan <b>macet/);
+  assert.match(sent[1].text, /Masih menunggu\n- Laporan uji: 1/);
+  assert.match(sent[1].html, /Papan &lt;b&gt;macet/);
+  assert.doesNotMatch(sent[1].html, /<b>|<a /);
+  assert.doesNotMatch(sent[1].text, /https?:/);
+
+  await worker.tellOwner(env, "Pesanan merch baru", { main: "Sari <i>", sub: "mug" }, "/merch/");
+  assert.equal(sent[2].text, "Pesanan merch baru\n\nSari <i> · mug\n\nhttps://krida.ardeman.com/merch/");
+  assert.match(sent[2].html, /Sari &lt;i&gt;/);
+  assert.match(sent[2].html, /href="https:\/\/krida\.ardeman\.com\/merch\/"/);
+
+  const mime = worker.mailMime("a@example.org", "b@example.org", "Halo", "teks é", "<p>é</p>");
+  const parts = mime.split(/--krida-[0-9a-f-]+(?:--)?\r\n/).slice(1, 3)
+    .map((part) => Buffer.from(part.split("\r\n\r\n")[1], "base64").toString());
+  assert.deepEqual(parts, ["teks é", "<p>é</p>"]);
+  const plain = worker.mailMime("a@example.org", "b@example.org", "Halo", "teks é");
+  assert.match(plain, /Content-Type: text\/plain/);
+  assert.equal(Buffer.from(plain.split("\r\n\r\n")[1], "base64").toString(), "teks é");
   raw.close();
 });

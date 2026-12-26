@@ -197,9 +197,8 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     const input = method === "POST" ? await body(request) : {};
     const response = await merch(db, user.id, env.MERCH_ENABLED === "true", method, input);
     if (method === "POST" && input.action === "redeem" && response.ok) {
-      const site = String(env.SITE_ORIGIN || "https://krida.ardeman.com").replace(/\/$/, "");
       try {
-        await tellOwner(env, "Pesanan merch baru", user.name + " · " + String(input.sku || "") + "\n\n" + site + "/merch/");
+        await tellOwner(env, "Pesanan merch baru", { main: user.name, sub: String(input.sku || "") }, "/merch/");
       } catch (e) {
         logError("merch.mail", e);
       }

@@ -304,50 +304,36 @@ function otpDigits(): string {
   return String(n).padStart(6, "0");
 }
 
-function stepUpLetter(code: string): string {
-  return [
-    "Krida",
-    "",
-    "Kode konfirmasi admin (berlaku " + OTP_MINUTES + " menit):",
-    "Admin confirmation code (valid " + OTP_MINUTES + " minutes):",
-    "",
+const CODE_WARNING: [string, string] = [
+  "Kalau bukan kamu, abaikan surat ini. Jangan bagikan kodenya.",
+  "If this was not you, ignore this letter. Do not share the code.",
+];
+
+function codeLetter(title: [string, string], code: string, notes: [string, string][] = []): Letter {
+  return {
+    title,
+    lead: [["Berlaku " + OTP_MINUTES + " menit.", "Valid for " + OTP_MINUTES + " minutes."]],
     code,
-    "",
-    "Kalau bukan kamu, abaikan surat ini. Jangan bagikan kodenya.",
-    "If this was not you, ignore this letter. Do not share the code.",
-  ].join("\n");
+    notes: [...notes, CODE_WARNING],
+  };
 }
 
-function emailCodeLetter(code: string): string {
-  return [
-    "Krida",
-    "",
-    "Kode masuk ke situs Krida (berlaku " + OTP_MINUTES + " menit):",
-    "Your code to sign in to the Krida site (valid " + OTP_MINUTES + " minutes):",
-    "",
-    code,
-    "",
+function stepUpLetter(code: string): Letter {
+  return codeLetter(["Kode konfirmasi admin", "Admin confirmation code"], code);
+}
+
+function emailCodeLetter(code: string): Letter {
+  return codeLetter(["Kode masuk ke situs Krida", "Your code to sign in to the Krida site"], code, [[
     "Kode ini menautkan akun Google atau Apple ke email ini.",
     "This code links a Google or Apple account to this email.",
-    "Kalau bukan kamu, abaikan surat ini. Jangan bagikan kodenya.",
-    "If this was not you, ignore this letter. Do not share the code.",
-  ].join("\n");
+  ]]);
 }
 
-function proveCodeLetter(code: string): string {
-  return [
-    "Krida",
-    "",
-    "Kode verifikasi email di situs Krida (berlaku " + OTP_MINUTES + " menit):",
-    "Your code to verify your email on the Krida site (valid " + OTP_MINUTES + " minutes):",
-    "",
-    code,
-    "",
+function proveCodeLetter(code: string): Letter {
+  return codeLetter(["Kode verifikasi email", "Your code to verify your email"], code, [[
     "Kode ini membuktikan kamu punya email akun situs. Email Google atau Apple di game bisa berbeda.",
     "This code proves you own the site account email. Your Google or Apple game email may be different.",
-    "Kalau bukan kamu, abaikan surat ini. Jangan bagikan kodenya.",
-    "If this was not you, ignore this letter. Do not share the code.",
-  ].join("\n");
+  ]]);
 }
 
 async function hasStepUp(request: Request, env: TesterEnv, personKey: string): Promise<boolean> {
@@ -444,7 +430,7 @@ async function postAdminStepUp(request: Request, env: TesterEnv): Promise<Respon
          VALUES (?1, ?2, datetime('now'))`,
       ).bind(key, codeHash),
     ]);
-    const ok = await deliverMail(env, to, "Krida: kode admin", stepUpLetter(otp));
+    const ok = await deliverLetter(env, to, "Krida: kode admin", stepUpLetter(otp));
     await logMail(env, "Kode admin", ok);
     if (!ok) return json({ error: "mail" }, 503);
     return json({ sent: true }, 200);
@@ -658,7 +644,7 @@ function siteOrigin(env: TesterEnv): string {
   return raw.startsWith("https://") ? raw : SITE;
 }
 
-async function deliverMail(env: TesterEnv, to: string, subject: string, text: string): Promise<boolean> {
+async function deliverMail(env: TesterEnv, to: string, subject: string, text: string, html = ""): Promise<boolean> {
   const from = String(env.EMAIL_FROM || "").trim();
   if (!from || !to || !env.EMAIL) return false;
   try {
@@ -670,10 +656,10 @@ async function deliverMail(env: TesterEnv, to: string, subject: string, text: st
       EmailMessage = undefined;
     }
     if (EmailMessage) {
-      const raw = mailMime(from, to, subject, text);
+      const raw = mailMime(from, to, subject, text, html);
       await env.EMAIL.send(new EmailMessage(from, to, raw));
     } else {
-      await env.EMAIL.send({ from, to, subject, text });
+      await env.EMAIL.send({ from, to, subject, text, ...(html ? { html } : {}) });
     }
     return true;
   } catch (err) {
@@ -682,22 +668,46 @@ async function deliverMail(env: TesterEnv, to: string, subject: string, text: st
   }
 }
 
-function mailMime(from: string, to: string, subject: string, text: string): string {
-  const bytes = new TextEncoder().encode(subject);
+function base64Text(text: string): string {
+  const bytes = new TextEncoder().encode(text);
   let bin = "";
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]!);
-  const encoded = "=?UTF-8?B?" + btoa(bin) + "?=";
-  const id = crypto.randomUUID() + "@krida.ardeman.com";
+  return btoa(bin);
+}
+
+/** One MIME part. Base64 in 76-character lines, so long lines and any letter survive the trip. */
+function mailPart(type: string, body: string): string[] {
+  return [
+    "Content-Type: " + type + "; charset=utf-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    ...(base64Text(body).match(/.{1,76}/g) ?? []),
+  ];
+}
+
+/** Plain text, or text plus HTML when `html` is given; the mail app picks one. */
+export function mailMime(from: string, to: string, subject: string, text: string, html = ""): string {
+  const boundary = "krida-" + crypto.randomUUID();
+  const body = html
+    ? [
+      'Content-Type: multipart/alternative; boundary="' + boundary + '"',
+      "",
+      "--" + boundary,
+      ...mailPart("text/plain", text),
+      "--" + boundary,
+      ...mailPart("text/html", html),
+      "--" + boundary + "--",
+      "",
+    ]
+    : mailPart("text/plain", text);
   return [
     "From: Krida <" + from + ">",
     "To: " + to,
-    "Subject: " + encoded,
+    "Subject: =?UTF-8?B?" + base64Text(subject) + "?=",
     "Date: " + new Date().toUTCString(),
-    "Message-ID: <" + id + ">",
+    "Message-ID: <" + crypto.randomUUID() + "@krida.ardeman.com>",
     "MIME-Version: 1.0",
-    "Content-Type: text/plain; charset=utf-8",
-    "",
-    text,
+    ...body,
   ].join("\r\n");
 }
 
@@ -709,16 +719,18 @@ async function logMail(env: TesterEnv, subject: string, ok: boolean): Promise<vo
     .run();
 }
 
-async function notifyOwner(env: TesterEnv, subject: string, text: string): Promise<void> {
-  const ok = await deliverMail(env, ownerEmail(env), subject, text);
-  await logMail(env, subject, ok);
-}
-
 /** Immediate owner mail for something that waits on the owner's confirmation. */
-export async function tellOwner(env: TesterEnv, subject: string, text: string): Promise<void> {
+export async function tellOwner(env: TesterEnv, subject: string, row: DigestRow, path: string): Promise<void> {
   if (!env.DB || !ownerEmail(env)) return;
   await ensureSchema(env);
-  await notifyOwner(env, subject, text);
+  const ok = await deliverLetter(env, ownerEmail(env), subject, {
+    title: [subject, ""],
+    lead: [],
+    row,
+    button: { label: "Tinjau", url: siteOrigin(env) + path },
+    notes: [],
+  });
+  await logMail(env, subject, ok);
 }
 
 function sqlTime(ms: number): string {
@@ -740,11 +752,144 @@ async function listed<T>(db: D1Database, sql: string, bind: unknown[]): Promise<
   }
 }
 
-function section(title: string, lines: string[]): string[] {
-  if (!lines.length) return [];
-  const shown = lines.slice(0, REPORT_LINES);
-  if (lines.length > REPORT_LINES) shown.push("dan " + (lines.length - REPORT_LINES) + " lainnya");
-  return [title, ...shown, ""];
+/** A digest row: what it is, a smaller second line, and a short value on the right. */
+type DigestRow = { main: string; sub?: string; side?: string };
+type DigestSection = { title: string; count: number; rows: DigestRow[] };
+type Digest = { period: string; sections: DigestSection[]; waiting: { label: string; count: number }[] };
+
+function restLine(section: DigestSection): string {
+  const rest = section.rows.length - REPORT_LINES;
+  return rest > 0 ? "dan " + rest + " lainnya" : "";
+}
+
+function digestText(digest: Digest): string {
+  const lines = ["Laporan harian Krida", digest.period, ""];
+  for (const section of digest.sections) {
+    lines.push(section.title + " (" + section.count + ")");
+    for (const row of section.rows.slice(0, REPORT_LINES)) {
+      lines.push("- " + [row.main, row.sub, row.side].filter(Boolean).join(" · "));
+    }
+    if (restLine(section)) lines.push(restLine(section));
+    lines.push("");
+  }
+  if (digest.waiting.length) {
+    lines.push("Masih menunggu", ...digest.waiting.map((item) => "- " + item.label + ": " + item.count), "");
+  }
+  return lines.join("\n").trimEnd();
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/**
+ * The look every Krida mail shares. Tables and inline styles, because mail apps drop most other
+ * CSS. Colors and fonts match web/src/styles/global.css; an app that blocks web fonts shows Georgia.
+ * `body` is HTML; the rest is escaped here. `preview` is the line the inbox list shows.
+ */
+function mailPage(title: string, sub: string, preview: string, body: string): string {
+  return `<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
+<title>${escapeHtml(title)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,600,100&amp;display=swap">
+<style>
+:root{color-scheme:light dark}
+@media (prefers-color-scheme:dark){
+.page{background:#120e0b!important;color:#f6eadc!important}
+.card{background:#26201a!important}
+.line{border-color:#3a3027!important}
+.soft{color:#b7a593!important}
+.accent{color:#e39a5c!important}
+}
+</style></head>
+<body class="page" style="margin:0;background:#f7d7b5;color:#2b211a">
+<div style="display:none;max-height:0;overflow:hidden">${escapeHtml(preview)}</div>
+<table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" style="background:#f7d7b5;color:#2b211a;font-family:ui-rounded,'SF Pro Rounded',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"><tr><td align="center" style="padding:24px 14px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;text-align:left"><tr><td>
+<div style="padding:0 4px;font-family:Fraunces,Georgia,serif;font-size:26px;line-height:32px;font-weight:600">${escapeHtml(title)}</div>
+<div class="soft" style="padding:2px 4px 16px;font-size:13px;line-height:19px;color:#5a4537">${escapeHtml(sub)}</div>
+${body}
+</td></tr></table></td></tr></table></body></html>`;
+}
+
+function mailRow({ main, sub = "", side = "" }: DigestRow, first = false): string {
+  const line = first ? "" : "border-top:1px solid #e6d3bd;";
+  return `<tr><td class="line" style="padding:10px 0;${line}vertical-align:top;word-break:break-word">`
+  + `<div style="font-size:15px;line-height:21px;font-weight:600">${escapeHtml(main)}</div>`
+  + (sub ? `<div class="soft" style="font-size:13px;line-height:19px;color:#5a4537">${escapeHtml(sub)}</div>` : "")
+  + `</td><td class="line" align="right" style="padding:10px 0 10px 12px;${line}vertical-align:top;font-size:15px;line-height:21px;font-weight:700;white-space:nowrap">${escapeHtml(side)}</td></tr>`;
+}
+
+function mailCard(title: string, count: string, rows: string, more = ""): string {
+  return `<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 12px;background:#fff7ec;border-radius:14px"><tr><td style="padding:14px 18px 6px">`
+  + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">`
+  + `<tr><td style="padding:0 0 10px;font-size:14px;line-height:20px;font-weight:700">${escapeHtml(title)}</td>`
+  + `<td class="accent" align="right" style="padding:0 0 10px 12px;font-size:14px;line-height:20px;font-weight:700;color:#7a3d14">${count}</td></tr>`
+  + rows + `</table>`
+  + (more ? `<div class="soft" style="padding:4px 0 10px;font-size:13px;color:#5a4537">${more}</div>` : "")
+  + `</td></tr></table>`;
+}
+
+function digestHtml(digest: Digest): string {
+  const cards = digest.sections.map((section) => mailCard(
+    section.title,
+    String(section.count),
+    section.rows.slice(0, REPORT_LINES).map((r) => mailRow(r)).join(""),
+    restLine(section),
+  )).join("");
+  const waiting = digest.waiting.length
+    ? mailCard("Masih menunggu", "", digest.waiting.map((item) => mailRow({ main: item.label, side: String(item.count) })).join(""))
+    : "";
+  const preview = digest.sections.map((section) => section.title + ": " + section.count).join(" · ");
+  return mailPage("Laporan harian Krida", digest.period, preview, cards + waiting);
+}
+
+/** A short mail: Indonesian first, English under it. `code` or `button` is what the reader came for. */
+type Letter = {
+  title: [string, string];
+  lead: [string, string][];
+  row?: DigestRow;
+  code?: string;
+  button?: { label: string; url: string };
+  notes: [string, string][];
+};
+
+function letterText(letter: Letter): string {
+  const row = letter.row;
+  return [
+    letter.title.filter(Boolean).join("\n"),
+    ...letter.lead.map((pair) => pair.join("\n")),
+    row ? [row.main, row.sub, row.side].filter(Boolean).join(" · ") : "",
+    letter.code ?? "",
+    letter.button?.url ?? "",
+    ...letter.notes.map((pair) => pair.join("\n")),
+  ].filter(Boolean).join("\n\n");
+}
+
+function letterHtml(letter: Letter): string {
+  const pair = ([id, en]: [string, string]) =>
+    `<div style="padding:0 0 12px;font-size:15px;line-height:21px">${escapeHtml(id)}`
+    + `<div class="soft" style="font-size:13px;line-height:19px;color:#5a4537">${escapeHtml(en)}</div></div>`;
+  const row = letter.row
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 10px">${mailRow(letter.row, true)}</table>`
+    : "";
+  const code = letter.code
+    ? `<div class="accent" style="padding:6px 0 18px;font-size:34px;line-height:42px;font-weight:800;letter-spacing:6px;color:#7a3d14">${escapeHtml(letter.code)}</div>`
+    : "";
+  const button = letter.button
+    ? `<div style="padding:4px 0 18px"><a href="${escapeHtml(letter.button.url)}" style="display:inline-block;padding:12px 22px;border-radius:14px;background:#7a3d14;color:#ffffff;font-size:15px;line-height:21px;font-weight:700;text-decoration:none">${escapeHtml(letter.button.label)}</a></div>`
+    : "";
+  const body = `<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" style="background:#fff7ec;border-radius:14px"><tr><td style="padding:18px 18px 6px">`
+    + letter.lead.map(pair).join("") + row + code + button + letter.notes.map(pair).join("")
+    + `</td></tr></table>`;
+  // The code stays out of the preview: it would show on a locked phone.
+  const preview = letter.row ? [letter.row.main, letter.row.side].filter(Boolean).join(" · ") : letter.lead[0]?.[0] ?? "";
+  return mailPage(letter.title[0], letter.title[1], preview, body);
+}
+
+function deliverLetter(env: TesterEnv, to: string, subject: string, letter: Letter): Promise<boolean> {
+  return deliverMail(env, to, subject, letterText(letter), letterHtml(letter));
 }
 
 /**
@@ -754,7 +899,7 @@ function section(title: string, lines: string[]): string[] {
 export async function ownerDailyReport(
   env: TesterEnv,
   now = Date.now(),
-): Promise<{ subject: string; text: string; untilMs: number; untilText: string } | null> {
+): Promise<{ subject: string; text: string; html: string; untilMs: number; untilText: string } | null> {
   const db = env.DB!;
   const untilMs = now;
   const untilText = sqlTime(untilMs);
@@ -762,7 +907,6 @@ export async function ownerDailyReport(
     .first<{ at_ms: number; at_text: string }>();
   const sinceMs = mark ? Number(mark.at_ms) : untilMs - DAY;
   const sinceText = mark ? mark.at_text : sqlTime(sinceMs);
-  const site = siteOrigin(env);
 
   const codes = await listed<{ name: string; contact: string; code: string }>(db,
     `SELECT p.name, p.contact, c.code FROM uji_promos c JOIN uji_people p ON p.id = c.person_id
@@ -811,34 +955,28 @@ export async function ownerDailyReport(
   const waitingMerch = await listed<{ n: number }>(db,
     `SELECT COUNT(*) AS n FROM merch_orders WHERE status = 'pending'`, []);
 
-  const lines = [
-    "Krida",
-    "",
-    "Yang baru sejak " + wib(sinceMs) + " WIB.",
-    "",
-    ...section("Kode ajakan baru (" + codes.length + ")", codes.map((row) => row.name + " (" + row.contact + ") · " + row.code)),
-    ...section("Laporan uji baru (" + reports.length + ")", reports.map((row) => row.name + " (" + row.contact + ") · " + row.summary)),
-    ...section("Pembelian partner baru (" + buys.length + ")", buys.map((row) => row.product + (row.state === "reversed" ? " · dikembalikan" : ""))),
-    ...section("Pengembalian partner (" + refunds.length + ")", refunds.map((row) => row.product)),
-    ...section("Pesanan partner siap ditinjau (" + ready.length + ")", ready.map((row) => row.code + " · " + row.product)),
-    ...section("Penarikan komisi baru (" + payouts.length + ")", payouts.map((row) =>
-      row.name + " · Rp" + row.amount.toLocaleString("id-ID") + " · " + row.method + " · ****" + row.last4)),
-    ...section("Pesanan merch baru (" + merch.length + ")", merch.map((row) => row.sku)),
-  ];
-  if (storeNew) lines.push("Pesanan toko baru: " + storeNew, "");
+  const sections: DigestSection[] = [
+    { title: "Kode ajakan baru", rows: codes.map((row) => ({ main: row.name, sub: row.contact, side: row.code })) },
+    { title: "Laporan uji baru", rows: reports.map((row) => ({ main: row.summary, sub: row.name + " · " + row.contact })) },
+    { title: "Pembelian partner baru", rows: buys.map((row) => ({ main: row.product, side: row.state === "reversed" ? "dikembalikan" : "" })) },
+    { title: "Pengembalian partner", rows: refunds.map((row) => ({ main: row.product })) },
+    { title: "Pesanan partner siap ditinjau", rows: ready.map((row) => ({ main: row.product, side: row.code })) },
+    { title: "Penarikan komisi baru", rows: payouts.map((row) => ({
+      main: row.name, sub: row.method + " · ****" + row.last4, side: "Rp" + row.amount.toLocaleString("id-ID"),
+    })) },
+    { title: "Pesanan merch baru", rows: merch.map((row) => ({ main: row.sku })) },
+  ].map((section) => ({ ...section, count: section.rows.length })).filter((section) => section.count);
+  if (storeNew) sections.push({ title: "Pesanan toko baru", count: storeNew, rows: [] });
 
   const waiting = [
-    Number(pendingReports[0]?.n ?? 0) ? Number(pendingReports[0]!.n) + " laporan uji" : "",
-    Number(waitingReady[0]?.n ?? 0) ? Number(waitingReady[0]!.n) + " pesanan partner" : "",
-    Number(waitingPay[0]?.n ?? 0) ? Number(waitingPay[0]!.n) + " penarikan" : "",
-    Number(waitingMerch[0]?.n ?? 0) ? Number(waitingMerch[0]!.n) + " pesanan merch" : "",
-  ].filter(Boolean);
-  if (waiting.length) lines.push("Masih menunggu: " + waiting.join(", ") + ".", "");
+    { label: "Laporan uji", count: Number(pendingReports[0]?.n ?? 0) },
+    { label: "Pesanan partner", count: Number(waitingReady[0]?.n ?? 0) },
+    { label: "Penarikan komisi", count: Number(waitingPay[0]?.n ?? 0) },
+    { label: "Pesanan merch", count: Number(waitingMerch[0]?.n ?? 0) },
+  ].filter((item) => item.count);
 
-  lines.push(site + "/uji/", site + "/ajak/", site + "/dashboard/");
-  if (merch.length || Number(waitingMerch[0]?.n ?? 0)) lines.push(site + "/merch/");
-
-  return { subject: "Laporan harian Krida", text: lines.join("\n"), untilMs, untilText };
+  const digest: Digest = { period: wib(sinceMs) + " – " + wib(untilMs) + " WIB", sections, waiting };
+  return { subject: "Laporan harian Krida", text: digestText(digest), html: digestHtml(digest), untilMs, untilText };
 }
 
 async function rememberReport(db: D1Database, atMs: number, atText: string): Promise<void> {
@@ -858,25 +996,24 @@ export async function sendOwnerReport(env: TesterEnv, now = Date.now()): Promise
     return;
   }
   if (!ownerEmail(env)) return;
-  const ok = await deliverMail(env, ownerEmail(env), report.subject, report.text);
+  const ok = await deliverMail(env, ownerEmail(env), report.subject, report.text, report.html);
   await logMail(env, report.subject, ok);
   if (ok) await rememberReport(env.DB, report.untilMs, report.untilText);
 }
 
-function resetLetter(link: string): string {
-  return [
-    "Krida",
-    "",
-    "Ada permintaan untuk mengganti kata sandi akun ini.",
-    "Someone asked to change the password for this account.",
-    "",
-    "Buka tautan ini dalam 30 menit:",
-    "Open this link within 30 minutes:",
-    link,
-    "",
-    "Kalau bukan kamu, abaikan surat ini. Kata sandi tidak berubah.",
-    "If this was not you, ignore this letter. The password stays as it is.",
-  ].join("\n");
+function resetLetter(link: string): Letter {
+  return {
+    title: ["Ganti kata sandi", "Change your password"],
+    lead: [
+      ["Ada permintaan untuk mengganti kata sandi akun ini.", "Someone asked to change the password for this account."],
+      ["Buka tautan ini dalam 30 menit.", "Open this link within 30 minutes."],
+    ],
+    button: { label: "Ganti kata sandi · Change password", url: link },
+    notes: [[
+      "Kalau bukan kamu, abaikan surat ini. Kata sandi tidak berubah.",
+      "If this was not you, ignore this letter. The password stays as it is.",
+    ]],
+  };
 }
 
 type Fields = {
@@ -1449,7 +1586,7 @@ async function postSocialEmail(request: Request, env: TesterEnv): Promise<Respon
     `INSERT INTO uji_email_codes (user_id, contact, code_hash, tries, expires) VALUES (?1, ?2, ?3, 0, ?4)
      ON CONFLICT(user_id) DO UPDATE SET contact = ?2, code_hash = ?3, tries = 0, expires = ?4`,
   ).bind(game.id, contact, await sha256hex(game.id + ":" + code), Date.now() + OTP_MINUTES * 60_000).run();
-  const ok = await deliverMail(env, contact, "Krida: kode masuk", emailCodeLetter(code));
+  const ok = await deliverLetter(env, contact, "Krida: kode masuk", emailCodeLetter(code));
   await logMail(env, "Kode masuk", ok);
   // The same answer whether or not the email has an account.
   return ok ? json({ ok: true, sent: true }, 200) : json({ error: "mail" }, 503);
@@ -1590,7 +1727,7 @@ async function postProveSend(request: Request, env: TesterEnv): Promise<Response
     `INSERT INTO uji_prove_codes (person_id, code_hash, tries, expires) VALUES (?1, ?2, 0, ?3)
      ON CONFLICT(person_id) DO UPDATE SET code_hash = ?2, tries = 0, expires = ?3`,
   ).bind(person.id, await sha256hex(person.id + ":" + code), Date.now() + OTP_MINUTES * 60_000).run();
-  const ok = await deliverMail(env, person.contact, "Krida: verifikasi email", proveCodeLetter(code));
+  const ok = await deliverLetter(env, person.contact, "Krida: verifikasi email", proveCodeLetter(code));
   await logMail(env, "Verifikasi email", ok);
   return ok ? json({ ok: true, proven: false, sent: true }, 200) : json({ error: "mail" }, 503);
 }
@@ -1742,7 +1879,7 @@ async function postForgot(request: Request, env: TesterEnv): Promise<Response> {
     ).bind(tokenHash, person.id),
   ]);
   const link = siteOrigin(env) + "/masuk/sandi/?t=" + token;
-  const ok = await deliverMail(env, contact, "Krida: ganti kata sandi", resetLetter(link));
+  const ok = await deliverLetter(env, contact, "Krida: ganti kata sandi", resetLetter(link));
   await logMail(env, "Reset kata sandi", ok);
   return json({ ok: true }, 200);
 }
@@ -2005,8 +2142,8 @@ async function payout(request: Request, env: TesterEnv): Promise<Response> {
     if (!await requestPayout(db, actor.id, v, destination)) return conflict();
     try {
       await tellOwner(env, "Penarikan komisi: Rp" + v.amount.toLocaleString("id-ID"),
-        actor.name + "\nRp" + v.amount.toLocaleString("id-ID") + " · " + v.method + " · ****" + v.number.slice(-4)
-        + "\n\n" + siteOrigin(env) + "/ajak/");
+        { main: actor.name, sub: v.method + " · ****" + v.number.slice(-4), side: "Rp" + v.amount.toLocaleString("id-ID") },
+        "/ajak/");
     } catch (e) {
       logError("payout.mail", e);
     }

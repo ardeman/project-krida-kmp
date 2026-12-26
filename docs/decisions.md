@@ -824,6 +824,10 @@ nothing new sends no mail. A partner withdrawal request and a new merch order st
 at once: each waits on the owner's confirmation. Admin step-up codes and the relay watch
 are unchanged.
 
+Since 2026-12-26 every relay mail is HTML with a plain-text copy, in the site's colors and
+fonts (`mailPage` in `relay/src/testers.ts`). The digest carries no links; a mail that asks for
+one action (password reset, withdrawal, merch order) has one button.
+
 ### Other apps card in the menu (owner, 2026-12-26)
 
 The menu's play column ends with a "More apps from Ardeman" / "Aplikasi lain dari Ardeman" card
