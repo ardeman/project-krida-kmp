@@ -169,6 +169,19 @@ sealed class Message {
         val target: Int? = null,
     ) : Message()
 
+    /**
+     * Nearby only, either way: "send me the moving picture of emoji [emoji] from byte [at]".
+     * Only for an avatar in this room; without it there is no answer. Older peers drop the type.
+     */
+    @Serializable
+    @SerialName("art_want")
+    data class ArtWant(val emoji: Int, val at: Int) : Message()
+
+    /** The answer to [ArtWant]: a slice ([data], Base64) of a picture of [size] bytes. */
+    @Serializable
+    @SerialName("art")
+    data class Art(val emoji: Int, val at: Int, val size: Int, val data: String) : Message()
+
     /** either side: leaving on purpose. */
     @Serializable
     @SerialName("bye")

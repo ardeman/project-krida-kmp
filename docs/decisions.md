@@ -288,6 +288,20 @@ in the same commit as the code.
   drawn in code (any of 12 shapes with independent background and symbol colours) or the
   Google profile picture; no photo uploads. Plan: step 10d in [online.md](online.md).
   Approved [mockup](mockups/profile.md).
+- **Emoji avatars** (owner, 2026-12-28): avatars are one of 178 emoji, in nine themes, on one of the 14 colours, or
+  the Google picture. One uniform set of pictures on every phone and the site (Noto Emoji), not
+  the system font. Every avatar moves by itself while its owner has Krida Plus (Remove ads does
+  not count) and stands still otherwise; there is no still or moving choice. The relay decides
+  it for accounts. The movement is Google's (Animated Noto Emoji, CC BY 4.0, credited on the
+  terms page), at 112 px and 10 frames a second. Only the still pictures ship in the app (0.4 MB),
+  as in Catat Saja: a phone downloads a moving one (about 45 KB) from the site when it first
+  shows and keeps it, and shows the still one until then. In a nearby room without internet the
+  phones pass on the moving avatars in use there, nothing else (protocol.md). A phone accepts
+  only a picture with the digest the app knows, so a published one never changes. Every emoji in
+  the list needs an animation in that set. The twelve shapes players had picked show as the matching
+  emoji on the same background; the stored value stays so older apps still draw the shape. This
+  replaces the shape and symbol pickers. Computers keep their icon. Movement stops with reduced
+  motion, off screen, in the background and below 24 dp.
 - **Computer seats** (2026-11-16, names updated 2026-12-10): every game picks a short
   Indonesian given name from shared `BotNames` (unique in the room; suffix if the pool is
   exhausted), assigns `Avatar.botMix(seat)` on the wire, and shows a desktop/computer icon

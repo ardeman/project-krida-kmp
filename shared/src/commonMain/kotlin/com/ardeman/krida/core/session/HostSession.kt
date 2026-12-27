@@ -107,6 +107,24 @@ class HostSession<S, M>(
     /** True in an online room: [pingLinks] then spares the relay ([LinkQuality.RELAY_PING_MS]). */
     var relayed: Boolean = false
 
+    private var share: AvatarShare? = null
+
+    /** Nearby rooms: lets phones here pass on the moving avatars in use ([AvatarShare]). */
+    fun shareAvatars(files: AvatarFiles) {
+        share = AvatarShare(files, clock, ::send)
+    }
+
+    /** Once a second while the room waits; [pingLinks] does it during a game. */
+    fun tickAvatars() {
+        val share = share ?: return
+        val holders = LinkedHashMap<Int, String>()
+        for (s in seats) {
+            val peer = s.peer?.takeIf { s.connected } ?: continue
+            AvatarShare.moving(s.avatar)?.let { holders.getOrPut(it) { peer } }
+        }
+        share.tick(holders)
+    }
+
     init {
         transport.setListener(this)
     }
@@ -351,6 +369,7 @@ class HostSession<S, M>(
      * second ticker (the session has no timers of its own); online most calls send nothing.
      */
     fun pingLinks() {
+        tickAvatars()
         val t = clock()
         remotePeers().filter { LinkQuality.pingDue(relayed, pingAtByPeer[it], t) }.forEach {
             pingAtByPeer[it] = t
@@ -402,6 +421,8 @@ class HostSession<S, M>(
             is Message.Claim -> handleClaim(peer, msg)
             is Message.Ping -> send(peer, Message.Pong(msg.t))
             is Message.Pong -> recordRtt(peer, msg.t)
+            is Message.ArtWant -> if (peer in remotePeers()) share?.onWant(peer, msg, AvatarShare.moving(players))
+            is Message.Art -> share?.onArt(peer, msg)
             is Message.Bye -> onPeerDisconnected(peer)
             else -> Unit // host ignores host->guest messages
         }

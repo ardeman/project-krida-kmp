@@ -12,7 +12,7 @@ import { PARTNER_SCHEMA, attachPartner, attribution, canClaimPartner, claimPartn
  * Apple's keys. The website signs in with Apple through the same relay (a Services ID
  * grouped under the app's App ID, so Apple gives the same user id as in the app).
  */
-import { googlePicture, parseMix, resolvedAvatar } from "./avatar";
+import { googlePicture, resolvedAvatar, shownAvatar, stillAvatar } from "./avatar";
 import type { Env } from "./index";
 import { INVITE_MS, type Invite } from "./inbox";
 import { logError } from "./log";
@@ -353,7 +353,7 @@ async function exchange(db: D1Database, input: Record<string, unknown>): Promise
     return fail(401, "bad_code");
   }
   const user = await db.prepare(
-    "SELECT id, name, provider, avatar, picture FROM users WHERE id = ?",
+    `SELECT u.id, u.name, u.provider, ${shownAvatar("u")} AS avatar, u.picture FROM users u WHERE u.id = ?`,
   ).bind(pending.user_id).first<User>();
   return user ? json({ token: await newSession(db, user.id), user: publicUser(user) }) : fail(401, "bad_code");
 }
@@ -621,7 +621,7 @@ async function authed(db: D1Database, request: Request): Promise<User | null> {
   if (!token) return null;
   const hash = await sha256(token);
   const row = await db.prepare(
-    `SELECT u.id, u.name, u.provider, u.avatar, u.picture, COALESCE(s.last_used, s.created_at) AS used, s.platform
+    `SELECT u.id, u.name, u.provider, ${shownAvatar("u")} AS avatar, u.picture, COALESCE(s.last_used, s.created_at) AS used, s.platform
      FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,
   ).bind(hash).first<User & { used: number; platform: string | null }>();
   if (!row) return null;
@@ -679,21 +679,23 @@ async function patchMe(db: D1Database, request: Request, input: Record<string, u
     if (!name) return fail(400, "bad_name");
   }
 
-  let avatar = user.avatar ?? "";
+  // Null keeps the stored one: `user.avatar` is what others see, not what is stored.
+  let avatar: string | null = null;
   if (hasAvatar) {
     const raw = input.avatar;
     if (raw === "g") {
       if (user.provider !== "google" || !googlePicture(user.picture)) return fail(400, "bad_avatar");
       avatar = "g";
-    } else if (typeof raw === "string" && parseMix(raw)) {
-      avatar = raw;
+    } else if (typeof raw === "string" && stillAvatar(raw)) {
+      avatar = stillAvatar(raw);
     } else {
       return fail(400, "bad_avatar");
     }
   }
 
   const row = await db.prepare(
-    "UPDATE users SET name = ?, avatar = ? WHERE id = ? RETURNING id, name, provider, avatar, picture",
+    `UPDATE users SET name = ?, avatar = COALESCE(?, avatar) WHERE id = ?
+     RETURNING id, name, provider, ${shownAvatar("users")} AS avatar, picture`,
   ).bind(name, avatar, user.id).first<User>();
   return row ? json({ user: publicUser(row) }) : fail(500, "failed");
 }
@@ -724,7 +726,7 @@ async function upsertUser(
      ON CONFLICT (provider, sub) DO UPDATE SET
        name = CASE WHEN excluded.name != '' THEN excluded.name ELSE users.name END,
        picture = CASE WHEN excluded.picture IS NOT NULL THEN excluded.picture ELSE users.picture END
-     RETURNING id, name, provider, avatar, picture`,
+     RETURNING id, name, provider, ${shownAvatar("users")} AS avatar, picture`,
   ).bind(candidate, provider, sub, name, picture, now);
   const user = partner
     ? (await db.batch<User>([upsert, attribution(db, candidate, partner, now)]))[0].results[0]
@@ -753,7 +755,7 @@ interface FriendRow {
 
 async function listFriends(db: D1Database, user: User): Promise<Response> {
   const rows = await db.prepare(
-    `SELECT u.id, u.name, u.avatar, u.picture FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END
+    `SELECT u.id, u.name, ${shownAvatar("u")} AS avatar, u.picture FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ?1 THEN f.b ELSE f.a END
      WHERE f.a = ?1 OR f.b = ?1 ORDER BY u.name COLLATE NOCASE, u.id`,
   ).bind(user.id).all<FriendRow>();
   return json({
@@ -777,7 +779,7 @@ async function addFriend(db: D1Database, user: User, input: Record<string, unkno
   if ((tries?.count ?? 0) > ADD_TRIES) return fail(429, "too_many_tries");
 
   const friend = await db.prepare(
-    "SELECT u.id, u.name, u.avatar, u.picture FROM friend_codes c JOIN users u ON u.id = c.user_id WHERE c.code = ?",
+    `SELECT u.id, u.name, ${shownAvatar("u")} AS avatar, u.picture FROM friend_codes c JOIN users u ON u.id = c.user_id WHERE c.code = ?`,
   ).bind(code).first<FriendRow>();
   if (!friend) return fail(404, "code_not_found");
   if (friend.id === user.id) return fail(400, "own_code");
@@ -1253,7 +1255,7 @@ async function ensureSchema(db: D1Database): Promise<void> {
 /** API shape for the signed-in user: resolved avatar, plus picture for the Google picker. */
 function publicUser(user: User): Record<string, string> {
   const out: Record<string, string> = { id: user.id, name: user.name, provider: user.provider };
-  const avatar = resolvedAvatar(user.avatar, user.picture);
+  const avatar = resolvedAvatar(user.avatar, user.picture, user.id);
   if (avatar) out.avatar = avatar;
   const picture = googlePicture(user.picture);
   if (user.provider === "google" && picture) out.picture = picture;
@@ -1263,7 +1265,7 @@ function publicUser(user: User): Record<string, string> {
 /** Friend / invite `from`: id, name, and resolved avatar when set. */
 function publicFriend(row: { id: string; name: string; avatar?: string; picture?: string | null }): { id: string; name: string; avatar?: string } {
   const out: { id: string; name: string; avatar?: string } = { id: row.id, name: row.name };
-  const avatar = resolvedAvatar(row.avatar ?? "", row.picture ?? null);
+  const avatar = resolvedAvatar(row.avatar ?? "", row.picture ?? null, row.id);
   if (avatar) out.avatar = avatar;
   return out;
 }

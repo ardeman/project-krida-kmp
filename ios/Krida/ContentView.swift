@@ -230,7 +230,7 @@ struct ContentView: View {
             } else if joining {
                 JoinScreen(code: $roomCode, online: joinOnline, lan: joinLan, error: joinError, onScan: scanRoomQr, onJoin: joinRoom, onBack: { joining = false; joinError = nil })
             } else if showingAccount {
-                AccountScreen(onBack: { showingAccount = false })
+                AccountScreen(onBack: { showingAccount = false }, onOpenPlus: { showingAccount = false; showingShop = true })
             } else if showingRanks {
                 RanksScreen(game: quickMatchGame, onBack: { showingRanks = false; showingProgress = true })
             } else if showingCups {

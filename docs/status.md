@@ -1,9 +1,16 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-12-27.
+file in the same commit when an item is done or a new one comes up. Last updated 2026-12-28.
 
 ## Next
+
+- **Emoji avatars (2026-12-28):** built on Android, iOS, the relay and the site's user list
+  ([decisions.md](decisions.md)); relay and site deploy with the push on 2026-12-28. The relay and the site must be
+  live before the app release that has it. Open: a save from a signed-in phone, a moving avatar with a real
+  Plus account, a room between a new and an old app, passing a moving avatar on over real
+  Bluetooth, and a first download from the live site. Also open:
+  `relay/scripts/smoke-accounts.mjs` stops at its first call, `POST /v1/testers/promo` (404).
 
 - **Registered users page (2026-12-24):** owner-only list at `/dashboard/user/` with search, filters
   and pages from the relay ([decisions.md](decisions.md)). The apps now send phone model, OS and app

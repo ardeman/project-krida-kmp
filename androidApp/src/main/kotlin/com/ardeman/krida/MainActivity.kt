@@ -539,7 +539,10 @@ class MainActivity : ComponentActivity() {
                             online = joinOnline,
                             lan = joinLan,
                         )
-                        showingAccount -> AccountScreen(onBack = { showingAccount = false })
+                        showingAccount -> AccountScreen(
+                            onBack = { showingAccount = false },
+                            onOpenPlus = { showingAccount = false; showingShop = true },
+                        )
                         showingProgress -> com.ardeman.krida.progress.ProgressScreen(
                             onBack = { showingProgress = false },
                             onOpenShop = { showingProgress = false; showingShop = true },

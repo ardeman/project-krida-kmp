@@ -2,41 +2,58 @@ import Shared
 import SwiftUI
 
 private enum AvatarTab: CaseIterable {
-    case shape, background, symbol
+    case emoji, background
 
     var title: LocalizedStringKey {
         switch self {
-        case .shape: "Shape"
+        case .emoji: "Emoji"
         case .background: "Background"
-        case .symbol: "Symbol"
         }
     }
 }
 
-/// Edit profile: name field on the left, shape / background / symbol picker on the right
+/// Edit profile: name field on the left, emoji and background picker on the right
 /// (docs/mockups/profile.md). Same as Android (`account/AccountEdit.kt`).
 struct AccountEdit: View {
     let user: Account.User
     let onDone: () -> Void
+    let onOpenPlus: () -> Void
     @ObservedObject private var account = Account.shared
+    @ObservedObject private var plus = PlusStore.shared
     @Environment(\.uiScale) private var s
     @Environment(\.tallWindow) private var tall
 
     @State private var name: String
-    @State private var mix: Avatar.Mix
+    @State private var emoji: Avatar.Emoji
     @State private var useGoogle: Bool
-    @State private var tab: AvatarTab = .shape
+    @State private var tab: AvatarTab = .emoji
+    @State private var theme: Avatar.Theme
+    private let initial: Avatar.Emoji
 
-    init(user: Account.User, onDone: @escaping () -> Void) {
+    init(user: Account.User, onDone: @escaping () -> Void, onOpenPlus: @escaping () -> Void) {
         self.user = user
         self.onDone = onDone
-        let initial: Avatar.Mix = {
-            if let mix = Avatar.shared.parseMix(value: user.avatar) { return mix }
-            return Avatar.shared.defaultMix(accountId: user.id)
-        }()
+        self.onOpenPlus = onOpenPlus
+        let shown = Avatar.shared.resolve(avatar: user.avatar, accountId: user.id, picture: user.picture)
+        initial = (shown as? Avatar.ResolvedPicture)?.emoji ?? Avatar.shared.defaultMix(accountId: user.id).emoji
         _name = State(initialValue: user.name)
-        _mix = State(initialValue: initial)
+        _emoji = State(initialValue: initial)
+        _theme = State(initialValue: Avatar.ThemeCompanion.shared.of(emoji: initial.emoji))
         _useGoogle = State(initialValue: Avatar.shared.isGooglePictureUrl(value: user.avatar))
+    }
+
+    private var hadGoogle: Bool { Avatar.shared.isGooglePictureUrl(value: user.avatar) }
+
+    /// Only a new pick is sent, so a shape from an older app stays one until then.
+    private var newAvatar: String? {
+        if useGoogle && google { return hadGoogle ? nil : Avatar.shared.GOOGLE }
+        return hadGoogle || emoji.emoji != initial.emoji || emoji.background != initial.background ? emoji.encode() : nil
+    }
+
+    private func pick(_ choice: Avatar.Emoji) {
+        emoji = choice
+        useGoogle = false
+        account.profileError = nil
     }
 
     private var google: Bool {
@@ -62,7 +79,7 @@ struct AccountEdit: View {
             if useGoogle, let picture = user.picture, google {
                 AvatarBadge(avatar: picture, accountId: user.id, picture: picture, size: 64)
             } else {
-                AvatarBadge(avatar: mix.encode(), accountId: user.id, size: 64)
+                AvatarBadge(avatar: shown(emoji.emoji).encode(), accountId: user.id, size: 64)
             }
             nameField
             Text("Friends and players in your rooms see this.")
@@ -79,8 +96,7 @@ struct AccountEdit: View {
                     .disabled(account.savingProfile)
                 Button {
                     Task {
-                        let avatar = useGoogle && google ? Avatar.shared.GOOGLE : mix.encode()
-                        if await account.saveProfile(name: name.trimmingCharacters(in: .whitespacesAndNewlines), avatar: avatar) {
+                        if await account.saveProfile(name: name.trimmingCharacters(in: .whitespacesAndNewlines), avatar: newAvatar) {
                             onDone()
                         }
                     }
@@ -149,18 +165,10 @@ struct AccountEdit: View {
             }
             ScrollView {
                 switch tab {
-                case .shape: shapeGrid
+                case .emoji: emojiChoices
                 case .background:
-                    colourGrid(selected: Int(mix.background), forbidden: Int(mix.symbol)) { i in
-                        mix = Avatar.Mix(shape: mix.shape, background: Int32(i), symbol: mix.symbol)
-                        useGoogle = false
-                        account.profileError = nil
-                    }
-                case .symbol:
-                    colourGrid(selected: Int(mix.symbol), forbidden: Int(mix.background)) { i in
-                        mix = Avatar.Mix(shape: mix.shape, background: mix.background, symbol: Int32(i))
-                        useGoogle = false
-                        account.profileError = nil
+                    colourGrid(selected: Int(emoji.background)) { i in
+                        pick(Avatar.Emoji(emoji: emoji.emoji, background: Int32(i), animated: emoji.animated))
                     }
                 }
             }
@@ -193,29 +201,106 @@ struct AccountEdit: View {
         .nearbyCard(s)
     }
 
+    /// `index` on the picked background, moving as this account's avatar does.
+    private func shown(_ index: Int32) -> Avatar.Emoji {
+        Avatar.Emoji(emoji: index, background: emoji.background, animated: plus.benefits)
+    }
+
+    private var emojiChoices: some View {
+        VStack(alignment: .leading, spacing: 10 * s) {
+            if !plus.benefits {
+                // Every avatar moves with Plus; a tap opens the Plus card.
+                Button {
+                    Sounds.shared.play(.tap)
+                    onOpenPlus()
+                } label: {
+                    Text("Your avatar moves with Krida Plus. See Plus")
+                        .font(Theme.font(13 * s, .bold))
+                        .foregroundStyle(Theme.accent)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 8 * s)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            themeRow
+            emojiGrid
+        }
+    }
+
+    /// The emoji themes; one shows at a time.
+    private var themeRow: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6 * s) {
+                    ForEach(Avatar.Theme.entries, id: \.name) { t in
+                        let on = t == theme
+                        Button {
+                            Sounds.shared.play(.tap)
+                            theme = t
+                        } label: {
+                            Text(title(t))
+                                .font(Theme.font(13 * s, .heavy))
+                                .foregroundStyle(on ? Theme.ink : Theme.muted)
+                                .padding(.horizontal, 12 * s)
+                                .padding(.vertical, 8 * s)
+                                .clayChip(Capsule(), on: on)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                        .id(t.name)
+                    }
+                }
+                .padding(.vertical, Clay.chipRoom * s)
+            }
+            .clipped()
+            .padding(.vertical, -Clay.chipRoom * s)
+            .onAppear { proxy.scrollTo(theme.name) }
+            .onChange(of: theme.name) { _, name in withAnimation { proxy.scrollTo(name) } }
+        }
+    }
+
+    private func title(_ theme: Avatar.Theme) -> LocalizedStringKey {
+        switch theme {
+        case .faces: "Faces"
+        case .gestures: "Gestures"
+        case .animals: "Animals"
+        case .nature: "Nature"
+        case .food: "Food"
+        case .play: "Activities"
+        case .travel: "Travel"
+        case .things: "Things"
+        default: "Symbols"
+        }
+    }
+
     /// Six across so a half-width card on a narrow landscape phone does not clip.
     /// Badge sizes are unscaled; `AvatarBadge` applies `uiScale`.
-    private var shapeGrid: some View {
-        avatarChoiceGrid(count: Int(Avatar.shared.SHAPE_COUNT), columns: 6) { shape in
-            let selected = shape == Int(mix.shape)
-            let cellMix = Avatar.Mix(shape: Int32(shape), background: mix.background, symbol: mix.symbol)
+    private var emojiGrid: some View {
+        avatarChoiceGrid(count: theme.emoji.count, columns: 6) { place in
+            let choice = shown(theme.emoji[place].int32Value)
+            let selected = !useGoogle && choice.emoji == emoji.emoji
             Button {
                 Sounds.shared.play(.tap)
-                mix = cellMix
-                useGoogle = false
-                account.profileError = nil
+                pick(choice)
             } label: {
-                AvatarBadge(avatar: cellMix.encode(), size: selected ? 34 : 40, ring: selected)
+                AvatarBadge(avatar: choice.encode(), size: selected ? 34 : 40, ring: selected)
                     .frame(maxWidth: .infinity)
                     .frame(height: 44 * s)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: character(choice)))
+            .accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
 
-    private func colourGrid(selected: Int, forbidden: Int, onPick: @escaping (Int) -> Void) -> some View {
+    private func character(_ choice: Avatar.Emoji) -> String {
+        UInt32(Avatar.shared.EMOJI[Int(choice.emoji)], radix: 16).flatMap(Unicode.Scalar.init).map { String(Character($0)) } ?? ""
+    }
+
+    private func colourGrid(selected: Int, onPick: @escaping (Int) -> Void) -> some View {
         avatarChoiceGrid(count: Int(Avatar.shared.COLOUR_COUNT), columns: 7) { i in
-            let disabled = i == forbidden
             let on = i == selected
             let argb = Avatar.shared.COLOURS.get(index: Int32(i))
             let side = (on ? 34 : 40) * s
@@ -230,10 +315,8 @@ struct AccountEdit: View {
                     .overlay { if on { Circle().stroke(Theme.accent, lineWidth: 3 * s) } }
                     .frame(maxWidth: .infinity)
                     .frame(height: 44 * s)
-                    .opacity(disabled ? 0.25 : 1)
             }
             .buttonStyle(.plain)
-            .disabled(disabled)
         }
     }
 

@@ -3,7 +3,7 @@
  * /v1/testers/users` (docs/protocol.md), and the phone each signed-in session reports. The search text travels in the body, so names never
  * end up in a URL.
  */
-import { defaultMix, resolvedAvatar } from "./avatar";
+import { defaultMix, resolvedAvatar, shownAvatar } from "./avatar";
 import type { Presence } from "./inbox";
 import { gamesOfProgress, parseGames } from "./installs";
 import { APPLE_MODELS } from "./apple-models";
@@ -176,7 +176,7 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
   }
   const [rows, total] = await Promise.all([
     db.prepare(
-      `SELECT ${sort.key} AS key, u.id, u.name, u.provider, u.avatar, u.picture, u.created_at AS created,
+      `SELECT ${sort.key} AS key, u.id, u.name, u.provider, ${shownAvatar("u")} AS avatar, u.picture, u.created_at AS created,
          ${ACTIVE} AS active,
          ${PLATFORM} AS platform, COALESCE(u.i_model, d.model) AS model, COALESCE(u.i_os, d.os) AS os,
          COALESCE(u.i_app, d.app) AS app, u.i_games AS games, ${PLUS} AS plus
@@ -195,7 +195,7 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
   const current = await Promise.all(list.map((u) => (u.provider !== "none" && u.active !== null && u.active > now - 2 * DAY_MS ? presence(u.id) : OFFLINE)));
   return {
     // Ids stay here, except inside the cursor and the short tag of an app without an account.
-    users: list.map(({ id, key: _, plus, avatar, picture, games, ...user }, i) => ({ ...user, ...(user.provider === "none" ? { tag: id.slice(0, 4).toUpperCase() } : {}), games: user.provider === "none" ? parseGames(games) : gamesOfProgress(progress.get(id)), model: user.model && readableModel(user.model), avatar: resolvedAvatar(avatar ?? "", picture) ?? defaultMix(id), online: current[i].online, playing: current[i].playing, plus: plus === 1, plusTest: plus === 2 })),
+    users: list.map(({ id, key: _, plus, avatar, picture, games, ...user }, i) => ({ ...user, ...(user.provider === "none" ? { tag: id.slice(0, 4).toUpperCase() } : {}), games: user.provider === "none" ? parseGames(games) : gamesOfProgress(progress.get(id)), model: user.model && readableModel(user.model), avatar: resolvedAvatar(avatar ?? "", picture, id) ?? defaultMix(id), online: current[i].online, playing: current[i].playing, plus: plus === 1, plusTest: plus === 2 })),
     next: rows.results.length > USERS_PAGE ? `${last.key}.${last.id}` : null,
     ...(total ? { total: Math.min(total.n, USERS_COUNT_MAX), more: total.n > USERS_COUNT_MAX } : {}),
   };

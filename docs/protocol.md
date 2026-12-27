@@ -80,10 +80,17 @@ grants it when no other seat holds it and the game has not started, and answers 
 game's state when it starts. Older guests ignore the field; older hosts drop the `color`
 message, so the guest keeps its colour.
 
-`avatar` (optional) is the signed-in player's drawn mix (`{shape}-{bg}-{fg}`) or Google
-picture URL, sent in `hello` and copied onto that seat in `players`. Unsigned seats, bots and
+`avatar` (optional) is the signed-in player's emoji (`e{emoji}-{bg}`, or `a{emoji}-{bg}` when it
+moves), a shape picked in an older app (`{shape}-{bg}-{fg}`, with a zero in front, `03-4-13`,
+when it moves) or a Google picture URL, sent in `hello` and copied onto that seat in `players`. Unsigned seats, bots and
 older peers leave it out; phones then show the numbered seat mark. On rejoin the host takes
-the latest name and avatar from `hello`.
+the latest name and avatar from `hello`. Emoji avatars came after 1.0.24: older apps don't know
+the value and show the neutral person mark in rooms, and the account's default mix in the
+friends list. Newer apps draw a shape as its matching emoji on the same background
+(`Avatar.Mix.emoji`), while the value itself stays, so older apps keep drawing the shape. An
+emoji index a phone doesn't know falls back the same way; the list only grows at the end.
+Older apps read the zero in front as the same shape. The host does not check
+who has Plus for a moving avatar, as with `cosmetics`.
 
 `cosmetics` (optional) is the seat's equipped looks (`frame`, `title`, `emotes`, `dice`,
 `congklakBoard`, `congklakSeeds`, `ludoPawns`, `ularBoard`, `gapleTiles`, `kapalShips`,
@@ -185,6 +192,17 @@ type; no protocol bump.
 A guest sends `{type:"claim",id,target?}`; claims that need a target require `target` (a
 living seat other than the sender). The host checks id/target, enforces a 3 s cooldown per
 seat, fills `seat`, and fans out. Older peers drop the unknown type; no protocol bump.
+
+`art_want` and `art` pass on moving avatar pictures in a nearby room (Bluetooth or Wi-Fi, never
+the relay), so avatars also move without internet. A phone that lacks the picture of a moving
+emoji in `players` sends `{type:"art_want",emoji,at}`: a guest to the host, the host to the guest
+who wears it. The answer is `{type:"art",emoji,at,size,data}`, `data` being up to 540 bytes from
+byte `at` in Base64 and `size` the whole file (at most 200,000 bytes). The asker sends the next
+`art_want` only after each answer, so a move waits behind one slice at most. A phone answers only
+for an emoji that moves in this room (a guest: its own) and that it has, and stays silent
+otherwise; the asker tries three times 4 s apart, then rests 20 s. It keeps the file only when it
+matches `Avatar.motionDigest`. Still avatars and Google pictures send nothing. Older peers drop
+both types; no protocol bump. Code: `AvatarShare`.
 
 In game `penyusup` the same `claim` message uses the `PenyusupClaims` catalog instead:
 `suspect`, `trust`, `odd_clue`, `too_vague` (all need `target`) and `know_word`.
@@ -518,12 +536,16 @@ creation time. For Partner codes we compare the provider email if supplied but d
 
 `user` is `{id, name, provider, avatar?, picture?}` with `provider` `"apple"` or `"google"`;
 `name` may be empty (the apps then show "Player"). `avatar` is absent until the player picks
-one: then it is a mix `{shape}-{bg}-{fg}` (shape `0`–`11`, colour `0`–`13`, background ≠
-symbol) or, when they chose the Google picture, that picture's URL. `picture` is only for
+one: then it is an emoji `e{emoji}-{bg}` (emoji `0`–`177`, colour `0`–`13`), `a{emoji}-{bg}`
+when it moves, a mix `{shape}-{bg}-{fg}` from an older app (shape `0`–`11`,
+background ≠ symbol) or, when they chose the Google picture, that picture's URL. `picture` is only for
 Google accounts (the current Google profile picture URL) so the edit screen can offer it;
 clients load a picture only from `https://lh3.googleusercontent.com/`. `PATCH /v1/me` takes
-`avatar` as the mix string or `"g"` (Google picture; refused for Apple, or when no picture
-is stored); `name` is trimmed and cut to 24 characters and may not be empty. `token` is 32
+`avatar` as the emoji or mix string or `"g"` (Google picture; refused for Apple, or when no picture
+is stored). Players pick only the emoji. While an account has Plus (`active` or `grace`;
+Remove ads does not count) every reply gives its avatar in the moving form, the default mix
+included; the relay stores only the still form, whichever is sent. Leave `avatar` out
+to keep it; `name` is trimmed and cut to 24 characters and may not be empty. `token` is 32
 random bytes, base64url; the relay stores only its hash. The Apple identity token is checked
 against Apple's keys (issuer, audience = the store bundle id or the debug bundle id, expiry).
 The Google flow runs in the browser with the relay as the OAuth client; the app's code works
@@ -801,7 +823,7 @@ or `idle` for none in 30 days), `plus: true`, `sort`
 (`joined`, the default, `active`, both newest first, `name`, or `joined_asc`, `active_asc`,
 `name_desc`), and `cursor`, which belongs to the same `sort`. It answers `{users: [{name, provider,
 avatar, created, active, online, playing, platform, model, os, app, plus, plusTest, games, tag?}], next, total, more}`: times in ms, `active` the last signed-in request (to within 10 minutes), null
-without a session, phone fields null when not known. `avatar` is what the app shows: a mix, the Google
+without a session, phone fields null when not known. `avatar` is what the app shows: an emoji, a mix, the Google
 picture URL the player chose, or the account's default mix. `next` is the cursor of the next page or null;
 `online`: the app is open now, that is, its invites inbox socket is open (up to 1.0.21 a
 board or lobby closes it); `playing`: one of its sockets last sent `status` with `playing: true`.

@@ -115,5 +115,6 @@ object PlusStore {
         status = next
         periodEnd = end
         com.ardeman.krida.ads.Ads.onPlusChanged(benefits)
+        Account.plusChanged(benefits)
     }
 }

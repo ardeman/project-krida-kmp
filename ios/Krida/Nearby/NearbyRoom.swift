@@ -77,6 +77,7 @@ final class NearbyRoom: ObservableObject {
     private var addBotAction: ((String) -> Void)?
     private var removeBotAction: ((Int) -> Void)?
     private var notFoundTask: Task<Void, Never>?
+    private var avatarTask: Task<Void, Never>?
     /// What the host chose, for `retry`.
     private var hostGame: Game?
 
@@ -142,6 +143,7 @@ final class NearbyRoom: ObservableObject {
         RankedRoom.shared.clear()
         CupMatchRoom.shared.clear()
         notFoundTask?.cancel()
+        avatarTask?.cancel()
         // A guest leaving the lobby gives up its seat; leaving a running game (the tables
         // handle that) or a search keeps it to come back to. Same as Android.
         if !isHost, !playing, stage == .lobby { LastRoom.shared.clear(code) }
@@ -189,12 +191,28 @@ final class NearbyRoom: ObservableObject {
                 self.players.count == self.quickMatchTarget &&
                 self.players.filter { !$0.bot }.count >= self.quickMatchExpectedHumans)
         }
+        if !online {
+            session.shareAvatars(files: SharedAvatarFiles())
+            tickAvatars { [weak session] in session?.tickAvatars() }
+        }
         _ = session.addLocalPlayer(
             name: Self.seatName, platform: .ios, avatar: Self.seatAvatar,
             cosmetics: CosmeticsStore.shared.wire()
         )
         pickColorAction = { [weak session] in _ = session?.setColor(seat: 0, color: Int32($0)) }
         return session
+    }
+
+    /// Passes on moving avatars while the room waits; during a game the table's pings do it.
+    private func tickAvatars(_ tick: @escaping () -> Void) {
+        avatarTask?.cancel()
+        avatarTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, let self, !self.playing, !self.failed else { return }
+                tick()
+            }
+        }
     }
 
     private func guestSession<S: AnyObject, M: AnyObject>(_ rules: any GameRules, join: GuestJoin) -> GuestSession<S, M> {
@@ -221,6 +239,10 @@ final class NearbyRoom: ObservableObject {
             self.ranked = session?.lobbyRanked ?? false
             RankedRoom.shared.arm(code: self.code, ranked: self.online && self.ranked && !list.contains { $0.bot })
             self.stage = .lobby
+        }
+        if !online {
+            session.shareAvatars(files: SharedAvatarFiles())
+            tickAvatars { [weak session] in session?.tickAvatars() }
         }
         session.onRejected = { [weak self] in self?.rejected($0) }
         // Online retries within grace; relayClosed ends the lobby. Nearby/LAN still use lost().

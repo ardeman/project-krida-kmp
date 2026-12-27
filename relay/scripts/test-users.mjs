@@ -305,6 +305,20 @@ test("each player comes with the avatar the app shows", async () => {
   assert.ok(users.every((u) => !("picture" in u) && !("id" in u)));
 });
 
+test("avatars move while their owner has Plus", async () => {
+  const { raw, db } = await database();
+  const user = raw.prepare("INSERT INTO users (id,name,provider,created_at,avatar) VALUES (?,?,'google',?,?)");
+  user.run("none", "None", NOW, "e3-1");
+  user.run("plus", "Plus", NOW - 1, "e35-1");
+  user.run("ended", "Ended", NOW - 2, "e3-1");
+  user.run("shape", "Shape", NOW - 3, "11-4-13");
+  user.run("user-abc", "Never picked", NOW - 4, "");
+  user.run("user-xyz", "Unknown", NOW - 5, "e178-0");
+  raw.exec("INSERT INTO plus (user_id,status) VALUES ('plus','grace'),('ended','expired'),('shape','active'),('user-abc','active')");
+  const { users } = await usersPage(db, {}, NOW);
+  assert.deepEqual(users.map((u) => u.avatar), ["e3-1", "a35-1", "e3-1", "011-4-13", "00-0-12", "9-0-2"]);
+});
+
 const PHONE = "00000000-0000-4000-8000-000000000001";
 const id = (n) => `${n.toString(16).padStart(4, "0")}0000-0000-4000-8000-000000000000`;
 

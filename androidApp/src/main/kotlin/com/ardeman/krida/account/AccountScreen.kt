@@ -99,7 +99,7 @@ private fun GoogleButton(onClick: () -> Unit, enabled: Boolean, modifier: Modifi
  * the Friends card sits beside it; Edit opens the name and avatar picker (docs/mockups/profile.md).
  */
 @Composable
-fun AccountScreen(onBack: () -> Unit) {
+fun AccountScreen(onBack: () -> Unit, onOpenPlus: () -> Unit) {
     val context = LocalContext.current
     val user = Account.user
     var confirmingDelete by remember { mutableStateOf(false) }
@@ -119,7 +119,7 @@ fun AccountScreen(onBack: () -> Unit) {
     LaunchedEffect(user?.id) { Account.loadFriends(); editing = false }
     NearbyFrame(stringResource(R.string.account_title), subtitle(true), true, back, leave) {
         if (editing && user != null) {
-            AccountEdit(user, onDone = { editing = false })
+            AccountEdit(user, onDone = { editing = false }, onOpenPlus = onOpenPlus)
             return@NearbyFrame
         }
         val hug = !withFriends && LocalTallWindow.current

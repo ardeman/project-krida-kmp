@@ -35,6 +35,7 @@ private struct AppleButtonStyle: ButtonStyle {
 /// the Friends card sits beside it; Edit opens the name and avatar picker (docs/mockups/profile.md).
 struct AccountScreen: View {
     let onBack: () -> Void
+    let onOpenPlus: () -> Void
     @ObservedObject private var account = Account.shared
     @State private var confirmingDelete = false
     @State private var editing = ProcessInfo.processInfo.arguments.contains("-openProfileEdit")
@@ -66,7 +67,7 @@ struct AccountScreen: View {
             else { onBack() }
         }) {
             if editing, let user = account.user {
-                AccountEdit(user: user, onDone: { editing = false })
+                AccountEdit(user: user, onDone: { editing = false }, onOpenPlus: onOpenPlus)
             } else if withFriends {
                 // Scrolls only when the card is too short for it (large text, small phones).
                 ViewThatFits(in: .vertical) {

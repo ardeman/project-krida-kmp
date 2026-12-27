@@ -74,5 +74,6 @@ final class PlusStore: ObservableObject {
         status = next
         self.periodEnd = periodEnd
         Ads.shared.onPlusChanged(benefits: benefits)
+        Account.shared.plusChanged(benefits: benefits)
     }
 }

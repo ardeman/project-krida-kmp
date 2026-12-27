@@ -76,6 +76,19 @@ class GuestSession<S, M>(
     /** True in an online room: [pingLinks] then spares the relay ([LinkQuality.RELAY_PING_MS]). */
     var relayed: Boolean = false
 
+    private var share: AvatarShare? = null
+
+    /** Nearby rooms: lets phones here pass on the moving avatars in use ([AvatarShare]). */
+    fun shareAvatars(files: AvatarFiles) {
+        share = AvatarShare(files, clock) { _, message -> transport.send(null, Codec.encode(message)) }
+    }
+
+    /** Once a second while the room waits; [pingLinks] does it during a game. */
+    fun tickAvatars() {
+        if (seat == null) return
+        share?.tick(AvatarShare.moving(players).associateWith { TransportListener.HOST_PEER })
+    }
+
     var onLobby: ((List<PlayerInfo>) -> Unit)? = null
     var onState: ((S) -> Unit)? = null
     /** The player list changed during a game without a move (connected / bot flags). */
@@ -156,6 +169,7 @@ class GuestSession<S, M>(
      */
     fun pingLinks() {
         if (seat == null) return
+        tickAvatars()
         val t = clock()
         if (!LinkQuality.pingDue(relayed, hostPingAt, t)) return
         hostPingAt = t
@@ -248,6 +262,9 @@ class GuestSession<S, M>(
                 val s = msg.seat ?: return
                 if (claims.valid(msg.id)) onClaim?.invoke(s, msg.id, msg.target)
             }
+            // The host only needs this player's own avatar.
+            is Message.ArtWant -> share?.onWant(peer, msg, setOfNotNull(AvatarShare.moving(avatar)))
+            is Message.Art -> share?.onArt(peer, msg)
             is Message.Ping -> transport.send(null, Codec.encode(Message.Pong(msg.t)))
             is Message.Pong -> {
                 val now = clock()

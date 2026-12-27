@@ -284,12 +284,20 @@ object Account {
      * Saves [name] and [avatar] together (`PATCH /v1/me`). [avatar] is a mix string or
      * [com.ardeman.krida.core.account.Avatar.GOOGLE]. [done] is true when the relay accepted it.
      */
-    fun saveProfile(name: String, avatar: String, done: (Boolean) -> Unit = {}) {
+    /** Plus began or ended: the relay answers with the matching avatar from now on, so show it here too. */
+    fun plusChanged(benefits: Boolean) {
+        val me = user ?: return
+        val shown = Avatar.withPlus(me.avatar, me.id, benefits)
+        if (shown != me.avatar) user = me.copy(avatar = shown)
+    }
+
+    /** Saves the name and, unless null, a newly picked [avatar]. */
+    fun saveProfile(name: String, avatar: String?, done: (Boolean) -> Unit = {}) {
         val saved = token ?: return done(false)
         if (savingProfile) return
         profileError = null
         savingProfile = true
-        val payload = buildJsonObject { put("name", name); put("avatar", avatar) }.toString()
+        val payload = buildJsonObject { put("name", name); if (avatar != null) put("avatar", avatar) }.toString()
         send(Request.Builder().url("$API/v1/me").header("Authorization", "Bearer $saved").patch(payload.toRequestBody(JSON_TYPE)).build()) { status, body ->
             if (token != saved) return@send
             savingProfile = false

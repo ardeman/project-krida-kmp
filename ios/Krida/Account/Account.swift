@@ -317,11 +317,23 @@ final class Account: NSObject, ObservableObject {
     /// Saves `name` and `avatar` together (`PATCH /v1/me`). `avatar` is a mix string or
     /// `Avatar.shared.GOOGLE`. Returns true when the relay accepted it.
     @discardableResult
-    func saveProfile(name: String, avatar: String) async -> Bool {
+    /// Plus began or ended: the relay answers with the matching avatar from now on, so show it here too.
+    func plusChanged(benefits: Bool) {
+        guard let me = user else { return }
+        let shown = Avatar.shared.withPlus(avatar: me.avatar, accountId: me.id, plus: benefits)
+        if shown != me.avatar {
+            user = User(id: me.id, name: me.name, provider: me.provider, avatar: shown, picture: me.picture)
+        }
+    }
+
+    /// Saves the name and, unless nil, a newly picked `avatar`.
+    func saveProfile(name: String, avatar: String?) async -> Bool {
         guard let saved = token, !savingProfile else { return false }
         profileError = nil
         savingProfile = true
-        let reply = await send("PATCH", "/v1/me", token: saved, body: ["name": name, "avatar": avatar])
+        var body = ["name": name]
+        if let avatar { body["avatar"] = avatar }
+        let reply = await send("PATCH", "/v1/me", token: saved, body: body)
         guard token == saved else { return false }
         savingProfile = false
         if let (status, data) = reply, status == 200, let me = try? JSONDecoder().decode(Me.self, from: data) {

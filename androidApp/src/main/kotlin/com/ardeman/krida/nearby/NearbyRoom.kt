@@ -45,6 +45,8 @@ import com.ardeman.krida.core.games.UlarTanggaGame
 import com.ardeman.krida.core.protocol.Platform
 import com.ardeman.krida.core.protocol.PlayerInfo
 import com.ardeman.krida.core.protocol.RejectReason
+import com.ardeman.krida.account.EmojiMotion
+import com.ardeman.krida.core.session.AvatarFiles
 import com.ardeman.krida.core.session.BotNames
 import com.ardeman.krida.core.session.GameRules
 import com.ardeman.krida.core.session.GuestJoin
@@ -177,6 +179,9 @@ class NearbyRoom private constructor(
     private var guest: GuestSession<*, *>? = null
     private var join: GuestJoin? = null
     private var pickColor: ((Int) -> Unit)? = null
+    /** Moving avatars to pass on; null online, where each phone downloads them. */
+    private var avatarFiles: AvatarFiles? = null
+    private var avatarTick: Runnable? = null
     private var addBot: ((String) -> Unit)? = null
     private var removeBot: ((Int) -> Unit)? = null
     private var quickMatchTarget = 0
@@ -238,6 +243,7 @@ class NearbyRoom private constructor(
     fun leave() {
         com.ardeman.krida.progress.RankedRoom.clear()
         main.removeCallbacks(notFound)
+        avatarTick?.let(main::removeCallbacks)
         // A guest leaving the lobby gives up its seat; leaving a running game (the tables
         // handle that) or a search keeps it to come back to.
         if (!isHost && !playing && stage == Stage.LOBBY) LastRoom.clear(code)
@@ -285,12 +291,25 @@ class NearbyRoom private constructor(
             canStart = session.canStart() && (quickMatchTarget == 0 ||
                 players.size == quickMatchTarget && players.count { !it.bot } >= quickMatchExpectedHumans)
         }
+        avatarFiles?.let { session.shareAvatars(it); tickAvatars(session::tickAvatars) }
         session.addLocalPlayer(
             name, Platform.ANDROID, avatar,
             com.ardeman.krida.cosmetics.CosmeticsStore.wire(),
         )
         pickColor = { session.setColor(0, it) }
         return session
+    }
+
+    /** Passes on moving avatars while the room waits; during a game the table's pings do it. */
+    private fun tickAvatars(tick: () -> Unit) {
+        avatarTick?.let(main::removeCallbacks)
+        avatarTick = object : Runnable {
+            override fun run() {
+                if (playing || failed) return
+                tick()
+                main.postDelayed(this, 1_000)
+            }
+        }.also { main.postDelayed(it, 1_000) }
     }
 
     private fun <S, M> guestSession(rules: GameRules<S, M>, join: GuestJoin): GuestSession<S, M> {
@@ -308,6 +327,7 @@ class NearbyRoom private constructor(
             stage = Stage.LOBBY
             com.ardeman.krida.progress.RankedRoom.arm(code, online && ranked && list.none { it.bot })
         }
+        avatarFiles?.let { session.shareAvatars(it); tickAvatars(session::tickAvatars) }
         session.onRejected = ::rejected
         // Online retries within grace; relayClosed ends the lobby. Nearby/LAN still use lost().
         session.onDisconnected = if (online) null else ::lost
@@ -387,6 +407,7 @@ class NearbyRoom private constructor(
                 else -> BleHostTransport(context, roomCode)
             }
             val room = NearbyRoom(roomCode, isHost = true, online = online, lan = useLan, transport = transport, publicRoom = online && publicRoom, rankedRoom = online && ranked, hostSeats = if (online || game == Game.PENYUSUP || game == Game.KATA || game == Game.URUT) total else null)
+            if (!online) room.avatarFiles = EmojiMotion.sharing(context.applicationContext.cacheDir)
             room.hostGame = game
             when (game) {
                 Game.CONGKLAK -> {
@@ -548,6 +569,7 @@ class NearbyRoom private constructor(
                 else -> BleGuestTransport(context, code)
             }
             val room = NearbyRoom(code, isHost = false, online = online, lan = useLan, transport = transport)
+            if (!online) room.avatarFiles = EmojiMotion.sharing(context.applicationContext.cacheDir)
             // Joining a room this device has a seat in asks for that seat back.
             val join = GuestJoin(
                 transport, name, Platform.ANDROID, LastRoom.tokenFor(code, online), avatar,

@@ -3,6 +3,7 @@ package com.ardeman.krida.account
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,23 +15,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -40,32 +47,31 @@ import com.ardeman.krida.R
 import com.ardeman.krida.core.account.Avatar
 import com.ardeman.krida.nearby.card
 import com.ardeman.krida.nearby.frameList
+import com.ardeman.krida.progress.PlusStore
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.Theme
+import com.ardeman.krida.ui.clayChip
 
-private enum class AvatarTab { Shape, Background, Symbol }
+private enum class AvatarTab { Emoji, Background }
 
 /**
  * The frame stacks the profile and avatar cards in portrait and puts them side by side in landscape
  * (docs/mockups/profile.md). [onDone] leaves edit mode after a successful save or cancel.
  */
 @Composable
-fun RowScope.AccountEdit(user: Account.User, onDone: () -> Unit) {
+fun RowScope.AccountEdit(user: Account.User, onDone: () -> Unit, onOpenPlus: () -> Unit) {
     val initial = remember(user.id, user.avatar, user.picture) {
-        when (val r = Avatar.resolve(user.avatar, user.id, user.picture)) {
-            is Avatar.Resolved.Drawn -> r.mix
-            is Avatar.Resolved.Google -> Avatar.defaultMix(user.id)
-            Avatar.Resolved.Neutral -> Avatar.defaultMix(user.id)
-        }
+        (Avatar.resolve(user.avatar, user.id, user.picture) as? Avatar.Resolved.Picture)?.emoji
+            ?: Avatar.defaultMix(user.id).emoji
     }
+    val plus = PlusStore.benefits
     var name by remember(user.id) { mutableStateOf(user.name) }
-    var mix by remember(user.id) { mutableStateOf(initial) }
-    var useGoogle by remember(user.id) {
-        mutableStateOf(user.avatar != null && Avatar.isGooglePictureUrl(user.avatar))
-    }
-    var tab by remember { mutableStateOf(AvatarTab.Shape) }
+    var emoji by remember(user.id) { mutableStateOf(initial) }
+    val hadGoogle = Avatar.isGooglePictureUrl(user.avatar)
+    var useGoogle by remember(user.id) { mutableStateOf(hadGoogle) }
+    var tab by remember { mutableStateOf(AvatarTab.Emoji) }
     val google = user.provider == "google" && Avatar.isGooglePictureUrl(user.picture)
     val canSave = name.trim().isNotEmpty() && !Account.savingProfile
 
@@ -77,7 +83,7 @@ fun RowScope.AccountEdit(user: Account.User, onDone: () -> Unit) {
         if (useGoogle && google) {
             AvatarBadge(user.picture, user.id, user.picture, 64.dp)
         } else {
-            AvatarBadge(mix.encode(), user.id, size = 64.dp)
+            AvatarBadge(emoji.copy(animated = plus).encode(), user.id, size = 64.dp)
         }
         NameField(name, onChange = { name = it; Account.profileError = null })
         Text(
@@ -97,17 +103,22 @@ fun RowScope.AccountEdit(user: Account.User, onDone: () -> Unit) {
             val wide = Modifier.weight(1f)
             SecondaryButton(stringResource(R.string.nearby_cancel), onClick = onDone, tint = Theme.muted, modifier = wide)
             PrimaryButton(stringResource(R.string.account_edit_save), onClick = {
-                val avatar = if (useGoogle && google) Avatar.GOOGLE else mix.encode()
+                // Only a new pick is sent, so a shape from an older app stays one until then.
+                val google = useGoogle && google
+                val avatar = if (google) Avatar.GOOGLE.takeUnless { hadGoogle } else emoji.encode().takeIf { hadGoogle || emoji.emoji != initial.emoji || emoji.background != initial.background }
                 Account.saveProfile(name.trim(), avatar) { ok -> if (ok) onDone() }
             }, modifier = wide, enabled = canSave)
         }
     }
     AvatarPicker(
         Modifier.weight(1f).fillMaxHeight(),
-        mix = mix,
+        emoji = emoji.copy(animated = plus),
+        selected = !useGoogle,
+        plus = plus,
+        onOpenPlus = onOpenPlus,
         tab = tab,
         onTab = { tab = it },
-        onMix = { mix = it; useGoogle = false; Account.profileError = null },
+        onEmoji = { emoji = it; useGoogle = false; Account.profileError = null },
         googlePicture = user.picture.takeIf { google },
         useGoogle = useGoogle,
         onGoogle = { useGoogle = true; Account.profileError = null },
@@ -151,10 +162,13 @@ private fun NameField(value: String, onChange: (String) -> Unit) {
 @Composable
 private fun AvatarPicker(
     modifier: Modifier,
-    mix: Avatar.Mix,
+    emoji: Avatar.Emoji,
+    selected: Boolean,
+    plus: Boolean,
+    onOpenPlus: () -> Unit,
     tab: AvatarTab,
     onTab: (AvatarTab) -> Unit,
-    onMix: (Avatar.Mix) -> Unit,
+    onEmoji: (Avatar.Emoji) -> Unit,
     googlePicture: String?,
     useGoogle: Boolean,
     onGoogle: () -> Unit,
@@ -176,9 +190,8 @@ private fun AvatarPicker(
                     contentAlignment = Alignment.Center,
                 ) {
                     val label = when (t) {
-                        AvatarTab.Shape -> R.string.account_avatar_shape
+                        AvatarTab.Emoji -> R.string.account_avatar_emoji
                         AvatarTab.Background -> R.string.account_avatar_background
-                        AvatarTab.Symbol -> R.string.account_avatar_symbol
                     }
                     Text(stringResource(label), style = Theme.font(15, FontWeight.Bold, if (on) Color.White else Theme.muted), maxLines = 1)
                 }
@@ -189,9 +202,13 @@ private fun AvatarPicker(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             when (tab) {
-                AvatarTab.Shape -> ShapeGrid(mix, onMix)
-                AvatarTab.Background -> ColourGrid(mix.background, forbidden = mix.symbol) { onMix(mix.copy(background = it)) }
-                AvatarTab.Symbol -> ColourGrid(mix.symbol, forbidden = mix.background) { onMix(mix.copy(symbol = it)) }
+                AvatarTab.Emoji -> {
+                    if (!plus) PlusNote(onOpenPlus)
+                    var theme by remember { mutableStateOf(Avatar.Theme.of(emoji.emoji)) }
+                    ThemeRow(theme) { theme = it }
+                    EmojiGrid(theme, emoji, selected, onEmoji)
+                }
+                AvatarTab.Background -> ColourGrid(emoji.background) { onEmoji(emoji.copy(background = it)) }
             }
         }
         if (googlePicture != null) {
@@ -237,33 +254,80 @@ private fun AvatarChoiceGrid(
     }
 }
 
+/** Every avatar moves with Plus; a tap opens the Plus card. */
 @Composable
-private fun ShapeGrid(mix: Avatar.Mix, onMix: (Avatar.Mix) -> Unit) {
+private fun PlusNote(onOpenPlus: () -> Unit) = Text(
+    stringResource(R.string.account_avatar_plus),
+    style = Theme.font(13, FontWeight.Bold, Theme.accent),
+    modifier = Modifier
+        .fillMaxWidth()
+        .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onOpenPlus() }
+        .padding(vertical = 8.dp),
+)
+
+/** The emoji themes; one shows at a time. */
+@Composable
+private fun ThemeRow(current: Avatar.Theme, onChange: (Avatar.Theme) -> Unit) = Row(
+    // Vertical room keeps the chips' shadows unclipped.
+    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+) {
+    Avatar.Theme.entries.forEach { theme ->
+        val on = theme == current
+        val label = when (theme) {
+            Avatar.Theme.FACES -> R.string.account_avatar_faces
+            Avatar.Theme.GESTURES -> R.string.account_avatar_gestures
+            Avatar.Theme.ANIMALS -> R.string.account_avatar_animals
+            Avatar.Theme.NATURE -> R.string.account_avatar_nature
+            Avatar.Theme.FOOD -> R.string.account_avatar_food
+            Avatar.Theme.PLAY -> R.string.account_avatar_play
+            Avatar.Theme.TRAVEL -> R.string.account_avatar_travel
+            Avatar.Theme.THINGS -> R.string.account_avatar_things
+            Avatar.Theme.SYMBOLS -> R.string.account_avatar_symbols
+        }
+        val shown = remember { BringIntoViewRequester() }
+        LaunchedEffect(on) { if (on) shown.bringIntoView() }
+        Text(
+            stringResource(label),
+            style = Theme.font(13, FontWeight.ExtraBold, if (on) Theme.ink else Theme.muted),
+            modifier = Modifier
+                .bringIntoViewRequester(shown)
+                .semantics { selected = on }
+                .clayChip(RoundedCornerShape(16.dp), on)
+                .clickable(role = Role.Tab) { Sounds.play(Sounds.Effect.Tap); onChange(theme) }
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun EmojiGrid(theme: Avatar.Theme, current: Avatar.Emoji, marked: Boolean, onPick: (Avatar.Emoji) -> Unit) {
     // Six across so a half-width card on Pixel XL / island-narrowed iPhones does not clip.
-    AvatarChoiceGrid(Avatar.SHAPE_COUNT, columns = 6) { shape, cell, badge ->
-        val selected = shape == mix.shape
-        val mixCell = Avatar.Mix(shape, mix.background, mix.symbol)
+    AvatarChoiceGrid(theme.emoji.size, columns = 6) { place, cell, badge ->
+        val index = theme.emoji[place]
+        val choice = current.copy(emoji = index)
+        val on = marked && choice == current
+        val name = String(Character.toChars(Avatar.EMOJI[index].toInt(16)))
         Box(
             Modifier
                 .size(cell)
-                .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onMix(mixCell) },
+                .semantics { contentDescription = name; selected = on }
+                .clickable(role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onPick(choice) },
             contentAlignment = Alignment.Center,
         ) {
-            AvatarBadge(mixCell.encode(), size = if (selected) badge - 6.dp else badge, ring = selected)
+            AvatarBadge(choice.encode(), size = if (on) badge - 6.dp else badge, ring = on)
         }
     }
 }
 
 @Composable
-private fun ColourGrid(selected: Int, forbidden: Int, onPick: (Int) -> Unit) {
+private fun ColourGrid(selected: Int, onPick: (Int) -> Unit) {
     AvatarChoiceGrid(Avatar.COLOUR_COUNT, columns = 7) { i, cell, badge ->
-        val disabled = i == forbidden
         val on = i == selected
         Box(
             Modifier
                 .size(cell)
-                .alpha(if (disabled) 0.25f else 1f)
-                .clickable(enabled = !disabled, role = Role.Button) {
+                .clickable(role = Role.Button) {
                     Sounds.play(Sounds.Effect.Tap); onPick(i)
                 },
             contentAlignment = Alignment.Center,

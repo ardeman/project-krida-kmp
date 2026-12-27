@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,18 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
@@ -49,14 +38,10 @@ import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.min
-import kotlin.math.sin
 
 /**
- * Circular avatar: a drawn shape+colour mix, a Google picture (only from the allowed host),
- * or the neutral person icon. Drawn in code; no image assets for the shapes.
+ * Circular avatar: an emoji on a colour, a Google picture (only from the allowed host), or
+ * the neutral person icon. An animated emoji moves only at [ANIMATED_MIN] and up.
  */
 @Composable
 fun AvatarBadge(
@@ -68,11 +53,14 @@ fun AvatarBadge(
     ring: Boolean = false,
 ) {
     when (val shown = Avatar.resolve(avatar, accountId, picture)) {
-        is Avatar.Resolved.Drawn -> DrawnAvatar(shown.mix, size, modifier, ring)
+        is Avatar.Resolved.Picture -> EmojiAvatar(shown.emoji, size, modifier, ring)
         is Avatar.Resolved.Google -> GoogleAvatar(shown.url, size, modifier, ring)
         Avatar.Resolved.Neutral -> NeutralAvatar(size, modifier, ring)
     }
 }
+
+/** Below this an emoji stands still: the movement can't be read on the small seat marks. */
+private val ANIMATED_MIN = 24.dp
 
 /** Wire avatar for [seat], including computers (they get [Avatar.botMix] when seated). */
 fun List<PlayerInfo>.avatarOf(seat: Int): String? = firstOrNull { it.seat == seat }?.avatar
@@ -158,25 +146,16 @@ fun BotFace(avatar: String?, size: Dp, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun DrawnAvatar(mix: Avatar.Mix, size: Dp, modifier: Modifier, ring: Boolean) {
-    val bg = Color(mix.backgroundArgb)
-    val fg = Color(mix.symbolArgb)
+private fun EmojiAvatar(emoji: Avatar.Emoji, size: Dp, modifier: Modifier, ring: Boolean) {
     Box(
         modifier
             .size(size)
             .then(if (ring) Modifier.border(3.dp, Theme.accent, CircleShape) else Modifier)
             .clip(CircleShape)
-            .background(bg),
+            .background(Color(emoji.backgroundArgb)),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(size * 0.72f)) {
-            val r = min(this.size.width, this.size.height) / 2f
-            translate(this.size.width / 2f, this.size.height / 2f) {
-                scale(r / 22f, r / 22f, Offset.Zero) {
-                    drawShape(mix.shapeKind, fg, bg)
-                }
-            }
-        }
+        EmojiPicture(emoji, size * 0.68f, moving = emoji.animated && size >= ANIMATED_MIN)
     }
 }
 
@@ -255,107 +234,5 @@ private object GooglePictures {
 
     private fun finish(url: String, bitmap: Bitmap?) = main.post {
         waiting.remove(url)?.forEach { it(bitmap) }
-    }
-}
-
-private fun DrawScope.drawShape(shape: Avatar.Shape, fg: Color, bg: Color) {
-    when (shape) {
-        Avatar.Shape.SEED -> {
-            // Pivot at local origin: callers translate to the badge centre first. Default
-            // rotate() pivots on the Canvas centre and throws seed/sun/flower off the circle.
-            rotate(25f, pivot = Offset.Zero) {
-                drawOval(fg, Offset(-8f, -11f), Size(16f, 22f))
-                val vein = Path().apply { moveTo(-2f, -8f); quadraticTo(3f, 0f, -1f, 8f) }
-                drawPath(vein, bg, style = Stroke(width = 2f))
-            }
-        }
-        Avatar.Shape.DIE -> {
-            drawRoundRect(fg, Offset(-10f, -10f), Size(20f, 20f), CornerRadius(5f, 5f))
-            for ((x, y) in listOf(-5f to -5f, 5f to -5f, 0f to 0f, -5f to 5f, 5f to 5f)) {
-                drawCircle(bg, 2.2f, Offset(x, y))
-            }
-        }
-        Avatar.Shape.KITE -> {
-            val kite = Path().apply {
-                moveTo(0f, -12f); lineTo(8f, -2f); lineTo(0f, 8f); lineTo(-8f, -2f); close()
-            }
-            drawPath(kite, fg)
-            val tail = Path().apply { moveTo(0f, 8f); quadraticTo(4f, 11f, 0f, 14f) }
-            drawPath(tail, fg, style = Stroke(width = 2f))
-        }
-        Avatar.Shape.STAR -> {
-            val star = Path()
-            for (i in 0 until 10) {
-                val r = if (i % 2 == 0) 12f else 5.2f
-                val a = i * PI / 5.0 - PI / 2.0
-                val x = (r * cos(a)).toFloat()
-                val y = (r * sin(a)).toFloat()
-                if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
-            }
-            star.close()
-            drawPath(star, fg)
-        }
-        Avatar.Shape.MOON -> {
-            // Crescent: outer disk minus an offset disk of the background colour.
-            drawCircle(fg, 11f, Offset(0f, 0f))
-            drawCircle(bg, 9f, Offset(5f, -2f))
-        }
-        Avatar.Shape.SUN -> {
-            drawCircle(fg, 6f)
-            for (a in 0 until 360 step 45) {
-                rotate(a.toFloat(), pivot = Offset.Zero) {
-                    drawLine(fg, Offset(0f, -9f), Offset(0f, -12.5f), strokeWidth = 2.4f, cap = StrokeCap.Round)
-                }
-            }
-        }
-        Avatar.Shape.FLOWER -> {
-            for (a in 0 until 360 step 72) {
-                rotate(a.toFloat(), pivot = Offset.Zero) { drawCircle(fg, 5f, Offset(0f, -6.5f)) }
-            }
-            drawCircle(bg, 3.2f)
-        }
-        Avatar.Shape.LEAF -> {
-            val leaf = Path().apply {
-                moveTo(-9f, 9f); quadraticTo(-10f, -9f, 9f, -10f); quadraticTo(10f, 9f, -9f, 9f); close()
-            }
-            drawPath(leaf, fg)
-            drawLine(bg, Offset(-9f, 9f), Offset(4f, -4f), strokeWidth = 2f)
-        }
-        Avatar.Shape.HEART -> {
-            val heart = Path().apply {
-                moveTo(0f, 10f)
-                cubicTo(-14f, 0f, -10f, -11f, -4f, -10f)
-                cubicTo(-1f, -10f, 0f, -7f, 0f, -6f)
-                cubicTo(0f, -7f, 1f, -10f, 4f, -10f)
-                cubicTo(10f, -11f, 14f, 0f, 0f, 10f)
-                close()
-            }
-            drawPath(heart, fg)
-        }
-        Avatar.Shape.CROWN -> {
-            val crown = Path().apply {
-                moveTo(-11f, 8f); lineTo(-12f, -6f); lineTo(-5f, 0f); lineTo(0f, -9f)
-                lineTo(5f, 0f); lineTo(12f, -6f); lineTo(11f, 8f); close()
-            }
-            drawPath(crown, fg)
-        }
-        Avatar.Shape.DROP -> {
-            val drop = Path().apply {
-                moveTo(0f, -12f)
-                cubicTo(6f, -3f, 9f, 1f, 9f, 5f)
-                // Approximate the arc with a cubic so we stay on Path.
-                cubicTo(9f, 10f, 4.5f, 14f, 0f, 14f)
-                cubicTo(-4.5f, 14f, -9f, 10f, -9f, 5f)
-                cubicTo(-9f, 1f, -6f, -3f, 0f, -12f)
-                close()
-            }
-            drawPath(drop, fg)
-        }
-        Avatar.Shape.HILL -> {
-            val hill = Path().apply {
-                moveTo(-13f, 9f); lineTo(-4f, -7f); lineTo(1f, 1f); lineTo(5f, -4f); lineTo(13f, 9f); close()
-            }
-            drawPath(hill, fg)
-        }
     }
 }

@@ -1,0 +1,9 @@
+Emoji avatars
+
+Still pictures: Noto Emoji, Copyright Google LLC, Apache License 2.0.
+https://github.com/googlefonts/noto-emoji
+http://www.apache.org/licenses/LICENSE-2.0
+
+Animated pictures: Animated Noto Emoji by Google, CC BY 4.0. Resized and re-encoded.
+https://googlefonts.github.io/noto-emoji-animation/
+https://creativecommons.org/licenses/by/4.0/
