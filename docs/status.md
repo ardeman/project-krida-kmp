@@ -15,6 +15,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 - **Ludo's throw for the play order (fixed 2026-12-26, in 1.0.23):** on both platforms the die
   now flies for it, and the first player's countdown waits for the board to show.
+- **Three plain phone videos (2026-12-27):** script, shot list and captions are written for
+  [Urut Angka](brand/social/urut-angka.md), [Penyusup](brand/social/penyusup.md) and
+  [playing without internet](brand/social/tanpa-internet.md). Open: filming with real people,
+  then posting one at a time; Urut Angka waits for 1.0.24 on the App Store.
 - **Livelier music (2026-12-26):** all twelve loops are new in both apps, one per game, on Indonesian instruments ([decisions.md](decisions.md)), in
   1.0.23, store text included. Open: a listen on both phones, above all where a loop starts over and
   whether the bass stays clean on the speaker.
