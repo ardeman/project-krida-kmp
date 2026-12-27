@@ -51,6 +51,15 @@ file in the same commit when an item is done or a new one comes up. Last updated
 - **iPhone update check (fixed 2026-12-27, in 1.0.24):** Apple's CDN kept answering the old version
   for up to a day, so the app missed a new release; it now asks for a fresh answer every time.
 
+- **Release 1.0.24 (2026-12-27):** Urut Angka with its own song, the iOS rewards fix, the iPhone
+  update check. Play: build 27 sent to production, 100%, with the new listing. App Store: build 28
+  submitted for review, released on approval. The Android release build was opened on a tablet
+  emulator and played Urut Angka. Open: both stores going live, a listen to the song and voice
+  lines, a match between two phones.
+- **Congklak menu card on tablets:** fixed 2026-12-27, not released yet (1.0.24 still has the
+  gap above Start). A tall card has its own picture from higher up that fills it, on Android and
+  iPad. Seen on a tablet emulator and an iPad simulator.
+
 - **Release 1.0.23 (2026-12-26):** one song per game, Ludo's play-order throw, the fuller list of other
   apps. Live on both stores since 2026-12-26: Play build 26, App Store build 27, which replaced
   1.0.22 there (its What's New also carries the 1.0.22 lines). App Privacy got Other Data
