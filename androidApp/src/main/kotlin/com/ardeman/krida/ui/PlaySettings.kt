@@ -12,14 +12,20 @@ object PlaySettings {
     /** Before every seat could pick: the lone person's colour. Only read. */
     private const val KEY_PERSON_COLOR = "play.personColor"
     private const val KEY_PAWNS = "play.pawnColors"
+    private const val KEY_BOARD = "play.boardColors"
     private const val KEY_PARTY = "play.partyColors"
     const val PAWN_COLORS = 4
     const val PARTY_COLORS = 8
+    const val BOARD_COLORS = 8
 
     private lateinit var app: Context
 
-    /** Colour per seat on this phone in the board games, always all four (see [LocalSeats.pickColor]). */
+    /** Colour per seat on this phone in Ludo, whose board has four homes (see [LocalSeats.pickColor]). */
     var pawnColors by mutableStateOf(LocalSeats.colorOrder(null, PAWN_COLORS))
+        private set
+
+    /** The same for the other board games, which share eight pawn colours. */
+    var boardColors by mutableStateOf(LocalSeats.colorOrder(null, BOARD_COLORS))
         private set
 
     /** The same for the games with up to eight players and no pawns. */
@@ -32,12 +38,20 @@ object PlaySettings {
         app = context.applicationContext
         val p = prefs
         pawnColors = LocalSeats.colorOrder(p.getString(KEY_PAWNS, null), PAWN_COLORS, p.getInt(KEY_PERSON_COLOR, -1))
+        // Until this one is picked, the four colours all board games used to share.
+        val board = p.getString(KEY_BOARD, null) ?: LocalSeats.encodeColors(LocalSeats.widen(pawnColors, BOARD_COLORS))
+        boardColors = LocalSeats.colorOrder(board, BOARD_COLORS)
         partyColors = LocalSeats.colorOrder(p.getString(KEY_PARTY, null), PARTY_COLORS)
     }
 
     fun choosePawnColor(seat: Int, color: Int) {
         pawnColors = LocalSeats.pickColor(pawnColors, seat, color)
         prefs.edit().putString(KEY_PAWNS, LocalSeats.encodeColors(pawnColors)).apply()
+    }
+
+    fun chooseBoardColor(seat: Int, color: Int) {
+        boardColors = LocalSeats.pickColor(boardColors, seat, color)
+        prefs.edit().putString(KEY_BOARD, LocalSeats.encodeColors(boardColors)).apply()
     }
 
     fun choosePartyColor(seat: Int, color: Int) {

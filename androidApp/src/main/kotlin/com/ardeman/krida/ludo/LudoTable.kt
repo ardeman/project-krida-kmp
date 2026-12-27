@@ -164,7 +164,7 @@ class LudoHostTable(
                     cosmetics = com.ardeman.krida.cosmetics.CosmeticsStore.wire(),
                 )
             }
-            players.indices.reversed().forEach { session.setColor(it, players[it].color) }
+            session.setColors(players.map { it.color })
             session.start()
             val people = players.indices.filter { !players[it].computer }
             return LudoHostTable(session, mySeat = people.singleOrNull(), transport = transport)

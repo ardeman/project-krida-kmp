@@ -128,6 +128,7 @@ same amount, or the shadow is cut off. Android cards: `Modifier.card()` (in
 | Game name | `gameTitle(game)` | `gameTitle` in `NearbyScreens.swift` |
 | "Online · lewat internet" / "Teman dekat · Bluetooth" | `subtitle(online)` | `placeLine(online)` |
 | Seat tiles, colour swatches, dashed empty seat | `NearbyScreens.kt` | `NearbyScreens.swift` |
+| Cover while the phone changes hands (name, colour, optional note) | `PassCover` (`ui/PassCover.kt`) | `PassCover` (`Support/PassCover.swift`) |
 | Loading | `LoadingIndicator` / `LoadingScreen` (`ui/Loading.kt`) | `LoadingIndicator` / `LoadingScreen` (`Support/Loading.swift`) |
 | Countdown | `CountdownRing` / `CountdownNotice` (`ui/CountdownRing.kt`) | `CountdownRing` / `CountdownNotice` (`Support/CountdownRing.swift`) |
 | Players in a 2-player game (congklak): opponent pill on top, your pill below the board | `PillTopBar`, `OpponentPill`, `PlayerPill` (`ui/SeatPills.kt`) | same names (`Support/SeatPills.swift`) |

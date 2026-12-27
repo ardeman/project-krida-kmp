@@ -1155,7 +1155,6 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
         val penyusup = game == Game.PENYUSUP
         val kata = game == Game.KATA
         val urut = game == Game.URUT
-        val passPhone = penyusup && PenyusupSettings.passPhone
         val balok = game == Game.BALOK
         val multi = ular || ludo
         // A room with other phones, over Bluetooth, Wi‑Fi, or the internet.
@@ -1173,24 +1172,24 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
             balok -> BalokSettings.seats
             urut -> UrutSettings.seats
             kata -> KataSettings.seats
-            penyusup -> LocalSeats.firstSeats(
-                PenyusupSettings.targetSeats, PenyusupSettings.MAX_SEATS, if (passPhone) LocalSeat.PERSON else LocalSeat.COMPUTER,
-            )
-            werewolf -> LocalSeats.firstSeats(WerewolfSettings.targetSeats, WerewolfSettings.MAX_SEATS, LocalSeat.COMPUTER)
+            penyusup -> PenyusupSettings.seats
+            werewolf -> WerewolfSettings.seats
             else -> CongklakSettings.seats
         }
         val computers = seats.count { it == LocalSeat.COMPUTER }
         val people = seats.count { it == LocalSeat.PERSON }
-        // Every seat on this phone picks its colour: the four logo colours for the board games
-        // (even with two seats), eight for the games without pawns.
+        // Every seat on this phone picks its colour: one of eight, except the four homes
+        // of a Ludo board. The games without pawns have their own eight, worn by the figures.
         val party = werewolf || penyusup || kata || urut
-        val colorOrder = if (party) PlaySettings.partyColors else PlaySettings.pawnColors
+        val colorOrder = if (party) PlaySettings.partyColors else if (ludo) PlaySettings.pawnColors else PlaySettings.boardColors
         val seatColors = LocalSeats.colors(seats, colorOrder)
         // The table has no empty seats, so its colours skip them too.
         val tableColors = seatColors.filter { it >= 0 }
         val tileColors = seatColors.map { if (it < 0) Theme.border else if (party) partyColor(it) else pawnColor(it) }
-        val colorNames = listOf(R.string.ular_player_red, R.string.ular_player_blue, R.string.ular_player_green, R.string.ular_player_yellow)
-            .map { stringResource(it) }
+        val colorNames = listOf(
+            R.string.ular_player_red, R.string.ular_player_blue, R.string.ular_player_green, R.string.ular_player_yellow,
+            R.string.color_purple, R.string.color_teal, R.string.color_pink, R.string.color_gray,
+        ).map { stringResource(it) }
         val partyNames = listOf(
             R.string.ular_player_blue, R.string.ular_player_red, R.string.ular_player_green, R.string.color_purple,
             R.string.ular_player_yellow, R.string.color_teal, R.string.color_pink, R.string.color_gray,
@@ -1232,7 +1231,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
             }
             // In a nearby room everyone who joins plays, up to 4. Perang kapal on this phone
             // has its own two tiles below (the second: computer or person).
-            if (werewolf) SettingRow(stringResource(R.string.play_players)) {
+            if (werewolf && nearby) SettingRow(stringResource(R.string.play_players)) {
                 Segmented(
                     options = (WerewolfSettings.MIN_SEATS..WerewolfSettings.MAX_SEATS).map { it to "$it" },
                     current = WerewolfSettings.targetSeats,
@@ -1241,22 +1240,10 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                     fill = true,
                 )
             }
-            if (penyusup && !nearby) SettingRow(stringResource(R.string.penyusup_how)) {
-                Segmented(
-                    options = listOf(
-                        true to stringResource(R.string.penyusup_pass),
-                        false to stringResource(R.string.penyusup_computers),
-                    ),
-                    current = PenyusupSettings.passPhone,
-                    label = stringResource(R.string.penyusup_how),
-                    onChange = PenyusupSettings::choosePassPhone,
-                    fill = true,
-                )
-            }
             // Bluetooth holds the host and three guests; larger tables need Wi‑Fi or online.
             val penyusupMax = if (nearby && !online && !lan) PenyusupSettings.MAX_BLUETOOTH_SEATS else PenyusupSettings.MAX_SEATS
             val penyusupSeats = PenyusupSettings.targetSeats.coerceAtMost(penyusupMax)
-            if (penyusup) SettingRow(stringResource(R.string.play_players)) {
+            if (penyusup && nearby) SettingRow(stringResource(R.string.play_players)) {
                 Segmented(
                     options = (PenyusupSettings.MIN_SEATS..penyusupMax).map { it to "$it" },
                     current = penyusupSeats,
@@ -1300,13 +1287,19 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                     )
                 }
             }
-            if (kata && !nearby) SettingRow(stringResource(R.string.play_players)) {
+            if ((kata || penyusup || werewolf) && !nearby) SettingRow(stringResource(R.string.play_players)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (from in seats.indices step 4) SeatTiles(
                         seats = seats.subList(from, from + 4),
                         colors = tileColors.subList(from, from + 4),
                         tappable = if (from == 0) setOf(1, 2, 3) else setOf(0, 1, 2, 3),
-                        onTap = { KataSettings.tapSeat(from + it) },
+                        onTap = {
+                            when {
+                                kata -> KataSettings.tapSeat(from + it)
+                                penyusup -> PenyusupSettings.tapSeat(from + it)
+                                else -> WerewolfSettings.tapSeat(from + it)
+                            }
+                        },
                         first = from,
                     )
                 }
@@ -1320,7 +1313,6 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                     onTap = GapleSettings::tapSeat,
                 )
             }
-            // Werewolf on this phone only picks a seat count (5–8); the rest are computers.
             if (!nearby && balok) SettingRow(stringResource(R.string.play_players)) {
                 SeatTiles(
                     seats = seats,
@@ -1361,7 +1353,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                     count = colorOrder.size,
                     color = { if (party) partyColor(it) else pawnColor(it) },
                     names = if (party) partyNames else colorNames,
-                    onPick = if (party) PlaySettings::choosePartyColor else PlaySettings::choosePawnColor,
+                    onPick = if (party) PlaySettings::choosePartyColor else if (ludo) PlaySettings::choosePawnColor else PlaySettings::chooseBoardColor,
                 )
             }
             // What this choice means (or the computer's level). The buttons that start a game
@@ -1452,18 +1444,23 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                                 colors = tableColors,
                             )
                         }
-                        passPhone -> penyusupTable = PenyusupHostTable.passPhone(penyusupSeats, tableColors) { n ->
-                            getString(R.string.gaple_player_n, n)
-                        }
                         penyusup -> {
-                            val botNames = BotNames.pick(penyusupSeats - 1, listOf(you))
-                            penyusupTable = PenyusupHostTable.vsComputer(you, penyusupSeats, tableColors) { n -> botNames[n - 1] }
+                            val botNames = BotNames.pick(computers, listOf(you))
+                            penyusupTable = PenyusupHostTable.onPhone(
+                                seats,
+                                personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
+                                computerName = { n -> botNames[n - 1] },
+                                colors = tableColors,
+                            )
                         }
                         werewolf -> {
-                            val botNames = BotNames.pick(WerewolfSettings.targetSeats - 1, listOf(you))
-                            werewolfTable = WerewolfHostTable.vsComputer(you, WerewolfSettings.targetSeats, tableColors) { n ->
-                                botNames[n - 1]
-                            }
+                            val botNames = BotNames.pick(computers, listOf(you))
+                            werewolfTable = WerewolfHostTable.onPhone(
+                                seats,
+                                personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
+                                computerName = { n -> botNames[n - 1] },
+                                colors = tableColors,
+                            )
                         }
                         gaple -> {
                             val botNames = BotNames.pick(computers, listOf(you))
@@ -1534,7 +1531,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                                 balok -> R.string.balok_detail_nearby
                                 else -> R.string.nearby_detail
                             }))
-                            werewolf -> Detail(stringResource(R.string.werewolf_detail_computer))
+                            werewolf -> Detail(stringResource(if (people == 1) R.string.werewolf_detail_computer else R.string.werewolf_detail_pass))
                             urut -> Detail(stringResource(when {
                                 computers == 0 -> R.string.urut_detail_phone
                                 people == 1 -> R.string.urut_detail_computer
@@ -1545,7 +1542,11 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                                 people == 1 -> R.string.kata_detail_computer
                                 else -> R.string.kata_detail_mixed
                             }))
-                            penyusup -> Detail(stringResource(if (passPhone) R.string.penyusup_detail_pass else R.string.penyusup_detail_computer))
+                            penyusup -> Detail(stringResource(when {
+                                computers == 0 -> R.string.penyusup_detail_pass
+                                people == 1 -> R.string.penyusup_detail_computer
+                                else -> R.string.penyusup_detail_mixed
+                            }))
                             gaple -> Detail(stringResource(when {
                                 people == 1 -> R.string.gaple_detail_computer
                                 computers == 0 -> R.string.gaple_detail_phone
@@ -1938,7 +1939,7 @@ private fun GameRoomOptions(game: Any, onPhone: Boolean = false, onCard: Boolean
         }
         penyusup -> {
             // Nobody but people when the phone is passed around.
-            if (!onPhone || !PenyusupSettings.passPhone) {
+            if (!onPhone || PenyusupSettings.seats.any { it == LocalSeat.COMPUTER }) {
                 SettingRow(stringResource(R.string.play_level)) {
                     Segmented(
                         options = PenyusupBot.Level.entries.map {

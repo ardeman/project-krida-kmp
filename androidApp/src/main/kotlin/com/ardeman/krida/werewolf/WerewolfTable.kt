@@ -9,7 +9,10 @@ import com.ardeman.krida.R
 import com.ardeman.krida.core.games.WerewolfBot
 import com.ardeman.krida.core.games.WerewolfGame
 import com.ardeman.krida.core.games.WerewolfMove
+import com.ardeman.krida.core.games.WerewolfNightCard
+import com.ardeman.krida.core.games.WerewolfPass
 import com.ardeman.krida.core.games.WerewolfPhase
+import com.ardeman.krida.core.session.LocalSeat
 import com.ardeman.krida.core.games.WerewolfState
 import com.ardeman.krida.core.protocol.Platform
 import com.ardeman.krida.core.protocol.PlayerInfo
@@ -32,7 +35,23 @@ class WerewolfUpdate(val state: WerewolfState, val fresh: Boolean)
  * [WerewolfGame.viewFor] for [mySeat]. Guests receive a filtered state from the relay.
  */
 abstract class WerewolfTable {
+    /** This player's seat. With several people on this phone: who acts in the open now, or −1. */
     abstract val mySeat: Int
+
+    /** Several people share this phone, so nobody is "you" and the board shows no role. */
+    open val passing: Boolean get() = false
+
+    fun isMe(seat: Int) = !passing && seat == mySeat
+
+    /** The person who holds the phone tonight; null by day, once all are done, and in rooms. */
+    var nightCard by mutableStateOf<WerewolfNightCard?>(null)
+        protected set
+
+    /** What the seer on [nightCard] learns about [target]. */
+    open fun peek(target: Int): String = ""
+
+    /** The person on [nightCard] is done; [target] −1 for none. */
+    open fun finishNight(target: Int, heal: Boolean) = Unit
 
     /** Colour index per seat picked on the play card; empty in rooms (see [com.ardeman.krida.ui.LocalSeatColors]). */
     open val colors: List<Int> = emptyList()
@@ -122,10 +141,17 @@ fun List<ClaimEvent>.plusClaim(seat: Int, id: String, target: Int?): List<ClaimE
 
 class WerewolfHostTable(
     private val session: HostSession<WerewolfState, WerewolfMove>,
-    override val mySeat: Int,
+    mySeat: Int,
     private val transport: Transport,
     override val colors: List<Int> = emptyList(),
+    /** Seats of the people when several share this phone. */
+    people: List<Int> = emptyList(),
 ) : WerewolfTable() {
+    private val ownSeat = mySeat
+    private val pass = if (people.size > 1) WerewolfPass(people) else null
+    override val passing get() = pass != null
+    override val mySeat: Int get() = pass?.holder(checkNotNull(session.state)) ?: ownSeat
+
     override val isHost = true
     override val canRestart = true
     private val onlineHost = transport as? OnlineHostTransport
@@ -142,6 +168,7 @@ class WerewolfHostTable(
         onlineHost?.onResumeReconcile = { session.reconcilePeers(it.toList()) }
         players = session.players
         first(view(checkNotNull(session.state)), session.seq)
+        dealNightCard()
         session.onPlayersChanged = { list ->
             players = list
             notice = if (list.any { !it.connected }) R.string.werewolf_player_lost else null
@@ -149,6 +176,7 @@ class WerewolfHostTable(
         session.onStateChanged = { state ->
             players = session.players
             notice = if (players.any { !it.connected }) R.string.werewolf_player_lost else null
+            dealNightCard()
             deliver(view(state), session.seq)
         }
         session.onEmote = { seat, id -> showEmote(seat, id) }
@@ -157,9 +185,24 @@ class WerewolfHostTable(
     }
 
     override val canEmote: Boolean get() = transport !is LocalTransport
-    override val canClaim: Boolean get() = true
+    override val canClaim: Boolean get() = !passing
 
-    private fun view(state: WerewolfState) = WerewolfGame.viewFor(state, mySeat)
+    private fun view(state: WerewolfState) = pass?.board(state) ?: WerewolfGame.viewFor(state, ownSeat)
+
+    private fun dealNightCard() {
+        val state = checkNotNull(session.state)
+        nightCard = pass?.nightSeat(state)?.takeIf { it >= 0 }?.let { pass.card(state, it) }
+    }
+
+    override fun peek(target: Int) = pass?.peek(checkNotNull(session.state), target).orEmpty()
+
+    override fun finishNight(target: Int, heal: Boolean) {
+        val seat = nightCard?.seat ?: return
+        if (!active) return
+        val moves = pass?.finish(checkNotNull(session.state), seat, target, heal).orEmpty()
+        moves.forEach { session.submitLocal(it.seat, it.move) }
+        dealNightCard()
+    }
 
     override fun play(move: WerewolfMove) = playLocal(mySeat, move)
 
@@ -169,7 +212,8 @@ class WerewolfHostTable(
     override fun advanceDiscuss() =
         active && session.submitLocal(0, WerewolfMove(advance = true)) == null
 
-    override fun stepBot(): Boolean = active && session.stepBot()
+    // Computers wait at night until every person had the phone.
+    override fun stepBot(): Boolean = active && nightCard == null && session.stepBot()
 
     override fun stepDiscussClaim(): Boolean {
         if (!active) return false
@@ -187,6 +231,7 @@ class WerewolfHostTable(
         if (active && WerewolfGame.isFinished(latest)) {
             claims = emptyList()
             emotes = emptyList()
+            pass?.reset()
             session.restart()
         }
     }
@@ -223,6 +268,30 @@ class WerewolfHostTable(
             }
             session.start()
             return WerewolfHostTable(session, mySeat = 0, transport = transport, colors = colors)
+        }
+
+        /**
+         * Everyone on this phone: [seats] says who is a person, a computer or empty. Several people
+         * pass the phone. Names count from 1; [colors] has one colour index per filled seat.
+         */
+        fun onPhone(
+            seats: List<LocalSeat>,
+            personName: (Int) -> String,
+            computerName: (Int) -> String,
+            colors: List<Int> = emptyList(),
+        ): WerewolfHostTable {
+            val filled = seats.filter { it != LocalSeat.EMPTY }
+            val transport = LocalTransport()
+            val session = HostSession(WerewolfSettings.rules, transport, roomCode = "LOCAL")
+            var person = 0
+            var computer = 0
+            filled.forEach {
+                if (it == LocalSeat.PERSON) session.addLocalPlayer(personName(++person), Platform.ANDROID)
+                else session.addBot(computerName(++computer), Platform.ANDROID, WerewolfSettings.bot())
+            }
+            session.start()
+            val people = filled.indices.filter { filled[it] == LocalSeat.PERSON }
+            return WerewolfHostTable(session, mySeat = 0, transport = transport, colors = colors, people = people)
         }
     }
 }
@@ -266,7 +335,7 @@ class WerewolfGuestTable(
     }
 
     override val canEmote: Boolean get() = true
-    override val canClaim: Boolean get() = true
+    override val canClaim: Boolean get() = !passing
 
     override fun play(move: WerewolfMove) = active && session.sendMove(move) != null
 

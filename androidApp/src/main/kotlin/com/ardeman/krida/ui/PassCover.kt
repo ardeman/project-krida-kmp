@@ -28,7 +28,7 @@ import com.ardeman.krida.R
 
 /** People sharing one phone: hides the board while it changes hands. */
 @Composable
-fun PassCover(name: String, color: Color, onContinue: () -> Unit) {
+fun PassCover(name: String, color: Color, note: String? = null, onContinue: () -> Unit) {
     Box(
         Modifier.fillMaxSize().background(Theme.backdropBrush).pointerInput(Unit) { detectTapGestures { } },
         contentAlignment = Alignment.Center,
@@ -45,6 +45,7 @@ fun PassCover(name: String, color: Color, onContinue: () -> Unit) {
                 stringResource(R.string.perang_kapal_pass, name),
                 style = Theme.font(22, FontWeight.Black, Theme.ink), textAlign = TextAlign.Center,
             )
+            if (note != null) Text(note, style = Theme.font(14, FontWeight.Bold, Theme.muted), textAlign = TextAlign.Center)
             PrimaryButton(stringResource(R.string.perang_kapal_continue), onContinue, Modifier.fillMaxWidth(), height = 48.dp)
         }
     }

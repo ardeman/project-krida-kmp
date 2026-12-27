@@ -157,11 +157,12 @@ final class UlarTanggaHostTable: UlarTanggaTable {
     }
 
     /// A game on this phone: one seat per `players` entry (a name, and whether a computer plays
-    /// it) with that entry's pawn colour; the colours must rise with the seat. With a single
+    /// it) with that entry's pawn colour. With a single
     /// person their seat is "you"; with more the phone goes round. Same as Android.
     static func local(players: [LocalPlayer]) -> UlarTanggaTable {
         let transport = LocalTransport()
-        let session = HostSession<UlarTanggaState, UlarTanggaMove>(rules: UlarTanggaSettings.rules, transport: transport, roomCode: "LOCAL")
+        let session = HostSession<UlarTanggaState, UlarTanggaMove>(rules: UlarTanggaRules(options: UlarTanggaSettings.options, colorCount: UlarTanggaBoard.shared.PALETTE),
+            transport: transport, roomCode: "LOCAL")
         for p in players {
             if p.computer {
                 _ = session.addBot(name: p.name, platform: .ios, bot: UlarTanggaBot.shared)
@@ -169,10 +170,7 @@ final class UlarTanggaHostTable: UlarTanggaTable {
                 _ = session.addLocalPlayer(name: p.name, platform: .ios)
             }
         }
-        // Seat i joined with colour i. The chosen colours rise with the seat (each tile has its
-        // own colour, empty tiles are skipped), so setting them from the last seat down never
-        // asks for a colour another seat still holds.
-        for seat in players.indices.reversed() { _ = session.setColor(seat: Int32(seat), color: Int32(players[seat].color)) }
+        _ = session.setColors(colors: players.map { KotlinInt(int: Int32($0.color)) })
         session.start()
         let people = players.indices.filter { !players[$0].computer }
         return UlarTanggaHostTable(session: session, mySeat: people.count == 1 ? people[0] : nil, transport: transport)

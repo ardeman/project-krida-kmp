@@ -21,16 +21,11 @@ object BalokBoard {
     private val HOLE = rgb(0x5A3824)
 
     /**
-     * Seat colours: red, blue, green, yellow. The same hues as the seat chips
+     * Block colours, by pawn colour. The same as the seat chips
      * ([com.ardeman.krida.core.games.UlarTanggaBoard.pieceColor]), so a placed block matches
      * the player instead of reading as plain wood.
      */
-    val SEAT_RGB: List<FloatArray> = listOf(
-        floatArrayOf(0.90f, 0.27f, 0.24f),
-        floatArrayOf(0.24f, 0.50f, 0.90f),
-        floatArrayOf(0.26f, 0.70f, 0.34f),
-        floatArrayOf(0.98f, 0.78f, 0.18f),
-    )
+    val SEAT_RGB: List<FloatArray> = List(UlarTanggaBoard.PALETTE) { UlarTanggaBoard.pieceColor(it) }
 
     private val half = BalokGame.SIZE * CELL / 2f
 

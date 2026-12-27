@@ -14,7 +14,7 @@ role (wolves also see fellow wolves) via `PrivateStateRules`.
 ## Modes
 
 - **This phone:** you against computers (5–8 seats, bot difficulty). Practice / quick-match
-  “Play with computers”.
+  “Play with computers”. Several people: see [satu-hp.md](satu-hp.md).
 - **Nearby:** Wi‑Fi / LAN only (Bluetooth control hidden). 5–8 seats, person / computer.
 - **Online:** same. Quick match and public rooms for 5–8.
 - **No BLE.**
@@ -136,12 +136,12 @@ discuss → lynch vote) → repeat until Town (all wolves dead) or Wolves (wolve
 
 ### Kepala desa
 
-Lencana publik. Pemilihan setelah fajar pertama dan saat kosong. Suara hukuman ×2.
+Lencana publik. Pemilihan setelah pagi pertama dan saat kosong. Suara hukuman ×2.
 Saat mati menunjuk pengganti (waktu habis → acak).
 
 ### Alur
 
-Bagian → Malam → Fajar (gugur; tembakan Pemburu jika perlu) → Siang (pemilihan Kepala desa
+Bagian → Malam → Pagi (gugur; tembakan Pemburu jika perlu) → Siang (pemilihan Kepala desa
 jika kosong → diskusi → voting hukuman) → ulang sampai Desa atau Serigala menang.
 
 ### Teks antarmuka (Indonesia)
@@ -152,5 +152,5 @@ jika kosong → diskusi → voting hukuman) → ulang sampai Desa atau Serigala 
 - Aksi: Peranmu · Pilih korban · Intip seseorang · Lindungi seseorang · Sembuhkan korban ·
   Racuni seseorang · Lewati · Tembak seseorang · Pilih untuk dihukum · Golput · Pilih Kepala
   desa · Tunjuk pengganti · Menunggu yang lain…
-- Hasil: Malam · Fajar · Siang · Diskusi · Voting · Pemilihan · Kamu gugur · Gugur · Dihukum ·
+- Hasil: Malam · Pagi · Siang · Diskusi · Voting · Pemilihan · Kamu gugur · Gugur · Dihukum ·
   Desa menang · Serigala menang · Malam tenang · Dilindungi · Disembuhkan · Diracun

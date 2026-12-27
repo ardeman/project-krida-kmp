@@ -171,7 +171,7 @@ object UlarTanggaGame : GameRules<UlarTanggaState, UlarTanggaMove>, SeatColorRul
     override val stateSerializer: KSerializer<UlarTanggaState> = UlarTanggaState.serializer()
     override val moveSerializer: KSerializer<UlarTanggaMove> = UlarTanggaMove.serializer()
 
-    /** Pawn colors: red, blue, green, yellow. */
+    /** Pawn colors in a room: red, blue, green, yellow. One phone has [UlarTanggaBoard.PALETTE]. */
     const val COLORS = 4
 
     override val colorCount = COLORS
@@ -207,8 +207,8 @@ object UlarTanggaGame : GameRules<UlarTanggaState, UlarTanggaMove>, SeatColorRul
      */
     fun seatColors(players: Int, wanted: List<Int>): List<Int> {
         val taken = ArrayList<Int>()
-        for (c in wanted) if (taken.size < players && c in 0 until COLORS && c !in taken) taken += c
-        val free = (0 until COLORS).filter { it !in taken }.iterator()
+        for (c in wanted) if (taken.size < players && c in 0 until UlarTanggaBoard.PALETTE && c !in taken) taken += c
+        val free = (0 until UlarTanggaBoard.PALETTE).filter { it !in taken }.iterator()
         while (taken.size < players) taken += free.next()
         return taken
     }
@@ -337,11 +337,12 @@ object UlarTanggaGame : GameRules<UlarTanggaState, UlarTanggaMove>, SeatColorRul
  * except that new games (and restarts) start with [options]. As [SeatColorRules] it takes the
  * pawn colours the players picked in the host's `HostSession` lobby.
  * Give this to the host's `HostSession`; guests read both from the state (and [options] from the lobby).
+ * [colorCount] is more than a room's on one phone only: released apps draw four pawns.
  */
-class UlarTanggaRules(val options: UlarTanggaOptions) :
+class UlarTanggaRules(val options: UlarTanggaOptions, override val colorCount: Int) :
     GameRules<UlarTanggaState, UlarTanggaMove> by UlarTanggaGame, SeatColorRules<UlarTanggaState>, LobbyOptionRules {
 
-    override val colorCount = UlarTanggaGame.COLORS
+    constructor(options: UlarTanggaOptions) : this(options, UlarTanggaGame.COLORS)
 
     override val lobbyOptions = Codec.json.encodeToJsonElement(UlarTanggaOptions.serializer(), options)
 

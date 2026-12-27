@@ -8203,7 +8203,7 @@
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fajar"
+            "value": "Pagi"
           }
         }
       }
@@ -9851,7 +9851,7 @@
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aksi malam, kematian fajar, diskusi (hanya reaksi), lalu voting hukuman. Timer menyelesaikan aksi yang tidak dipakai."
+            "value": "Aksi malam, pengumuman korban di pagi hari, diskusi (hanya reaksi), lalu voting hukuman. Timer menyelesaikan aksi yang tidak dipakai."
           }
         }
       }
@@ -10043,7 +10043,7 @@
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aksi malam, kematian fajar, diskusi (klaim dan reaksi), lalu voting hukuman. Timer menyelesaikan aksi yang tidak dipakai."
+            "value": "Aksi malam, pengumuman korban di pagi hari, diskusi (klaim dan reaksi), lalu voting hukuman. Timer menyelesaikan aksi yang tidak dipakai."
           }
         }
       }
@@ -10059,7 +10059,7 @@
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aksi malam, kematian fajar, diskusi (klaim, reaksi, Siap untuk akhiri lebih awal), lalu voting hukuman. Timer menyelesaikan aksi yang tidak dipakai."
+            "value": "Aksi malam, pengumuman korban di pagi hari, diskusi (klaim, reaksi, Siap untuk akhiri lebih awal), lalu voting hukuman. Timer menyelesaikan aksi yang tidak dipakai."
           }
         }
       }
@@ -10476,22 +10476,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Papan"
-          }
-        }
-      }
-    },
-    "Dawn · %@ eliminated": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dawn · %@ eliminated"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fajar · %@ gugur"
           }
         }
       }
@@ -16451,6 +16435,214 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oper HP antarpemain; komputer main sendiri."
+          }
+        }
+      }
+    },
+    "Talk it over first, then vote in turn.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talk it over first, then vote in turn."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bicarakan dulu, lalu pilih bergiliran."
+          }
+        }
+      }
+    },
+    "%@ votes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ votes"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ memilih"
+          }
+        }
+      }
+    },
+    "Hold: my word": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold: my word"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tahan: kataku"
+          }
+        }
+      }
+    },
+    "Who do you suspect?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who do you suspect?"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siapa yang kamu curigai?"
+          }
+        }
+      }
+    },
+    "You are the only wolf.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are the only wolf."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamu satu-satunya serigala."
+          }
+        }
+      }
+    },
+    "Fellow wolves: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fellow wolves: %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teman serigala: %@"
+          }
+        }
+      }
+    },
+    "Your pick: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your pick: %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pilihanmu: %@"
+          }
+        }
+      }
+    },
+    "Put the phone in the middle and talk it over.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put the phone in the middle and talk it over."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taruh HP di tengah dan bicarakan."
+          }
+        }
+      }
+    },
+    "Start the vote": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the vote"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mulai voting"
+          }
+        }
+      }
+    },
+    "Pass the phone each night; by day, talk face to face.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass the phone each night; by day, talk face to face."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oper HP setiap malam; siang bicara langsung."
+          }
+        }
+      }
+    },
+    "Pass the phone between people; clues are ready-made.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass the phone between people; clues are ready-made."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oper HP antarpemain; petunjuk siap pakai."
+          }
+        }
+      }
+    },
+    "Eliminated last night: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminated last night: %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tadi malam %@ gugur"
+          }
+        }
+      }
+    },
+    "Eliminated: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminated: %@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gugur"
           }
         }
       }

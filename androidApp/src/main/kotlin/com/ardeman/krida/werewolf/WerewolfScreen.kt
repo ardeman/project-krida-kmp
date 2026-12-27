@@ -165,7 +165,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
         announcedKey = audioKey
         val previous = announcedPhase
         announcedPhase = state.phase
-        announceWerewolfPhase(state, me, previous, dawnAudioPlayed) { dawnAudioPlayed = it }
+        announceWerewolfPhase(state, me, table.passing, previous, dawnAudioPlayed) { dawnAudioPlayed = it }
     }
 
     val focusSeat = when {
@@ -221,12 +221,18 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
         r.claim(claim.seat, claim.target)
     }
 
+    var turn by remember { mutableIntStateOf(me) }
     DisposableEffect(table) {
         table.onUpdate = { update ->
             if (lifetime.active) {
-                playBoardEffects(state, update.state)
+                val before = state
+                playBoardEffects(before, update.state)
                 state = update.state
-                picking = null
+                // On a shared phone a computer's vote must not undo the pick being made.
+                if (!table.passing || before.phase != state.phase || before.votes.getOrNull(turn) != state.votes.getOrNull(turn)) {
+                    picking = null
+                }
+                turn = table.mySeat
             }
         }
         onDispose { table.onUpdate = null }
@@ -243,7 +249,8 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
 
     val holdEliminated = deathBadgeHold(state, playedBeats, beating, beatingSinks)
 
-    LaunchedEffect(state, table.players, lifetime.active) {
+    // Again when the last person is done at night: computers waited for that.
+    LaunchedEffect(state, table.players, lifetime.active, table.nightCard == null) {
         if (WerewolfGame.isFinished(state) || !lifetime.active) return@LaunchedEffect
         delay(1_200L)
         var guard = 0
@@ -280,7 +287,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
     var phaseSeconds by remember { mutableIntStateOf(0) }
     val hostDiscuss = state.phase == WerewolfPhase.DISCUSS && table.isHost
     val myTurn = me in WerewolfGame.actingSeats(state)
-    val timerOn = !WerewolfGame.isFinished(state) && lifetime.active && (myTurn || hostDiscuss)
+    val timerOn = !WerewolfGame.isFinished(state) && lifetime.active && (hostDiscuss || (myTurn && !table.passing))
     val timerOnNow by rememberUpdatedState(timerOn)
 
     LaunchedEffect(timerOn, state.phase, state.day, autoResume) {
@@ -354,7 +361,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
         EmoteHud(
             canEmote = true,
             emotes = table.emotes,
-            playerName = { seat -> if (seat == me) youLabel else table.name(seat) },
+            playerName = { seat -> if (table.isMe(seat)) youLabel else table.name(seat) },
             onSend = table::sendEmote,
         )
     }
@@ -410,7 +417,8 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                         } else {
                             Sounds.play(Sounds.Effect.Tap)
                             picking = seat
-                            boardPickMove(state, me, seat)?.let { table.play(it) }
+                            // Passed around, a second tap would vote for the next person: confirm in the panel.
+                            if (!table.passing) boardPickMove(state, me, seat)?.let { table.play(it) }
                         }
                     },
                     onSkip = ::skipVillageBeat,
@@ -418,7 +426,7 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
             }
             val side = @Composable { m: Modifier ->
                 Column(m.clay(RoundedCornerShape(20.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SidePanel(
+                    if (table.passing) PassPanel(table, state, me, headline, beating, picking) else SidePanel(
                         table, state, me, headline,
                         beating = beating,
                         canPick = pickSeats != null,
@@ -460,9 +468,10 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
         if (showRole && myRole.isNotEmpty() && !WerewolfGame.isFinished(state)) {
             RoleCard(myRole) { showRole = false }
         }
+        table.nightCard?.let { if (!beating && lifetime.active) NightCard(table, it, state.day) }
         if (WerewolfGame.isFinished(state) && winBeatDone) {
             val town = state.winnerSide == "town"
-            val mine = state.teamOf(table.mySeat) == state.winnerSide
+            val mine = !table.passing && state.teamOf(table.mySeat) == state.winnerSide
             val entries = if (state.winnerSide == null) emptyList() else listOf(
                 FinaleEntry(
                     stringResource(if (town) R.string.finale_team_town else R.string.finale_team_wolves),
@@ -616,7 +625,7 @@ private fun SeatPlate(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (state.players < 7) SeatFace(table, seat, 16)
             Text(
-                if (seat == table.mySeat) stringResource(R.string.bot_you) else table.name(seat),
+                if (table.isMe(seat)) stringResource(R.string.bot_you) else table.name(seat),
                 style = Theme.font(11, FontWeight.Black, PlateInk)
                     .copy(textDecoration = if (out) TextDecoration.LineThrough else null),
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
@@ -735,7 +744,7 @@ private fun ColumnScope.SidePanel(
         val fallen = state.lastDeaths.filter { it != me }
         val line = when {
             beating || night -> null
-            fallen.isNotEmpty() -> stringResource(R.string.werewolf_dawn_deaths, fallen.joinToString { table.name(it) })
+            fallen.isNotEmpty() -> deathsLine(state, fallen.joinToString { table.name(it) })
             state.lastDeaths.isEmpty() && state.phase == WerewolfPhase.DISCUSS -> stringResource(R.string.werewolf_peaceful_night)
             else -> null
         }
@@ -799,6 +808,81 @@ private fun ColumnScope.SidePanel(
         }
     }
 }
+
+/** The panel when people pass this phone: who acts now, by name, and never a role. */
+@Composable
+private fun ColumnScope.PassPanel(
+    table: WerewolfTable,
+    state: WerewolfState,
+    me: Int,
+    headline: String,
+    beating: Boolean,
+    picked: Int?,
+) {
+    val feed = Modifier.weight(1f).fillMaxWidth()
+    if (beating || WerewolfGame.isFinished(state)) {
+        Heading(headline)
+        return
+    }
+    if (state.phase != WerewolfPhase.NIGHT) {
+        if (state.lastDeaths.isNotEmpty()) {
+            Text(
+                deathsLine(state, state.lastDeaths.joinToString { table.name(it) }),
+                style = Theme.font(13, FontWeight.Bold, Theme.error), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        } else if (state.phase == WerewolfPhase.DISCUSS) {
+            Note(stringResource(R.string.werewolf_peaceful_night))
+        }
+    }
+    if (state.phase == WerewolfPhase.DISCUSS) {
+        Heading(stringResource(R.string.pass_talk))
+        ClaimFeed(table, -1, feed)
+        PrimaryButton(stringResource(R.string.pass_start_vote), { table.advanceDiscuss() }, Modifier.fillMaxWidth())
+        return
+    }
+    if (me < 0) {
+        Heading(stringResource(R.string.werewolf_waiting_others))
+        return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SeatFace(table, me, 28)
+        Heading(table.name(me))
+    }
+    Heading(
+        stringResource(
+            when (state.phase) {
+                WerewolfPhase.VOTE -> R.string.werewolf_vote_lynch
+                WerewolfPhase.SHERIFF_ELECT -> R.string.werewolf_vote_sheriff
+                WerewolfPhase.HUNTER -> R.string.werewolf_hunter_shoot
+                else -> R.string.werewolf_name_successor
+            },
+        ),
+    )
+    Note(stringResource(R.string.werewolf_tap_hint))
+    if (state.phase == WerewolfPhase.VOTE || state.phase == WerewolfPhase.SHERIFF_ELECT) {
+        val living = state.living()
+        Note(stringResource(R.string.werewolf_vote_progress, living.count { state.votes.getOrNull(it) != null }, living.size))
+    }
+    Spacer(Modifier.weight(1f))
+    if (state.phase == WerewolfPhase.VOTE) {
+        SecondaryButton(
+            stringResource(R.string.werewolf_abstain), { table.play(WerewolfMove(target = -1)) },
+            Modifier.fillMaxWidth(), tint = Theme.muted,
+        )
+    }
+    PrimaryButton(
+        if (picked == null) stringResource(R.string.penyusup_tap_player) else stringResource(R.string.penyusup_choose, table.name(picked)),
+        { picked?.let { table.play(WerewolfMove(target = it)) } },
+        Modifier.fillMaxWidth(), enabled = picked != null,
+    )
+}
+
+/** Who fell: "last night" only when nobody in the list was lynched or shot by day. */
+@Composable
+private fun deathsLine(state: WerewolfState, names: String): String = stringResource(
+    if (state.lastDeathCauses.any { it == "lynch" || it == "hunter" }) R.string.werewolf_day_deaths else R.string.werewolf_dawn_deaths,
+    names,
+)
 
 @Composable
 private fun Heading(text: String) = Text(text, style = Theme.font(17, FontWeight.Black, Theme.ink), maxLines = 2)
@@ -940,7 +1024,8 @@ private val WolvesColor = Color(0xFFC0392B)
 @Composable
 private fun ResultOverlay(table: WerewolfTable, state: WerewolfState, onExit: () -> Unit, onRestart: () -> Unit) {
     val town = state.winnerSide == "town"
-    val won = ResultFeel.werewolfMine(state, table.mySeat)
+    val won = !table.passing && ResultFeel.werewolfMine(state, table.mySeat)
+    val seat = table.mySeat.takeIf { !table.passing }
     val title = when {
         town && won -> stringResource(R.string.werewolf_town_wins_you)
         !town && won -> stringResource(R.string.werewolf_wolves_win_you)
@@ -949,10 +1034,10 @@ private fun ResultOverlay(table: WerewolfTable, state: WerewolfState, onExit: ()
     }
     val detail = stringResource(R.string.result_werewolf_detail, state.day)
     val note = rememberGameNote(
-        "werewolf", table.mySeat, if (won) 1 else 2, null, won, state.winnerSide ?: "",
+        "werewolf", seat, if (seat == null) null else if (won) 1 else 2, null, won, state.winnerSide ?: "",
     )
     ResultPanel(
-        title = title, won = won, detail = detail, note = note, gameId = "werewolf", mySeat = table.mySeat,
+        title = title, won = won, detail = detail, note = note, gameId = "werewolf", mySeat = seat,
         online = table.canEmote, grantKey = state,
         places = com.ardeman.krida.core.progress.Ranked.placesForTeam(
             state.alive.size,
@@ -966,7 +1051,7 @@ private fun ResultOverlay(table: WerewolfTable, state: WerewolfState, onExit: ()
         ) {
             state.revealed.forEachIndexed { seat, role ->
                 if (role == null) return@forEachIndexed
-                val name = if (seat == table.mySeat) stringResource(R.string.bot_you) else table.name(seat)
+                val name = if (table.isMe(seat)) stringResource(R.string.bot_you) else table.name(seat)
                 Row(
                     Modifier.background(Theme.chip, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1113,6 +1198,7 @@ private fun wakeLine(role: String): Sounds.Line? = when (role) {
 private suspend fun announceWerewolfPhase(
     state: WerewolfState,
     me: Int,
+    passing: Boolean,
     previous: String?,
     dawnAudioPlayed: Set<String>,
     onDawnAudioPlayed: (Set<String>) -> Unit,
@@ -1155,7 +1241,8 @@ private suspend fun announceWerewolfPhase(
             Sounds.play(Sounds.Effect.Night)
             delay(350L)
             say(Sounds.Line.Night, WerewolfVoice.NIGHT_MS)
-            for (role in WerewolfGame.nightCallRoles(state)) {
+            // Passed around, a call for a role would match whoever holds the phone.
+            if (!passing) for (role in WerewolfGame.nightCallRoles(state)) {
                 say(wakeLine(role) ?: continue, WerewolfVoice.WAKE_MS)
             }
         }
@@ -1179,7 +1266,7 @@ private suspend fun announceWerewolfPhase(
         WerewolfPhase.VOTE -> Sounds.say(Sounds.Line.Vote)
         WerewolfPhase.FINISHED -> {
             val town = state.winnerSide == "town"
-            val won = (town && state.teamOf(me) == "town") || (!town && state.teamOf(me) == "wolves")
+            val won = passing || (town && state.teamOf(me) == "town") || (!town && state.teamOf(me) == "wolves")
             Sounds.play(if (won) Sounds.Effect.Win else Sounds.Effect.Lose)
             delay(400L)
             Sounds.say(if (town) Sounds.Line.TownWin else Sounds.Line.WolvesWin)
@@ -1227,7 +1314,7 @@ private fun phaseTitle(state: WerewolfState) = stringResource(
     },
 )
 
-private fun promptForRole(role: String) =
+internal fun promptForRole(role: String) =
     when (role) {
         WerewolfRole.WEREWOLF -> R.string.werewolf_pick_victim
         WerewolfRole.SEER -> R.string.werewolf_peek
@@ -1260,7 +1347,7 @@ private fun roleColor(role: String): Color {
 }
 
 @Composable
-private fun roleLabel(role: String) = stringResource(
+internal fun roleLabel(role: String) = stringResource(
     when (role) {
         WerewolfRole.WEREWOLF -> R.string.werewolf_role_werewolf
         WerewolfRole.VILLAGER -> R.string.werewolf_role_villager
@@ -1273,7 +1360,7 @@ private fun roleLabel(role: String) = stringResource(
 )
 
 @Composable
-private fun roleBlurb(role: String) = stringResource(
+internal fun roleBlurb(role: String) = stringResource(
     when (role) {
         WerewolfRole.WEREWOLF -> R.string.werewolf_role_blurb_werewolf
         WerewolfRole.SEER -> R.string.werewolf_role_blurb_seer

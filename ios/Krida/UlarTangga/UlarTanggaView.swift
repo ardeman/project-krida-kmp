@@ -2,7 +2,7 @@ import RealityKit
 import Shared
 import SwiftUI
 
-/// Pawn color `color` (0...3), for the HUD.
+/// Pawn color `color` (below `UlarTanggaBoard.PALETTE`), for the HUD.
 func pawnColor(_ color: Int) -> Color {
     let c = UlarTanggaBoard.shared.pieceColor(color: Int32(color))
     return Color(red: Double(c.get(index: 0)), green: Double(c.get(index: 1)), blue: Double(c.get(index: 2)))

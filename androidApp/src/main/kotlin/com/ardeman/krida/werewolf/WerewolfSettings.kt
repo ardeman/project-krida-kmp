@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.ardeman.krida.core.session.LocalSeat
+import com.ardeman.krida.core.session.LocalSeats
 import com.ardeman.krida.core.games.WerewolfBot
 import com.ardeman.krida.core.games.WerewolfGame
 import com.ardeman.krida.core.games.WerewolfMove
@@ -21,7 +23,13 @@ object WerewolfSettings {
     const val MIN_SEATS = 5
     const val MAX_SEATS = 8
 
+    private const val KEY_TILES = "werewolf.tiles"
+
     private lateinit var app: Context
+
+    /** On this phone: the first seat is a person, the rest a person, a computer or empty. */
+    var seats by mutableStateOf(LocalSeats.firstSeats(MAX_SEATS, MAX_SEATS, LocalSeat.COMPUTER))
+        private set
 
     var targetSeats by mutableStateOf(MAX_SEATS)
         private set
@@ -38,6 +46,15 @@ object WerewolfSettings {
         botLevel = WerewolfBot.Level.entries.getOrElse(p.getInt(KEY_LEVEL, WerewolfBot.Level.NORMAL.ordinal)) {
             WerewolfBot.Level.NORMAL
         }
+        val before = LocalSeats.firstSeats(targetSeats, MAX_SEATS, LocalSeat.COMPUTER)
+        seats = LocalSeats.decode(p.getString(KEY_TILES, null), MAX_SEATS, before)
+            .takeIf { LocalSeats.fits(it, MIN_SEATS) } ?: before
+    }
+
+    fun tapSeat(index: Int) {
+        if (index !in 1 until MAX_SEATS) return
+        seats = LocalSeats.next(seats, index, MIN_SEATS)
+        prefs.edit().putString(KEY_TILES, LocalSeats.encode(seats)).apply()
     }
 
     fun chooseSeats(seats: Int) {

@@ -22,8 +22,14 @@ class PenyusupTable: ObservableObject {
 
     fileprivate(set) var active = true
 
-    /// This player's seat, or −1 when one phone is passed around.
+    /// This player's seat. With several people on this phone it is the one who uses it now, or −1
+    /// when it is nobody's turn or clues are spoken.
     var mySeat: Int { 0 }
+    /// Several people share this phone, so nobody is "you".
+    var passing: Bool { false }
+    func isMe(_ seat: Int) -> Bool { !passing && seat == mySeat }
+    /// People who still have to look at the word on this phone, in turn.
+    var lookers: [Int] { [] }
     /// Colour index per seat picked on the play card; empty in rooms.
     fileprivate(set) var colors: [Int] = []
     func seatColor(_ seat: Int) -> Color { partySeatColor(seat, colors) }
@@ -99,14 +105,18 @@ final class PenyusupHostTable: PenyusupTable {
     private let transport: Transport
     private let onlineHost: OnlineHostTransport?
     private let seat: Int
+    /// Seats of the people when several share this phone.
+    private let people: [Int]
     private var ticker: SecondTicker?
 
-    init(session: HostSession<PenyusupState, PenyusupMove>, mySeat: Int, transport: Transport) {
+    init(session: HostSession<PenyusupState, PenyusupMove>, mySeat: Int, transport: Transport, people: [Int] = []) {
         self.session = session
+        self.people = people
         self.transport = transport
         onlineHost = transport as? OnlineHostTransport
         seat = mySeat
-        super.init(first: Self.view(session.state!, mySeat))
+        let mixed = Self.mixed(session.state!, people)
+        super.init(first: mixed ? PenyusupPass.shared.board(state: session.state!) : Self.view(session.state!, mySeat))
         onlineHost?.onResumeReconcile = { [weak session] peers in
             session?.reconcilePeers(presentPeers: Array(peers))
         }
@@ -115,7 +125,7 @@ final class PenyusupHostTable: PenyusupTable {
         session.onStateChanged = { [weak self, weak session] state in
             guard let self, let session, let state else { return }
             self.playersChanged(session.players)
-            self.deliver(Self.view(state, mySeat))
+            self.deliver(mixed ? PenyusupPass.shared.board(state: state) : Self.view(state, mySeat))
         }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
         session.onClaim = { [weak self] seat, id, target in
@@ -140,10 +150,21 @@ final class PenyusupHostTable: PenyusupTable {
         ticker?.start()
     }
 
-    override var mySeat: Int { seat }
+    /// People and computers mixed: the board shows no secret and the phone changes hands.
+    private static func mixed(_ state: PenyusupState, _ people: [Int]) -> Bool { people.count > 1 && !state.spoken }
+
+    override var passing: Bool { people.count > 1 }
+    override var mySeat: Int {
+        guard let state = session.state, Self.mixed(state, people) else { return seat }
+        return Int(PenyusupPass.shared.holder(state: state, people: people.map { KotlinInt(int: Int32($0)) }))
+    }
+    override var lookers: [Int] {
+        guard let state = session.state, state.phase == PenyusupPhase.shared.LOOK else { return [] }
+        return people.filter { !state.isReady(seat: Int32($0)) }
+    }
     override var isHost: Bool { true }
     override var canEmote: Bool { !(transport is LocalTransport) }
-    override var canClaim: Bool { seat >= 0 }
+    override var canClaim: Bool { !passing }
     override var canRestart: Bool { true }
 
     private static func view(_ state: PenyusupState, _ seat: Int) -> PenyusupState {
@@ -153,7 +174,7 @@ final class PenyusupHostTable: PenyusupTable {
     override func peek(_ seat: Int) -> PenyusupState { Self.view(session.state!, seat) }
 
     @discardableResult
-    override func play(_ move: PenyusupMove) -> Bool { playLocal(seat: max(seat, 0), move: move) }
+    override func play(_ move: PenyusupMove) -> Bool { playLocal(seat: max(mySeat, 0), move: move) }
 
     @discardableResult
     override func playLocal(seat: Int, move: PenyusupMove) -> Bool {
@@ -226,7 +247,34 @@ final class PenyusupHostTable: PenyusupTable {
             _ = session.addLocalPlayer(name: personName(i), platform: .ios)
         }
         session.start()
-        let table = PenyusupHostTable(session: session, mySeat: -1, transport: transport)
+        let table = PenyusupHostTable(session: session, mySeat: -1, transport: transport, people: session.players.map { Int($0.seat) })
+        table.colors = colors
+        return table
+    }
+
+    /// Everyone on this phone: `seats` says who is a person, a computer or empty. Only people:
+    /// clues are spoken. One person: against computers. Both: the phone goes round with clue chips. Names
+    /// count from 1; `colors` has one colour index per filled seat.
+    static func onPhone(
+        seats: [LocalSeat], colors: [Int] = [], personName: (Int) -> String, computerName: (Int) -> String
+    ) -> PenyusupTable {
+        let filled = seats.filter { $0 != .empty }
+        if filled.allSatisfy({ $0 == .person }) { return passPhone(players: filled.count, colors: colors, personName: personName) }
+        let transport = LocalTransport()
+        let session = HostSession<PenyusupState, PenyusupMove>(
+            rules: StandardRules.shared.penyusup, transport: transport, roomCode: "LOCAL")
+        var people: [Int] = [], computers = 0
+        for (seat, kind) in filled.enumerated() {
+            if kind == .person {
+                people.append(seat)
+                _ = session.addLocalPlayer(name: personName(people.count), platform: .ios)
+            } else {
+                computers += 1
+                _ = session.addBot(name: computerName(computers), platform: .ios, bot: PenyusupSettings.bot())
+            }
+        }
+        session.start()
+        let table = PenyusupHostTable(session: session, mySeat: 0, transport: transport, people: people)
         table.colors = colors
         return table
     }
@@ -307,12 +355,14 @@ final class PenyusupGuestTable: PenyusupTable {
     }
 }
 
-/// Penyusup choices on this device: table size (3–8), one phone passed around, computer level.
+/// Penyusup choices on this device: seats on this phone, table size in a room (3–8), computer level.
 enum PenyusupSettings {
     static let gameId = StandardRules.shared.penyusup.id
     static let seatsKey = "penyusup.seats"
     static let levelKey = "penyusup.level"
+    /// Before the seat tiles: everyone passes the phone (true) or plays computers. Only read.
     static let passKey = "penyusup.pass"
+    static let tilesKey = "penyusup.tiles"
     static let minPlayers = 3
     static let maxPlayers = 8
     static let defaultPlayers = 5
@@ -323,6 +373,14 @@ enum PenyusupSettings {
 
     static var target: Int {
         clamp(UserDefaults.standard.object(forKey: seatsKey) as? Int ?? defaultPlayers)
+    }
+
+    /// On this phone: the first seat is a person, the rest a person, a computer or empty.
+    static func seats(_ text: String) -> [LocalSeat] {
+        let pass = UserDefaults.standard.object(forKey: passKey) as? Bool ?? true
+        let before = LocalSeats.shared.firstSeats(filled: Int32(target), size: Int32(maxPlayers), others: pass ? .person : .computer)
+        let list = LocalSeats.shared.decode(text: text.isEmpty ? nil : text, size: Int32(maxPlayers), fallback: before)
+        return LocalSeats.shared.fits(seats: list, minFilled: Int32(minPlayers)) ? list : before
     }
 
     static func bot() -> PenyusupBot {

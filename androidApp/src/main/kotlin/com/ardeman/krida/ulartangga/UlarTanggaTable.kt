@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ardeman.krida.R
 import com.ardeman.krida.core.games.UlarTanggaBot
+import com.ardeman.krida.core.games.UlarTanggaBoard
+import com.ardeman.krida.core.games.UlarTanggaRules
 import com.ardeman.krida.core.games.UlarTanggaMove
 import com.ardeman.krida.core.games.UlarTanggaState
 import com.ardeman.krida.core.protocol.Platform
@@ -170,20 +172,16 @@ class UlarTanggaHostTable(
     companion object {
         /**
          * A game on this phone: one seat per [players] entry (a name, and whether a computer
-         * plays it) with that entry's pawn colour; the colours must rise with the seat. With a
-         * single person their seat is "you";
+         * plays it) with that entry's pawn colour. With a single person their seat is "you";
          * with more the phone goes round.
          */
         fun local(players: List<LocalPlayer>): UlarTanggaTable {
             val transport = LocalTransport()
-            val session = HostSession(UlarTanggaSettings.rules, transport, roomCode = "LOCAL")
+            val session = HostSession(UlarTanggaRules(UlarTanggaSettings.options, UlarTanggaBoard.PALETTE), transport, roomCode = "LOCAL")
             players.forEach {
                 if (it.computer) session.addBot(it.name, Platform.ANDROID, UlarTanggaBot) else session.addLocalPlayer(it.name, Platform.ANDROID)
             }
-            // Seat i joined with colour i. The chosen colours rise with the seat (each tile has
-            // its own colour, empty tiles are skipped), so setting them from the last seat down
-            // never asks for a colour another seat still holds.
-            players.indices.reversed().forEach { session.setColor(it, players[it].color) }
+            session.setColors(players.map { it.color })
             session.start()
             val people = players.indices.filter { !players[it].computer }
             return UlarTanggaHostTable(session, mySeat = people.singleOrNull(), transport = transport)

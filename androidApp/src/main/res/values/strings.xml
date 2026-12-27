@@ -695,7 +695,8 @@
     <string name="werewolf_claim_bubble">%1$s: %2$s</string>
     <string name="werewolf_waiting_others">Waiting for others…</string>
     <string name="werewolf_tap_hint">Tap a name on the board to choose.</string>
-    <string name="werewolf_dawn_deaths">Dawn · %1$s eliminated</string>
+    <string name="werewolf_dawn_deaths">Eliminated last night: %1$s</string>
+    <string name="werewolf_day_deaths">Eliminated: %1$s</string>
     <string name="werewolf_peaceful_night">Peaceful night</string>
     <string name="werewolf_pick_victim">Pick a victim</string>
     <string name="werewolf_peek">Peek at someone</string>
@@ -923,9 +924,6 @@
     <string name="penyusup_card_players">3–8 players</string>
     <string name="penyusup_card_tagline">One player doesn\'t know the word. Find them.</string>
     <string name="penyusup_hint">No typing — clues and quick talk are ready-made chips.</string>
-    <string name="penyusup_how">How to play</string>
-    <string name="penyusup_pass">Pass the phone</string>
-    <string name="penyusup_computers">Against computers</string>
     <string name="penyusup_detail_pass">Pass the phone to peek at the word, then give clues out loud.</string>
     <string name="penyusup_detail_computer">You against computers, with ready-made clues.</string>
     <string name="penyusup_detail_nearby">3–8 phones over Wi‑Fi, 3–4 over Bluetooth</string>
@@ -1073,4 +1071,16 @@
     <string name="urut_lobby_cards">%1$d cards</string>
     <string name="urut_card_closed">Card %1$d, face down</string>
     <string name="urut_card_open">Card %1$d, number %2$d</string>
+    <string name="pass_talk_first">Talk it over first, then vote in turn.</string>
+    <string name="pass_turn_vote">%1$s votes</string>
+    <string name="pass_my_word">Hold: my word</string>
+    <string name="pass_suspect">Who do you suspect?</string>
+    <string name="pass_wolf_alone">You are the only wolf.</string>
+    <string name="pass_wolf_mates">Fellow wolves: %1$s</string>
+    <string name="pass_your_pick">Your pick: %1$s</string>
+    <string name="pass_night_done">Done</string>
+    <string name="pass_talk">Put the phone in the middle and talk it over.</string>
+    <string name="pass_start_vote">Start the vote</string>
+    <string name="werewolf_detail_pass">Pass the phone each night; by day, talk face to face.</string>
+    <string name="penyusup_detail_mixed">Pass the phone between people; clues are ready-made.</string>
 </resources>

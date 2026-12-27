@@ -135,8 +135,10 @@ final class WerewolfGameModel: ObservableObject {
     private func syncPhaseTimer() {
         let hostFlag = table.isHost ? "h" : "g"
         // Discuss keeps one wall clock; ready marks shrink actingSeats and must not reset it.
+        // On a shared phone a computer's vote must not undo the pick being made, so only the holder counts.
         let actors: [Int] = state.phase == WerewolfPhase.shared.DISCUSS
             ? []
+            : table.passing ? [me]
             : game.actingSeats(state: ruleState).map(\.intValue).sorted()
         let key = "\(state.phase)-\(state.day)-\(hostFlag)-\(actors)"
         guard key != phaseKey else { return }
@@ -160,7 +162,8 @@ final class WerewolfGameModel: ObservableObject {
             }
         }
 
-        guard !finished else {
+        // Passed around, only the talk is timed: the rest waits for the phone to arrive.
+        guard !finished, !table.passing || state.phase == WerewolfPhase.shared.DISCUSS else {
             phaseSeconds = 0
             return
         }
@@ -273,6 +276,17 @@ final class WerewolfGameModel: ObservableObject {
         _ = submit(makeMove(target: -1, done: true))
     }
 
+    /// The person with the phone tonight is done; computers go on once everybody was.
+    func finishNight(target: Int, heal: Bool) {
+        table.finishNight(target: target, heal: heal)
+        if table.nightCard == nil { scheduleBot() }
+    }
+
+    func startVote() {
+        guard state.phase == WerewolfPhase.shared.DISCUSS else { return }
+        _ = table.act(seat: 0, move: makeMove(advance: true))
+    }
+
     func setWitchHeal(_ heal: Bool) {
         witchHealChoice = heal
     }
@@ -319,7 +333,8 @@ final class WerewolfGameModel: ObservableObject {
 
     /// Wake calls for the night roles still in play.
     private func nightCalls() -> [Sounds.Line] {
-        game.nightCallRoles(state: state).compactMap { role in
+        // Passed around, a call for a role would match whoever holds the phone.
+        table.passing ? [] : game.nightCallRoles(state: state).compactMap { role in
             switch role {
             case WerewolfRole.shared.WEREWOLF: .wolvesWake
             case WerewolfRole.shared.SEER: .seerWake
@@ -419,7 +434,7 @@ final class WerewolfGameModel: ObservableObject {
             case WerewolfPhase.shared.FINISHED:
                 let town = state.winnerSide == "town"
                 let mySide = state.teamOf(seat: Int32(me))
-                let won = (town && mySide == "town") || (!town && mySide == "wolves")
+                let won = table.passing || (town && mySide == "town") || (!town && mySide == "wolves")
                 sounds.play(won ? .win : .lose)
                 try await Task.sleep(for: .milliseconds(400))
                 guard lifetime.active, announcedAudioKey == key else { return }
@@ -519,6 +534,10 @@ private struct WerewolfBoardView: View {
             .gameHudSafePadding(tall: tall, scale: s, horizontal: side, vertical: 12 * s, geometry: sideInsets)
             notices
             if model.showRole { roleCard }
+            if let card = table.nightCard, !beating {
+                WerewolfNightCardView(table: table, card: card) { model.finishNight(target: $0, heal: $1) }
+                    .id("\(state.day)-\(card.seat)")
+            }
             if model.finished, winBeatDone {
                 WinFinaleGate(clock: finale, entries: finaleEntries, banner: finaleBanner) { resultCard }
             }
@@ -628,7 +647,7 @@ private struct WerewolfBoardView: View {
     }
 
     private func seatName(_ seat: Int) -> String {
-        seat == table.mySeat ? String(localized: "You", bundle: .app) : table.name(seat)
+        table.isMe(seat) ? String(localized: "You", bundle: .app) : table.name(seat)
     }
 
     private var header: some View {
@@ -644,7 +663,7 @@ private struct WerewolfBoardView: View {
             .lineLimit(1)
             .padding(.leading, 4 * s)
             .frame(maxWidth: .infinity, alignment: .leading)
-            if !model.finished {
+            if !model.finished, !table.passing || model.phaseSeconds > 0 {
                 TurnTimer(
                     seconds: model.phaseSeconds, total: model.phaseTotal(), auto: model.auto,
                     size: 44, onResume: model.resumeManual
@@ -697,6 +716,8 @@ private struct WerewolfBoardView: View {
             return
         }
         model.pickTarget(seat)
+        // Passed around, a second tap would vote for the next person: confirm in the panel.
+        if table.passing { return }
         if model.myRole == WerewolfRole.shared.WITCH, state.phase == WerewolfPhase.shared.NIGHT {
             model.confirmWitch()
         } else {
@@ -734,7 +755,7 @@ private struct WerewolfBoardView: View {
             }
             // A seat the Seer just peeked; the player's own role is in the panel.
             if state.seerPeekTarget?.intValue == seat, let role = state.seerPeekRole, !role.isEmpty, !model.finished {
-                Text(roleName(role)).font(Theme.font(10 * s, .bold)).foregroundStyle(Theme.gold)
+                Text(werewolfRoleName(role)).font(Theme.font(10 * s, .bold)).foregroundStyle(Theme.gold)
             }
             if table.canEmote { LinkDots(bars: table.linkBySeat[seat] ?? 0, s: s) }
         }
@@ -831,6 +852,8 @@ private struct WerewolfBoardView: View {
             if beating || model.finished {
                 heading(headline)
                 Spacer(minLength: 0)
+            } else if table.passing {
+                passActions
             } else if !model.canPlay {
                 heading(tr("You died"))
                 claimFeed
@@ -848,7 +871,7 @@ private struct WerewolfBoardView: View {
         Button { model.showRole = true } label: {
             HStack(spacing: 5 * s) {
                 Image(systemName: roleIcon(model.myRole)).font(.system(size: 13 * s, weight: .bold))
-                Text(roleName(model.myRole)).font(Theme.font(14 * s, .black)).lineLimit(1)
+                Text(werewolfRoleName(model.myRole)).font(Theme.font(14 * s, .black)).lineLimit(1)
             }
             .foregroundStyle(roleColor(model.myRole))
             .frame(minHeight: 22 * s)
@@ -862,10 +885,12 @@ private struct WerewolfBoardView: View {
     @ViewBuilder
     private var dawnNote: some View {
         // "You died" already covers this player.
-        let fallen = state.lastDeaths.map(\.intValue).filter { $0 != model.me }
+        let fallen = state.lastDeaths.map(\.intValue).filter { table.passing || $0 != model.me }
         if !fallen.isEmpty, !night {
             let names = fallen.map(table.name).joined(separator: ", ")
-            Text(tr("Dawn · \(names) eliminated"))
+            // "Last night" only when nobody in the list was lynched or shot by day.
+            let byDay = state.lastDeathCauses.contains { $0 == "lynch" || $0 == "hunter" }
+            Text(byDay ? tr("Eliminated: \(names)") : tr("Eliminated last night: \(names)"))
                 .font(Theme.font(13 * s, .bold)).foregroundStyle(Theme.error)
                 .lineLimit(1).minimumScaleFactor(0.7)
         } else if state.phase == WerewolfPhase.shared.DISCUSS, state.lastDeaths.isEmpty {
@@ -930,6 +955,39 @@ private struct WerewolfBoardView: View {
         }
     }
 
+    /// People pass this phone: who acts now, by name, and never a role.
+    @ViewBuilder
+    private var passActions: some View {
+        let phase = WerewolfPhase.shared
+        if state.phase == phase.DISCUSS {
+            heading(tr("Put the phone in the middle and talk it over."))
+            claimFeed
+            Button { model.startVote() } label: { label(tr("Start the vote")) }.buttonStyle(PrimaryButtonStyle())
+        } else if model.me < 0 {
+            heading(tr("Waiting for others…"))
+            Spacer(minLength: 0)
+        } else {
+            HStack(spacing: 8 * s) {
+                seatFace(model.me, size: 28)
+                heading(table.name(model.me))
+            }
+            heading(actionPrompt)
+            note(tr("Tap a name on the board to choose."))
+            if state.phase == phase.VOTE || state.phase == phase.SHERIFF_ELECT {
+                let living = livingSeats
+                note(tr("Voted \(living.filter(seatHasVoted).count) / \(living.count)"))
+            }
+            Spacer(minLength: 0)
+            if state.phase == phase.VOTE { secondary(tr("Abstain")) { model.abstain() } }
+            Button { model.confirmTarget() } label: {
+                label(model.selectedTarget.map { tr("Vote for \(table.name($0))") } ?? tr("Tap a player"))
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .opacity(model.selectedTarget == nil ? 0.5 : 1)
+            .disabled(model.selectedTarget == nil)
+        }
+    }
+
     private var livingSeats: [Int] {
         (0..<Int(state.players)).filter { state.alive.indices.contains($0) && state.alive[$0].boolValue }
     }
@@ -989,7 +1047,7 @@ private struct WerewolfBoardView: View {
 
     /// Claim feed labels always include the seat number (bots keep their picked name).
     private func shortSeatName(_ seat: Int) -> String {
-        if seat == table.mySeat { return seatName(seat) }
+        if table.isMe(seat) { return seatName(seat) }
         return namedSeat(seatName(seat), seat)
     }
 
@@ -1050,8 +1108,8 @@ private struct WerewolfBoardView: View {
                     .frame(width: 60 * s, height: 60 * s)
                     .background(roleColor(model.myRole), in: Circle())
                     .accessibilityHidden(true)
-                Text(roleName(model.myRole)).font(Theme.font(22 * s, .black)).foregroundStyle(roleColor(model.myRole))
-                Text(roleBlurb(model.myRole))
+                Text(werewolfRoleName(model.myRole)).font(Theme.font(22 * s, .black)).foregroundStyle(roleColor(model.myRole))
+                Text(werewolfRoleBlurb(model.myRole))
                     .font(Theme.font(14 * s, .bold))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
@@ -1073,7 +1131,7 @@ private struct WerewolfBoardView: View {
         return [FinaleEntry(
             name: town ? String(localized: "Town", bundle: .app) : String(localized: "Wolves", bundle: .app),
             color: town ? Color(hex: 0x3E9B4F) : Color(hex: 0xC0392B),
-            me: state.teamOf(seat: Int32(model.me)) == winner
+            me: !table.passing && state.teamOf(seat: Int32(model.me)) == winner
         )]
     }
 
@@ -1085,13 +1143,13 @@ private struct WerewolfBoardView: View {
 
     private var resultCard: some View {
         let town = state.winnerSide == "town"
-        let mine = ResultFeel.shared.werewolfMine(state: state, mySeat: Int32(model.me))
+        let mine = !table.passing && ResultFeel.shared.werewolfMine(state: state, mySeat: Int32(model.me))
         let title = town
             ? String(localized: "Town wins", bundle: .app)
             : String(localized: "Wolves win", bundle: .app)
         let detail = String(format: String(localized: "Day %d", bundle: .app), Int(state.day))
         let note = GameRecords.finish(
-            gameId: "werewolf", mySeat: model.me,
+            gameId: "werewolf", mySeat: table.passing ? nil : model.me,
             place: mine ? 1 : 2, score: nil, won: mine
         )
         let places = Ranked.shared.placesForTeam(
@@ -1099,17 +1157,19 @@ private struct WerewolfBoardView: View {
             winning: state.alive.indices.filter { state.teamOf(seat: Int32($0)) == (state.winnerSide ?? "") }
                 .map { KotlinInt(int: Int32($0)) }
         ).map(\.intValue)
-        return ResultPanel(title: title, won: mine, detail: detail, note: note, gameId: "werewolf", mySeat: table.mySeat, online: table.canEmote, grantKey: "werewolf", places: places) {
-            Text(mine ? String(localized: "You won", bundle: .app) : String(localized: "You lost", bundle: .app))
-                .font(Theme.font(15 * s, .bold))
-                .foregroundStyle(Theme.muted)
+        return ResultPanel(title: title, won: mine, detail: detail, note: note, gameId: "werewolf", mySeat: table.passing ? nil : table.mySeat, online: table.canEmote, grantKey: "werewolf", places: places) {
+            if !table.passing {
+                Text(mine ? String(localized: "You won", bundle: .app) : String(localized: "You lost", bundle: .app))
+                    .font(Theme.font(15 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+            }
             // Who the fallen were, wrapped so eight players still fit a wide phone.
             FlowRow(spacing: 6 * s) {
                 ForEach(state.revealed.indices.filter { state.revealed[$0] is String }, id: \.self) { seat in
                     let role = state.revealed[seat] as? String ?? ""
                     HStack(spacing: 4 * s) {
                         Image(systemName: roleIcon(role)).font(.system(size: 11 * s, weight: .bold))
-                        Text("\(seatName(seat)) · \(roleName(role))").font(Theme.font(12 * s, .bold)).lineLimit(1)
+                        Text("\(seatName(seat)) · \(werewolfRoleName(role))").font(Theme.font(12 * s, .bold)).lineLimit(1)
                     }
                     .foregroundStyle(roleColor(role))
                     .padding(.horizontal, 8 * s)
@@ -1178,7 +1238,7 @@ private struct WerewolfBoardView: View {
     }
 }
 
-private func roleName(_ id: String) -> String {
+func werewolfRoleName(_ id: String) -> String {
     switch id {
     case WerewolfRole.shared.WEREWOLF: tr("werewolf.role_wolf")
     case WerewolfRole.shared.SEER: String(localized: "Seer", bundle: .app)
@@ -1287,7 +1347,7 @@ private func topVotedSeat(_ state: WerewolfState) -> Int? {
     return counts.max(by: { $0.value < $1.value })?.key
 }
 
-private func roleBlurb(_ id: String) -> String {
+func werewolfRoleBlurb(_ id: String) -> String {
     switch id {
     case WerewolfRole.shared.WEREWOLF:
         String(localized: "Each night, pick one living player to eliminate. Wolves see each other.", bundle: .app)

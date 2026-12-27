@@ -124,7 +124,7 @@ private const val JUMP_UNITS_PER_SECOND = 9f
 private const val SETTLE_MS = 180L
 private const val BOT_PAUSE_MS = 1_200L
 
-/** Pawn color [color] (0..3), for the HUD. */
+/** Pawn color [color] (0 until [UlarTanggaBoard.PALETTE]), for the HUD. */
 fun pawnColor(color: Int): Color = UlarTanggaBoard.pieceColor(color).let { Color(it[0], it[1], it[2]) }
 
 /** [seat]'s pawn color in [state], for the HUD. */

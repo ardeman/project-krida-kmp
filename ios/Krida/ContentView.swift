@@ -30,16 +30,15 @@ struct ContentView: View {
     /// Balok's seat tiles on this phone, and the computer's level (0 easy, 1 medium, 2 hard).
     @AppStorage(BalokSettings.seatsKey) private var balokSeatsText = ""
     @AppStorage("balok.level") private var balokLevel = 1
-    /// Penyusup: table size, and one phone passed around (true) or computers (false).
+    /// Penyusup: table size in a room.
     @AppStorage(PenyusupSettings.seatsKey) private var penyusupTarget = PenyusupSettings.defaultPlayers
     @AppStorage(UrutSettings.seatsKey) private var urutSeatsText = ""
     @AppStorage(UrutSettings.roomKey) private var urutTarget = UrutSettings.defaultPlayers
     @AppStorage(KataSettings.seatsKey) private var kataTarget = KataSettings.defaultPlayers
     /// Kata berantai's seat tiles on this phone.
     @AppStorage(KataSettings.tilesKey) private var kataSeatsText = ""
-    @AppStorage(PenyusupSettings.passKey) private var penyusupPass = true
-    /// Only watched, so the colour dots follow the picker; read through `WerewolfSettings.target`.
-    @AppStorage(WerewolfSettings.targetKey) private var werewolfTarget = 0
+    @AppStorage(PenyusupSettings.tilesKey) private var penyusupSeatsText = ""
+    @AppStorage(WerewolfSettings.tilesKey) private var werewolfSeatsText = ""
     @State private var room: NearbyRoom?
     /// `room` shows its board, not the lobby; told by `RoomView`, which observes it.
     @State private var roomPlaying = false
@@ -73,6 +72,7 @@ struct ContentView: View {
     @State private var place: Place = .phone
     /// The colour each seat on this phone plays in (see `PlayColors`).
     @AppStorage(PlayColors.pawnKey) private var pawnColorsText = ""
+    @AppStorage(PlayColors.boardKey) private var boardColorsText = ""
     @AppStorage(PlayColors.partyKey) private var partyColorsText = ""
     /// The loading screen at app start, over the menu while its board snapshot renders.
     @State private var starting = true
@@ -211,7 +211,7 @@ struct ContentView: View {
                                 bots[n - 1]
                             }
                         } else if quickMatchGame == PenyusupSettings.gameId {
-                            startPenyusup(passPhone: false, players: count)
+                            startPenyusup(quickMatch: count)
                         } else if quickMatchGame == KataSettings.gameId {
                             startKata(quickMatch: count)
                         } else if quickMatchGame == UrutSettings.gameId {
@@ -296,33 +296,28 @@ struct ContentView: View {
         }
         .onAppear { AppUpdate.shared.checkOnLaunch() }
         // Launch args for simulator screenshots, UI tests and promo recording (pass after `--` to simctl).
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("-openCongklak") { startPassAndPlay() } }
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("-openCongklakComputer") { startVsComputer(.normal) } }
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("-openUlarTangga") { game = .ularTangga; startUlarTangga() } }
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("-openLudo") { game = .ludo; startLudo() } }
+        // They open their screen once: coming back to the menu stays on the menu.
+        .onAppear { if LaunchArgs.current.contains("-openCongklak") { startPassAndPlay() } }
+        .onAppear { if LaunchArgs.current.contains("-openCongklakComputer") { startVsComputer(.normal) } }
+        .onAppear { if LaunchArgs.current.contains("-openUlarTangga") { game = .ularTangga; startUlarTangga() } }
+        .onAppear { if LaunchArgs.current.contains("-openLudo") { game = .ludo; startLudo() } }
         .onAppear {
-            let args = ProcessInfo.processInfo.arguments
+            let args = LaunchArgs.current
             if args.contains("-openPerangKapal") { game = .perangKapal; startPerangKapal(computer: true) }
             if args.contains("-openWerewolf") {
                 game = .werewolf
-                let you = String(localized: "You", bundle: .app)
-                let bots = ComputerNames.pick(WerewolfSettings.target - 1, avoiding: [you])
-                werewolfTable = WerewolfHostTable.vsComputer(
-                    you: you,
-                    players: WerewolfSettings.target,
-                    computerName: { n in bots[n - 1] })
+                startWerewolf()
             }
         }
         .onAppear {
-            let args = ProcessInfo.processInfo.arguments
-            let pass = args.contains("-openPenyusupPass")
-            if pass || args.contains("-openPenyusup") {
+            let args = LaunchArgs.current
+            if args.contains("-openPenyusup") {
                 game = .penyusup
-                startPenyusup(passPhone: pass, players: PenyusupSettings.target)
+                startPenyusup()
             }
         }
         .onAppear {
-            let args = ProcessInfo.processInfo.arguments
+            let args = LaunchArgs.current
             let pass = args.contains("-openKataPass")
             if pass || args.contains("-openKata") {
                 game = .kata
@@ -330,33 +325,33 @@ struct ContentView: View {
                     filled: Int32(KataSettings.target), size: Int32(KataSettings.maxPlayers), others: pass ? .person : .computer))
             }
         }
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("-openUrut") { game = .urut; startUrut() } }
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("-openGaple") { game = .gaple; startGaple() } }
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("-openBalok") { game = .balok; startBalok() } }
+        .onAppear { if LaunchArgs.current.contains("-openUrut") { game = .urut; startUrut() } }
+        .onAppear { if LaunchArgs.current.contains("-openGaple") { game = .gaple; startGaple() } }
+        .onAppear { if LaunchArgs.current.contains("-openBalok") { game = .balok; startBalok() } }
         .onAppear {
-            if ProcessInfo.processInfo.arguments.contains("-openNearby") {
+            if LaunchArgs.current.contains("-openNearby") {
                 place = .nearby
                 room = NearbyRoom.host(game: roomGame(gameId(game)), lan: false)
             }
         }
         .onAppear {
-            if ProcessInfo.processInfo.arguments.contains("-openAccount")
-                || ProcessInfo.processInfo.arguments.contains("-openProfileEdit") {
-                if ProcessInfo.processInfo.arguments.contains("-openProfileEdit") {
+            if LaunchArgs.current.contains("-openAccount")
+                || LaunchArgs.current.contains("-openProfileEdit") {
+                if LaunchArgs.current.contains("-openProfileEdit") {
                     Account.shared.installScreenshotDemo()
                 }
                 showingAccount = true
             }
         }
         .onAppear {
-            if ProcessInfo.processInfo.arguments.contains("-openNearbyJoin") {
+            if LaunchArgs.current.contains("-openNearbyJoin") {
                 place = .nearby
                 joining = true
             }
         }
         // Direct entry for quick-match screenshots and native flow checks.
         .onAppear {
-            let args = ProcessInfo.processInfo.arguments
+            let args = LaunchArgs.current
             if let index = args.firstIndex(of: "-openQuickMatch"), args.indices.contains(index + 1) {
                 let selected = args[index + 1]
                 if [CongklakGame.shared.id, UlarTanggaGame.shared.id, LudoGame.shared.id, PerangKapalGame.shared.id, GapleGame.shared.id, WerewolfGame.shared.id, PenyusupSettings.gameId, KataSettings.gameId, UrutSettings.gameId].contains(selected) {
@@ -886,10 +881,10 @@ struct ContentView: View {
         let seats = kata || penyusup || werewolf || urut ? partySeats : balok ? balokSeats : gaple ? gapleSeats : kapal ? kapalSeats : ludo ? ludoSeats : ular ? ularSeats : congklakSeats
         let computers = seats.filter { $0 == .computer }.count
         let people = seats.filter { $0 == .person }.count
-        // Every seat on this phone picks its colour: the four logo colours for the board games (even
-        // with two seats), eight for the games without pawns.
+        // Every seat on this phone picks its colour: one of eight, except the four homes of a
+        // Ludo board. The games without pawns have their own eight, worn by the figures.
         let party = werewolf || penyusup || kata || urut
-        let colorOrder = party ? PlayColors.party(partyColorsText) : PlayColors.pawns(pawnColorsText)
+        let colorOrder = party ? PlayColors.party(partyColorsText) : boardOrder
         let seatColors = PlayColors.seats(seats, colorOrder)
         let tileColors = seatColors.map { $0 < 0 ? Theme.border : party ? partyColor($0) : pawnColor($0) }
         playActions.onJoin = {
@@ -918,17 +913,12 @@ struct ContentView: View {
                     Segmented(options: links, selection: $nearbyLink, label: "Link")
                 }
             }
-            if werewolf {
+            if werewolf && nearby {
                 SettingRow(label: "Players") {
                     WerewolfSeatTargetPicker()
                 }
             }
-            if penyusup && !nearby {
-                SettingRow(label: "How to play") {
-                    Segmented(options: [(true, "Pass the phone", nil), (false, "Against computers", nil)], selection: $penyusupPass, label: "How to play")
-                }
-            }
-            if penyusup {
+            if penyusup && nearby {
                 SettingRow(label: "Players") {
                     Segmented(
                         options: (PenyusupSettings.minPlayers...penyusupMax).map { ($0, LocalizedStringKey("\($0)"), nil) },
@@ -937,7 +927,7 @@ struct ContentView: View {
                     )
                 }
             }
-            if kata && !nearby {
+            if (kata || penyusup || werewolf) && !nearby {
                 SettingRow(label: "Players") {
                     VStack(spacing: 8 * s) {
                         ForEach([0, 4], id: \.self) { from in
@@ -947,7 +937,9 @@ struct ContentView: View {
                                 tappable: from == 0 ? [1, 2, 3] : [0, 1, 2, 3],
                                 first: from
                             ) { i in
-                                kataSeatsText = LocalSeats.shared.encode(seats: LocalSeats.shared.next(seats: seats, index: Int32(from + i), allowEmpty: true))
+                                let few = penyusup ? PenyusupSettings.minPlayers : werewolf ? WerewolfSettings.minPlayers : KataSettings.minPlayers
+                                let text = LocalSeats.shared.encode(seats: LocalSeats.shared.next(seats: seats, index: Int32(from + i), minFilled: Int32(few)))
+                                if penyusup { penyusupSeatsText = text } else if werewolf { werewolfSeatsText = text } else { kataSeatsText = text }
                             }
                         }
                     }
@@ -1034,7 +1026,7 @@ struct ContentView: View {
                 SettingRow(label: "Player colors") {
                     SeatColorPicker(seatColors: seatColors, count: colorOrder.count, party: party) { seat, color in
                         let text = PlayColors.picking(colorOrder, seat: seat, color: color)
-                        if party { partyColorsText = text } else { pawnColorsText = text }
+                        if party { partyColorsText = text } else if ludo { pawnColorsText = text } else { boardColorsText = text }
                     }
                     .id(game)
                 }
@@ -1066,9 +1058,11 @@ struct ContentView: View {
                             : multi ? "Up to 4 phones over Bluetooth, no internet"
                             : kapal ? "2 phones over Bluetooth, no internet" : "Bluetooth, no internet")
                     } else if werewolf {
-                        detail("You against computers. Roles stay hidden on this phone.")
+                        detail(people == 1 ? "You against computers. Roles stay hidden on this phone."
+                            : "Pass the phone each night; by day, talk face to face.")
                     } else if penyusup {
-                        detail(penyusupPass ? "Pass the phone to peek at the word, then give clues out loud."
+                        detail(computers == 0 ? "Pass the phone to peek at the word, then give clues out loud."
+                            : people > 1 ? "Pass the phone between people; clues are ready-made."
                             : "You against computers, with ready-made clues.")
                     } else if balok && computers > 0 {
                         Segmented(options: [(0, "Easy", nil), (1, "Medium", nil), (2, "Hard", nil)], selection: $balokLevel, label: "Difficulty")
@@ -1155,14 +1149,8 @@ struct ContentView: View {
         switch game {
         case .kata: KataSettings.seats(kataSeatsText)
         case .urut: urutSeats
-        case .penyusup:
-            LocalSeats.shared.firstSeats(
-                filled: Int32(PenyusupSettings.clamp(penyusupTarget)), size: Int32(PenyusupSettings.maxPlayers),
-                others: penyusupPass ? .person : .computer)
-        default:
-            LocalSeats.shared.firstSeats(
-                filled: Int32(werewolfTarget > 0 ? WerewolfSettings.target : WerewolfSettings.maxPlayers),
-                size: Int32(WerewolfSettings.maxPlayers), others: .computer)
+        case .penyusup: PenyusupSettings.seats(penyusupSeatsText)
+        default: WerewolfSettings.seats(werewolfSeatsText)
         }
     }
 
@@ -1249,17 +1237,8 @@ struct ContentView: View {
             creatingOnlineRoom = true
             return
         }
-        if place == .phone && game == .werewolf {
-            let you = String(localized: "You", bundle: .app)
-            let bots = ComputerNames.pick(WerewolfSettings.target - 1, avoiding: [you])
-            werewolfTable = WerewolfHostTable.vsComputer(you: you, players: WerewolfSettings.target, colors: tableColors(partySeats)) { n in
-                bots[n - 1]
-            }
-            return
-        }
-        if place == .phone && game == .penyusup {
-            return startPenyusup(passPhone: penyusupPass, players: penyusupSeats, colors: tableColors(partySeats))
-        }
+        if place == .phone && game == .werewolf { return startWerewolf() }
+        if place == .phone && game == .penyusup { return startPenyusup() }
         if place == .phone && game == .kata {
             return startKata(KataSettings.seats(kataSeatsText))
         }
@@ -1277,14 +1256,35 @@ struct ContentView: View {
         if congklakSeats.contains(.computer) { startVsComputer(CongklakSettings.level(congklakLevel)) } else { startPassAndPlay() }
     }
 
-    private func startPenyusup(passPhone: Bool, players: Int, colors: [Int] = []) {
-        if passPhone {
-            penyusupTable = PenyusupHostTable.passPhone(players: players, colors: colors) { n in String(localized: "Player \(n)", bundle: .app) }
-            return
-        }
+    private func startPenyusup() {
+        let seats = PenyusupSettings.seats(penyusupSeatsText)
+        let people = seats.filter { $0 == .person }.count
+        let you = String(localized: "You", bundle: .app)
+        let bots = ComputerNames.pick(seats.filter { $0 == .computer }.count, avoiding: [you])
+        penyusupTable = PenyusupHostTable.onPhone(
+            seats: seats, colors: tableColors(seats),
+            personName: { n in people == 1 ? you : String(localized: "Player \(n)", bundle: .app) },
+            computerName: { n in bots[n - 1] }
+        )
+    }
+
+    /// The computers that fill in for an online match.
+    private func startPenyusup(quickMatch players: Int) {
         let you = String(localized: "You", bundle: .app)
         let bots = ComputerNames.pick(players - 1, avoiding: [you])
-        penyusupTable = PenyusupHostTable.vsComputer(you: you, players: players, colors: colors) { n in bots[n - 1] }
+        penyusupTable = PenyusupHostTable.vsComputer(you: you, players: players) { n in bots[n - 1] }
+    }
+
+    private func startWerewolf() {
+        let seats = WerewolfSettings.seats(werewolfSeatsText)
+        let people = seats.filter { $0 == .person }.count
+        let you = String(localized: "You", bundle: .app)
+        let bots = ComputerNames.pick(seats.filter { $0 == .computer }.count, avoiding: [you])
+        werewolfTable = WerewolfHostTable.onPhone(
+            seats: seats, colors: tableColors(seats),
+            personName: { n in people == 1 ? you : String(localized: "Player \(n)", bundle: .app) },
+            computerName: { n in bots[n - 1] }
+        )
     }
 
     private func startUrut() {
@@ -1334,7 +1334,7 @@ struct ContentView: View {
         let computers = seats.filter { $0 == .computer }.count
         let people = seats.filter { $0 == .person }.count
         let you = String(localized: "You", bundle: .app)
-        let colorNames = [String(localized: "Red", bundle: .app), String(localized: "Blue", bundle: .app), String(localized: "Green", bundle: .app), String(localized: "Yellow", bundle: .app)]
+        let colorNames = PlayColors.pawnNames
         let seatColors = phoneColors(seats)
         let botNames = ComputerNames.pick(computers, avoiding: [you] + colorNames)
         var nextComputer = 0
@@ -1416,9 +1416,14 @@ struct ContentView: View {
         )
     }
 
+    /// The colour order of the board game on the card.
+    private var boardOrder: [Int] {
+        game == .ludo ? PlayColors.pawns(pawnColorsText) : PlayColors.board(boardColorsText, pawnText: pawnColorsText)
+    }
+
     /// Pawn colours for a this-phone game, one per seat (`-1` when the seat is empty).
     private func phoneColors(_ seats: [LocalSeat]) -> [Int] {
-        PlayColors.seats(seats, PlayColors.pawns(pawnColorsText))
+        PlayColors.seats(seats, boardOrder)
     }
 
     private func startPassAndPlay() {
@@ -1560,7 +1565,7 @@ private struct SeatColorPicker: View {
         return party
             ? [blue, red, green, String(localized: "Purple", bundle: .app), yellow, String(localized: "Teal", bundle: .app),
                String(localized: "Pink", bundle: .app), String(localized: "Gray", bundle: .app)]
-            : [red, blue, green, yellow]
+            : PlayColors.pawnNames
     }
 
     var body: some View {
@@ -1703,7 +1708,7 @@ struct GameRoomOptions: View {
     @AppStorage(GapleSettings.partnersKey) private var gaplePartners = false
     @AppStorage(GapleSettings.drawKey) private var gapleDraw = false
     @AppStorage(GapleSettings.matchKey) private var gapleMatch = true
-    @AppStorage(PenyusupSettings.passKey) private var penyusupPass = true
+    @AppStorage(PenyusupSettings.tilesKey) private var penyusupSeatsText = ""
     @AppStorage(PenyusupSettings.levelKey) private var penyusupLevel = 1
     @AppStorage(KataSettings.tilesKey) private var kataSeatsText = ""
     @AppStorage(KataSettings.levelKey) private var kataLevel = 1
@@ -1749,7 +1754,7 @@ struct GameRoomOptions: View {
             }
         case .penyusup:
             // Nobody but people when the phone is passed around.
-            if !onPhone || !penyusupPass {
+            if !onPhone || PenyusupSettings.seats(penyusupSeatsText).contains(.computer) {
                 SettingRow(label: "Level") {
                     Segmented(options: [(0, "Easy", nil), (1, "Medium", nil), (2, "Hard", nil)], selection: $penyusupLevel, label: "Level")
                 }
@@ -2572,5 +2577,18 @@ private struct RoomView: View {
         } else {
             ConnectingScreen(room: room, onCancel: onLeave, onRetry: onRetry)
         }
+    }
+}
+
+/// The launch arguments, only while the menu appears for the first time. `onAppear` runs again on
+/// every return to the menu, where they would open the game the player just left.
+@MainActor private enum LaunchArgs {
+    private static var used = false
+
+    static var current: [String] {
+        guard !used else { return [] }
+        // The other `onAppear`s of this same appearance still read them.
+        DispatchQueue.main.async { used = true }
+        return ProcessInfo.processInfo.arguments
     }
 }

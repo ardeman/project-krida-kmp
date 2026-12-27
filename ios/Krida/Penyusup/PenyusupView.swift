@@ -100,6 +100,8 @@ final class PenyusupGameModel: ObservableObject {
     var me: Int { table.mySeat }
     var passing: Bool { me < 0 }
     var acting: Bool { !passing && state.acting.contains(me) }
+    /// Passed around, only a clue is timed: looking and voting wait for the phone to arrive.
+    private var timed: Bool { acting && (!table.passing || state.phase == PenyusupPhase.shared.CLUE) }
     var finished: Bool { penyusupRules.isFinished(state: state) }
     var pack: PenyusupPack { PenyusupPacks.shared.byId(id: state.pack) ?? PenyusupPacks.shared.ALL[0] }
 
@@ -113,7 +115,7 @@ final class PenyusupGameModel: ObservableObject {
             picked = nil
             asking = nil
         }
-        if next.round != before.round { auto = false }
+        if next.round != before.round || table.passing { auto = false }
         if next.clues.count != before.clues.count { lightSpeaker(next.clues.last.map { Int($0.seat) }) }
         stage()
         if finished, !penyusupRules.isFinished(state: before) { saveRecord() }
@@ -137,7 +139,7 @@ final class PenyusupGameModel: ObservableObject {
     }
 
     private func saveRecord() {
-        guard !passing else { return }
+        guard !table.passing else { return }
         let points = state.score(me)
         note = GameRecords.finish(
             gameId: "penyusup", mySeat: me, place: place, score: points > 0 ? points : nil,
@@ -156,7 +158,7 @@ final class PenyusupGameModel: ObservableObject {
                 let phase = PenyusupPhase.shared
                 let pause = switch state.phase {
                 case phase.CLUE: 2400
-                case phase.VOTE: me >= 0 && state.voted(me) ? 900 : 3000
+                case phase.VOTE: me < 0 || state.voted(me) ? 900 : 3000
                 case phase.GUESS: 2000
                 default: 700
                 }
@@ -169,7 +171,7 @@ final class PenyusupGameModel: ObservableObject {
     /// Computers' quick talk while voting.
     private func scheduleTalk() {
         lifetime.cancel("talk")
-        guard state.phase == PenyusupPhase.shared.VOTE, table.isHost, !passing else { return }
+        guard state.phase == PenyusupPhase.shared.VOTE, table.isHost, !state.spoken else { return }
         lifetime.launch("talk") { [self] in
             try await Task.sleep(for: .milliseconds(1500))
             while lifetime.active {
@@ -193,7 +195,7 @@ final class PenyusupGameModel: ObservableObject {
 
     /// My own timer. The host's also closes the look and result phases for everyone.
     private func syncTimer() {
-        let on = acting && total > 0
+        let on = timed && total > 0
         let key = "\(on)-\(state.phase)-\(state.round)-\(state.clues.count)-\(autoResume)"
         guard key != timerKey else { return }
         timerKey = key
@@ -355,7 +357,7 @@ struct PenyusupView: View {
 
     private var state: PenyusupState { model.state }
     private var myClue: Bool { state.phase == PenyusupPhase.shared.CLUE && model.acting }
-    private var peeking: Bool { model.passing && state.phase == PenyusupPhase.shared.LOOK }
+    private var peeking: Bool { model.passing && state.phase == PenyusupPhase.shared.LOOK && !table.lookers.isEmpty }
     private var side: CGFloat { (tall ? 16 : 24) * s }
 
     var body: some View {
@@ -384,7 +386,7 @@ struct PenyusupView: View {
                         ClueBoard(table: table, state: state, pack: model.pack, tall: tall) { model.act(.make(clue: $0)) }
                             .id("\(state.round)-\(state.clues.count)")
                     }
-                    if peeking, let seat = state.seats.first(where: { !state.ready($0) }) {
+                    if peeking, let seat = table.lookers.first {
                         PeekCard(table: table, state: state, pack: model.pack, seat: seat)
                             .id("\(state.round)-\(seat)")
                     }
@@ -501,13 +503,13 @@ struct PenyusupView: View {
                 : $0 == model.me || ($1 != model.me && $0 < $1)
         }
         return order.prefix(3).map {
-            FinaleEntry(name: seatName(table, $0), color: table.seatColor($0), me: $0 == model.me)
+            FinaleEntry(name: seatName(table, $0), color: table.seatColor($0), me: table.isMe($0))
         }
     }
 
     private var resultCard: some View {
         let leaders = state.leaders().map(\.intValue)
-        let mine: Int? = model.passing ? nil : model.me
+        let mine: Int? = table.passing ? nil : model.me
         let won = mine.map(leaders.contains) ?? false
         let title = if leaders.count > 1 {
             won ? tr("A shared win!") : tr("\(leaders.map(table.name).joined(separator: ", ")) share the win!")
@@ -544,7 +546,7 @@ struct PenyusupView: View {
 
 @MainActor
 private func seatName(_ table: PenyusupTable, _ seat: Int) -> String {
-    seat == table.mySeat ? tr("You") : table.name(seat)
+    table.isMe(seat) ? tr("You") : table.name(seat)
 }
 
 // MARK: The scene
@@ -719,7 +721,7 @@ private struct SidePanel: View {
     @ViewBuilder
     private var look: some View {
         Spacer(minLength: 0)
-        WordCard(view: state, pack: pack, seat: me)
+        if me >= 0 { WordCard(view: state, pack: pack, seat: me) }
         Spacer(minLength: 0)
         if me >= 0, !state.ready(me) {
             Wide(tr("Got it")) { model.act(.make(done: true)) }
@@ -731,7 +733,7 @@ private struct SidePanel: View {
     @ViewBuilder
     private var othersClue: some View {
         Heading(text: tr("\(seatName(table, state.acting.first ?? 0)) is picking a clue"))
-        MyWord(state: state, pack: pack, me: me)
+        if !table.passing { MyWord(state: state, pack: pack, me: me) }
         WordGrid(pack: pack, marked: Int(state.word)).padding(.top, 8 * s)
     }
 
@@ -755,7 +757,16 @@ private struct SidePanel: View {
     @ViewBuilder
     private var vote: some View {
         Heading(text: state.phase == PenyusupPhase.shared.REVOTE ? tr("It's a tie. Vote again.") : tr("Who is the impostor?"))
-        MyWord(state: state, pack: pack, me: me)
+        if !table.passing {
+            MyWord(state: state, pack: pack, me: me)
+        } else if me >= 0 {
+            Note(text: tr("Talk it over first, then vote in turn."))
+            HStack(spacing: 8 * s) {
+                Face(table: table, seat: me, size: 28)
+                Heading(text: tr("\(table.name(me)) votes"))
+            }
+            .padding(.top, 8 * s)
+        }
         if table.canClaim { QuickTalk(table: table, asking: $model.asking).padding(.top, 8 * s) }
         Spacer(minLength: 0)
         Note(text: tr("\(state.seats.filter { state.voted($0) }.count) of \(Int(state.players)) have voted"))
@@ -822,19 +833,18 @@ private struct GuessPanel: View {
 
     var body: some View {
         let impostor = Int(state.impostor)
-        let passing = table.mySeat < 0
         let theirs = tr("\(seatName(table, impostor)) is guessing the word")
         VStack(alignment: .leading, spacing: 0) {
             Heading(text: tr("Impostor caught!"))
-            if passing || impostor == table.mySeat {
-                Note(text: passing ? theirs : tr("One last chance for a point."))
+            if state.spoken || impostor == table.mySeat {
+                Note(text: table.passing ? theirs : tr("One last chance for a point."))
                 WordGrid(pack: pack, chosen: chosen) { chosen = $0 }.padding(.vertical, 8 * s)
                 Wide(pack.word(chosen).map { tr("Guess: \($0)") } ?? tr("Guess the word"), enabled: chosen != nil) {
                     if let chosen { onGuess(chosen) }
                 }
             } else {
                 Note(text: theirs)
-                MyWord(state: state, pack: pack, me: table.mySeat)
+                if !table.passing { MyWord(state: state, pack: pack, me: table.mySeat) }
                 WordGrid(pack: pack, marked: Int(state.word)).padding(.top, 8 * s)
             }
         }
@@ -1107,7 +1117,11 @@ private struct ClueBoard: View {
             HStack(spacing: 6 * s) {
                 Text(text(pack.title)).font(Theme.font(14 * s, .black)).lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                MyWord(state: state, pack: pack, me: table.mySeat).layoutPriority(1)
+                if table.passing {
+                    PeekWord(table: table, pack: pack, seat: table.mySeat).id("\(state.round)-\(state.clues.count)")
+                } else {
+                    MyWord(state: state, pack: pack, me: table.mySeat).layoutPriority(1)
+                }
             }
             WordGrid(pack: pack, marked: Int(state.word))
         }
@@ -1219,7 +1233,7 @@ private struct PeekCard: View {
     private var holding: Bool { pressing || toggled }
 
     var body: some View {
-        let last = state.seats.filter { !state.ready($0) }.count == 1
+        let last = state.spoken && table.lookers.count == 1
         VStack(spacing: 10 * s) {
             HStack(spacing: 8 * s) {
                 Face(table: table, seat: seat, size: 28)
@@ -1254,6 +1268,35 @@ private struct PeekCard: View {
         .clay(RoundedRectangle(cornerRadius: 20 * s))
         .onChange(of: pressing) { _, on in
             if on { Sounds.shared.play(.card) } else { seen = true }
+        }
+    }
+}
+
+/// The word stays off the open clue board; the player whose turn it is holds this to read it again.
+private struct PeekWord: View {
+    @ObservedObject var table: PenyusupTable
+    let pack: PenyusupPack
+    let seat: Int
+    @GestureState private var pressing = false
+    @State private var toggled = false
+    @Environment(\.uiScale) private var s
+
+    var body: some View {
+        if seat >= 0 {
+            Group {
+                if pressing || toggled {
+                    MyWord(state: table.peek(seat), pack: pack, me: seat)
+                } else {
+                    Text(tr("Hold: my word")).font(Theme.font(13 * s, .black)).foregroundStyle(Theme.accent).lineLimit(1)
+                }
+            }
+            .padding(.horizontal, 12 * s)
+            .frame(height: 36 * s)
+            .background(Theme.chip, in: RoundedRectangle(cornerRadius: 10 * s))
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).updating($pressing) { _, on, _ in on = true })
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { toggled.toggle() }
         }
     }
 }

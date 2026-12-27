@@ -34,6 +34,17 @@ object LocalSeats {
     /** Swift-friendly overload with empty seats allowed. */
     fun next(seats: List<LocalSeat>, index: Int): List<LocalSeat> = next(seats, index, allowEmpty = true)
 
+    /** [next] for a game that needs at least [minFilled] players. */
+    fun next(seats: List<LocalSeat>, index: Int, minFilled: Int): List<LocalSeat> {
+        val after = next(seats, index)
+        // Only a computer that turns into an empty seat can leave too few; a person comes next.
+        return if (after.count { it != LocalSeat.EMPTY } >= minFilled) after else next(after, index)
+    }
+
+    /** The first seat is a person and at least [minFilled] seats are taken. */
+    fun fits(seats: List<LocalSeat>, minFilled: Int): Boolean =
+        seats.firstOrNull() == LocalSeat.PERSON && seats.count { it != LocalSeat.EMPTY } >= minFilled
+
     /** A person first, then [others] up to [filled] seats, the rest of [size] empty. */
     fun firstSeats(filled: Int, size: Int, others: LocalSeat): List<LocalSeat> =
         List(size) { if (it == 0) LocalSeat.PERSON else if (it < filled) others else LocalSeat.EMPTY }
@@ -71,6 +82,9 @@ object LocalSeats {
         if (saved != null && saved.size == count && saved.toSet() == (0 until count).toSet()) return saved
         return pickColor(List(count) { it }, 0, personColor)
     }
+
+    /** [order] with the colours up to [count] added after it, for a game that got more colours. */
+    fun widen(order: List<Int>, count: Int): List<Int> = order + (order.size until count)
 
     /** A colour order as a short string for settings, one digit per seat. */
     fun encodeColors(order: List<Int>): String = order.joinToString("")

@@ -24,7 +24,17 @@ class WerewolfTable: ObservableObject {
     fileprivate(set) var active = true
     private var seq: Int32
 
+    /// This player's seat. With several people on this phone: who acts in the open now, or −1.
     var mySeat: Int { 0 }
+    /// Several people share this phone, so nobody is "you" and the board shows no role.
+    var passing: Bool { false }
+    func isMe(_ seat: Int) -> Bool { !passing && seat == mySeat }
+    /// The person who holds the phone tonight; nil by day, once all are done, and in rooms.
+    @Published fileprivate(set) var nightCard: WerewolfNightCard?
+    /// What the seer on `nightCard` learns about `target`.
+    func peek(_ target: Int) -> String { "" }
+    /// The person on `nightCard` is done; `target` −1 for none.
+    func finishNight(target: Int, heal: Bool) {}
     /// Colour index per seat picked on the play card; empty in rooms.
     fileprivate(set) var colors: [Int] = []
     func seatColor(_ seat: Int) -> Color { partySeatColor(seat, colors) }
@@ -111,14 +121,19 @@ final class WerewolfHostTable: WerewolfTable {
     private let transport: Transport
     private let onlineHost: OnlineHostTransport?
     private let seat: Int
+    private let pass: WerewolfPass?
     private var ticker: SecondTicker?
 
-    init(session: HostSession<WerewolfState, WerewolfMove>, mySeat: Int, transport: Transport) {
+    /// `people`: seats of the people when several share this phone.
+    init(session: HostSession<WerewolfState, WerewolfMove>, mySeat: Int, transport: Transport, people: [Int] = []) {
         self.session = session
+        let pass = people.count > 1 ? WerewolfPass(people: people.map { KotlinInt(int: Int32($0)) }) : nil
+        self.pass = pass
         self.transport = transport
         onlineHost = transport as? OnlineHostTransport
         seat = mySeat
-        super.init(first: Self.view(session.state!, mySeat), seq: session.seq)
+        super.init(first: pass?.board(state: session.state!) ?? Self.view(session.state!, mySeat), seq: session.seq)
+        dealNightCard()
         onlineHost?.onResumeReconcile = { [weak session] peers in
             session?.reconcilePeers(presentPeers: Array(peers))
         }
@@ -127,7 +142,8 @@ final class WerewolfHostTable: WerewolfTable {
         session.onStateChanged = { [weak self, weak session] state in
             guard let self, let session, let state else { return }
             self.playersChanged(session.players)
-            self.deliver(Self.view(state, mySeat), seq: session.seq)
+            self.dealNightCard()
+            self.deliver(pass?.board(state: state) ?? Self.view(state, mySeat), seq: session.seq)
         }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
         session.onClaim = { [weak self] seat, id, target in
@@ -152,15 +168,32 @@ final class WerewolfHostTable: WerewolfTable {
         ticker?.start()
     }
 
-    override var mySeat: Int { seat }
+    override var mySeat: Int { pass.map { Int($0.holder(state: session.state!)) } ?? seat }
+    override var passing: Bool { pass != nil }
     override var isHost: Bool { true }
     override var canEmote: Bool { !(transport is LocalTransport) }
-    override var canClaim: Bool { true }
+    override var canClaim: Bool { !passing }
     override var canRestart: Bool { true }
     override var authority: WerewolfState? { session.state }
 
     private static func view(_ state: WerewolfState, _ seat: Int) -> WerewolfState {
         WerewolfGame.shared.viewFor(state: state, seat: Int32(seat))
+    }
+
+    private func dealNightCard() {
+        guard let pass, let state = session.state else { return }
+        let holder = pass.nightSeat(state: state)
+        nightCard = holder >= 0 ? pass.card(state: state, seat: holder) : nil
+    }
+
+    override func peek(_ target: Int) -> String { pass?.peek(state: session.state!, target: Int32(target)) ?? "" }
+
+    override func finishNight(target: Int, heal: Bool) {
+        guard active, let pass, let card = nightCard else { return }
+        for kept in pass.finish(state: session.state!, seat: card.seat, target: Int32(target), heal: heal) {
+            _ = session.submitLocal(seat: kept.seat, move: kept.move)
+        }
+        dealNightCard()
     }
 
     override func act(seat: Int, move: WerewolfMove) -> Bool {
@@ -169,7 +202,8 @@ final class WerewolfHostTable: WerewolfTable {
 
     @discardableResult
     override func stepBot() -> Bool {
-        guard active else { return false }
+        // Computers wait at night until every person had the phone.
+        guard active, nightCard == nil else { return false }
         return session.stepBot()
     }
 
@@ -207,6 +241,7 @@ final class WerewolfHostTable: WerewolfTable {
         guard active, let full = session.state, WerewolfGame.shared.isFinished(state: full) else { return }
         claims = []
         emotes = []
+        pass?.reset()
         session.restart()
     }
 
@@ -230,6 +265,32 @@ final class WerewolfHostTable: WerewolfTable {
         }
         session.start()
         let table = WerewolfHostTable(session: session, mySeat: 0, transport: transport)
+        table.colors = colors
+        return table
+    }
+
+    /// Everyone on this phone: `seats` says who is a person, a computer or empty. Several
+    /// people pass the phone. Names
+    /// count from 1; `colors` has one colour index per filled seat.
+    static func onPhone(
+        seats: [LocalSeat], colors: [Int] = [], personName: (Int) -> String, computerName: (Int) -> String
+    ) -> WerewolfTable {
+        let filled = seats.filter { $0 != .empty }
+        let transport = LocalTransport()
+        let session = HostSession<WerewolfState, WerewolfMove>(
+            rules: WerewolfGame.shared, transport: transport, roomCode: "LOCAL")
+        var people: [Int] = [], computers = 0
+        for (seat, kind) in filled.enumerated() {
+            if kind == .person {
+                people.append(seat)
+                _ = session.addLocalPlayer(name: personName(people.count), platform: .ios)
+            } else {
+                computers += 1
+                _ = session.addBot(name: computerName(computers), platform: .ios, bot: WerewolfSettings.bot())
+            }
+        }
+        session.start()
+        let table = WerewolfHostTable(session: session, mySeat: 0, transport: transport, people: people)
         table.colors = colors
         return table
     }
@@ -316,6 +377,15 @@ enum WerewolfSettings {
     static var target: Int {
         let v = UserDefaults.standard.integer(forKey: targetKey)
         return (minPlayers...maxPlayers).contains(v) ? v : maxPlayers
+    }
+
+    static let tilesKey = "werewolf.tiles"
+
+    /// On this phone: the first seat is a person, the rest a person, a computer or empty.
+    static func seats(_ text: String) -> [LocalSeat] {
+        let before = LocalSeats.shared.firstSeats(filled: Int32(target), size: Int32(maxPlayers), others: .computer)
+        let list = LocalSeats.shared.decode(text: text.isEmpty ? nil : text, size: Int32(maxPlayers), fallback: before)
+        return LocalSeats.shared.fits(seats: list, minFilled: Int32(minPlayers)) ? list : before
     }
 
     static func setTarget(_ seats: Int) {

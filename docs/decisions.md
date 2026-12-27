@@ -76,18 +76,27 @@ in the same commit as the code.
   icons (badge, bubble, Zzz, moon) stay boxy. Balok blocks are soft rounded cubes
   (2026-12-08), still one white mesh tinted per seat; the board stays boxy. Other pieces wait
   for the owner.
-- **Colour choice is the four logo colours** (owner, 2026-12-07): Merah, Biru, Hijau, Kuning,
+- **Colour choice in rooms is the four logo colours** (owner, 2026-12-07): Merah, Biru, Hijau, Kuning,
   even when the game has only two seats. A two-player game still uses two of them. Werewolf
   has no pawn colours in rooms; on this phone see "Player colours".
 - **Player colours on this phone** (owner, 2026-12-28): every seat of every game picks its own
   colour, people and computers. Picking a colour another seat plays switches the two, and the choice
-  is remembered. The board games share the four logo colours; Penyusup, Kata Berantai, Urut Angka and
-  Werewolf share eight, worn by the figures too. Replaces "pass-and-play keeps seat colours". Rooms
-  are unchanged. Rules in `LocalSeats`.
+  is remembered. Every game offers eight, except Ludo, whose board has four coloured homes. The board games
+  use the four logo colours plus purple, teal, pink and gray (`UlarTanggaBoard.PALETTE`); Penyusup, Kata
+  Berantai, Urut Angka and Werewolf have softer tones, worn by the figures too. Replaces "pass-and-play
+  keeps seat colours". Rooms stay at four, which is all released apps can draw. Rules in `LocalSeats`.
 - **Kata Berantai seat tiles** (owner, 2026-12-28): on this phone each of the eight seats is a person,
-  a computer or empty, as in Urut Angka, instead of "pass the phone" or "against computers". The
-  same for Penyusup and Werewolf is step two: they need a way to pass the phone without giving
-  roles away, mockup first.
+  a computer or empty, as in Urut Angka, instead of "pass the phone" or "against computers".
+- **Penyusup and Werewolf seat tiles** (owner, 2026-12-28): the same tiles, people and computers mixed
+  (Penyusup from 3, Werewolf from 5); [mockup](mockups/satu-hp.md). The open board never shows a
+  secret and nobody is called "you". Penyusup with only people keeps spoken clues; mixed, people hold
+  to see the word, give clue chips and vote in turn. Werewolf: every living person gets the phone each
+  night behind the pass cover, with one card layout and height for every role, everyone picks someone
+  and "Done" waits 5 seconds, so a turn gives no role away; no role calls. Computers move after the
+  last person. By day people talk and vote in the open; only the talk is timed. One person against
+  computers plays as before. Rules in `OnePhone.kt`.
+- **Werewolf deaths line** (owner, 2026-12-28): "Tadi malam Fitri gugur", not "Fajar · Fitri gugur",
+  which reads as a player called Fajar. The phase is "Pagi" in Indonesian for the same reason.
 - **Loading screen** (wordmark + spinning die) at start until the menu's board preview is ready
   (0.7–3 s) and before each game until the board's first frame. The menu pictures are made
   on a simulator with `scripts/bake-card-previews.sh` and shipped in the build, so a fresh
@@ -236,6 +245,9 @@ in the same commit as the code.
   Bluetooth | Wi‑Fi control chooses the radio (default Bluetooth, so today's nearby stays
   the same). Same 4-letter codes, lobby and join screens as BLE. Offline LAN is README
   multiplayer roadmap step 6; built 2026-11-12 (phone checks still open).
+  **Joining tries both** (2026-12-28): the 4-letter code does not say which radio the host is on, so a
+  guest searches on the picked one and, after 3 s, on the other too; the first to reach the host wins
+  (`EitherTransport`). Android adds Bluetooth only when it is already allowed.
 - Join by QR code or by typing the 4-character code. The QR holds the room link
   `krida://join?room=ABCD`. No new dependencies for QR: shared Kotlin encoder, VisionKit on iOS,
   Google code scanner on Android (no camera permission).

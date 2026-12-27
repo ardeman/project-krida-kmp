@@ -50,7 +50,9 @@ final class UlarTanggaScene {
         view.isOpaque = false
         view.isUserInteractionEnabled = false
 
-        let pieces = Int(board.PIECES)
+        let seats = Int(board.PIECES)
+        // One pawn per colour; only the colours that play show.
+        let pieces = Int(board.PALETTE)
         let boardId = CosmeticsStore.shared.equipped(.ularBoard)
         let palette = Palette()
         palette.add(board.boardMesh(boardId: boardId))
@@ -67,6 +69,7 @@ final class UlarTanggaScene {
         anchor.addChild(ModelEntity(mesh: resources[0], materials: [material]))
         for color in 0..<pieces {
             let pawn = ModelEntity(mesh: resources[1 + color], materials: [material])
+            pawn.isEnabled = color < seats
             byColor.append(pawn)
             anchor.addChild(pawn)
         }
@@ -83,9 +86,9 @@ final class UlarTanggaScene {
         for i in 0..<snakes.count {
             anchor.addChild(ModelEntity(mesh: resources[5 + pieces + i], materials: [material]))
         }
-        positions = Array(repeating: .zero, count: pieces)
-        motions = Array(repeating: nil, count: pieces)
-        seatColors = Array(0..<pieces)
+        positions = Array(repeating: .zero, count: seats)
+        motions = Array(repeating: nil, count: seats)
+        seatColors = Array(0..<seats)
         dieRot = Self.homeRotation(6)
         drawnRot = dieRot
 

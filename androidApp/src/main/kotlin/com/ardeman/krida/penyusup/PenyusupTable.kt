@@ -8,7 +8,9 @@ import androidx.compose.runtime.setValue
 import com.ardeman.krida.R
 import com.ardeman.krida.core.games.PenyusupRules
 import com.ardeman.krida.core.games.PenyusupMove
+import com.ardeman.krida.core.games.PenyusupPass
 import com.ardeman.krida.core.games.PenyusupPhase
+import com.ardeman.krida.core.session.LocalSeat
 import com.ardeman.krida.core.games.PenyusupState
 import com.ardeman.krida.core.protocol.Platform
 import com.ardeman.krida.core.protocol.PlayerInfo
@@ -36,8 +38,19 @@ class PenyusupUpdate(val state: PenyusupState, val fresh: Boolean)
  * view of [mySeat]. Guests receive a filtered state from the host.
  */
 abstract class PenyusupTable {
-    /** This player's seat, or −1 when one phone is passed around. */
+    /**
+     * This player's seat. With several people on this phone it is the one who uses it now, or −1
+     * when it is nobody's turn or clues are spoken.
+     */
     abstract val mySeat: Int
+
+    /** Several people share this phone, so nobody is "you". */
+    open val passing: Boolean get() = false
+
+    fun isMe(seat: Int) = !passing && seat == mySeat
+
+    /** People who still have to look at the word on this phone, in turn. */
+    open fun lookers(): List<Int> = emptyList()
 
     /** Colour index per seat picked on the play card; empty in rooms (see [com.ardeman.krida.ui.LocalSeatColors]). */
     open val colors: List<Int> = emptyList()
@@ -119,10 +132,24 @@ abstract class PenyusupTable {
 
 class PenyusupHostTable(
     private val session: HostSession<PenyusupState, PenyusupMove>,
-    override val mySeat: Int,
+    mySeat: Int,
     private val transport: Transport,
     override val colors: List<Int> = emptyList(),
+    /** Seats of the people when several share this phone. */
+    private val people: List<Int> = emptyList(),
 ) : PenyusupTable() {
+    private val ownSeat = mySeat
+    /** People and computers mixed: the board shows no secret and the phone changes hands. */
+    private val mixed get() = people.size > 1 && !checkNotNull(session.state).spoken
+    override val passing get() = people.size > 1
+    override val mySeat: Int
+        get() = if (mixed) PenyusupPass.holder(checkNotNull(session.state), people) else ownSeat
+
+    override fun lookers(): List<Int> {
+        val state = checkNotNull(session.state)
+        return if (state.phase == PenyusupPhase.LOOK) people.filter { !state.isReady(it) } else emptyList()
+    }
+
     override val isHost = true
     override val canRestart = true
     private val onlineHost = transport as? OnlineHostTransport
@@ -154,9 +181,10 @@ class PenyusupHostTable(
     }
 
     override val canEmote: Boolean get() = transport !is LocalTransport
-    override val canClaim: Boolean get() = mySeat >= 0
+    override val canClaim: Boolean get() = !passing
 
-    private fun view(state: PenyusupState) = rules.viewFor(state, mySeat)
+    private fun view(state: PenyusupState) =
+        if (mixed) PenyusupPass.board(state) else rules.viewFor(state, ownSeat)
 
     override fun peek(seat: Int) = rules.viewFor(checkNotNull(session.state), seat)
 
@@ -230,7 +258,36 @@ class PenyusupHostTable(
                 session.addLocalPlayer(personName(i), Platform.ANDROID)
             }
             session.start()
-            return PenyusupHostTable(session, mySeat = -1, transport = transport, colors = colors)
+            return PenyusupHostTable(
+                session, mySeat = -1, transport = transport, colors = colors, people = session.players.map { it.seat },
+            )
+        }
+
+        /**
+         * Everyone on this phone: [seats] says who is a person, a computer or empty. Only people:
+         * clues are spoken. One person: against computers. Both: the phone goes round and everyone
+         * uses the clue chips. Names count from 1; [colors] has one colour index per filled seat.
+         */
+        fun onPhone(
+            seats: List<LocalSeat>,
+            personName: (Int) -> String,
+            computerName: (Int) -> String,
+            colors: List<Int> = emptyList(),
+        ): PenyusupHostTable {
+            val filled = seats.filter { it != LocalSeat.EMPTY }
+            val count = filled.count { it == LocalSeat.PERSON }
+            if (count == filled.size) return passPhone(count, colors, personName)
+            val transport = LocalTransport()
+            val session = HostSession(rules, transport, roomCode = "LOCAL")
+            var person = 0
+            var computer = 0
+            filled.forEach {
+                if (it == LocalSeat.PERSON) session.addLocalPlayer(personName(++person), Platform.ANDROID)
+                else session.addBot(computerName(++computer), Platform.ANDROID, PenyusupSettings.bot())
+            }
+            session.start()
+            val people = filled.indices.filter { filled[it] == LocalSeat.PERSON }
+            return PenyusupHostTable(session, mySeat = 0, transport = transport, colors = colors, people = people)
         }
     }
 }

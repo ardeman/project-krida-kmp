@@ -12,7 +12,7 @@ import com.google.android.filament.MaterialInstance
 
 object BalokGlb {
     const val BOARD = "board"
-    const val COLORS = 4
+    val COLORS = BalokBoard.SEAT_RGB.size
     /** Classic, then candy. The colour is in the mesh, not a material tint. */
     const val SKINS = 2
 

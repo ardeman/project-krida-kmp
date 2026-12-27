@@ -12,10 +12,18 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Bluetooth, and a first download from the live site. Also open:
   `relay/scripts/smoke-accounts.mjs` stops at its first call, `POST /v1/testers/promo` (404).
 
-- **Player colours and Kata Berantai seat tiles (2026-12-28):** on Android and iOS, for games on one
-  phone ([decisions.md](decisions.md)). Seen on a simulator or emulator in Congklak, Kata Berantai
-  and Werewolf. Open: a game with changed colours in the others, and step two, seat tiles for
-  Penyusup and Werewolf (mockup first).
+- **iOS effects and voice going silent (2026-12-28):** music played on while effects and voice lines
+  stopped until the app was reopened, twice on the owner's iPhone with Sound on. Never reproduced; the
+  likely triggers are a full-screen ad or the QR scanner. `Sounds` now loads voice lines when said and
+  renews the effects after both. Open: sound still there after an ad and a scan on the iPhone.
+- **Nearby joining tries Bluetooth and Wi‑Fi (2026-12-28):** seen on a simulator with Bluetooth picked
+  and a Wi‑Fi room. Open on real phones: Wi‑Fi picked and a Bluetooth room, and Android.
+
+- **Player colours and seat tiles on one phone (2026-12-28):** on Android and iOS
+  ([decisions.md](decisions.md)). Played on a simulator and an emulator: Penyusup and Werewolf with
+  people and computers mixed. Open: Perang Kapal and Gaple with
+  the new colours; Hunter, Witch, successor and two wolves in a mixed Werewolf; Penyusup
+  with the impostor a person who gets caught; a real evening with people around one phone.
 
 - **Registered users page (2026-12-24):** owner-only list at `/dashboard/user/` with search, filters
   and pages from the relay ([decisions.md](decisions.md)). The apps now send phone model, OS and app

@@ -163,7 +163,7 @@ private fun text(t: PenyusupText): String = t.forLanguage(LocalConfiguration.cur
 
 @Composable
 private fun seatName(table: PenyusupTable, seat: Int): String =
-    if (seat == table.mySeat) stringResource(R.string.bot_you) else table.name(seat)
+    if (table.isMe(seat)) stringResource(R.string.bot_you) else table.name(seat)
 
 @Composable
 fun PenyusupScreen(table: PenyusupTable, onExit: () -> Unit) {
@@ -199,7 +199,7 @@ fun PenyusupScreen(table: PenyusupTable, onExit: () -> Unit) {
                 val before = state
                 val next = update.state
                 if (rules.isFinished(before)) cues.still = still
-                cues.play(PenyusupCues.between(before, next, me, cues.still))
+                cues.play(PenyusupCues.between(before, next, table.mySeat, cues.still))
                 state = next
                 if (next.phase != before.phase || next.round != before.round) {
                     picked = null
@@ -241,7 +241,7 @@ fun PenyusupScreen(table: PenyusupTable, onExit: () -> Unit) {
             delay(
                 when (state.phase) {
                     PenyusupPhase.CLUE -> 2_400L
-                    PenyusupPhase.VOTE -> if (me >= 0 && state.hasVoted(me)) 900L else 3_000L
+                    PenyusupPhase.VOTE -> if (me < 0 || state.hasVoted(me)) 900L else 3_000L
                     PenyusupPhase.GUESS -> 2_000L
                     else -> 700L
                 },
@@ -250,7 +250,7 @@ fun PenyusupScreen(table: PenyusupTable, onExit: () -> Unit) {
         }
     }
     LaunchedEffect(state.phase, lifetime.active) {
-        if (state.phase != PenyusupPhase.VOTE || !table.isHost || passing) return@LaunchedEffect
+        if (state.phase != PenyusupPhase.VOTE || !table.isHost || state.spoken) return@LaunchedEffect
         delay(1_500L)
         while (lifetime.active) {
             table.stepClaim()
@@ -260,12 +260,15 @@ fun PenyusupScreen(table: PenyusupTable, onExit: () -> Unit) {
 
     // My own timer. The host's also closes the look and result phases for everyone.
     val acting = !passing && me in rules.actingSeats(state)
+    // Passed around, only a clue is timed: looking and voting wait for the phone to arrive.
+    val timed = acting && (!table.passing || state.phase == PenyusupPhase.CLUE)
     val reading = state.phase == PenyusupPhase.LOOK || state.phase == PenyusupPhase.RESULT
     val total = (phaseMs(state.phase) / 1000L).toInt()
-    val timerOn = acting && lifetime.active && total > 0
+    val timerOn = timed && lifetime.active && total > 0
     val timerNow by rememberUpdatedState(timerOn)
     var seconds by remember { mutableIntStateOf(0) }
-    LaunchedEffect(state.round) { auto = false }
+    // Passed around, every turn starts by hand: the same person can clue last and vote first.
+    LaunchedEffect(state.round, if (table.passing) Triple(me, state.phase, state.clues.size) else 0) { auto = false }
     LaunchedEffect(timerOn, state.phase, state.round, state.clues.size, autoResume) {
         seconds = 0
         if (!timerOn) return@LaunchedEffect
@@ -327,7 +330,7 @@ fun PenyusupScreen(table: PenyusupTable, onExit: () -> Unit) {
     val pack = PenyusupPacks.byId(state.pack) ?: PenyusupPacks.ALL.first()
     val finale = rememberFinaleClock()
     val myClue = !passing && state.phase == PenyusupPhase.CLUE && acting
-    val peeking = passing && state.phase == PenyusupPhase.LOOK
+    val peeking = passing && state.phase == PenyusupPhase.LOOK && table.lookers().isNotEmpty()
     /** The clue board or the peek card lies over the scene, so nothing under it is read out. */
     val covered = myClue || peeking
 
@@ -446,7 +449,7 @@ fun PenyusupScreen(table: PenyusupTable, onExit: () -> Unit) {
             val order = state.scores.indices.sortedWith(
                 compareByDescending<Int> { state.scores[it] }.thenBy { if (it == me) 0 else 1 },
             )
-            val entries = order.take(3).map { FinaleEntry(seatName(table, it), partySeatColor(it), it == me) }
+            val entries = order.take(3).map { FinaleEntry(seatName(table, it), partySeatColor(it), table.isMe(it)) }
             val shared = if (leaders.size > 1) stringResource(R.string.penyusup_shared_win) else null
             WinFinaleGate(finale, entries, shared) {
                 ResultOverlay(table, state, onExit = ::requestExit) {
@@ -725,7 +728,7 @@ private fun ColumnScope.SidePanel(
     when (state.phase) {
         PenyusupPhase.LOOK -> {
             Spacer(Modifier.weight(1f))
-            WordCard(state, pack, me)
+            if (me >= 0) WordCard(state, pack, me)
             Spacer(Modifier.weight(1f))
             if (me >= 0 && !state.isReady(me)) {
                 PrimaryButton(stringResource(R.string.penyusup_got_it), { onAct(PenyusupMove(done = true)) }, Modifier.fillMaxWidth())
@@ -736,7 +739,7 @@ private fun ColumnScope.SidePanel(
         PenyusupPhase.CLUE -> {
             val turn = rules.actingSeats(state).firstOrNull() ?: 0
             Heading(stringResource(R.string.penyusup_their_clue, seatName(table, turn)))
-            MyWord(state, pack, me)
+            if (!table.passing) MyWord(state, pack, me)
             Spacer(Modifier.height(8.dp))
             WordGrid(pack, Modifier.weight(1f), marked = state.word)
         }
@@ -761,7 +764,16 @@ private fun ColumnScope.SidePanel(
         }
         PenyusupPhase.VOTE, PenyusupPhase.REVOTE -> {
             Heading(stringResource(if (state.phase == PenyusupPhase.REVOTE) R.string.penyusup_tie else R.string.penyusup_who))
-            MyWord(state, pack, me)
+            if (!table.passing) {
+                MyWord(state, pack, me)
+            } else if (me >= 0) {
+                Note(stringResource(R.string.pass_talk_first))
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Face(table, me, 28)
+                    Text(stringResource(R.string.pass_turn_vote, table.name(me)), style = Theme.font(17, FontWeight.Black, Theme.ink), maxLines = 1)
+                }
+            }
             Spacer(Modifier.height(8.dp))
             if (table.canClaim) QuickTalk(table, asking, onAsk)
             Spacer(Modifier.weight(1f))
@@ -785,10 +797,10 @@ private fun ColumnScope.SidePanel(
         }
         PenyusupPhase.GUESS -> {
             Heading(stringResource(R.string.penyusup_caught))
-            if (passing || state.impostor == me) {
+            if (state.spoken || state.impostor == me) {
                 var word by remember(state.round) { mutableStateOf<Int?>(null) }
                 Note(
-                    if (passing) stringResource(R.string.penyusup_their_guess, seatName(table, state.impostor))
+                    if (table.passing) stringResource(R.string.penyusup_their_guess, seatName(table, state.impostor))
                     else stringResource(R.string.penyusup_guess_tip),
                 )
                 Spacer(Modifier.height(8.dp))
@@ -802,7 +814,7 @@ private fun ColumnScope.SidePanel(
                 )
             } else {
                 Note(stringResource(R.string.penyusup_their_guess, seatName(table, state.impostor)))
-                MyWord(state, pack, me)
+                if (!table.passing) MyWord(state, pack, me)
                 Spacer(Modifier.height(8.dp))
                 WordGrid(pack, Modifier.weight(1f), marked = state.word)
             }
@@ -1037,7 +1049,7 @@ private fun ClueBoard(
         Column(m.clay(RoundedCornerShape(18.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text(pack.title), style = Theme.font(14, FontWeight.Black, Theme.ink), modifier = Modifier.weight(1f), maxLines = 1)
-                MyWord(state, pack, table.mySeat)
+                if (table.passing) PeekWord(table, state, pack) else MyWord(state, pack, table.mySeat)
             }
             WordGrid(pack, Modifier.weight(1f), marked = state.word)
         }
@@ -1070,6 +1082,31 @@ private fun ClueBoard(
                 chips(Modifier.weight(0.58f).fillMaxHeight())
             }
         }
+    }
+}
+
+/** The word stays off the open clue board; the player whose turn it is holds this to read it again. */
+@Composable
+private fun PeekWord(table: PenyusupTable, state: PenyusupState, pack: PenyusupPack) {
+    val seat = table.mySeat
+    if (seat < 0) return
+    var holding by remember(state.round, seat, state.clues.size) { mutableStateOf(false) }
+    val hold = stringResource(R.string.pass_my_word)
+    Box(
+        Modifier.height(36.dp).clip(RoundedCornerShape(10.dp)).background(Theme.chip)
+            .pointerInput(state.round, seat, state.clues.size) {
+                detectTapGestures(onPress = {
+                    holding = true
+                    tryAwaitRelease()
+                    holding = false
+                })
+            }
+            .semantics { onClick(hold) { holding = !holding; true } }
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (holding) MyWord(table.peek(seat), pack, seat)
+        else Text(hold, style = Theme.font(13, FontWeight.Black, Theme.accent), maxLines = 1)
     }
 }
 
@@ -1130,7 +1167,8 @@ private fun SeatStrip(table: PenyusupTable, state: PenyusupState, pack: Penyusup
 
 @Composable
 private fun PeekCard(table: PenyusupTable, state: PenyusupState, pack: PenyusupPack, modifier: Modifier) {
-    val seat = (0 until state.players).firstOrNull { !state.isReady(it) } ?: return
+    val left = table.lookers()
+    val seat = left.firstOrNull() ?: return
     var holding by remember(state.round, seat) { mutableStateOf(false) }
     var seen by remember(state.round, seat) { mutableStateOf(false) }
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -1165,7 +1203,7 @@ private fun PeekCard(table: PenyusupTable, state: PenyusupState, pack: PenyusupP
                     .semantics { onClick(hold) { holding = !holding; seen = true; true } },
                 contentAlignment = Alignment.Center,
             ) { Text(hold, style = Theme.font(16, FontWeight.Black, Theme.accent)) }
-            val last = (0 until state.players).count { !state.isReady(it) } == 1
+            val last = state.spoken && left.size == 1
             PrimaryButton(
                 stringResource(if (last) R.string.penyusup_start_talk else R.string.penyusup_pass_on),
                 { table.playLocal(seat, PenyusupMove(done = true)) },
@@ -1178,7 +1216,7 @@ private fun PeekCard(table: PenyusupTable, state: PenyusupState, pack: PenyusupP
 @Composable
 private fun ResultOverlay(table: PenyusupTable, state: PenyusupState, onExit: () -> Unit, onRestart: () -> Unit) {
     val leaders = state.leaders()
-    val me = table.mySeat.takeIf { it >= 0 }
+    val me = table.mySeat.takeIf { it >= 0 && !table.passing }
     val won = me != null && me in leaders
     val title = when {
         leaders.size > 1 && won -> stringResource(R.string.penyusup_shared_win)

@@ -201,6 +201,19 @@ class HostSession<S, M>(
     }
 
     /**
+     * Gives every seat its colour at once, for a game on one phone: one at a time, two people
+     * could not switch. Returns false, changing nothing, unless [colors] has one free colour per
+     * seat, all seats are at this device and the game has not started.
+     */
+    fun setColors(colors: List<Int>): Boolean {
+        if (started || colors.size != seats.size || seats.any { it.peer != null }) return false
+        if (colors.any { it !in 0 until colorCount } || colors.toSet().size != colors.size) return false
+        seats.forEachIndexed { i, s -> s.color = colors[i] }
+        lobbyChanged()
+        return true
+    }
+
+    /**
      * Seat of a bot that may move now, or null when only people act (or no game is on).
      * When several bots may act (simultaneous placement), returns the lowest seat.
      */

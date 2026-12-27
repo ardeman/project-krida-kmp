@@ -178,7 +178,7 @@ final class LudoHostTable: LudoTable {
                 )
             }
         }
-        for seat in players.indices.reversed() { _ = session.setColor(seat: Int32(seat), color: Int32(players[seat].color)) }
+        _ = session.setColors(colors: players.map { KotlinInt(int: Int32($0.color)) })
         session.start()
         let people = players.indices.filter { !players[$0].computer }
         return LudoHostTable(session: session, mySeat: people.count == 1 ? people[0] : nil, transport: transport)

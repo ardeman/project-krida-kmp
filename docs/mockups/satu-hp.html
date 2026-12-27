@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Penyusup dan Werewolf di satu HP</title>
+<style>
+:root{--page:#efe4d6;--bg1:#f7d7b5;--bg2:#e39a5c;--card:#fff7ec;--ink:#2b1d14;--muted:#5a4537;--accent:#a65a26;--line:#e2cfb7;--chip:#f6e6d3;--track:#e8d7c1}
+:root:has(#dark:checked){--page:#120e0b;--bg1:#3a2a1f;--bg2:#191210;--card:#2a221c;--ink:#f6eadc;--muted:#b7a593;--accent:#c9783a;--line:#3a3027;--chip:#3a2c20;--track:#2f2720}
+*{box-sizing:border-box}body{margin:0;padding:28px 24px 48px;background:var(--page);color:var(--ink);font:500 15px/1.45 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+h1{margin:0;font-size:26px;font-weight:900}h2{margin:40px 0 4px;font-size:21px;font-weight:900}.lead{margin:4px 0 0;max-width:70ch;color:var(--muted)}
+.mode{display:inline-flex;gap:8px;align-items:center;margin-top:14px;font-weight:700;cursor:pointer}
+.row{display:grid;grid-template-columns:repeat(auto-fill,288px);gap:28px 24px;margin-top:18px}
+figure{margin:0}figcaption{margin-top:10px;font-size:14px;color:var(--muted)}figcaption b{display:block;color:var(--ink);font-size:15px}
+.ph{height:600px;display:flex;flex-direction:column;gap:10px;padding:16px 14px;border-radius:32px;background:radial-gradient(circle at 35% 15%,var(--bg1),var(--bg2));overflow:hidden}
+.top{display:flex;align-items:center;gap:8px;font-weight:900;font-size:17px}.top small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+.rd{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--card)}.top div+.rd{margin-left:auto;font-size:13px;border:3px solid var(--accent)}
+.card{padding:14px;border-radius:20px;background:var(--card);display:flex;flex-direction:column;gap:9px}.grow{flex:1}.mid{justify-content:center;align-items:center;text-align:center}
+.lab{font-size:13px;font-weight:700;color:var(--muted)}.big{font-size:22px;font-weight:900;line-height:1.2}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:7px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border-radius:12px;background:var(--chip);font-size:10px;font-weight:700}.tile.no{background:none;border:1.5px dashed var(--line);color:var(--muted)}
+.dot{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--c,var(--track));color:#fff;font-size:12px;font-weight:900}.no .dot{color:var(--muted)}.dots{display:flex;gap:7px}
+.btn{padding:12px;border-radius:14px;background:var(--accent);color:#fff;font-weight:900;text-align:center;width:100%}.btn.off{background:var(--track);color:var(--muted)}.btn.line{background:none;border:1.5px solid var(--line);color:var(--ink)}
+.w{padding:8px 4px;border-radius:10px;background:var(--chip);font-size:12px;font-weight:700;text-align:center}
+.p{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:12px;background:var(--chip);font-size:13px;font-weight:700;border:2px solid transparent}.p.on{border-color:var(--accent)}.p .dot{width:22px;height:22px;font-size:10px}
+.sc{height:150px;border-radius:18px;display:flex;align-items:flex-end;justify-content:space-evenly;padding:0 10px 14px;background:linear-gradient(#1a2332 55%,#2f5a34 55%)}.sc.day{background:linear-gradient(#9fd0ea 55%,#5c9a4b 55%)}.sc.fair{background:linear-gradient(#251c4a 55%,#6b4a35 55%)}
+.v{width:18px;height:40px;border-radius:5px 5px 3px 3px;background:linear-gradient(#e8c9a6 42%,var(--c) 42%)}.v.x{opacity:.3;transform:rotate(90deg)}
+.say{align-self:flex-start;padding:8px 12px;border-radius:14px 14px 14px 4px;background:var(--chip);font-size:13px}
+.note{font-size:12.5px;color:var(--muted)}ul{max-width:75ch;padding-left:20px}li{margin:5px 0}
+</style></head><body>
+<h1>Penyusup dan Werewolf di satu HP</h1>
+<p class="lead">Tahap 2: orang dan komputer boleh campur, HP dioper, dan rahasia tetap aman. Contoh: Pemain 1, 2, dan 3 orang; sisanya komputer.</p>
+<label class="mode"><input type="checkbox" id="dark"> Mode gelap</label>
+<div id="out"></div>
+<script>
+const C=["#3f78bf","#b3453a","#3c8f57","#7b54b5","#b98316","#2c8f98","#b95a8a","#77818c"],N=["Pemain 1","Pemain 2","Pemain 3","Adi","Citra","Evan"];
+const dot=(i,t=i+1)=>`<span class="dot" style="--c:${C[i]}">${t}</span>`;
+const top_=(t,s,r="?")=>`<div class="top"><span class="rd">‹</span><div>${t}<small>${s}</small></div>${r?`<span class="rd">${r}</span>`:""}</div>`;
+const tiles=n=>`<div class="g4">${[...Array(8)].map((_,i)=>i<n?`<div class="tile">${dot(i,i<3?"☺":"▣")}${i<3?"Orang":"Komputer"}</div>`:`<div class="tile no"><span class="dot">+</span>Kosong</div>`).join("")}</div>`;
+const menu=(t,s,n,h)=>`<div class="card" style="background:${s};color:#fff"><div class="big">${t}</div><div class="btn">Mulai</div></div><div class="card grow"><div class="lab">Pemain</div>${tiles(n)}<div class="lab">Warna pemain</div><div class="dots" style="gap:5px">${[...Array(n)].map((_,i)=>dot(i)).join("")}</div><div class="note">${h}</div></div>`;
+const cover=(i,h,b="Lanjut")=>`<div class="card mid" style="margin:auto 0;padding:26px 18px;gap:14px">${dot(i)}<div class="big">Berikan HP ke ${N[i]}</div><div class="note">${h}</div><div class="btn">${b}</div></div>`;
+const pick=(l,on=-1)=>`<div class="g2">${l.map(i=>`<div class="p ${i==on?"on":""}">${dot(i)}${N[i]}</div>`).join("")}</div>`;
+const scene=(k,x=-1)=>`<div class="sc ${k}">${N.slice(0,k=="fair"?5:6).map((_,i)=>`<span class="v ${i==x?"x":""}" style="--c:${C[i]}"></span>`).join("")}</div>`;
+const night=(role,d,q,on,note,b)=>top_("Werewolf","Malam 1 · Pemain 2","")+`<div class="card grow"><div class="lab">Peranmu</div><div class="big">${role}</div><div class="note" style="min-height:36px">${d}</div><div class="lab">${q}</div>${pick([0,2,3,4,5],on)}<div class="say" style="align-self:stretch;border-radius:12px">${note}</div><div style="flex:1"></div><div class="btn">${b}</div></div>`;
+const words=["Pensil","Buku","Tas","Papan tulis","Penggaris","Seragam","Meja","Bel","Kapur","Peta","Kursi","Topi"];
+const S=[["Penyusup","3–8 pemain. Kalau semuanya orang, caranya tetap seperti sekarang: petunjuk diucapkan dan kelompok menunjuk satu orang. Alur di bawah dipakai kalau ada orang dan komputer.",[
+["1. Pilih pemain","Kotak pemain sama dengan Urut Angka dan Kata Berantai. Kotak pertama selalu orang.",menu("Penyusup","#3b2a63",5,"3 orang dan 2 komputer. HP dioper; petunjuk dipilih dari tombol.")],
+["2. Oper HP","Layar penutup yang sudah dipakai Gaple. Waktu berhenti selama HP berpindah.",cover(1,"Hanya Pemain 2 yang boleh melihat layar berikutnya.")],
+["3. Lihat kata","Tahan untuk melihat, lepas untuk menutup. Penyusup melihat layar yang sama, isinya “Kamu Penyusup”.",top_("Penyusup","Babak 1 · Pemain 2","")+`<div class="card grow mid"><div class="lab">Kata rahasia</div><div class="big" style="font-size:28px">Penggaris</div><div class="note">Lepas untuk menutup.</div></div><div class="btn">Tahan untuk melihat</div><div class="btn off">Sudah, oper HP</div>`],
+["4. Beri petunjuk","Papan ini boleh dilihat semua, jadi tanpa layar penutup. Lupa katanya? Tahan tombol “Lihat kataku”.",top_("Penyusup","Giliran Pemain 2","18")+`<div class="card grow"><div class="g3">${words.map(w=>`<div class="w">${w}</div>`).join("")}</div><div class="lab">Pilih petunjuk</div><div class="g2">${["Dari kayu","Dipakai tiap hari","Ada di tas","Lurus","Berwarna","Bisa patah"].map(w=>`<div class="p">${w}</div>`).join("")}</div><div style="flex:1"></div><div class="btn line">Tahan: lihat kataku</div></div>`],
+["5. Voting bergiliran","Bicara dulu, lalu tiap orang memilih. Pilihan baru dibuka setelah semua selesai, termasuk komputer.",top_("Penyusup","Voting · orang ke-2 dari 3","")+scene("fair")+`<div class="card grow"><div class="big" style="display:flex;gap:8px;align-items:center">${dot(1)}Pemain 2</div><div class="lab">Siapa penyusupnya?</div>${pick([0,2,3,4],3)}<div style="flex:1"></div><div class="btn">Pilih Adi</div></div>`]]],
+["Werewolf","5–8 pemain. Bagian yang rawan adalah malam: kalau hanya serigala yang memegang HP, semua orang langsung tahu. Karena itu semua orang hidup memegang HP, urut nomor, dengan layar yang bentuknya sama.",[
+["1. Pilih pemain","Minimal 5 kotak terisi.",menu("Werewolf","#1a2332",6,"3 orang dan 3 komputer. HP dioper setiap malam; siang diskusi langsung.")],
+["2. Malam: oper HP","Tiap orang yang masih hidup dapat giliran, apa pun perannya.",cover(1,"Yang lain, jangan mengintip.")],
+["3a. Kalau serigala","Warna layar sama untuk semua peran, jadi tidak terbaca dari jauh.",night("Serigala","Temanmu: tidak ada.","Pilih korban",3,"Adi akan diserang malam ini.","Selesai")],
+["3b. Kalau penduduk","Penduduk juga mengetuk sesuatu: menandai yang dicurigai. Tidak mengubah permainan, hanya menyamarkan.",night("Penduduk","Kamu tidak punya aksi malam.","Siapa yang kamu curigai?",5,"Catatanmu: curiga Evan.","Selesai")],
+["3c. Kalau peramal","Hasil muncul di tempat yang sama. “Selesai” untuk semua peran baru aktif setelah 5 detik, supaya lamanya mirip.",night("Peramal","Intip peran satu pemain.","Pilih yang diintip",4,"Citra adalah Penduduk.","Selesai")],
+["4. Pagi","HP ditaruh di tengah. Yang gugur tidak dapat giliran malam lagi.",top_("Werewolf","Hari 1 · Pagi","")+scene("day",3)+`<div class="card grow mid"><div class="big">Adi gugur</div><div class="note">Perannya: Dokter</div><div style="height:12px"></div><div class="btn">Lanjut</div></div>`],
+["5. Diskusi","Orang bicara langsung. Komputer ikut lewat gelembung klaim seperti sekarang.",top_("Werewolf","Hari 1 · Diskusi","42")+scene("day",3)+`<div class="card grow"><div class="say"><b>Evan:</b> Aku curiga Pemain 3.</div><div class="say"><b>Citra:</b> Aku percaya Pemain 1.</div><div class="note">Taruh HP di tengah dan bicarakan.</div><div style="flex:1"></div><div class="btn">Mulai voting</div></div>`],
+["6. Voting","Sama dengan Penyusup: bergiliran, dibuka bersamaan. Pemilihan kepala desa juga begini.",top_("Werewolf","Voting · orang ke-3 dari 3","")+scene("day",3)+`<div class="card grow"><div class="big" style="display:flex;gap:8px;align-items:center">${dot(2)}Pemain 3</div><div class="lab">Siapa yang digantung?</div>${pick([0,1,4,5],5)}<div class="p" style="justify-content:center">Tidak memilih</div><div style="flex:1"></div><div class="btn">Pilih Evan</div></div>`]]]];
+out.innerHTML=S.map(([t,l,r])=>`<h2>${t}</h2><p class="lead">${l}</p><div class="row">${r.map(([a,b,h])=>`<figure><div class="ph">${h}</div><figcaption><b>${a}</b>${b}</figcaption></figure>`).join("")}</div>`).join("");
+if(location.hash=="#gelap")dark.checked=true;
+</script></body></html>

@@ -51,6 +51,7 @@ the store content answers as they are and lets computers play.
   the board shows the 12 words and whose turn it is. Voting: the group agrees and taps one player.
   If caught, each other player gets +1.
 - **This phone, against computers:** you and 2–7 computers, with clue chips. Practice.
+- **This phone, mixed:** people and computers, see [satu-hp.md](satu-hp.md).
 - **Nearby:** Wi‑Fi for 3–8, Bluetooth for 3–4 only. Clue chips.
 - **Online:** private and public rooms and quick match, 3–8. Clue chips, quick-talk chips and
   emotes.
@@ -123,7 +124,7 @@ better, but that needs a real playtest.
 ## Screens
 
 - **Home:** add **Penyusup** after Werewolf. Card face: five voxel villagers on purple `#3B2752`,
-  one masked. **This phone** adds Pass the phone | Against computers.
+  one masked. **This phone** has seat tiles (person, computer, empty).
 - **Look:** the secret word in green, or the impostor card in the accent colour. The two cards in
   the drawing are examples side by side; a player sees only their own.
 - **Clue:** a strip of seats with their clues on top (all 8 fit in one row), then the 12 words

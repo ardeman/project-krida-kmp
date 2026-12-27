@@ -4,6 +4,7 @@ import SwiftUI
 struct PassCover: View {
     let name: String
     let color: Color
+    var note: String?
     let onContinue: () -> Void
     @Environment(\.uiScale) private var s
 
@@ -15,6 +16,9 @@ struct PassCover: View {
                 Text("Pass the phone to \(name)")
                     .font(Theme.font(22 * s, .black))
                     .multilineTextAlignment(.center)
+                if let note {
+                    Text(note).font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                }
                 Button(action: onContinue) { Text("Continue").frame(maxWidth: .infinity) }
                     .buttonStyle(PrimaryButtonStyle(height: 48))
             }

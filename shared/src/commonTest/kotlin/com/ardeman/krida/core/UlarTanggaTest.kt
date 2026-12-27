@@ -1,5 +1,6 @@
 package com.ardeman.krida.core
 
+import com.ardeman.krida.core.games.UlarTanggaBoard
 import com.ardeman.krida.core.games.UlarTanggaBot
 import com.ardeman.krida.core.games.UlarTanggaGame
 import com.ardeman.krida.core.games.UlarTanggaMove
@@ -117,6 +118,20 @@ class UlarTanggaTest {
         assertEquals(listOf(3, 1), UlarTanggaGame.seatColors(2, listOf(3, 1, 0, 2)))
         // A repeat or out-of-range color is skipped; the seats left take free colors in order.
         assertEquals(listOf(2, 0, 1, 3), UlarTanggaGame.seatColors(4, listOf(2, 2, 9)))
+    }
+
+    @Test
+    fun peopleOnOnePhoneSwitchColorsAndUseTheWholePalette() {
+        val rules = UlarTanggaRules(UlarTanggaOptions(), UlarTanggaBoard.PALETTE)
+        val host = HostSession(rules, LoopbackNetwork().host, roomCode = "ULAR", random = Random(3))
+        repeat(3) { host.addLocalPlayer("Pemain ${it + 1}", Platform.ANDROID) }
+        assertTrue(!host.setColors(listOf(1, 1, 2)))
+        assertTrue(!host.setColors(listOf(0, 1, UlarTanggaBoard.PALETTE)))
+        assertTrue(host.setColors(listOf(1, 0, 7)))
+        host.start()
+        assertEquals(listOf(1, 0, 7), host.state!!.colors)
+        // A room still offers four, the most released apps can draw.
+        assertEquals(4, UlarTanggaRules(UlarTanggaOptions()).colorCount)
     }
 
     @Test

@@ -678,7 +678,8 @@
     <string name="werewolf_claim_bubble">%1$s: %2$s</string>
     <string name="werewolf_waiting_others">Menunggu yang lain…</string>
     <string name="werewolf_tap_hint">Ketuk nama di papan untuk memilih.</string>
-    <string name="werewolf_dawn_deaths">Fajar · %1$s gugur</string>
+    <string name="werewolf_dawn_deaths">Tadi malam %1$s gugur</string>
+    <string name="werewolf_day_deaths">%1$s gugur</string>
     <string name="werewolf_peaceful_night">Malam damai</string>
     <string name="werewolf_pick_victim">Pilih korban</string>
     <string name="werewolf_peek">Intip seseorang</string>
@@ -691,7 +692,7 @@
     <string name="werewolf_skip_poison">Lewati racun</string>
     <string name="werewolf_skip">Lewati malam ini</string>
     <string name="werewolf_beat_skip">Lewati</string>
-    <string name="werewolf_phase_dawn">Fajar</string>
+    <string name="werewolf_phase_dawn">Pagi</string>
     <string name="werewolf_pick_target">Pilih target</string>
     <string name="werewolf_vote_lynch">Pilih untuk dihukum</string>
     <string name="werewolf_vote_sheriff">Pilih Kepala desa</string>
@@ -714,7 +715,7 @@
     <string name="werewolf_rule_wolves">Serigala memilih satu korban tiap malam (mayoritas; seri acak). Mereka saling melihat.</string>
     <string name="werewolf_rule_town">Peramal mengintip satu kursi; Dokter melindungi satu; Penyihir bisa menyembuhkan atau meracuni masing-masing sekali; Pemburu menembak saat gugur.</string>
     <string name="werewolf_rule_sheriff">Kepala desa dipilih saat kosong. Suara hukuman bernilai ganda. Saat Kepala desa gugur, ia menunjuk pengganti.</string>
-    <string name="werewolf_rule_win">Aksi malam, kematian fajar, diskusi (klaim, reaksi, Siap untuk akhiri lebih awal), lalu voting hukuman. Timer menyelesaikan aksi yang tidak dipakai.</string>
+    <string name="werewolf_rule_win">Aksi malam, pengumuman korban di pagi hari, diskusi (klaim, reaksi, Siap untuk akhiri lebih awal), lalu voting hukuman. Timer menyelesaikan aksi yang tidak dipakai.</string>
     <string name="werewolf_role_werewolf">Serigala</string>
     <string name="werewolf_role_villager">Penduduk</string>
     <string name="werewolf_role_seer">Peramal</string>
@@ -905,9 +906,6 @@
     <string name="penyusup_card_players">3–8 pemain</string>
     <string name="penyusup_card_tagline">Satu orang tidak tahu katanya. Temukan dia.</string>
     <string name="penyusup_hint">Tanpa mengetik — petunjuk dan obrolan cepat sudah tersedia.</string>
-    <string name="penyusup_how">Cara main</string>
-    <string name="penyusup_pass">Oper HP</string>
-    <string name="penyusup_computers">Lawan komputer</string>
     <string name="penyusup_detail_pass">Oper HP untuk mengintip kata, lalu beri petunjuk dengan bicara.</string>
     <string name="penyusup_detail_computer">Kamu lawan komputer, dengan petunjuk siap pakai.</string>
     <string name="penyusup_detail_nearby">3–8 HP lewat Wi‑Fi, 3–4 lewat Bluetooth</string>
@@ -1055,4 +1053,16 @@
     <string name="urut_lobby_cards">%1$d kartu</string>
     <string name="urut_card_closed">Kartu %1$d, tertutup</string>
     <string name="urut_card_open">Kartu %1$d, angka %2$d</string>
+    <string name="pass_talk_first">Bicarakan dulu, lalu pilih bergiliran.</string>
+    <string name="pass_turn_vote">%1$s memilih</string>
+    <string name="pass_my_word">Tahan: kataku</string>
+    <string name="pass_suspect">Siapa yang kamu curigai?</string>
+    <string name="pass_wolf_alone">Kamu satu-satunya serigala.</string>
+    <string name="pass_wolf_mates">Teman serigala: %1$s</string>
+    <string name="pass_your_pick">Pilihanmu: %1$s</string>
+    <string name="pass_night_done">Selesai</string>
+    <string name="pass_talk">Taruh HP di tengah dan bicarakan.</string>
+    <string name="pass_start_vote">Mulai voting</string>
+    <string name="werewolf_detail_pass">Oper HP setiap malam; siang bicara langsung.</string>
+    <string name="penyusup_detail_mixed">Oper HP antarpemain; petunjuk siap pakai.</string>
 </resources>

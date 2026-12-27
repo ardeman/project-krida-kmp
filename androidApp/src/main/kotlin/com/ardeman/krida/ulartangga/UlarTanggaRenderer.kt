@@ -34,7 +34,7 @@ object UlarTanggaGlb {
         UlarTanggaBoard.snakeMeshes().forEachIndexed { i, m -> glb.node("snake$i", glb.mesh(m)) }
         glb.node("startPad", glb.mesh(UlarTanggaBoard.startPadMesh(false, boardId)))
         glb.node("startPadLeft", glb.mesh(UlarTanggaBoard.startPadMesh(true, boardId)))
-        repeat(UlarTanggaBoard.PIECES) { glb.node(pieceName(it), glb.mesh(UlarTanggaBoard.pieceMesh(it))) }
+        repeat(UlarTanggaBoard.PALETTE) { glb.node(pieceName(it), glb.mesh(UlarTanggaBoard.pieceMesh(it))) }
         glb.node(DIE_SHADOW, glb.mesh(UlarTanggaBoard.dieShadowMesh()))
         glb.node(
             DIE,
@@ -135,11 +135,15 @@ class UlarTanggaRenderer(textureView: TextureView) : VoxelStage(textureView, Ula
     private var obstacles: List<FloatArray> = emptyList()
 
     /** Pawn entities by color, and the one each seat moves (seat order until [setSeats]). */
-    private val byColor = IntArray(UlarTanggaBoard.PIECES) { entity(UlarTanggaGlb.pieceName(it)) }
-    private val pieces = byColor.copyOf()
+    private val byColor = IntArray(UlarTanggaBoard.PALETTE) { entity(UlarTanggaGlb.pieceName(it)) }
+    private val pieces = byColor.copyOf(UlarTanggaBoard.PIECES)
     private val position = Array(UlarTanggaBoard.PIECES) { FloatArray(3) }
     private val motions = arrayOfNulls<Motion>(UlarTanggaBoard.PIECES)
     private var seatColors: List<Int> = List(UlarTanggaBoard.PIECES) { it }
+
+    init {
+        for (color in UlarTanggaBoard.PIECES until byColor.size) show(byColor[color], false)
+    }
 
     /** One seat per entry of [colors], each moving the pawn of that color; other pawns hide. */
     fun setSeats(colors: List<Int>) {

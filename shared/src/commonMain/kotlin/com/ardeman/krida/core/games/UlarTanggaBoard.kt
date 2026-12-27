@@ -85,13 +85,23 @@ object UlarTanggaBoard {
     )
     private val SHADOW = floatArrayOf(0.85f, 0.81f, 0.73f)
 
-    /** Pawn colors, sRGB: red, blue, green, yellow (see [UlarTanggaState.colors]). The UI uses them too. */
+    /**
+     * Pawn colors, sRGB (see [UlarTanggaState.colors]): the four logo colors rooms offer, then four
+     * more for seats on one phone. The UI of the other board games uses them too.
+     */
     private val PIECE_COLORS = arrayOf(
         floatArrayOf(0.90f, 0.27f, 0.24f),
         floatArrayOf(0.24f, 0.50f, 0.90f),
         floatArrayOf(0.26f, 0.70f, 0.34f),
         floatArrayOf(0.98f, 0.78f, 0.18f),
+        floatArrayOf(0.55f, 0.36f, 0.80f),
+        floatArrayOf(0.13f, 0.64f, 0.68f),
+        floatArrayOf(0.93f, 0.45f, 0.66f),
+        floatArrayOf(0.52f, 0.55f, 0.60f),
     )
+
+    /** Every pawn color there is: red, blue, green, yellow, purple, teal, pink, gray. */
+    const val PALETTE = 8
 
     fun pieceColor(color: Int): FloatArray = PIECE_COLORS[color % PIECE_COLORS.size]
 
@@ -159,7 +169,7 @@ object UlarTanggaBoard {
         return listOf(squareAnchor(foot), squareAnchor(top))
     }
 
-    /** Smooth pawn ([SmoothPawn]) in pawn color [color] (0..3), standing on the origin. Built once per colour. */
+    /** Smooth pawn ([SmoothPawn]) in pawn color [color] (0 until [PALETTE]), standing on the origin. Built once per colour. */
     fun pieceMesh(color: Int): VoxelMesh {
         val index = color % PIECE_COLORS.size
         return pieceMeshes[index] ?: SmoothPawn.mesh(pieceColor(index), PIECE_SCALE).also { pieceMeshes[index] = it }
