@@ -60,6 +60,8 @@ test("the device header is read strictly", () => {
   for (const model of ["Google sdk_gphone64_arm64", "Google sdk_gphone16k_arm64", "Google sdk_gtablet_arm64", "Google Android SDK built for x86"]) {
     assert.equal(parseDevice(`android;${model};16;1.0.24`).model, "Android Emulator", model);
   }
+  assert.equal(parseDevice("ios;iPhone18,5 Simulator;27.2;1.0.24").model, "iPhone Simulator");
+  assert.equal(parseDevice("ios;iPad16,3 Simulator;27.2;1.0.24").model, "iPad Simulator");
   for (const bad of [null, "", "ios", "web;Mac;1;1", "ios;;27;1", "ios;a;b;c", "ios;a;27;1;x", "android;" + "x".repeat(300) + ";16;1"]) {
     assert.equal(parseDevice(bad), null, String(bad));
   }

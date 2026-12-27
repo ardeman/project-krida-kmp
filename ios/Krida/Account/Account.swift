@@ -438,12 +438,13 @@ final class Account: NSObject, ObservableObject {
     }
 
     /// This phone for the owner's user list: "ios;model;os;app" (docs/protocol.md). The model is
-    /// Apple's identifier, such as "iPhone18,3"; the relay knows its shop name.
+    /// Apple's identifier, such as "iPhone18,3"; the relay knows its shop name. A simulator
+    /// says so ("iPhone18,3 Simulator"), or it would read as a real phone.
     static let device: String = {
         var system = utsname()
         uname(&system)
         let machine = withUnsafeBytes(of: &system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
-        let model = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? machine
+        let model = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"].map { "\($0) Simulator" } ?? machine
         return ["ios", model, UIDevice.current.systemVersion, WhatsNew.marketingVersion].joined(separator: ";")
     }()
 

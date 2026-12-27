@@ -803,7 +803,8 @@ merch points (`{cup, place, points, field, sharedIp}`). `POST /v1/testers/merch`
 `X-Krida-Device` on `GET /v1/me` is optional: `platform;model;os;app`, printable ASCII, for example
 `android;Google Pixel 9a;16;1.0.22` or `ios;iPhone18,3;27.2.1;1.0.22`. The relay keeps it on the
 session (Apple identifiers as shop names, `relay/src/apple-models.ts`; Android emulator build names
-as "Android Emulator"), so it goes with sign-out, expiry and account deletion. A missing or malformed header changes nothing. Any signed-in
+as "Android Emulator"; an Apple identifier ending in " Simulator" as "iPhone Simulator" or "iPad
+Simulator"), so it goes with sign-out, expiry and account deletion. A missing or malformed header changes nothing. Any signed-in
 request from a session with no platform yet stores just that, read from the app's `User-Agent` (`okhttp/…` or
 `Krida/… CFNetwork/…`).
 

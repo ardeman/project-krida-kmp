@@ -26,6 +26,12 @@ function readableModel(model: string): string {
   return /\bsdk_g?(phone|tablet)|\bAndroid SDK built for\b/i.test(model) ? "Android Emulator" : model;
 }
 
+/** Apple's identifier as a shop name; a simulator ("iPhone18,3 Simulator") only as what it is. */
+function appleModel(model: string): string {
+  if (/ Simulator$/.test(model)) return model.startsWith("iPad") ? "iPad Simulator" : "iPhone Simulator";
+  return APPLE_MODELS[model] ?? model;
+}
+
 /** Reads `X-Krida-Device: platform;model;os;app`; null when it is missing or malformed. */
 export function parseDevice(header: string | null): Device | null {
   if (!header || header.length > 200) return null;
@@ -34,7 +40,7 @@ export function parseDevice(header: string | null): Device | null {
   const [platform, model, os, app] = parts;
   if (platform !== "android" && platform !== "ios") return null;
   if (!model || !/^[0-9][0-9A-Za-z.]{0,15}$/.test(os) || !/^[0-9][0-9A-Za-z.-]{0,23}$/.test(app)) return null;
-  const name = platform === "ios" ? APPLE_MODELS[model] ?? model : readableModel(model);
+  const name = platform === "ios" ? appleModel(model) : readableModel(model);
   return { platform, model: name.slice(0, 60), os, app };
 }
 
