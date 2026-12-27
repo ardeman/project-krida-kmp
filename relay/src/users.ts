@@ -37,6 +37,13 @@ export function parseDevice(header: string | null): Device | null {
   return { platform, model: name.slice(0, 60), os, app };
 }
 
+/** The platform behind an app's own HTTP client (OkHttp or URLSession); null for browsers and the rest. */
+export function appPlatform(userAgent: string | null): Device["platform"] | null {
+  if (!userAgent) return null;
+  if (/^okhttp\//i.test(userAgent)) return "android";
+  return /^Krida\S*\/\S+ CFNetwork\//i.test(userAgent) ? "ios" : null;
+}
+
 /** Columns of a session's phone. They go with the session: sign-out, expiry or account deletion. */
 export async function ensureDeviceColumns(db: D1Database): Promise<void> {
   const info = await db.prepare("PRAGMA table_info(sessions)").all<{ name: string }>();

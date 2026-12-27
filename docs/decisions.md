@@ -262,7 +262,8 @@ in the same commit as the code.
   user id and a display name in D1, no email. Google runs as a browser flow through the
   relay, so no sign-in SDK is added. Deleting the account is in the app.
 - **Sign-ins expire after 180 days unused** (agent, 2026-11-12, asked for by the owner): the
-  relay keeps a session's last use (updated at most once a day) and a daily cron
+  relay keeps a session's last use (updated at most every 10 minutes
+  since 2026-12-27, so the owner's list can show the time) and a daily cron
   (`cleanUpAccounts`) deletes sessions unused for 180 days, their push tokens and expired
   sign-in challenges. The player just signs in again. Accounts themselves are never removed
   for inactivity.
@@ -825,6 +826,8 @@ registered players for the owner only: name, sign-in method, joined, last active
 model, OS and app version. It has search and filters, and the relay answers 50 players at a time. The
 Dashboard itself stays totals only. The apps send the phone details only while signed in; they are
 kept with the session and deleted with it. Players without an account are not listed.
+Since 2026-12-27 the list shows the time of last access, and a session without phone details gets its
+platform (Android or iOS) from the app's own HTTP client name, so older app versions fill in too.
 Online (2026-12-25) is asked live from the invites inbox and not stored. After 1.0.21 the
 app keeps that inbox open during games and lobbies too and says when a board is open, shown as
 "Sedang bermain" / "Playing"; invites still show on menus only. It does not say which game. Up to

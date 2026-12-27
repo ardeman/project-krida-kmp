@@ -770,7 +770,9 @@ merch points (`{cup, place, points, field, sharedIp}`). `POST /v1/testers/merch`
 `X-Krida-Device` on `GET /v1/me` is optional: `platform;model;os;app`, printable ASCII, for example
 `android;Google Pixel 9a;16;1.0.22` or `ios;iPhone18,3;27.2.1;1.0.22`. The relay keeps it on the
 session (Apple identifiers as shop names, `relay/src/apple-models.ts`; Android emulator build names
-as "Android Emulator"), so it goes with sign-out, expiry and account deletion. A missing or malformed header changes nothing.
+as "Android Emulator"), so it goes with sign-out, expiry and account deletion. A missing or malformed header changes nothing. Any signed-in
+request from a session with no platform yet stores just that, read from the app's `User-Agent` (`okhttp/…` or
+`Krida/… CFNetwork/…`).
 
 `POST /v1/testers/users` (owner only; other staff get `owner_required`, 403) lists registered
 players, 50 at a time. Body, all optional: `q` (part of a name or phone model),
@@ -778,7 +780,7 @@ players, 50 at a time. Body, all optional: `q` (part of a name or phone model),
 or `idle` for none in 30 days), `plus: true`, `sort`
 (`joined`, the default, `active`, both newest first, `name`, or `joined_asc`, `active_asc`,
 `name_desc`), and `cursor`, which belongs to the same `sort`. It answers `{users: [{name, provider,
-avatar, created, active, online, playing, platform, model, os, app, plus, plusTest}], next, total, more}`: times in ms, `active` null
+avatar, created, active, online, playing, platform, model, os, app, plus, plusTest}], next, total, more}`: times in ms, `active` the last signed-in request (to within 10 minutes), null
 without a session, phone fields null when not known. `avatar` is what the app shows: a mix, the Google
 picture URL the player chose, or the account's default mix. `next` is the cursor of the next page or null;
 `online`: the app is open now, that is, its invites inbox socket is open (up to 1.0.21 a

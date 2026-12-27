@@ -12,7 +12,7 @@ async function load(name) {
   })).outputFiles[0].text;
   return import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 }
-const { parseDevice, ensureDeviceColumns, saveDevice, usersPage, USERS_PAGE, USERS_COUNT_MAX } = await load("users");
+const { appPlatform, parseDevice, ensureDeviceColumns, saveDevice, usersPage, USERS_PAGE, USERS_COUNT_MAX } = await load("users");
 const { handleTesters } = await load("testers");
 const { handleAccounts } = await load("accounts");
 
@@ -225,9 +225,10 @@ test("only the owner reads the list", async () => {
   assert.deepEqual(await answer.json(), { users: [], next: null, total: 0, more: false });
 });
 
+// The accounts module creates its tables once, so these two tests share a database.
+const raw = new DatabaseSync(":memory:");
+const env = { DB: d1(raw) };
 test("GET /v1/me saves the phone with the session, and works without the header", async () => {
-  const raw = new DatabaseSync(":memory:");
-  const env = { DB: d1(raw) };
   const url = new URL("https://example.org/v1/me");
   const token = "T".repeat(43);
   const me = (headers = {}) => handleAccounts(new Request(url, { headers: { Authorization: `Bearer ${token}`, ...headers } }), env, url);
@@ -244,6 +245,40 @@ test("GET /v1/me saves the phone with the session, and works without the header"
   assert.deepEqual(phone(), [{ model: "iPhone 17", os: "27.2" }]);
   assert.equal((await me()).status, 200); // An older app does not erase it.
   assert.deepEqual(phone(), [{ model: "iPhone 17", os: "27.2" }]);
+});
+
+test("any signed-in request notes the access and an older app's platform", async () => {
+  assert.equal(appPlatform("okhttp/4.12.0"), "android");
+  assert.equal(appPlatform("Krida/125 CFNetwork/1568.100.1 Darwin/24.0.0"), "ios");
+  for (const other of [null, "", "Mozilla/5.0 (Linux; Android 16) Chrome/140", "node"]) assert.equal(appPlatform(other), null);
+
+  const token = "T".repeat(43);
+  const get = (path, headers) => {
+    const url = new URL(`https://example.org${path}`);
+    return handleAccounts(new Request(url, { headers: { Authorization: `Bearer ${token}`, ...headers } }), env, url);
+  };
+  raw.prepare("INSERT OR IGNORE INTO users (id,provider,sub,name,created_at) VALUES ('u','google','s','Ayu',?)").run(NOW);
+  const hash = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
+  const set = (used) => {
+    raw.exec("DELETE FROM sessions");
+    for (const form of [hash.toString("hex"), hash.toString("base64url"), hash.toString("base64")]) {
+      raw.prepare("INSERT OR IGNORE INTO sessions (token_hash,user_id,created_at,last_used) VALUES (?,'u',?,?)").run(form, used, used);
+    }
+  };
+  const latest = () => raw.prepare("SELECT last_used, platform, model FROM sessions ORDER BY last_used DESC, platform DESC LIMIT 1").get();
+
+  const recent = Date.now() - 5 * 60_000;
+  set(recent);
+  assert.equal((await get("/v1/friends", { "User-Agent": "Mozilla/5.0" })).status, 200);
+  assert.deepEqual({ ...latest() }, { last_used: recent, platform: null, model: null });
+  set(Date.now() - 11 * 60_000);
+  assert.equal((await get("/v1/friends", { "User-Agent": "okhttp/4.12.0" })).status, 200);
+  assert.ok(Date.now() - latest().last_used < 60_000);
+  assert.equal(latest().platform, "android");
+  // The full details still replace it, and a later plain request keeps them.
+  await get("/v1/me", { "User-Agent": "okhttp/4.12.0", "X-Krida-Device": "android;Google Pixel 9a;16;1.0.24" });
+  await get("/v1/friends", { "User-Agent": "okhttp/4.12.0" });
+  assert.equal(raw.prepare("SELECT model FROM sessions WHERE platform IS NOT NULL").get().model, "Google Pixel 9a");
 });
 
 test("an emulator stored under its build name reads as one", async () => {

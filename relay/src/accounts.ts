@@ -29,7 +29,7 @@ import {
 } from "./stars";
 import { TESTER_FRAME, UJI_REDEEM_SCHEMA, issueLinkCode, noteGoogleEmail, testerGameUser } from "./uji-redeem";
 import { tellOwner } from "./testers";
-import { ensureDeviceColumns, parseDevice, saveDevice } from "./users";
+import { appPlatform, ensureDeviceColumns, parseDevice, saveDevice } from "./users";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const STATE_MS = 10 * 60_000;
@@ -109,6 +109,8 @@ interface User {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A session unused this long ends (docs/decisions.md, accounts). */
+/** A session's last use is written again only after this long. */
+const LAST_USED_STEP_MS = 10 * 60 * 1000;
 const SESSION_TTL_MS = 180 * DAY_MS;
 
 let schemaReady: Promise<unknown> | undefined;
@@ -613,14 +615,23 @@ async function authed(db: D1Database, request: Request): Promise<User | null> {
   if (!token) return null;
   const hash = await sha256(token);
   const row = await db.prepare(
-    `SELECT u.id, u.name, u.provider, u.avatar, u.picture, COALESCE(s.last_used, s.created_at) AS used
+    `SELECT u.id, u.name, u.provider, u.avatar, u.picture, COALESCE(s.last_used, s.created_at) AS used, s.platform
      FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,
-  ).bind(hash).first<User & { used: number }>();
+  ).bind(hash).first<User & { used: number; platform: string | null }>();
   if (!row) return null;
-  // At most one write per session a day keeps the expiry clock without a write per request.
+  // Last access, for the expiry clock and the owner's list, without a write per request.
   const now = Date.now();
-  if (now - row.used > DAY_MS) await db.prepare("UPDATE sessions SET last_used = ? WHERE token_hash = ?").bind(now, hash).run();
-  const { used: _, ...user } = row;
+  if (now - row.used > LAST_USED_STEP_MS) await db.prepare("UPDATE sessions SET last_used = ? WHERE token_hash = ?").bind(now, hash).run();
+  // Apps up to 1.0.21 don't name their phone; their HTTP client still tells its platform.
+  const platform = row.platform ? null : appPlatform(request.headers.get("User-Agent"));
+  if (platform) {
+    try {
+      await db.prepare("UPDATE sessions SET platform = ? WHERE token_hash = ? AND platform IS NULL").bind(platform, hash).run();
+    } catch (e) {
+      logError("platform", e);
+    }
+  }
+  const { used: _used, platform: _platform, ...user } = row;
   return user;
 }
 
