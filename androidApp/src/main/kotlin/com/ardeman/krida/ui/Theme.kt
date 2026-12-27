@@ -1,6 +1,8 @@
 package com.ardeman.krida.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -406,7 +408,14 @@ internal fun <T> Segmented(
                     icons?.getOrNull(i)?.let {
                         Icon(painterResource(it), contentDescription = null, tint = if (on) Theme.accent else Theme.muted, modifier = Modifier.size(16.dp))
                     }
-                    Text(text, style = Theme.font(14, color = if (on) Theme.ink else Theme.muted), maxLines = 1)
+                    // Shrinks a label that is a little too wide, like iOS; it would lose its last word.
+                    BasicText(
+                        text,
+                        style = Theme.font(14, color = if (on) Theme.ink else Theme.muted),
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.5.sp, maxFontSize = 14.sp, stepSize = 0.25.sp),
+                    )
                 }
             }
         }
