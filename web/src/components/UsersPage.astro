@@ -173,6 +173,8 @@ const columns = [["name", "name_desc"], null, null, ["joined", "joined_asc"], ["
   #users-list :global(.users-seen) { display: inline-flex; align-items: center; gap: 8px; }
   #users-list :global(.users-seen::before) { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 45%, transparent); }
   #users-list :global(.users-seen), #users-list :global(.users-games) { cursor: help; }
+  #users-list :global(.users-game) { display: inline-block; }
+  #users-list :global(.users-count) { font-size: 13px; color: var(--muted); }
   #users-list :global(.users-time) { padding-left: 16px; }
   #users-list :global(.users-seen.is-recent::before) { background: #e0913f; }
   #users-list :global(.users-seen.is-online) { font-weight: 600; }
@@ -321,8 +323,15 @@ const columns = [["name", "name_desc"], null, null, ["joined", "joined_asc"], ["
         : t("Sudah keluar dari akunnya di semua perangkat.", "Signed out on every device.");
       const played = Object.entries(user.games || {}).sort((a, b) => b[1] - a[1]);
       const matches = played.reduce((sum, [, n]) => sum + n, 0);
-      const label = ([game, n]) => (gameNames[game] || game) + (n ? " " + num(n) : "");
-      const games = el("span", played.length ? "users-games" : "users-none", played.length ? played.slice(0, 3).map(label).join(", ") : t("Belum ada", "None yet"));
+      const label = ([game, n]) => (gameNames[game] || game) + (n ? " ×" + num(n) : "");
+      const games = el("span", played.length ? "users-games" : "users-none", played.length ? "" : t("Belum ada", "None yet"));
+      // One game: the line below already has its count, and "Urut Angka 2" reads like a sequel.
+      played.slice(0, 3).forEach(([game, n], i, top) => {
+        const item = el("span", "users-game", gameNames[game] || game);
+        if (played.length > 1 && n) item.append(" ", el("span", "users-count", "×" + num(n)));
+        if (i < top.length - 1) item.append(",");
+        games.append(...(i ? [" "] : []), item);
+      });
       const gameParts = [games];
       if (played.length) {
         games.dataset.hint = played.map(label).join(", ");
