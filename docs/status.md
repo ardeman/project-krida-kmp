@@ -52,10 +52,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
   for up to a day, so the app missed a new release; it now asks for a fresh answer every time.
 
 - **Release 1.0.24 (2026-12-27):** Urut Angka with its own song, the iOS rewards fix, the iPhone
-  update check, the Congklak card on tablets. Play: build 28 sent to production, 100%, with the new
-  listing (replaces build 27). App Store: build 29 submitted for review, released on approval
+  update check, the Congklak card on tablets. Play: live since 2026-12-27 (build 28, 100%, with the
+  new listing). App Store: build 29 waiting for review, released on approval
   (build 28 was withdrawn from review for the card fix). The Android release build was opened on a tablet
-  emulator and played Urut Angka. Open: both stores going live, a listen to the song and voice
+  emulator and played Urut Angka. Open: the App Store going live, a listen to the song and voice
   lines, a match between two phones.
 - **Congklak menu card on tablets:** fixed 2026-12-27, in 1.0.24 (Play build 28, App Store
   build 29). A tall card has its own picture from higher up that fills it, on Android and
