@@ -172,6 +172,9 @@ object Sounds {
         KataJobs(R.raw.vo_kata_jobs, R.raw.vo_kata_jobs_en),
         KataSports(R.raw.vo_kata_sports, R.raw.vo_kata_sports_en),
         KataNature(R.raw.vo_kata_nature, R.raw.vo_kata_nature_en),
+        UrutWrong(R.raw.vo_urut_wrong, R.raw.vo_urut_wrong_en),
+        UrutTime(R.raw.vo_urut_time, R.raw.vo_urut_time_en),
+        UrutHint(R.raw.vo_urut_hint, R.raw.vo_urut_hint_en),
     }
 
     /** Background loops: the menu's, one per game, and werewolf's moods. */
@@ -188,6 +191,7 @@ object Sounds {
         WerewolfVote(R.raw.bgm_werewolf_vote),
         Penyusup(R.raw.bgm_penyusup),
         KataBerantai(R.raw.bgm_kata_berantai),
+        UrutAngka(R.raw.bgm_urut_angka),
     }
 
     private const val PREFS = "sounds"

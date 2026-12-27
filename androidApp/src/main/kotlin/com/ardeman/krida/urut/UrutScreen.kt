@@ -144,7 +144,7 @@ fun UrutScreen(table: UrutTable, onExit: () -> Unit) {
     val tall = LocalTallWindow.current
     // Turning the phone must not move a card someone remembers, so the first grid stays.
     val grid = remember(table) { UrutBoard.grid(state.cards, wide = !tall) }
-    GameMusic(Sounds.Music.Balok)
+    GameMusic(Sounds.Music.UrutAngka)
 
     var mounted by remember { mutableStateOf(false) }
     var rendered by remember { mutableStateOf(false) }
@@ -234,10 +234,20 @@ fun UrutScreen(table: UrutTable, onExit: () -> Unit) {
             UrutCue.RIGHT -> Sounds.play(Sounds.Effect.Link, UrutCues.pitch(state.open.size, state.cards))
             UrutCue.WRONG -> {
                 Sounds.play(Sounds.Effect.Out)
-                if (table.isMine(state.turn)) Haptics.medium(hapticView)
+                // Said for people only: computers miss too often to hear it each time.
+                if (table.isMine(state.turn)) {
+                    Sounds.say(Sounds.Line.UrutWrong)
+                    Haptics.medium(hapticView)
+                }
             }
-            UrutCue.TIME_UP -> Sounds.play(Sounds.Effect.Out)
-            UrutCue.HINT -> Sounds.play(Sounds.Effect.Peek)
+            UrutCue.TIME_UP -> {
+                Sounds.play(Sounds.Effect.Out)
+                if (table.isMine(state.turn)) Sounds.say(Sounds.Line.UrutTime)
+            }
+            UrutCue.HINT -> {
+                Sounds.play(Sounds.Effect.Peek)
+                Sounds.say(Sounds.Line.UrutHint)
+            }
             UrutCue.TURN -> Unit // Said below, once the dice card is gone.
             UrutCue.WIN -> {
                 Sounds.play(Sounds.Effect.Win)

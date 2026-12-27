@@ -35,9 +35,10 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "New music: every game has its own song, with the sound of Indonesian instruments such as angklung, kolintang, talempong and sasando.",
-        "In Ludo, the dice throw that sets the play order now lands on the board, and the first player’s time starts once the board shows.",
-        "The list of other apps from Ardeman in the menu is fuller, with a status for each app.",
+        "New game: Number Hunt, for 2–6 players. Open the cards in order, starting from 1. One wrong card and they all close, and the turn passes.",
+        "Pick 9, 12 or 16 cards. You get 10 seconds for each card.",
+        "Play Number Hunt by taking turns on one phone, against computers, with friends nearby, or online. It has its own song, with the sound of the sape lute from Kalimantan.",
+        "Fixed: XP, stars and missions are now added when a game ends.",
     ]
 }
 

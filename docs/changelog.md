@@ -11,6 +11,24 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.24 (Android build 27 / iOS build 28) — 2026-12-27
+
+### id
+
+- Game baru: Urut Angka, untuk 2–6 pemain. Buka kartu berurutan mulai dari 1. Salah buka, semua kartu tertutup lagi dan giliran pindah.
+- Pilih 9, 12, atau 16 kartu. Waktumu 10 detik untuk tiap kartu.
+- Urut Angka bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online, dan punya lagunya sendiri dengan bunyi sape Kalimantan.
+- Di iPhone: XP, bintang, dan misi kini masuk setelah permainan selesai.
+
+### en-US
+
+- New game: Number Hunt, for 2–6 players. Open the cards in order, starting from 1. One wrong card and they all close, and the turn passes.
+- Pick 9, 12 or 16 cards. You get 10 seconds for each card.
+- Play Number Hunt by taking turns on one phone, against computers, with friends nearby, or online. It has its own song, with the sound of the sape lute from Kalimantan.
+- On iPhone: XP, stars and missions are now added when a game ends.
+
+The iPhone line goes in the App Store notes only, without "Di iPhone" / "On iPhone".
+
 ## 1.0.23 (Android build 26 / iOS build 27) — 2026-12-26
 
 ### id

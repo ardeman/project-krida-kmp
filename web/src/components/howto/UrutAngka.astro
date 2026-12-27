@@ -1,0 +1,94 @@
+---
+/** Rules as the app plays them: shared UrutGame and the `urut_*` strings. */
+import type { Lang } from "../../layouts/Base.astro";
+import HowToPage from "./HowToPage.astro";
+import Rules, { type Section } from "./Rules.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const copy: Record<Lang, { page: Record<"title" | "description" | "h1" | "lead" | "appTitle" | "appText", string>; facts: [string, string][]; alt: string; sections: Section[] }> = {
+  id: {
+    page: {
+      title: "Cara main Urut Angka: buka kartu dari 1 tanpa salah — Krida",
+      description: "Aturan main Urut Angka, game ingatan untuk 2–6 orang: buka kartu berurutan dari 1. Salah satu, semua tertutup lagi. Ada tips untuk pemula.",
+      h1: "Cara main Urut Angka",
+      lead: "Kartu bernomor tergeletak tertutup. Buka berurutan mulai dari 1. Salah satu kali saja, semuanya tertutup lagi dan giliran pindah.",
+      appTitle: "Main Urut Angka di HP",
+      appText: "Krida mengocok kartunya, menghitung waktu, dan menutupnya lagi untukmu. Main bergantian di satu HP, lawan komputer, dengan teman di dekatmu, atau online. Gratis di Android dan iPhone.",
+    },
+    facts: [["Pemain", "2–6 orang"], ["Kartu", "9, 12, atau 16"], ["Waktu", "10 detik per kartu"]],
+    alt: "Empat kartu berjajar: 1, 2, dan 3 terbuka, kartu keempat masih tertutup.",
+    sections: [
+      { title: "Jalannya permainan", ordered: true, list: [
+        ["Tentukan urutan", "lempar dadu untuk menentukan siapa yang mulai."],
+        ["Cari berurutan", "saat giliranmu, buka kartu 1, lalu 2, lalu 3. Kartu yang benar tetap terbuka dan kamu lanjut."],
+        ["Salah buka", "semua orang melihat kartunya sebentar, lalu semua kartu tertutup dan giliran pindah."],
+        ["Mulai dari 1 lagi", "pemain berikutnya selalu mulai dari 1. Letak kartu tidak pernah berubah."],
+      ], after: "Yang pertama membuka semua kartu dalam satu giliran menang." },
+      { title: "Aturan lain", list: [
+        "Waktunya 10 detik per kartu. Kalau habis, giliran pindah.",
+        "Pemain lain diurutkan menurut angka terjauh yang dicapai dalam satu giliran. Angka sama berarti posisinya sama.",
+        "Kalau satu putaran tidak membuka kartu baru, game menunjukkan satu kartu yang belum pernah terlihat.",
+        "Sembilan kartu untuk 2–4 pemain. Dengan 5–6 pemain, pakai 12 atau 16.",
+      ] },
+      { title: "Main tanpa aplikasi", lead: "Tulis angka 1 sampai 12 di potongan kertas, kocok, lalu jajarkan tertutup. Setelah ada yang salah, tutup semua kertas di tempatnya semula. Jangan digeser." },
+      { title: "Tips untuk pemula", list: [
+        "Perhatikan giliran orang lain. Setiap kartu yang mereka buka juga petunjuk untukmu.",
+        "Ingat letaknya sebagai jalur, bukan satu per satu.",
+        "Kalau harus menebak, pilih kartu yang belum pernah dibuka siapa pun.",
+      ] },
+    ],
+  },
+  en: {
+    page: {
+      title: "How to play Number Hunt: open the cards from 1 with no mistakes — Krida",
+      description: "Number Hunt rules, a memory game for 2–6 players: open the cards in order from 1. One mistake and they all close. With tips for beginners.",
+      h1: "How to play Number Hunt",
+      lead: "Numbered cards lie face down. Open them in order, starting from 1. One mistake and they all close, and the turn passes.",
+      appTitle: "Play Number Hunt on your phone",
+      appText: "Krida shuffles the cards, runs the clock and turns them back over for you. Take turns on one phone, play the computer, friends nearby, or online. Free on Android and iPhone.",
+    },
+    facts: [["Players", "2–6"], ["Cards", "9, 12 or 16"], ["Time", "10 seconds a card"]],
+    alt: "Four cards in a row: 1, 2 and 3 are open, the fourth is still face down.",
+    sections: [
+      { title: "How a game works", ordered: true, list: [
+        ["Set the order", "roll the die to see who starts."],
+        ["Hunt in order", "on your turn, open card 1, then 2, then 3. A right card stays open and you go on."],
+        ["Wrong card", "everyone sees it for a moment, then all cards close and the turn passes."],
+        ["Back to 1", "the next player always starts from 1. The cards never move."],
+      ], after: "The first to open every card in one turn wins." },
+      { title: "Other rules", list: [
+        "You have 10 seconds per card. Run out and the turn passes.",
+        "The other places go by the furthest number reached in one turn. Equal numbers share the place.",
+        "If a whole round shows nothing new, the game shows one card nobody has seen.",
+        "Nine cards are for 2–4 players. With 5–6 players, use 12 or 16.",
+      ] },
+      { title: "Playing without an app", lead: "Write 1 to 12 on slips of paper, shuffle them and lay them out face down. After a mistake, turn every slip back over where it lies. Don't move them." },
+      { title: "Tips for beginners", list: [
+        "Watch the other turns. Every card they open is a clue for you too.",
+        "Remember the places as a path, not one by one.",
+        "If you have to guess, pick a card nobody has opened yet.",
+      ] },
+    ],
+  },
+};
+const c = copy[lang];
+---
+
+<HowToPage lang={lang} guide="urut-angka" facts={c.facts} {...c.page}>
+  {c.sections.map((s, i) => <Rules of={s}>{i === 0 && (
+    <svg class="howto-board" viewBox="0 0 640 170" role="img" aria-label={c.alt}>
+      <rect width="640" height="170" rx="18" fill="#a5703c" />
+      {["1", "2", "3", ""].map((number, n) => (
+        <g transform={`rotate(${[-2, 1.5, -1, 2][n]} ${95 + n * 150} 85)`}>
+          <rect x={35 + n * 150} y="25" width="120" height="120" rx="14" fill="#1c1713" stroke={number === "3" ? "#e0b23c" : "none"} stroke-width="7" />
+          {number
+            ? <text x={95 + n * 150} y="110" text-anchor="middle" style="fill:#f1ece4;font-size:72px;font-weight:800">{number}</text>
+            : <path d={`M${95 + n * 150} 65l20 20-20 20-20-20z`} fill="#544a41" />}
+        </g>
+      ))}
+    </svg>
+  )}</Rules>)}
+</HowToPage>

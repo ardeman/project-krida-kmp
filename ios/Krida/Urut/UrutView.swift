@@ -146,9 +146,17 @@ final class UrutGameModel: ObservableObject {
             case .right: sounds.play(.link, rate: UrutCues.shared.pitch(number: Int32(next.open.count), cards: next.cards))
             case .wrong:
                 sounds.play(.out)
-                if table.isMine(table.turn) { Haptics.medium() }
-            case .timeUp: sounds.play(.out)
-            case .hint: sounds.play(.peek)
+                // Said for people only: computers miss too often to hear it each time.
+                if table.isMine(table.turn) {
+                    sounds.say(.urutWrong)
+                    Haptics.medium()
+                }
+            case .timeUp:
+                sounds.play(.out)
+                if table.isMine(table.turn) { sounds.say(.urutTime) }
+            case .hint:
+                sounds.play(.peek)
+                sounds.say(.urutHint)
             case .win:
                 sounds.play(.win)
                 sounds.say(.win)
@@ -294,7 +302,7 @@ struct UrutView: View {
             guard !Task.isCancelled else { return }
             finishLoading()
         }
-        .gameMusic(.balok)
+        .gameMusic(.urutAngka)
         .onGameRemoval {
             model.stop()
             scene?.destroy()

@@ -49,6 +49,7 @@ final class Sounds: ObservableObject {
         case kataFood = "vo_kata_food", kataAnimals = "vo_kata_animals", kataPlants = "vo_kata_plants"
         case kataPlaces = "vo_kata_places", kataThings = "vo_kata_things", kataJobs = "vo_kata_jobs"
         case kataSports = "vo_kata_sports", kataNature = "vo_kata_nature"
+        case urutWrong = "vo_urut_wrong", urutTime = "vo_urut_time", urutHint = "vo_urut_hint"
     }
 
     /// Background loops: the menu's, one per game, and werewolf's moods.
@@ -57,7 +58,7 @@ final class Sounds: ObservableObject {
         case ularTangga = "bgm_ular_tangga", perangKapal = "bgm_perang_kapal", balok = "bgm_balok"
         case werewolfNight = "bgm_werewolf_night", werewolfDay = "bgm_werewolf_day"
         case werewolfVote = "bgm_werewolf_vote", penyusup = "bgm_penyusup"
-        case kataBerantai = "bgm_kata_berantai"
+        case kataBerantai = "bgm_kata_berantai", urutAngka = "bgm_urut_angka"
     }
 
     private static let musicVolume: Float = 0.35

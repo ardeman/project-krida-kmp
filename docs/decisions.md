@@ -127,7 +127,8 @@ in the same commit as the code.
   between night, day and vote loops. Tracks crossfade, and the music dips while a voice line plays.
   HE-AAC loops at 48 kbps (smaller downloads, owner, 2026-12-15); encode new ones the same way:
   `afconvert -f m4af -d aach -b 48000`.
-- **One song per game, on Indonesian instruments (owner, 2026-12-26):** no two games share a loop.
+- **One song per game, on Indonesian instruments (owner, 2026-12-26):** no two games share a loop,
+  and a new game ships with its own (owner, 2026-12-27), its effects and voice lines included.
   Each keeps a popular theme but is played on traditional instruments only (no synths, electric
   guitar or drum kit):
   - menu and lobby: city pop on Sundanese angklung, kacapi and calung
@@ -136,6 +137,7 @@ in the same commit as the code.
   - Perang Kapal: light rock on Batak hasapi and taganing
   - Balok: light dubstep on Balinese jegog and gangsa
   - Kata Berantai: boom bap on Minang talempong, gandang and saluang
+  - Urut Angka: lo-fi chill on Dayak sape and kulintangan (2026-12-27)
   - Gaple: kopdut on ketipung, gambus and suling
   - Penyusup: a sneaky spy swing on a keroncong ensemble
   - Congklak: calm Javanese siter and gender
@@ -150,6 +152,9 @@ in the same commit as the code.
 - **Kata Berantai sounds (owner, 2026-12-25):** ten narrator lines in both languages (a
   lost life, out of lives, the eight categories) and two effects. When each plays is shared code
   (`KataCues`); the last five seconds of one's own turn tick.
+- **Urut Angka sounds (2026-12-27):** three narrator lines in both languages (wrong card, time up,
+  the hint) beside the shared turn, win and lose lines. Wrong card and time up are said only for
+  people on this device. Its effects are shared ones; when each plays is `UrutCues`.
 
 ## Congklak
 

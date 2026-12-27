@@ -1,0 +1,93 @@
+---
+/** Rules as the app plays them: shared KataGame and the `kata_*` strings. */
+import type { Lang } from "../../layouts/Base.astro";
+import HowToPage from "./HowToPage.astro";
+import Rules, { type Section } from "./Rules.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const copy: Record<Lang, { page: Record<"title" | "description" | "h1" | "lead" | "appTitle" | "appText", string>; facts: [string, string][]; alt: string; sections: Section[] }> = {
+  id: {
+    page: {
+      title: "Cara main Kata Berantai: sambung kata dari huruf terakhir — Krida",
+      description: "Aturan main Kata Berantai (sambung kata) untuk 2–8 orang: huruf terakhir, kategori, waktu 15 detik, dan nyawa. Ada tips untuk pemula.",
+      h1: "Cara main Kata Berantai",
+      lead: "Sebut kata yang berawalan huruf terakhir dari kata sebelumnya. Kehabisan waktu, nyawamu berkurang. Yang bertahan terakhir menang.",
+      appTitle: "Main Kata Berantai di HP",
+      appText: "Krida memilih kategori, menghitung waktu, dan memeriksa katanya, juga tanpa internet. Pilih kata bahasa Indonesia, Inggris, atau keduanya. Main bergantian di satu HP, dengan teman di dekatmu, online, atau lawan komputer. Gratis di Android dan iPhone.",
+    },
+    facts: [["Pemain", "2–8 orang"], ["Waktu", "15 detik per kata"], ["Nyawa", "3, atau 2 mulai 5 pemain"]],
+    alt: "Rantai kata: kucing, gajah, harimau. Tiap kata berawalan huruf terakhir kata sebelumnya.",
+    sections: [
+      { title: "Jalannya permainan", ordered: true, list: [
+        ["Kata pertama", "setiap babak dibuka dengan satu kategori dan satu kata."],
+        ["Sambung", "saat giliranmu, ketik kata yang berawalan huruf terakhir dari kata sebelumnya dan sesuai kategorinya."],
+        ["Kehilangan nyawa", "kalau 15 detik habis atau kamu menyerah, nyawamu berkurang satu dan babaknya selesai."],
+        ["Babak baru", "kategorinya berganti, dan pemain setelahmu yang mulai."],
+      ], after: "Pemain terakhir yang masih punya nyawa menang." },
+      { title: "Kata yang boleh dipakai", list: [
+        "Satu kata hanya boleh dipakai sekali selama permainan.",
+        "Kata yang ditolak tidak mengurangi nyawa. Coba lagi selama waktunya masih ada.",
+        "Huruf besar, spasi, dan tanda hubung tidak berpengaruh.",
+        "Kata diperiksa dengan daftar di aplikasi, jadi ada kata benar yang belum terdaftar.",
+      ], after: "Kalau tidak ada kata tersisa untuk menyambung, tidak ada yang kehilangan nyawa dan babak baru dimulai." },
+      { title: "Delapan kategori", lead: "Makanan dan minuman, hewan, buah dan tanaman, negara dan kota, benda di rumah dan sekolah, pekerjaan, olahraga dan permainan, serta alam dan cuaca." },
+      { title: "Tips untuk pemula", list: [
+        "Siapkan beberapa kata untuk huruf yang sering muncul di akhir kata, seperti A, I, dan N.",
+        "Pilih kata yang berakhir dengan huruf sulit supaya lawan berpikir lebih lama.",
+        "Ditolak? Langsung coba kata lain, jangan menunggu.",
+      ] },
+    ],
+  },
+  en: {
+    page: {
+      title: "How to play Word Chain: start with the last letter — Krida",
+      description: "Word Chain rules for 2–8 players: the last letter, categories, the 15-second clock and lives. With tips for beginners.",
+      h1: "How to play Word Chain",
+      lead: "Say a word that starts with the last letter of the one before. Run out of time and you lose a life. The last one left wins.",
+      appTitle: "Play Word Chain on your phone",
+      appText: "Krida picks the category, runs the clock and checks the words, even without internet. Choose Indonesian words, English words, or both. Pass one phone around, play with friends nearby, go online, or take on the computer. Free on Android and iPhone.",
+    },
+    facts: [["Players", "2–8"], ["Time", "15 seconds a word"], ["Lives", "3, or 2 with 5+ players"]],
+    alt: "A word chain in Indonesian: kucing, gajah, harimau. Each word starts with the last letter of the one before.",
+    sections: [
+      { title: "How a game works", ordered: true, list: [
+        ["First word", "every round opens with a category and a word."],
+        ["Link", "on your turn, enter a word that starts with the last letter of the word before it and fits the category."],
+        ["Lose a life", "if the 15 seconds run out or you give up, you lose a life and the round ends."],
+        ["New round", "the category changes, and the player after you starts."],
+      ], after: "The last player with lives left wins." },
+      { title: "Which words count", list: [
+        "No word may be used twice in a match.",
+        "A refused word costs nothing. Try again while there is time.",
+        "Capitals, spaces and hyphens don't matter.",
+        "Words are checked against the list in the app, so a real word can be missing.",
+      ], after: "If no word is left to answer with, nobody loses a life and a new round starts." },
+      { title: "Eight categories", lead: "Food and drinks, animals, fruit and plants, countries and cities, things at home and school, jobs, sports and games, and nature and weather." },
+      { title: "Tips for beginners", list: [
+        "Keep a few words ready for letters that often end a word, such as E, N and T.",
+        "Pick a word that ends in a hard letter to make the next player think longer.",
+        "Refused? Try another word at once instead of waiting.",
+      ] },
+    ],
+  },
+};
+const c = copy[lang];
+const chain = [["", "kucin", "g"], ["g", "aja", "h"], ["h", "arima", "u"]];
+---
+
+<HowToPage lang={lang} guide="kata-berantai" facts={c.facts} {...c.page}>
+  {c.sections.map((s, i) => <Rules of={s}>{i === 0 && (
+    <svg class="howto-board" viewBox="0 0 640 110" role="img" aria-label={c.alt}>
+      {chain.map(([first, middle, last], n) => (
+        <>
+          <rect x={8 + n * 216} y="20" width="192" height="70" rx="20" fill="#1f6b63" />
+          <text x={104 + n * 216} y="66" text-anchor="middle" style="fill:#fff7ec;font-size:32px"><tspan fill="#ffd27a">{first}</tspan>{middle}<tspan fill="#ffd27a">{last}</tspan></text>
+          {n > 0 && <path d={`M${n * 216 - 16} 55h24`} stroke="#c98a3c" stroke-width="7" stroke-linecap="round" />}
+        </>
+      ))}
+    </svg>
+  )}</Rules>)}
+</HowToPage>

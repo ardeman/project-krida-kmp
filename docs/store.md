@@ -19,7 +19,7 @@ App Store metadata must not name other platforms (Guideline 2.3.10 — Bedug rej
 
 **Play short description** (≤ 80):
 
-> Congklak, ludo, gaple, Penyusup & Kata Berantai. Main bareng di mana saja.
+> Congklak, ludo, gaple, Kata Berantai & Urut Angka. Main bareng di mana saja.
 
 **App Store subtitle** (≤ 30): Board games Nusantara 3D
 
@@ -28,11 +28,11 @@ App Store metadata must not name other platforms (Guideline 2.3.10 — Bedug rej
 
 **App Store promotional text** (≤ 170):
 
-> Game baru: Kata Berantai! Sambung kata dari huruf terakhir sebelum waktu habis. Ada juga congklak, ludo, gaple dan lainnya dalam voxel 3D. Main bareng, dekat atau online.
+> Game baru: Urut Angka! Buka kartu berurutan dari 1 tanpa salah. Ada juga congklak, ludo, gaple dan lainnya dalam voxel 3D. Main bareng, dekat atau online.
 
 **Full description** (Play ≤ 4000, App Store description):
 
-> Krida menghadirkan permainan tradisional Nusantara dalam gaya voxel 3D yang hangat. Ada congklak, ular tangga, ludo, perang kapal, gaple, werewolf, balok, penyusup dan kata berantai.
+> Krida menghadirkan permainan tradisional Nusantara dalam gaya voxel 3D yang hangat. Ada congklak, ular tangga, ludo, perang kapal, gaple, werewolf, balok, penyusup, kata berantai dan urut angka.
 >
 > Congklak: ambil biji dari lubangmu, tabur satu per satu, kumpulkan sebanyak mungkin di lumbung. Sudah lewat lumbungmu dan mendarat di lubang kosong milikmu? Tembak! Biji di seberangnya jadi milikmu.
 >
@@ -51,6 +51,8 @@ App Store metadata must not name other platforms (Guideline 2.3.10 — Bedug rej
 > Penyusup: 3–8 pemain. Semua tahu katanya kecuali satu orang. Beri petunjuk bergiliran, lalu cari penyusupnya. Bisa dimainkan bergantian di satu HP.
 >
 > Kata Berantai: 2–8 pemain. Sebut kata yang diawali huruf terakhir kata sebelumnya dan sesuai kategorinya, dalam 15 detik. Kehabisan waktu, nyawamu berkurang. Bisa memakai kata bahasa Indonesia, Inggris, atau keduanya.
+>
+> Urut Angka: 2–6 pemain. Buka kartu tertutup berurutan mulai dari 1. Salah satu, semuanya tertutup lagi dan giliran pindah. Letak kartu tidak berubah, jadi ingat baik-baik.
 >
 > CARA MAIN
 > • Lawan komputer: pilih tingkat kesulitan (congklak) atau isi kursi dengan komputer.
@@ -79,7 +81,7 @@ https://krida.ardeman.com/en/privacy/.
 
 **Play short description** (≤ 80):
 
-> Congklak, ludo, dominoes, Impostor & Word Chain. Play together anywhere.
+> Congklak, ludo, dominoes, Word Chain & Number Hunt. Play together anywhere.
 
 **App Store subtitle** (≤ 30): Indonesian board games 3D
 
@@ -88,11 +90,11 @@ https://krida.ardeman.com/en/privacy/.
 
 **App Store promotional text** (≤ 170):
 
-> New game: Word Chain! Link words by their last letter before time runs out. Plus congklak, ludo, dominoes and more in 3D voxel style. Play together, nearby or online.
+> New game: Number Hunt! Open the cards in order from 1 with no mistakes. Plus congklak, ludo, dominoes and more in 3D voxel style. Play together, nearby or online.
 
 **Full description** (Play ≤ 4000, App Store description):
 
-> Krida brings traditional games from across Indonesia to life in warm 3D voxel style. Now shipping: congklak (Indonesian mancala), ular tangga (snakes and ladders), ludo, perang kapal (battleship), gaple (dominoes), werewolf, balok (block puzzle), Impostor and Word Chain (word games).
+> Krida brings traditional games from across Indonesia to life in warm 3D voxel style. Now shipping: congklak (Indonesian mancala), ular tangga (snakes and ladders), ludo, perang kapal (battleship), gaple (dominoes), werewolf, balok (block puzzle), Impostor and Word Chain (word games), and Number Hunt (memory game).
 >
 > Congklak: pick up the seeds from one of your holes, sow them one by one, and gather as many as you can in your store. Passed your store and landed in an empty hole on your side? Shoot! The seeds in the hole opposite are yours.
 >
@@ -111,6 +113,8 @@ https://krida.ardeman.com/en/privacy/.
 > Impostor: 3–8 players. Everyone knows the word except one. Take turns giving clues, then find the impostor. You can play by passing one phone around.
 >
 > Word Chain: 2–8 players. Say a word that starts with the last letter of the one before and fits the category, within 15 seconds. Run out of time and you lose a life. Play with Indonesian words, English words, or both.
+>
+> Number Hunt: 2–6 players. Open the face-down cards in order, starting from 1. One mistake and they all close, and the turn passes. The cards never move, so keep them in mind.
 >
 > HOW TO PLAY
 > • Play the computer: choose a difficulty (congklak) or fill seats with computers.
@@ -189,10 +193,28 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.23`, Android `versionCode` `26` / iOS build `27` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.24`, Android `versionCode` `27` / iOS build `28` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
+
+### What’s New — 1.0.24 (id)
+
+> Game baru: Urut Angka, untuk 2–6 pemain. Buka kartu berurutan mulai dari 1. Salah buka, semua kartu tertutup lagi dan giliran pindah.
+> Pilih 9, 12, atau 16 kartu. Waktumu 10 detik untuk tiap kartu.
+> Urut Angka bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online, dan punya lagunya sendiri dengan bunyi sape Kalimantan.
+
+App Store only, one more line:
+`Perbaikan: XP, bintang, dan misi kini masuk setelah permainan selesai.`
+
+### What’s New — 1.0.24 (en-US)
+
+> New game: Number Hunt, for 2–6 players. Open the cards in order, starting from 1. One wrong card and they all close, and the turn passes.
+> Pick 9, 12 or 16 cards. You get 10 seconds for each card.
+> Play Number Hunt by taking turns on one phone, against computers, with friends nearby, or online. It has its own song, with the sound of the sape lute from Kalimantan.
+
+App Store only, one more line:
+`Fixed: XP, stars and missions are now added when a game ends.`
 
 ### What’s New — 1.0.23 (id)
 
