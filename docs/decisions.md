@@ -82,7 +82,8 @@ in the same commit as the code.
 - **Loading screen** (wordmark + spinning die) at start until the menu's board preview is ready
   (0.7–3 s) and before each game until the board's first frame. The menu pictures are made
   on a simulator with `scripts/bake-card-previews.sh` and shipped in the build, so a fresh
-  install shows them without drawing each board. Every other loading indicator
+  install shows them without drawing each board. Congklak has a second picture
+  (`congklak-tall`) for tall cards, such as on a tablet in landscape. Every other loading indicator
   reuses that same animated cube/K logo at a compact size, on both platforms.
 - **Menu:** left card switches games (arrows and swipe); right is one **play card** with a
   "Play on: This phone | Nearby friends" picker, seat tiles and rule options. The buttons

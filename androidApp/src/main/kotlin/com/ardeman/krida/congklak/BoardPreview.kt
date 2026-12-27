@@ -43,11 +43,11 @@ import kotlin.math.roundToInt
 
 /** How wide the rendered game view is, in card heights. A narrower card crops to the left
  *  end; a wider card scales the same picture to cover the well. Same as iOS. */
-internal const val WIDTH_PER_HEIGHT = 4.4f
+private const val WIDTH_PER_HEIGHT = 4.4f
 
 /** Left-most fraction of that picture that must stay in frame. Tighter than this and a tall
  *  card shows only the store's wooden curve, with no holes. */
-internal const val MIN_SHOWN = 0.42f
+private const val MIN_SHOWN = 0.42f
 
 /** Card pictures. The build ships one per game; a missing picture is still drawn on first launch. */
 internal object PreviewFiles {
@@ -66,7 +66,7 @@ internal object PreviewFiles {
         return bitmap.takeIf { hasBoard(it) }
     }
 
-    private fun asset(context: Context, key: String): Bitmap? {
+    fun asset(context: Context, key: String): Bitmap? {
         val name = when (key) {
             "ular_tangga" -> "ular"
             "perang_kapal" -> "perang"
@@ -114,14 +114,34 @@ private val cached = HashMap<String, Pair<IntSize, Bitmap>>()
 /**
  * The real voxel board as a still picture, for the menu's congklak card: the start position
  * from the near side. A phone-width card shows the left end (your store and the first holes);
- * a wider card scales that picture until the well is covered. Drawn once with Filament on a
+ * a wider card scales that picture until the well is covered, and a tall card (tablet) has its own
+ * picture from higher up, with the board's whole depth (drawn on an iPad, see
+ * `scripts/bake-card-previews.sh`). Drawn once with Filament on a
  * [TextureView], snapshotted, and then shown as an image, so the menu doesn't keep a second
  * renderer running. [onReady] is called once the snapshot is shown.
  */
 @Composable
-fun BoardPreview(modifier: Modifier = Modifier, onReady: () -> Unit = {}) = VoxelPreview("congklak", WIDTH_PER_HEIGHT, modifier, onReady) { view ->
-    BoardRenderer(view).apply {
-        setSeedTargets(CongklakSeeds(CongklakGame.initialState(tembakAfterStore = false).pits).targets())
+fun BoardPreview(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
+    BoxWithConstraints(modifier) {
+        val context = LocalContext.current
+        val tall = maxWidth < maxHeight * (WIDTH_PER_HEIGHT * MIN_SHOWN)
+        val picture = remember(tall) { if (tall) PreviewFiles.asset(context, "congklak-tall") else null }
+        if (picture != null) {
+            LaunchedEffect(Unit) { onReady() }
+            Image(
+                picture.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().background(Theme.backdropBrush),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.CenterStart,
+            )
+        } else {
+            VoxelPreview("congklak", WIDTH_PER_HEIGHT, Modifier.fillMaxSize(), onReady) { view ->
+                BoardRenderer(view).apply {
+                    setSeedTargets(CongklakSeeds(CongklakGame.initialState(tembakAfterStore = false).pits).targets())
+                }
+            }
+        }
     }
 }
 

@@ -140,6 +140,22 @@ final class BoardScene {
         projectPits()
     }
 
+    /// From the middle of the left store on, seen from higher up so both rows of holes fill the
+    /// height: for a menu card too tall for the usual view.
+    func layoutLeftEnd(size: CGSize) {
+        guard size.width > 0, size.height > 0 else { return }
+        viewSize = size
+        laidOutBounds = view.bounds.size
+        laidOutInsets = view.safeAreaInsets
+        baseFov = 28.6
+        let depth: Float = 9.4, start: Float = -12.5
+        let middle = start + depth * Float(size.width / size.height) / 2
+        lookAt = SIMD3(middle, 0.6, 0.3)
+        cameraEye = SIMD3(middle, 16.6, 5.6)
+        camera.camera.fieldOfViewInDegrees = baseFov
+        camera.look(at: lookAt, from: cameraEye, relativeTo: nil)
+    }
+
     private func projectPits() {
         pitPoints = (0..<Int(CongklakGame.shared.PITS)).map { pit in
             let p = Self.floats(CongklakBoard.shared.pitAnchor(pit: Int32(pit)))
