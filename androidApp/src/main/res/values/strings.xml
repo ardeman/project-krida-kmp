@@ -150,6 +150,12 @@
     <string name="seat_empty">Empty</string>
     <string name="seat_n">Seat %1$d</string>
     <string name="seat_change">Change</string>
+    <string name="seat_colors">Player colors</string>
+    <string name="seat_color_switch">%1$s, switch with seat %2$d</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_gray">Gray</string>
     <string name="ular_detail_mixed">Pass the phone round; computers roll on their own.</string>
     <string name="ular_option_six_again">6 rolls again</string>
     <string name="ular_option_six_to_enter">6 to start</string>
@@ -994,6 +1000,7 @@
     <string name="kata_lang_en">English</string>
     <string name="kata_lang_both">Both</string>
     <string name="kata_detail_pass">Pass the phone; the 15 seconds start when the next player is ready.</string>
+    <string name="kata_detail_mixed">Pass the phone between people; computers play on their own.</string>
     <string name="kata_detail_computer">You against computers. 15 seconds per word.</string>
     <string name="kata_detail_nearby">2–8 phones over Wi‑Fi, 2–4 over Bluetooth</string>
     <string name="kata_detail_online">2–8 players online, 15 seconds per word</string>

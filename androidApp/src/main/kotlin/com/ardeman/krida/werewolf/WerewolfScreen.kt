@@ -1,5 +1,7 @@
 package com.ardeman.krida.werewolf
 
+import com.ardeman.krida.ui.LocalSeatColors
+import com.ardeman.krida.ui.partySeatColor
 import com.ardeman.krida.ui.SeatSpot
 import com.ardeman.krida.ui.atSpot
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -507,14 +509,6 @@ private fun phaseMs(phase: String) = when (phase) {
     else -> 0L
 }
 
-private fun seatTint(seat: Int): Color {
-    val colors = longArrayOf(
-        0xFF4A5D78, 0xFF6B4E3D, 0xFF3D5A45, 0xFF5A4568,
-        0xFF6B5A3D, 0xFF3D5568, 0xFF684545, 0xFF456068,
-    )
-    return Color(colors[seat % colors.size])
-}
-
 // The plates sit on the scene, so they keep one look in light and dark, day and night.
 private val PlateFace = Color(0xFF1A2332)
 private val PlateInk = Color(0xFFF6EADC)
@@ -545,11 +539,12 @@ private fun VillagePanel(
         modifier.clip(RoundedCornerShape(20.dp)).background(Brush.verticalGradient(sky))
             .then(if (beating) Modifier.clickable(role = Role.Button, onClick = onSkip) else Modifier),
     ) {
+        val seatColors = LocalSeatColors.current
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 TextureView(ctx).also { view ->
-                    val renderer = WerewolfRenderer(view).apply { resume() }
+                    val renderer = WerewolfRenderer(view, seatColors).apply { resume() }
                     view.tag = renderer
                     onVillage(renderer)
                 }
@@ -655,9 +650,9 @@ private fun SeatFace(table: WerewolfTable, seat: Int, size: Int) {
     val avatar = table.players.avatarOf(seat)
     when {
         table.players.isBot(seat) -> BotFace(avatar, size.dp)
-        avatar != null -> SeatAvatar(avatar, seatTint(seat), size.dp)
+        avatar != null -> SeatAvatar(avatar, partySeatColor(seat), size.dp)
         else -> Box(
-            Modifier.size(size.dp).clip(CircleShape).background(seatTint(seat)),
+            Modifier.size(size.dp).clip(CircleShape).background(partySeatColor(seat)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(painterResource(R.drawable.ic_person), null, Modifier.size((size * 7 / 10).dp), tint = Color.White)

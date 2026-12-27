@@ -36,7 +36,7 @@ final class PenyusupScene {
     var onSpots: (([SeatSpot]) -> Void)?
     private var projectedSize: CGSize = .zero
 
-    init(reduceMotion: Bool = UIAccessibility.isReduceMotionEnabled) {
+    init(reduceMotion: Bool = UIAccessibility.isReduceMotionEnabled, colors: [Int] = []) {
         self.reduceMotion = reduceMotion
         animator = Self.newAnimator(reduceMotion)
         view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
@@ -68,7 +68,7 @@ final class PenyusupScene {
             (c.NODE_BUBBLE, WerewolfVillage.shared.bubbleMesh()),
         ]
         (singles + perSeat).forEach { palette.add($0.1) }
-        for i in 0..<seats { palette.add(WerewolfVillage.shared.villagerMesh(seat: Int32(i), dead: false)) }
+        for i in 0..<seats { palette.add(WerewolfVillage.shared.villagerMesh(seat: Int32(colors.indices.contains(i) ? colors[i] : i), dead: false)) }
         for i in 0..<cabins { palette.add(market.cabinMesh(index: Int32(i))) }
         for i in 0..<confetti { palette.add(market.confettiMesh(index: Int32(i))) }
         let (descriptors, material) = palette.finish()

@@ -3,13 +3,6 @@ import Shared
 import SwiftUI
 import UIKit
 
-/// Six seats, more than the four pawn colours; the first six of Penyusup's and Kata berantai's.
-private let seatColors: [Color] = [
-    0x3F76BC, 0xB0473C, 0x3F8A55, 0x7B55B4, 0xB98218, 0x2E8C97,
-].map { Color(hex: $0) }
-
-func urutSeatColor(_ seat: Int) -> Color { seatColors[seat % seatColors.count] }
-
 /// `urut.<key>` from the string catalog, with its arguments filled in.
 func urutText(_ key: String, _ args: CVarArg...) -> String {
     let format = Bundle.app.localizedString(forKey: "urut." + key, value: nil, table: nil)
@@ -120,6 +113,10 @@ final class UrutGameModel: ObservableObject {
     private var playing: Bool { state.phase == UrutPhase.shared.PLAY && !diceUp && !loading }
     var mine: Bool { playing && table.isMine(table.turn) && lifetime.active }
     var onAuto: Bool { playing && table.isMine(table.turn) && auto.contains(table.turn) }
+    /// The autopilot button stays through other players' turns, but gives way to a person's own clock.
+    var autopilot: Bool {
+        !diceUp && !loading && !state.opening && !state.finished && !auto.isEmpty && (auto.contains(table.turn) || !mine)
+    }
 
     /// Changes with every card and every turn, never while a player is still thinking.
     private var turnKey: String { "\(state.turns)-\(state.open.count)-\(state.phase)-\(table.refusals)" }
@@ -148,8 +145,11 @@ final class UrutGameModel: ObservableObject {
                 sounds.play(.out)
                 // Said for people only: computers miss too often to hear it each time.
                 if table.isMine(table.turn) {
-                    sounds.say(.urutWrong)
                     Haptics.medium()
+                    lifetime.launch("say") { [self] in
+                        try await Task.sleep(for: .milliseconds(Int(UrutCues.shared.WRONG_SAY_MS)))
+                        if lifetime.active { sounds.say(.urutWrong) }
+                    }
                 }
             case .timeUp:
                 sounds.play(.out)
@@ -228,7 +228,7 @@ final class UrutGameModel: ObservableObject {
     }
 
     func resume() {
-        auto.remove(table.turn)
+        if auto.contains(table.turn) { auto.remove(table.turn) } else { auto = [] }
         sync()
     }
 
@@ -391,7 +391,7 @@ struct UrutView: View {
     }
 
     private var target: some View {
-        UrutTarget(table: table, seconds: model.seconds, total: model.total, auto: model.onAuto,
+        UrutTarget(table: table, seconds: model.seconds, total: model.total, auto: model.autopilot,
                    covered: model.diceUp, onResume: model.resume)
     }
 
@@ -457,7 +457,7 @@ struct UrutView: View {
 
     private var finaleEntries: [FinaleEntry] {
         state.ranking.prefix(3).map {
-            FinaleEntry(name: seatName(table, $0), color: urutSeatColor($0), me: $0 == model.me)
+            FinaleEntry(name: seatName(table, $0), color: table.seatColor($0), me: $0 == model.me)
         }
     }
 
@@ -583,7 +583,7 @@ private struct UrutSeats: View {
     private func seat(_ seat: Int) -> some View {
         PlayerSeat(
             name: seatName(table, seat),
-            color: urutSeatColor(seat),
+            color: table.seatColor(seat),
             avatar: table.players.avatar(of: seat),
             bot: table.isBot(seat),
             live: seat == table.turn && !table.state.finished,
@@ -621,7 +621,7 @@ private struct UrutPlaces: View {
     private func tile(_ seat: Int, place: Int) -> some View {
         HStack(spacing: 6 * s) {
             Text(verbatim: "\(place)").font(Theme.font(14 * s, .black))
-            SeatAvatar(avatar: table.players.avatar(of: seat), color: urutSeatColor(seat), size: 18, bot: table.isBot(seat))
+            SeatAvatar(avatar: table.players.avatar(of: seat), color: table.seatColor(seat), size: 18, bot: table.isBot(seat))
             Text(seatName(table, seat)).font(Theme.font(12 * s, .bold)).lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(table.state.furthest(seat)).font(Theme.font(12 * s, .bold)).foregroundStyle(Theme.muted).lineLimit(1)

@@ -21,7 +21,7 @@ import com.google.android.filament.Camera
 import java.nio.ByteBuffer
 
 object WerewolfGlb {
-    fun build(): ByteBuffer {
+    fun build(colors: List<Int>): ByteBuffer {
         val ringId = com.ardeman.krida.cosmetics.CosmeticsStore.equipped(
             com.ardeman.krida.core.progress.Cosmetics.Slot.WEREWOLF_RING,
         )
@@ -37,7 +37,7 @@ object WerewolfGlb {
         val zzz = glb.mesh(WerewolfVillage.zzzMesh())
         val bubble = glb.mesh(WerewolfVillage.bubbleMesh())
         for (seat in 0 until WerewolfVillage.MAX_SEATS) {
-            glb.node(WerewolfVillage.villagerName(seat), glb.mesh(WerewolfVillage.villagerMesh(seat)))
+            glb.node(WerewolfVillage.villagerName(seat), glb.mesh(WerewolfVillage.villagerMesh(colors.getOrElse(seat) { seat })))
             glb.node(WerewolfVillage.badgeName(seat), badge)
             glb.node(WerewolfVillage.graveName(seat), grave)
             glb.node(WerewolfVillage.zzzName(seat), zzz)
@@ -59,7 +59,8 @@ enum class WerewolfBeat(val id: Int) {
  * Filament village for werewolf. Fixed camera; every pose comes from the shared
  * [WerewolfVillageAnimator], this class only copies matrices onto nodes. Main thread only.
  */
-class WerewolfRenderer(textureView: TextureView) : VoxelStage(textureView, WerewolfGlb.build()) {
+class WerewolfRenderer(textureView: TextureView, colors: List<Int> = emptyList()) :
+    VoxelStage(textureView, WerewolfGlb.build(colors)) {
 
     private val animator = WerewolfVillageAnimator()
     private val seats = WerewolfVillage.MAX_SEATS

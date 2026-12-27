@@ -79,6 +79,7 @@ import com.ardeman.krida.core.games.KataRules
 import com.ardeman.krida.core.games.KataState
 import com.ardeman.krida.core.games.KataWords
 import com.ardeman.krida.core.protocol.Krida
+import com.ardeman.krida.ui.partySeatColor
 import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.CountdownNotice
 import com.ardeman.krida.ui.EmoteHud
@@ -107,13 +108,6 @@ import kotlin.random.Random
 import kotlinx.coroutines.delay
 
 private const val GAME_ID = "kata_berantai"
-
-/** Eight seats, more than the four pawn colours; the same set as Penyusup's figures. */
-private val SeatColors = listOf(
-    0xFF3F76BC, 0xFFB0473C, 0xFF3F8A55, 0xFF7B55B4, 0xFFB98218, 0xFF2E8C97, 0xFFB85C86, 0xFF737B86,
-).map { Color(it) }
-
-private fun seatColor(seat: Int) = SeatColors[seat % SeatColors.size]
 
 @Composable
 private fun language() = LocalConfiguration.current.locales[0].language
@@ -215,8 +209,8 @@ fun KataScreen(table: KataTable, onExit: () -> Unit) {
     var seconds by remember { mutableIntStateOf(0) }
     var showRules by remember { mutableStateOf(false) }
     var confirmingLeave by remember { mutableStateOf(false) }
-    /** One phone passed around: the clock waits until the next player has it. */
-    var ready by remember(turnKey) { mutableStateOf(!passing) }
+    /** One phone passed around: the clock waits until the next person has it. */
+    var ready by remember(turnKey) { mutableStateOf(!passing || table.isBot(state.turn)) }
     val covered = passing && playing && !ready
     val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
@@ -352,7 +346,7 @@ fun KataScreen(table: KataTable, onExit: () -> Unit) {
             }
         }
 
-        if (covered) PassCover(table.name(state.turn), seatColor(state.turn)) { ready = true }
+        if (covered) PassCover(table.name(state.turn), partySeatColor(state.turn)) { ready = true }
 
         table.waiting?.let { away ->
             CountdownNotice(
@@ -375,7 +369,7 @@ fun KataScreen(table: KataTable, onExit: () -> Unit) {
             val places = state.places()
             val winners = state.winners()
             val entries = places.indices.sortedWith(compareBy({ places[it] }, { if (it == me) 0 else 1 })).take(3)
-                .map { FinaleEntry(seatName(table, it), seatColor(it), it == me) }
+                .map { FinaleEntry(seatName(table, it), partySeatColor(it), it == me) }
             val shared = if (winners.size > 1) stringResource(R.string.penyusup_shared_win) else null
             WinFinaleGate(finale, entries, shared) {
                 ResultOverlay(table, state, onExit = ::requestExit) {
@@ -405,7 +399,7 @@ private fun Seats(table: KataTable, state: KataState, perRow: Int) {
                     ) {
                         PlayerSeat(
                             name = seatName(table, seat),
-                            color = seatColor(seat),
+                            color = partySeatColor(seat),
                             avatar = table.players.avatarOf(seat),
                             bot = table.isBot(seat),
                             live = seat == state.turn && state.phase != KataPhase.FINISHED,
@@ -614,7 +608,7 @@ private fun ResultOverlay(table: KataTable, state: KataState, onExit: () -> Unit
                                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
                                 Text("${places[seat]}", style = Theme.font(14, FontWeight.Black, Theme.ink))
-                                SeatAvatar(table.players.avatarOf(seat), seatColor(seat), 18.dp, bot = table.isBot(seat))
+                                SeatAvatar(table.players.avatarOf(seat), partySeatColor(seat), 18.dp, bot = table.isBot(seat))
                                 Text(
                                     seatName(table, seat), style = Theme.font(12, FontWeight.Bold, Theme.ink),
                                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),

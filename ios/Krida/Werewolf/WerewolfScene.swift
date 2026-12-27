@@ -43,7 +43,7 @@ final class WerewolfScene {
     private var projectedSize: CGSize = .zero
     private var labelSeatCount = 0
 
-    init() {
+    init(colors: [Int] = []) {
         view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
         view.renderOptions = [.disableHDR, .disableMotionBlur, .disableDepthOfField, .disableGroundingShadows, .disableCameraGrain]
         view.environment.background = .color(.clear)
@@ -67,7 +67,7 @@ final class WerewolfScene {
         palette.add(village.zzzMesh())
         palette.add(village.bubbleMesh())
         for seat in 0..<seats {
-            palette.add(village.villagerMesh(seat: Int32(seat), dead: false))
+            palette.add(village.villagerMesh(seat: Int32(colors.indices.contains(seat) ? colors[seat] : seat), dead: false))
         }
         let (descriptors, material) = palette.finish()
         let res = descriptors.map { try! MeshResource.generate(from: [$0]) }

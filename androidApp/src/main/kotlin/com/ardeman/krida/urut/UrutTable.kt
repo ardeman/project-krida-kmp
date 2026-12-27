@@ -28,6 +28,9 @@ import com.ardeman.krida.ui.plusEmote
 abstract class UrutTable {
     /** This player's seat, or −1 when several people share this phone. */
     abstract val mySeat: Int
+
+    /** Colour index per seat picked on the play card; empty in rooms (see [com.ardeman.krida.ui.LocalSeatColors]). */
+    open val colors: List<Int> = emptyList()
     abstract val isHost: Boolean
 
     var state by mutableStateOf<UrutState?>(null)
@@ -94,6 +97,7 @@ class UrutHostTable(
     private val session: HostSession<UrutState, UrutMove>,
     override val mySeat: Int,
     private val transport: Transport,
+    override val colors: List<Int> = emptyList(),
 ) : UrutTable() {
     override val isHost = true
     override val canRestart = true
@@ -174,12 +178,14 @@ class UrutHostTable(
         /**
          * This phone with [seats] from the play card; the first is a person. People are named by
          * [personName] (1..) and take turns on the open board, computers by [computerName] (1..).
+         * [colors] has one colour index per filled seat.
          */
         fun onPhone(
             seats: List<LocalSeat>,
             personName: (Int) -> String,
             computerName: (Int) -> String,
             rules: UrutRules = UrutSettings.rules,
+            colors: List<Int> = emptyList(),
         ): UrutHostTable {
             val transport = LocalTransport()
             val session = HostSession(rules, transport, roomCode = "LOCAL")
@@ -191,7 +197,7 @@ class UrutHostTable(
                 LocalSeat.EMPTY -> Unit
             }
             session.start()
-            return UrutHostTable(session, mySeat = if (people == 1) 0 else -1, transport = transport)
+            return UrutHostTable(session, mySeat = if (people == 1) 0 else -1, transport = transport, colors = colors)
         }
     }
 }

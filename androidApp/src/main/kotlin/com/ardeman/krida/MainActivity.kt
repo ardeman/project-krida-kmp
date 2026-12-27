@@ -66,7 +66,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.ardeman.krida.ui.MoreAppsCard
+import com.ardeman.krida.ui.LocalSeatColors
 import com.ardeman.krida.ui.PlaySettings
+import com.ardeman.krida.ui.partyColor
 import com.ardeman.krida.ui.Segmented
 import com.ardeman.krida.ui.Clay
 import com.ardeman.krida.ui.clay
@@ -166,7 +168,6 @@ import com.ardeman.krida.urut.UrutPreview
 import com.ardeman.krida.urut.UrutScreen
 import com.ardeman.krida.urut.UrutSettings
 import com.ardeman.krida.urut.UrutTable
-import com.ardeman.krida.urut.urutSeatColor
 import com.ardeman.krida.kata.KataHostTable
 import com.ardeman.krida.kata.KataPreview
 import com.ardeman.krida.kata.KataScreen
@@ -449,10 +450,18 @@ class MainActivity : ComponentActivity() {
                     }
                     when {
                         balok != null -> BalokScreen(balok, onExit = { balokTable = null; exitGame() })
-                        urut != null -> UrutScreen(urut, onExit = { urutTable = null; exitGame() })
-                        kata != null -> KataScreen(kata, onExit = { kataTable = null; exitGame() })
-                        penyusup != null -> PenyusupScreen(penyusup, onExit = { penyusupTable = null; exitGame() })
-                        werewolf != null -> WerewolfScreen(werewolf, onExit = { werewolfTable = null; exitGame() })
+                        urut != null -> CompositionLocalProvider(LocalSeatColors provides urut.colors) {
+                            UrutScreen(urut, onExit = { urutTable = null; exitGame() })
+                        }
+                        kata != null -> CompositionLocalProvider(LocalSeatColors provides kata.colors) {
+                            KataScreen(kata, onExit = { kataTable = null; exitGame() })
+                        }
+                        penyusup != null -> CompositionLocalProvider(LocalSeatColors provides penyusup.colors) {
+                            PenyusupScreen(penyusup, onExit = { penyusupTable = null; exitGame() })
+                        }
+                        werewolf != null -> CompositionLocalProvider(LocalSeatColors provides werewolf.colors) {
+                            WerewolfScreen(werewolf, onExit = { werewolfTable = null; exitGame() })
+                        }
                         gaple != null -> GapleScreen(gaple, onExit = { gapleTable = null; exitGame() })
                         perang != null -> PerangKapalScreen(perang, onExit = { perangKapalTable = null; exitGame() })
                         ludo != null -> LudoScreen(ludo, onExit = { ludoTable = null; exitGame() })
@@ -1146,7 +1155,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
         val penyusup = game == Game.PENYUSUP
         val kata = game == Game.KATA
         val urut = game == Game.URUT
-        val passPhone = penyusup && PenyusupSettings.passPhone || kata && KataSettings.passPhone
+        val passPhone = penyusup && PenyusupSettings.passPhone
         val balok = game == Game.BALOK
         val multi = ular || ludo
         // A room with other phones, over Bluetooth, Wi‑Fi, or the internet.
@@ -1163,25 +1172,29 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
             gaple -> GapleSettings.seats
             balok -> BalokSettings.seats
             urut -> UrutSettings.seats
+            kata -> KataSettings.seats
+            penyusup -> LocalSeats.firstSeats(
+                PenyusupSettings.targetSeats, PenyusupSettings.MAX_SEATS, if (passPhone) LocalSeat.PERSON else LocalSeat.COMPUTER,
+            )
+            werewolf -> LocalSeats.firstSeats(WerewolfSettings.targetSeats, WerewolfSettings.MAX_SEATS, LocalSeat.COMPUTER)
             else -> CongklakSettings.seats
         }
         val computers = seats.count { it == LocalSeat.COMPUTER }
         val people = seats.count { it == LocalSeat.PERSON }
-        // Vs computer on this phone: the lone person can switch colour with a computer or take a free one.
-        // Always the four logo colours, even when the game has only two seats. Werewolf has none.
-        val personColor = PlaySettings.personColor
-        val colorCount = if (werewolf || penyusup || kata || urut) 0 else 4
-        val seatColors = if (colorCount > 0) {
-            LocalSeats.colors(seats, if (people == 1) personColor else -1, colorCount)
-        } else {
-            emptyList()
-        }
-        // Seat colour index, or null when this game has no pawn colours.
-        val myColor = seats.indices.firstOrNull { seats[it] == LocalSeat.PERSON }
-            ?.takeIf { it < seatColors.size }
-            ?.let { seatColors[it].takeIf { c -> c >= 0 } }
+        // Every seat on this phone picks its colour: the four logo colours for the board games
+        // (even with two seats), eight for the games without pawns.
+        val party = werewolf || penyusup || kata || urut
+        val colorOrder = if (party) PlaySettings.partyColors else PlaySettings.pawnColors
+        val seatColors = LocalSeats.colors(seats, colorOrder)
+        // The table has no empty seats, so its colours skip them too.
+        val tableColors = seatColors.filter { it >= 0 }
+        val tileColors = seatColors.map { if (it < 0) Theme.border else if (party) partyColor(it) else pawnColor(it) }
         val colorNames = listOf(R.string.ular_player_red, R.string.ular_player_blue, R.string.ular_player_green, R.string.ular_player_yellow)
             .map { stringResource(it) }
+        val partyNames = listOf(
+            R.string.ular_player_blue, R.string.ular_player_red, R.string.ular_player_green, R.string.color_purple,
+            R.string.ular_player_yellow, R.string.color_teal, R.string.color_pink, R.string.color_gray,
+        ).map { stringResource(it) }
         val level = CongklakSettings.botLevel
         val kapalLevel = PerangKapalSettings.botLevel
         val names = listOf(stringResource(R.string.congklak_player_1), stringResource(R.string.congklak_player_2))
@@ -1252,21 +1265,9 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                     fill = true,
                 )
             }
-            if (kata && !nearby) SettingRow(stringResource(R.string.penyusup_how)) {
-                Segmented(
-                    options = listOf(
-                        false to stringResource(R.string.penyusup_computers),
-                        true to stringResource(R.string.penyusup_pass),
-                    ),
-                    current = KataSettings.passPhone,
-                    label = stringResource(R.string.penyusup_how),
-                    onChange = KataSettings::choosePassPhone,
-                    fill = true,
-                )
-            }
             val kataMax = if (nearby && !online && !lan) KataSettings.MAX_BLUETOOTH_SEATS else KataSettings.MAX_SEATS
             val kataSeats = KataSettings.targetSeats.coerceAtMost(kataMax)
-            if (kata) SettingRow(stringResource(R.string.play_players)) {
+            if (kata && nearby) SettingRow(stringResource(R.string.play_players)) {
                 Segmented(
                     options = (KataSettings.MIN_SEATS..kataMax).map { it to "$it" },
                     current = kataSeats,
@@ -1292,9 +1293,20 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                     // Six tiles in one row are too narrow for their labels.
                     for (from in seats.indices step 3) SeatTiles(
                         seats = seats.subList(from, from + 3),
-                        colors = List(3) { urutSeatColor(from + it) },
+                        colors = tileColors.subList(from, from + 3),
                         tappable = if (from == 0) setOf(1, 2) else setOf(0, 1, 2),
                         onTap = { UrutSettings.tapSeat(from + it) },
+                        first = from,
+                    )
+                }
+            }
+            if (kata && !nearby) SettingRow(stringResource(R.string.play_players)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (from in seats.indices step 4) SeatTiles(
+                        seats = seats.subList(from, from + 4),
+                        colors = tileColors.subList(from, from + 4),
+                        tappable = if (from == 0) setOf(1, 2, 3) else setOf(0, 1, 2, 3),
+                        onTap = { KataSettings.tapSeat(from + it) },
                         first = from,
                     )
                 }
@@ -1302,9 +1314,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
             if (!nearby && gaple) SettingRow(stringResource(R.string.play_players)) {
                 SeatTiles(
                     seats = seats,
-                    colors = seats.indices.map { i ->
-                        seatColors.getOrNull(i)?.takeIf { it >= 0 }?.let(::pawnColor) ?: Theme.border
-                    },
+                    colors = tileColors,
                     // The first seat is always a person; the others are a person, a computer or empty.
                     tappable = setOf(1, 2, 3),
                     onTap = GapleSettings::tapSeat,
@@ -1314,9 +1324,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
             if (!nearby && balok) SettingRow(stringResource(R.string.play_players)) {
                 SeatTiles(
                     seats = seats,
-                    colors = seats.indices.map { i ->
-                        seatColors.getOrNull(i)?.takeIf { it >= 0 }?.let(::pawnColor) ?: Theme.border
-                    },
+                    colors = tileColors,
                     tappable = setOf(1, 2, 3),
                     onTap = BalokSettings::tapSeat,
                 )
@@ -1324,9 +1332,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
             if (!nearby && !kapal && !gaple && !werewolf && !penyusup && !kata && !balok && !urut) SettingRow(stringResource(R.string.play_players)) {
                 SeatTiles(
                     seats = seats,
-                    colors = seats.indices.map { i ->
-                        seatColors.getOrNull(i)?.takeIf { it >= 0 }?.let(::pawnColor) ?: Theme.border
-                    },
+                    colors = tileColors,
                     // Congklak's first seat is always a person; the second is a person or the computer.
                     tappable = if (multi) seats.indices.toSet() else setOf(1),
                     onTap = { i ->
@@ -1342,23 +1348,20 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                 SettingRow(stringResource(R.string.play_players)) {
                     SeatTiles(
                         seats = seats,
-                        colors = seats.indices.map { i ->
-                            seatColors.getOrNull(i)?.takeIf { it >= 0 }?.let(::pawnColor) ?: Theme.border
-                        },
+                        colors = tileColors,
                         tappable = setOf(1),
                         onTap = PerangKapalSettings::tapSeat,
                     )
                 }
             }
-            if (!nearby && colorCount > 0 && people == 1 && computers > 0) {
-                LocalColorRow(
-                    names = colorNames,
-                    mine = myColor,
-                    computerColors = seats.indices.mapNotNull { i ->
-                        seatColors.getOrNull(i)?.takeIf { it >= 0 && seats[i] == LocalSeat.COMPUTER }
-                    }.toSet(),
-                    count = colorCount,
-                    onPick = PlaySettings::choosePersonColor,
+            if (!nearby) SettingRow(stringResource(R.string.seat_colors)) {
+                SeatColorPicker(
+                    game = game.id,
+                    seatColors = seatColors,
+                    count = colorOrder.size,
+                    color = { if (party) partyColor(it) else pawnColor(it) },
+                    names = if (party) partyNames else colorNames,
+                    onPick = if (party) PlaySettings::choosePartyColor else PlaySettings::choosePawnColor,
                 )
             }
             // What this choice means (or the computer's level). The buttons that start a game
@@ -1437,25 +1440,28 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                                 seats,
                                 personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
                                 computerName = { n -> botNames[n - 1] },
+                                colors = tableColors,
                             )
                         }
-                        kata && passPhone -> kataTable = KataHostTable.passPhone(kataSeats) { n ->
-                            getString(R.string.gaple_player_n, n)
-                        }
                         kata -> {
-                            val botNames = BotNames.pick(kataSeats - 1, listOf(you))
-                            kataTable = KataHostTable.vsComputer(you, kataSeats) { n -> botNames[n - 1] }
+                            val botNames = BotNames.pick(computers, listOf(you))
+                            kataTable = KataHostTable.onPhone(
+                                seats,
+                                personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
+                                computerName = { n -> botNames[n - 1] },
+                                colors = tableColors,
+                            )
                         }
-                        passPhone -> penyusupTable = PenyusupHostTable.passPhone(penyusupSeats) { n ->
+                        passPhone -> penyusupTable = PenyusupHostTable.passPhone(penyusupSeats, tableColors) { n ->
                             getString(R.string.gaple_player_n, n)
                         }
                         penyusup -> {
                             val botNames = BotNames.pick(penyusupSeats - 1, listOf(you))
-                            penyusupTable = PenyusupHostTable.vsComputer(you, penyusupSeats) { n -> botNames[n - 1] }
+                            penyusupTable = PenyusupHostTable.vsComputer(you, penyusupSeats, tableColors) { n -> botNames[n - 1] }
                         }
                         werewolf -> {
                             val botNames = BotNames.pick(WerewolfSettings.targetSeats - 1, listOf(you))
-                            werewolfTable = WerewolfHostTable.vsComputer(you, WerewolfSettings.targetSeats) { n ->
+                            werewolfTable = WerewolfHostTable.vsComputer(you, WerewolfSettings.targetSeats, tableColors) { n ->
                                 botNames[n - 1]
                             }
                         }
@@ -1534,7 +1540,11 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                                 people == 1 -> R.string.urut_detail_computer
                                 else -> R.string.urut_detail_mixed
                             }))
-                            kata -> Detail(stringResource(if (passPhone) R.string.kata_detail_pass else R.string.kata_detail_computer))
+                            kata -> Detail(stringResource(when {
+                                computers == 0 -> R.string.kata_detail_pass
+                                people == 1 -> R.string.kata_detail_computer
+                                else -> R.string.kata_detail_mixed
+                            }))
                             penyusup -> Detail(stringResource(if (passPhone) R.string.penyusup_detail_pass else R.string.penyusup_detail_computer))
                             gaple -> Detail(stringResource(when {
                                 people == 1 -> R.string.gaple_detail_computer
@@ -1735,44 +1745,73 @@ private fun SeatTiles(seats: List<LocalSeat>, colors: List<Color>, tappable: Set
 }
 
 /**
- * Pawn colours for a lone person vs computers on this phone: free colours and computer colours
- * are tappable; the person's current colour shows a check.
+ * A dot per filled seat on this phone in its colour. Tapping one opens the colours for that seat;
+ * a colour another seat plays shows that seat's number, and picking it switches the two.
+ * [seatColors] is `-1` at empty seats. Same as iOS.
  */
 @Composable
-private fun LocalColorRow(names: List<String>, mine: Int?, computerColors: Set<Int>, count: Int = 4, onPick: (Int) -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
-    Row(
-        Modifier.fillMaxWidth().clay(shape, Theme.surfaceSoft, Clay.Tile)
-            .padding(start = 12.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(stringResource(R.string.nearby_your_color), style = Theme.font(13, FontWeight.ExtraBold, Theme.muted), modifier = Modifier.weight(1f))
-        for (c in 0 until count) {
-            val color = pawnColor(c)
-            val name = names.getOrElse(c) { "${c + 1}" }
-            val ink = if (color.luminance() > 0.5f) Theme.inkOnLight else Color.White
-            val label = when {
-                c == mine -> stringResource(R.string.nearby_color_chosen, name)
-                c in computerColors -> stringResource(R.string.nearby_color_switch_computer, name)
-                else -> name
-            }
-            Box(
-                Modifier.size(44.dp)
-                    .then(if (c == mine) Modifier.border(2.dp, Theme.ink, CircleShape).padding(4.dp) else Modifier)
-                    .clip(CircleShape)
-                    .background(color)
-                    .clickable(enabled = c != mine, role = Role.Button, onClickLabel = label) {
-                        Sounds.play(Sounds.Effect.Tap)
-                        onPick(c)
+private fun SeatColorPicker(
+    game: String,
+    seatColors: List<Int>,
+    count: Int,
+    color: (Int) -> Color,
+    names: List<String>,
+    onPick: (Int, Int) -> Unit,
+) {
+    var chosen by remember(game) { mutableStateOf<Int?>(null) }
+    val open = chosen?.takeIf { seatColors.getOrElse(it) { -1 } >= 0 }
+    val filled = seatColors.indices.filter { seatColors[it] >= 0 }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        ColorDots(filled.size) { i, dot ->
+            val seat = filled[i]
+            val c = seatColors[seat]
+            ColorDot(
+                color(c), "${i + 1}", ring = seat == open, modifier = dot,
+                label = "${stringResource(R.string.seat_n, i + 1)}, ${names[c]}",
+            ) { chosen = if (seat == open) null else seat }
+        }
+        if (open != null) {
+            ColorDots(count, Modifier.clay(RoundedCornerShape(14.dp), Theme.surfaceSoft, Clay.Tile)) { c, dot ->
+                val holder = filled.indexOfFirst { seatColors[it] == c }
+                val mine = seatColors[open] == c
+                ColorDot(
+                    color(c), if (mine) "✓" else if (holder >= 0) "${holder + 1}" else "", ring = mine, modifier = dot,
+                    label = when {
+                        mine -> stringResource(R.string.nearby_color_chosen, names[c])
+                        holder >= 0 -> stringResource(R.string.seat_color_switch, names[c], holder + 1)
+                        else -> names[c]
                     },
-                contentAlignment = Alignment.Center,
-            ) {
-                when {
-                    c == mine -> Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
-                    c in computerColors -> Icon(painterResource(R.drawable.ic_computer), contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
-                }
+                ) { onPick(open, c) }
             }
+        }
+    }
+}
+
+/** Up to eight dots in one row, each in an equal share of eight so both rows line up. */
+@Composable
+private fun ColorDots(count: Int, modifier: Modifier = Modifier, dot: @Composable (Int, Modifier) -> Unit) {
+    Row(modifier.fillMaxWidth()) {
+        for (i in 0 until maxOf(count, PlaySettings.PARTY_COLORS)) {
+            if (i < count) dot(i, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ColorDot(color: Color, text: String, ring: Boolean, label: String, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(44.dp)
+            .clickable(interactionSource = null, indication = null, role = Role.Button) { Sounds.play(Sounds.Effect.Tap); onClick() }
+            .clearAndSetSemantics { contentDescription = label; selected = ring },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(34.dp)
+                .then(if (ring) Modifier.border(2.dp, Theme.ink, CircleShape).padding(4.dp) else Modifier)
+                .clip(CircleShape).background(color),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text, style = Theme.font(13, FontWeight.Black, if (color.luminance() > 0.5f) Theme.inkOnLight else Color.White), maxLines = 1)
         }
     }
 }
@@ -1876,7 +1915,7 @@ private fun GameRoomOptions(game: Any, onPhone: Boolean = false, onCard: Boolean
         }
         kata -> {
             if (!onCard) KataLangRow()
-            if (!onPhone || !KataSettings.passPhone) {
+            if (!onPhone || KataSettings.seats.any { it == LocalSeat.COMPUTER }) {
                 SettingRow(stringResource(R.string.play_level)) {
                     Segmented(
                         options = KataBot.Level.entries.map {

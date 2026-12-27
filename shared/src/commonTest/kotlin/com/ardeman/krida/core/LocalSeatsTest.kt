@@ -59,17 +59,30 @@ class LocalSeatsTest {
     }
 
     @Test
-    fun coloursFollowSeatsOrSwitchWithAComputer() {
-        val vs = listOf(PERSON, COMPUTER, EMPTY, EMPTY)
-        assertEquals(listOf(0, 1, -1, -1), LocalSeats.colors(vs))
-        // Person takes yellow; the computer keeps blue (seat 1).
-        assertEquals(listOf(3, 1, -1, -1), LocalSeats.colors(vs, personColor = 3))
-        // Person takes the computer's blue; the computer moves to red.
-        assertEquals(listOf(1, 0, -1, -1), LocalSeats.colors(vs, personColor = 1))
-        // Two people keep seat colours; personColor is ignored.
-        assertEquals(
-            listOf(0, 1, 2, -1),
-            LocalSeats.colors(listOf(PERSON, COMPUTER, PERSON, EMPTY), personColor = 3),
-        )
+    fun coloursFollowSeatsUntilPicked() {
+        val order = LocalSeats.colorOrder(null, 4)
+        assertEquals(listOf(0, 1, 2, 3), order)
+        assertEquals(listOf(0, 1, -1, 3), LocalSeats.colors(listOf(PERSON, COMPUTER, EMPTY, PERSON), order))
+    }
+
+    @Test
+    fun pickingATakenColourSwitchesTheTwoSeats() {
+        val order = LocalSeats.pickColor(LocalSeats.colorOrder(null, 4), seat = 2, color = 0)
+        assertEquals(listOf(2, 1, 0, 3), order)
+        // Its own colour, an unknown colour and an unknown seat change nothing.
+        assertEquals(order, LocalSeats.pickColor(order, 2, 0))
+        assertEquals(order, LocalSeats.pickColor(order, 2, 4))
+        assertEquals(order, LocalSeats.pickColor(order, 4, 1))
+    }
+
+    @Test
+    fun colourOrderIsSavedAndRepaired() {
+        val order = listOf(7, 1, 2, 3, 4, 5, 6, 0)
+        assertEquals("71234560", LocalSeats.encodeColors(order))
+        assertEquals(order, LocalSeats.colorOrder("71234560", 8))
+        val plain = List(8) { it }
+        for (bad in listOf("", "7123", "11234567", "81234560", "abcdefgh")) assertEquals(plain, LocalSeats.colorOrder(bad, 8))
+        // The colour picked before the update stays with the first seat.
+        assertEquals(listOf(3, 1, 2, 0), LocalSeats.colorOrder(null, 4, personColor = 3))
     }
 }

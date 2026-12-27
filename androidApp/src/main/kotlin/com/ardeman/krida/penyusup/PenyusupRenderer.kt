@@ -31,7 +31,7 @@ import java.nio.ByteBuffer
 import kotlin.math.hypot
 
 private object PenyusupGlb {
-    fun build(): ByteBuffer {
+    fun build(colors: List<Int>): ByteBuffer {
         val glb = GlbWriter()
         glb.node(PenyusupMarket.GROUND_NAME, glb.mesh(PenyusupMarket.groundMesh()))
         glb.node(PenyusupMarket.WHEEL_NAME, glb.mesh(PenyusupMarket.wheelMesh()))
@@ -47,7 +47,7 @@ private object PenyusupGlb {
         val star = glb.mesh(PenyusupMarket.starMesh())
         val bubble = glb.mesh(WerewolfVillage.bubbleMesh())
         for (i in 0 until PenyusupMarket.MAX_SEATS) {
-            glb.node(PenyusupMarket.villagerName(i), glb.mesh(WerewolfVillage.villagerMesh(i)))
+            glb.node(PenyusupMarket.villagerName(i), glb.mesh(WerewolfVillage.villagerMesh(colors.getOrElse(i) { i })))
             glb.node(PenyusupMarket.cardName(i), card)
             glb.node(PenyusupMarket.paperName(i), paper)
             glb.node(PenyusupMarket.maskName(i), mask)
@@ -69,8 +69,8 @@ private object PenyusupGlb {
  * [PenyusupMarketAnimator], this class copies matrices onto nodes and dims the lights.
  * Main thread only.
  */
-class PenyusupRenderer(textureView: TextureView, private val reduceMotion: Boolean) :
-    VoxelStage(textureView, PenyusupGlb.build()) {
+class PenyusupRenderer(textureView: TextureView, private val reduceMotion: Boolean, colors: List<Int> = emptyList()) :
+    VoxelStage(textureView, PenyusupGlb.build(colors)) {
 
     private var animator = newAnimator()
     private val nodes: Array<IntArray>

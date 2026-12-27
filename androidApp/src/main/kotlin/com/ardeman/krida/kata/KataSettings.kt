@@ -8,13 +8,17 @@ import com.ardeman.krida.core.games.KataBot
 import com.ardeman.krida.core.games.KataLang
 import com.ardeman.krida.core.games.KataOptions
 import com.ardeman.krida.core.games.KataRules
+import com.ardeman.krida.core.session.LocalSeat
+import com.ardeman.krida.core.session.LocalSeats
 
-/** Kata berantai choices on this device: table size (2–8), language, one phone passed around, computer level. */
+/** Kata berantai choices on this device: seats on this phone, table size in a room (2–8), language, computer level. */
 object KataSettings {
     private const val PREFS = "kata"
     private const val KEY_SEATS = "kata.seats"
     private const val KEY_LEVEL = "kata.level"
+    /** Before the seat tiles: everyone passes the phone (true) or plays computers. Only read. */
     private const val KEY_PASS = "kata.pass"
+    private const val KEY_TILES = "kata.tiles"
     private const val KEY_LANG = "kata.lang"
     const val MIN_SEATS = 2
     const val MAX_SEATS = 8
@@ -24,14 +28,15 @@ object KataSettings {
 
     private lateinit var app: Context
 
+    /** On this phone: the first seat is a person, the rest a person, a computer or empty. */
+    var seats by mutableStateOf(LocalSeats.firstSeats(DEFAULT_SEATS, MAX_SEATS, LocalSeat.COMPUTER))
+        private set
+
+    /** Seats in a room this device opens. */
     var targetSeats by mutableStateOf(DEFAULT_SEATS)
         private set
 
     var botLevel by mutableStateOf(KataBot.Level.NORMAL)
-        private set
-
-    /** On this phone: people pass it around (true) or you play computers (false). */
-    var passPhone by mutableStateOf(false)
         private set
 
     /** Accepted words ([KataLang]) in rooms and games started here; the phone's language until chosen. */
@@ -48,7 +53,10 @@ object KataSettings {
             KataBot.Level.NORMAL
         }
         lang = p.getString(KEY_LANG, null)?.takeIf { it in KataLang.ALL } ?: phoneLang(context)
-        passPhone = p.getBoolean(KEY_PASS, false)
+        val others = if (p.getBoolean(KEY_PASS, false)) LocalSeat.PERSON else LocalSeat.COMPUTER
+        val before = LocalSeats.firstSeats(targetSeats, MAX_SEATS, others)
+        seats = LocalSeats.decode(p.getString(KEY_TILES, null), MAX_SEATS, before)
+            .takeIf { it.first() == LocalSeat.PERSON } ?: before
     }
 
     fun chooseSeats(seats: Int) {
@@ -61,9 +69,10 @@ object KataSettings {
         prefs.edit().putInt(KEY_LEVEL, level.ordinal).apply()
     }
 
-    fun choosePassPhone(on: Boolean) {
-        passPhone = on
-        prefs.edit().putBoolean(KEY_PASS, on).apply()
+    fun tapSeat(index: Int) {
+        if (index !in 1 until MAX_SEATS) return
+        seats = LocalSeats.next(seats, index)
+        prefs.edit().putString(KEY_TILES, LocalSeats.encode(seats)).apply()
     }
 
     fun chooseLang(value: String) {

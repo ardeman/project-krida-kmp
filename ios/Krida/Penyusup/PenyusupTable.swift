@@ -1,5 +1,6 @@
 import Foundation
 import Shared
+import SwiftUI
 
 /// Filtering, finish checks and timeouts are the same with spoken clues.
 let penyusupRules = PenyusupRules()
@@ -23,6 +24,9 @@ class PenyusupTable: ObservableObject {
 
     /// This player's seat, or −1 when one phone is passed around.
     var mySeat: Int { 0 }
+    /// Colour index per seat picked on the play card; empty in rooms.
+    fileprivate(set) var colors: [Int] = []
+    func seatColor(_ seat: Int) -> Color { partySeatColor(seat, colors) }
     var isHost: Bool { false }
     var canEmote: Bool { false }
     var canClaim: Bool { false }
@@ -199,7 +203,7 @@ final class PenyusupHostTable: PenyusupTable {
     }
 
     /// You in seat 0 against enough computers to reach `players` (3–8).
-    static func vsComputer(you: String, players: Int, computerName: (Int) -> String) -> PenyusupTable {
+    static func vsComputer(you: String, players: Int, colors: [Int] = [], computerName: (Int) -> String) -> PenyusupTable {
         let transport = LocalTransport()
         let session = HostSession<PenyusupState, PenyusupMove>(
             rules: StandardRules.shared.penyusup, transport: transport, roomCode: "LOCAL")
@@ -208,11 +212,13 @@ final class PenyusupHostTable: PenyusupTable {
             _ = session.addBot(name: computerName(i), platform: .ios, bot: PenyusupSettings.bot())
         }
         session.start()
-        return PenyusupHostTable(session: session, mySeat: 0, transport: transport)
+        let table = PenyusupHostTable(session: session, mySeat: 0, transport: transport)
+        table.colors = colors
+        return table
     }
 
     /// One phone passed around `players` people; clues are spoken.
-    static func passPhone(players: Int, personName: (Int) -> String) -> PenyusupTable {
+    static func passPhone(players: Int, colors: [Int] = [], personName: (Int) -> String) -> PenyusupTable {
         let transport = LocalTransport()
         let session = HostSession<PenyusupState, PenyusupMove>(
             rules: PenyusupRules(spoken: true), transport: transport, roomCode: "LOCAL")
@@ -220,7 +226,9 @@ final class PenyusupHostTable: PenyusupTable {
             _ = session.addLocalPlayer(name: personName(i), platform: .ios)
         }
         session.start()
-        return PenyusupHostTable(session: session, mySeat: -1, transport: transport)
+        let table = PenyusupHostTable(session: session, mySeat: -1, transport: transport)
+        table.colors = colors
+        return table
     }
 }
 

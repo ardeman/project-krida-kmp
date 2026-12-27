@@ -35,8 +35,11 @@ struct ContentView: View {
     @AppStorage(UrutSettings.seatsKey) private var urutSeatsText = ""
     @AppStorage(UrutSettings.roomKey) private var urutTarget = UrutSettings.defaultPlayers
     @AppStorage(KataSettings.seatsKey) private var kataTarget = KataSettings.defaultPlayers
-    @AppStorage(KataSettings.passKey) private var kataPass = false
+    /// Kata berantai's seat tiles on this phone.
+    @AppStorage(KataSettings.tilesKey) private var kataSeatsText = ""
     @AppStorage(PenyusupSettings.passKey) private var penyusupPass = true
+    /// Only watched, so the colour dots follow the picker; read through `WerewolfSettings.target`.
+    @AppStorage(WerewolfSettings.targetKey) private var werewolfTarget = 0
     @State private var room: NearbyRoom?
     /// `room` shows its board, not the lobby; told by `RoomView`, which observes it.
     @State private var roomPlaying = false
@@ -68,8 +71,9 @@ struct ContentView: View {
     @State private var joinError: LocalizedStringKey?
     @State private var scanning = false
     @State private var place: Place = .phone
-    /// Lone person vs computers on this phone: preferred pawn colour (`-1` = seat colour).
-    @AppStorage("play.personColor") private var personColor = -1
+    /// The colour each seat on this phone plays in (see `PlayColors`).
+    @AppStorage(PlayColors.pawnKey) private var pawnColorsText = ""
+    @AppStorage(PlayColors.partyKey) private var partyColorsText = ""
     /// The loading screen at app start, over the menu while its board snapshot renders.
     @State private var starting = true
     @State private var menuReady = false
@@ -209,7 +213,7 @@ struct ContentView: View {
                         } else if quickMatchGame == PenyusupSettings.gameId {
                             startPenyusup(passPhone: false, players: count)
                         } else if quickMatchGame == KataSettings.gameId {
-                            startKata(passPhone: false, players: count, rules: StandardRules.shared.kataBerantai)
+                            startKata(quickMatch: count)
                         } else if quickMatchGame == UrutSettings.gameId {
                             urutTable = UrutHostTable.vsComputer(you: you, players: count, rules: StandardRules.shared.urutAngka) { n in
                                 bots[n - 1]
@@ -322,7 +326,8 @@ struct ContentView: View {
             let pass = args.contains("-openKataPass")
             if pass || args.contains("-openKata") {
                 game = .kata
-                startKata(passPhone: pass, players: KataSettings.target, rules: KataSettings.rules)
+                startKata(LocalSeats.shared.firstSeats(
+                    filled: Int32(KataSettings.target), size: Int32(KataSettings.maxPlayers), others: pass ? .person : .computer))
             }
         }
         .onAppear { if ProcessInfo.processInfo.arguments.contains("-openUrut") { game = .urut; startUrut() } }
@@ -878,19 +883,15 @@ struct ContentView: View {
         let nearby = place != .phone
         let online = nearby && place == .online
         let lan = nearby && !online && nearbyLink == .wifi
-        let seats = urut ? urutSeats : balok ? balokSeats : gaple ? gapleSeats : kapal ? kapalSeats : ludo ? ludoSeats : ular ? ularSeats : congklakSeats
+        let seats = kata || penyusup || werewolf || urut ? partySeats : balok ? balokSeats : gaple ? gapleSeats : kapal ? kapalSeats : ludo ? ludoSeats : ular ? ularSeats : congklakSeats
         let computers = seats.filter { $0 == .computer }.count
         let people = seats.filter { $0 == .person }.count
-        // Always the four logo colours, even when the game has only two seats. Werewolf, Penyusup, Kata berantai and Urut angka have none.
-        let colorCount = werewolf || penyusup || kata || urut ? 0 : 4
-        let seatColors: [Int] = colorCount > 0
-            ? LocalSeats.shared.colors(seats: seats, personColor: Int32(people == 1 ? personColor : -1), colorCount: Int32(colorCount)).map(\.intValue)
-            : []
-        // Seat colour index, or nil when this game has no pawn colours.
-        let myColor = seats.indices.first { seats[$0] == .person && $0 < seatColors.count }.map { seatColors[$0] }
-        let computerColors = Set(seats.indices.compactMap { i -> Int? in
-            i < seatColors.count && seatColors[i] >= 0 && seats[i] == .computer ? seatColors[i] : nil
-        })
+        // Every seat on this phone picks its colour: the four logo colours for the board games (even
+        // with two seats), eight for the games without pawns.
+        let party = werewolf || penyusup || kata || urut
+        let colorOrder = party ? PlayColors.party(partyColorsText) : PlayColors.pawns(pawnColorsText)
+        let seatColors = PlayColors.seats(seats, colorOrder)
+        let tileColors = seatColors.map { $0 < 0 ? Theme.border : party ? partyColor($0) : pawnColor($0) }
         playActions.onJoin = {
             if joinOnline != online || joinLan != lan { roomCode = "" }
             joinOnline = online
@@ -937,11 +938,22 @@ struct ContentView: View {
                 }
             }
             if kata && !nearby {
-                SettingRow(label: "How to play") {
-                    Segmented(options: [(false, "Against computers", nil), (true, "Pass the phone", nil)], selection: $kataPass, label: "How to play")
+                SettingRow(label: "Players") {
+                    VStack(spacing: 8 * s) {
+                        ForEach([0, 4], id: \.self) { from in
+                            SeatTiles(
+                                seats: Array(seats[from..<from + 4]),
+                                colors: Array(tileColors[from..<from + 4]),
+                                tappable: from == 0 ? [1, 2, 3] : [0, 1, 2, 3],
+                                first: from
+                            ) { i in
+                                kataSeatsText = LocalSeats.shared.encode(seats: LocalSeats.shared.next(seats: seats, index: Int32(from + i), allowEmpty: true))
+                            }
+                        }
+                    }
                 }
             }
-            if kata {
+            if kata && nearby {
                 SettingRow(label: "Players") {
                     Segmented(
                         options: (KataSettings.minPlayers...kataMax).map { ($0, LocalizedStringKey("\($0)"), nil) },
@@ -967,7 +979,7 @@ struct ContentView: View {
                         ForEach([0, 3], id: \.self) { from in
                             SeatTiles(
                                 seats: Array(seats[from..<from + 3]),
-                                colors: (from..<from + 3).map(urutSeatColor),
+                                colors: Array(tileColors[from..<from + 3]),
                                 tappable: from == 0 ? [1, 2] : [0, 1, 2],
                                 first: from
                             ) { i in
@@ -982,7 +994,7 @@ struct ContentView: View {
                 SettingRow(label: "Players") {
                     SeatTiles(
                         seats: seats,
-                        colors: seats.indices.map { seatColors[$0] >= 0 ? pawnColor(seatColors[$0]) : Theme.border },
+                        colors: tileColors,
                         tappable: [1, 2, 3]
                     ) { i in
                         balokSeatsText = LocalSeats.shared.encode(seats: LocalSeats.shared.next(seats: seats, index: Int32(i), allowEmpty: true))
@@ -993,7 +1005,7 @@ struct ContentView: View {
                     // The first seat is always a person; the others are a person, a computer or empty.
                     SeatTiles(
                         seats: seats,
-                        colors: seats.indices.map { seatColors[$0] >= 0 ? pawnColor(seatColors[$0]) : Theme.border },
+                        colors: tileColors,
                         tappable: [1, 2, 3]
                     ) { i in
                         gapleSeatsText = LocalSeats.shared.encode(seats: GapleSettings.tap(seats, index: i))
@@ -1003,7 +1015,7 @@ struct ContentView: View {
                 SettingRow(label: "Players") {
                     SeatTiles(
                         seats: seats,
-                        colors: seats.indices.map { seatColors[$0] >= 0 ? pawnColor(seatColors[$0]) : Theme.border },
+                        colors: tileColors,
                         tappable: multi ? Set(seats.indices) : [1]
                     ) { i in
                         if ludo {
@@ -1018,8 +1030,14 @@ struct ContentView: View {
                     }
                 }
             }
-            if !nearby, colorCount > 0, people == 1, computers > 0 {
-                LocalColorRow(mine: myColor, computerColors: computerColors, count: colorCount) { personColor = $0 }
+            if !nearby {
+                SettingRow(label: "Player colors") {
+                    SeatColorPicker(seatColors: seatColors, count: colorOrder.count, party: party) { seat, color in
+                        let text = PlayColors.picking(colorOrder, seat: seat, color: color)
+                        if party { partyColorsText = text } else { pawnColorsText = text }
+                    }
+                    .id(game)
+                }
             }
             // What this choice means. The buttons that start a game sit on the board preview.
             // Online rules move to the Create room screen.
@@ -1027,7 +1045,7 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 8 * s) {
                     if kata {
                         detail(online ? "kata.detail_online" : nearby ? "kata.detail_nearby"
-                            : kataPass ? "kata.detail_pass" : "kata.detail_computer")
+                            : computers == 0 ? "kata.detail_pass" : people == 1 ? "kata.detail_computer" : "kata.detail_mixed")
                     } else if urut {
                         detail(online ? "urut.detail_online" : nearby ? "urut.detail_nearby"
                             : computers == 0 ? "urut.detail_phone" : people == 1 ? "urut.detail_computer" : "urut.detail_mixed")
@@ -1132,6 +1150,27 @@ struct ContentView: View {
 
     private var urutRoomSeats: Int { min(UrutSettings.clamp(urutTarget), urutMax) }
 
+    /// Who sits at this phone in the games without pawns.
+    private var partySeats: [LocalSeat] {
+        switch game {
+        case .kata: KataSettings.seats(kataSeatsText)
+        case .urut: urutSeats
+        case .penyusup:
+            LocalSeats.shared.firstSeats(
+                filled: Int32(PenyusupSettings.clamp(penyusupTarget)), size: Int32(PenyusupSettings.maxPlayers),
+                others: penyusupPass ? .person : .computer)
+        default:
+            LocalSeats.shared.firstSeats(
+                filled: Int32(werewolfTarget > 0 ? WerewolfSettings.target : WerewolfSettings.maxPlayers),
+                size: Int32(WerewolfSettings.maxPlayers), others: .computer)
+        }
+    }
+
+    /// The table has no empty seats, so its colours skip them too.
+    private func tableColors(_ seats: [LocalSeat]) -> [Int] {
+        PlayColors.seats(seats, PlayColors.party(partyColorsText)).filter { $0 >= 0 }
+    }
+
     private var urutSeats: [LocalSeat] { UrutSettings.seats(urutSeatsText) }
 
     private var gapleSeats: [LocalSeat] { GapleSettings.seats(gapleSeatsText) }
@@ -1213,16 +1252,16 @@ struct ContentView: View {
         if place == .phone && game == .werewolf {
             let you = String(localized: "You", bundle: .app)
             let bots = ComputerNames.pick(WerewolfSettings.target - 1, avoiding: [you])
-            werewolfTable = WerewolfHostTable.vsComputer(you: you, players: WerewolfSettings.target) { n in
+            werewolfTable = WerewolfHostTable.vsComputer(you: you, players: WerewolfSettings.target, colors: tableColors(partySeats)) { n in
                 bots[n - 1]
             }
             return
         }
         if place == .phone && game == .penyusup {
-            return startPenyusup(passPhone: penyusupPass, players: penyusupSeats)
+            return startPenyusup(passPhone: penyusupPass, players: penyusupSeats, colors: tableColors(partySeats))
         }
         if place == .phone && game == .kata {
-            return startKata(passPhone: kataPass, players: kataSeats, rules: KataSettings.rules)
+            return startKata(KataSettings.seats(kataSeatsText))
         }
         if place == .nearby {
             let useLan = game == .werewolf || nearbyLink == .wifi
@@ -1238,14 +1277,14 @@ struct ContentView: View {
         if congklakSeats.contains(.computer) { startVsComputer(CongklakSettings.level(congklakLevel)) } else { startPassAndPlay() }
     }
 
-    private func startPenyusup(passPhone: Bool, players: Int) {
+    private func startPenyusup(passPhone: Bool, players: Int, colors: [Int] = []) {
         if passPhone {
-            penyusupTable = PenyusupHostTable.passPhone(players: players) { n in String(localized: "Player \(n)", bundle: .app) }
+            penyusupTable = PenyusupHostTable.passPhone(players: players, colors: colors) { n in String(localized: "Player \(n)", bundle: .app) }
             return
         }
         let you = String(localized: "You", bundle: .app)
         let bots = ComputerNames.pick(players - 1, avoiding: [you])
-        penyusupTable = PenyusupHostTable.vsComputer(you: you, players: players) { n in bots[n - 1] }
+        penyusupTable = PenyusupHostTable.vsComputer(you: you, players: players, colors: colors) { n in bots[n - 1] }
     }
 
     private func startUrut() {
@@ -1254,20 +1293,28 @@ struct ContentView: View {
         let you = String(localized: "You", bundle: .app)
         let bots = ComputerNames.pick(seats.filter { $0 == .computer }.count, avoiding: [you])
         urutTable = UrutHostTable.onPhone(
-            seats: seats, rules: UrutSettings.rules,
+            seats: seats, rules: UrutSettings.rules, colors: tableColors(seats),
             personName: { n in people == 1 ? you : String(localized: "Player \(n)", bundle: .app) },
             computerName: { n in bots[n - 1] }
         )
     }
 
-    private func startKata(passPhone: Bool, players: Int, rules: KataRules) {
-        if passPhone {
-            kataTable = KataHostTable.passPhone(players: players) { n in String(localized: "Player \(n)", bundle: .app) }
-            return
-        }
+    private func startKata(_ seats: [LocalSeat]) {
+        let people = seats.filter { $0 == .person }.count
+        let you = String(localized: "You", bundle: .app)
+        let bots = ComputerNames.pick(seats.filter { $0 == .computer }.count, avoiding: [you])
+        kataTable = KataHostTable.onPhone(
+            seats: seats, rules: KataSettings.rules, colors: tableColors(seats),
+            personName: { n in people == 1 ? you : String(localized: "Player \(n)", bundle: .app) },
+            computerName: { n in bots[n - 1] }
+        )
+    }
+
+    /// The computers that fill in for an online match, with its rules.
+    private func startKata(quickMatch players: Int) {
         let you = String(localized: "You", bundle: .app)
         let bots = ComputerNames.pick(players - 1, avoiding: [you])
-        kataTable = KataHostTable.vsComputer(you: you, players: players, rules: rules) { n in bots[n - 1] }
+        kataTable = KataHostTable.vsComputer(you: you, players: players, rules: StandardRules.shared.kataBerantai) { n in bots[n - 1] }
     }
 
     private func startVsComputer(_ level: CongklakBot.Level) {
@@ -1279,7 +1326,7 @@ struct ContentView: View {
         let you = String(localized: "You", bundle: .app)
         passAndPlay = HostTable.vsComputer(
             you: you, computer: ComputerNames.next(avoiding: [you]),
-            level: level, levelName: name, colors: phoneColors(congklakSeats, count: 4)
+            level: level, levelName: name, colors: phoneColors(congklakSeats)
         )
     }
 
@@ -1288,11 +1335,7 @@ struct ContentView: View {
         let people = seats.filter { $0 == .person }.count
         let you = String(localized: "You", bundle: .app)
         let colorNames = [String(localized: "Red", bundle: .app), String(localized: "Blue", bundle: .app), String(localized: "Green", bundle: .app), String(localized: "Yellow", bundle: .app)]
-        let seatColors = LocalSeats.shared.colors(
-            seats: seats,
-            personColor: Int32(people == 1 ? personColor : -1),
-            colorCount: 4,
-        ).map(\.intValue)
+        let seatColors = phoneColors(seats)
         let botNames = ComputerNames.pick(computers, avoiding: [you] + colorNames)
         var nextComputer = 0
         var players: [LocalPlayer] = []
@@ -1327,7 +1370,7 @@ struct ContentView: View {
         case .hard: String(localized: "Hard", bundle: .app)
         default: String(localized: "Medium", bundle: .app)
         }
-        let colors = phoneColors(kapalSeats, count: 4)
+        let colors = phoneColors(kapalSeats)
         let you = String(localized: "You", bundle: .app)
         perangKapalTable = computer
             ? PerangKapalHostTable.vsComputer(
@@ -1348,11 +1391,7 @@ struct ContentView: View {
         case 2: .hard
         default: .normal
         }
-        let colors = LocalSeats.shared.colors(
-            seats: seats,
-            personColor: Int32(people == 1 ? personColor : -1),
-            colorCount: 4,
-        ).map(\.intValue)
+        let colors = phoneColors(seats)
         let bots = ComputerNames.pick(computers, avoiding: [you])
         balokTable = BalokHostTable.onPhone(
             seats: seats,
@@ -1373,22 +1412,17 @@ struct ContentView: View {
             seats: seats,
             personName: { n in people == 1 ? you : String(localized: "Player \(n)", bundle: .app) },
             computerName: { n in bots[n - 1] },
-            colors: phoneColors(seats, count: 4)
+            colors: phoneColors(seats)
         )
     }
 
     /// Pawn colours for a this-phone game, one per seat (`-1` when the seat is empty).
-    private func phoneColors(_ seats: [LocalSeat], count: Int) -> [Int] {
-        let people = seats.filter { $0 == .person }.count
-        return LocalSeats.shared.colors(
-            seats: seats,
-            personColor: Int32(people == 1 ? personColor : -1),
-            colorCount: Int32(count)
-        ).map(\.intValue)
+    private func phoneColors(_ seats: [LocalSeat]) -> [Int] {
+        PlayColors.seats(seats, PlayColors.pawns(pawnColorsText))
     }
 
     private func startPassAndPlay() {
-        passAndPlay = HostTable.passAndPlay(names: [String(localized: "Player 1", bundle: .app), String(localized: "Player 2", bundle: .app)])
+        passAndPlay = HostTable.passAndPlay(names: [String(localized: "Player 1", bundle: .app), String(localized: "Player 2", bundle: .app)], colors: phoneColors(congklakSeats))
     }
 }
 
@@ -1509,64 +1543,76 @@ private enum Place { case phone, nearby, online }
 /// Nearby radio: Bluetooth (default) or Wi‑Fi/hotspot (docs/decisions.md).
 private enum NearbyLink { case bluetooth, wifi }
 
-/// Pawn colours for a lone person vs computers on this phone. Same as Android.
-private struct LocalColorRow: View {
-    let mine: Int?
-    let computerColors: Set<Int>
-    var count: Int = 4
-    let onPick: (Int) -> Void
+/// A dot per filled seat on this phone in its colour. Tapping one opens the colours for that
+/// seat; a colour another seat plays shows that seat's number, and picking it switches the two.
+/// `seatColors` is `-1` at empty seats. Same as Android.
+private struct SeatColorPicker: View {
+    let seatColors: [Int]
+    let count: Int
+    let party: Bool
+    let onPick: (Int, Int) -> Void
+    @State private var chosen: Int?
     @Environment(\.uiScale) private var s
 
-    private let names = [
-        String(localized: "Red", bundle: .app),
-        String(localized: "Blue", bundle: .app),
-        String(localized: "Green", bundle: .app),
-        String(localized: "Yellow", bundle: .app),
-    ]
+    private var names: [String] {
+        let red = String(localized: "Red", bundle: .app), blue = String(localized: "Blue", bundle: .app)
+        let green = String(localized: "Green", bundle: .app), yellow = String(localized: "Yellow", bundle: .app)
+        return party
+            ? [blue, red, green, String(localized: "Purple", bundle: .app), yellow, String(localized: "Teal", bundle: .app),
+               String(localized: "Pink", bundle: .app), String(localized: "Gray", bundle: .app)]
+            : [red, blue, green, yellow]
+    }
 
     var body: some View {
-        HStack(spacing: 12 * s) {
-            Text("Your pawn color").font(Theme.font(13 * s, .heavy)).foregroundStyle(Theme.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            ForEach(0..<count, id: \.self) { c in
-                let color = pawnColor(c)
-                let name = names[c]
-                let selected = c == mine
-                let computer = computerColors.contains(c)
-                let label: String = if selected {
-                    String(localized: "\(name), chosen", bundle: .app)
-                } else if computer {
-                    String(localized: "\(name), switch with the computer", bundle: .app)
-                } else {
-                    name
+        let filled = seatColors.indices.filter { seatColors[$0] >= 0 }
+        let open = chosen.flatMap { filled.contains($0) ? $0 : nil }
+        VStack(spacing: 6 * s) {
+            dots(filled.count) { i in
+                let seat = filled[i]
+                dot(seatColors[seat], text: "\(i + 1)", ring: seat == open,
+                    label: "\(String(localized: "Seat \(i + 1)", bundle: .app)), \(names[seatColors[seat]])") {
+                    chosen = seat == open ? nil : seat
                 }
-                Button {
-                    Sounds.shared.play(.tap)
-                    onPick(c)
-                } label: {
-                    ZStack {
-                        Circle().fill(color).padding(selected ? 4 * s : 0)
-                        if selected {
-                            Circle().stroke(Theme.ink, lineWidth: 2)
-                            Image(systemName: "checkmark").font(.system(size: 18 * s, weight: .black))
-                                .foregroundStyle(inkOn(color))
-                        } else if computer {
-                            Image(systemName: "desktopcomputer").font(.system(size: 16 * s, weight: .bold))
-                                .foregroundStyle(inkOn(color))
-                        }
+            }
+            if let open {
+                dots(count) { c in
+                    let holder = filled.firstIndex { seatColors[$0] == c }
+                    let mine = seatColors[open] == c
+                    dot(c, text: mine ? "✓" : holder.map { "\($0 + 1)" } ?? "", ring: mine,
+                        label: mine ? String(localized: "\(names[c]), chosen", bundle: .app)
+                            : holder.map { String(localized: "\(names[c]), switch with seat \($0 + 1)", bundle: .app) } ?? names[c]) {
+                        onPick(open, c)
                     }
-                    .frame(width: 44 * s, height: 44 * s)
                 }
-                .buttonStyle(.plain)
-                .disabled(selected)
-                .accessibilityLabel(label)
-                .accessibilityAddTraits(selected ? .isSelected : [])
+                .clay(RoundedRectangle(cornerRadius: 14 * s), fill: Theme.surfaceSoft, size: .tile)
             }
         }
-        .padding(.leading, 12 * s)
-        .padding(.trailing, 10 * s)
-        .padding(.vertical, 4 * s)
-        .clay(RoundedRectangle(cornerRadius: 14 * s), fill: Theme.surfaceSoft, size: .tile)
+    }
+
+    /// Up to eight in one row, each in an equal share of eight so both rows line up.
+    private func dots(_ n: Int, @ViewBuilder _ content: @escaping (Int) -> some View) -> some View {
+        HStack(spacing: 0) {
+            ForEach(0..<PlayColors.partyCount, id: \.self) { i in
+                ZStack { if i < n { content(i) } }.frame(maxWidth: .infinity).frame(height: 44 * s)
+            }
+        }
+    }
+
+    private func dot(_ c: Int, text: String, ring: Bool, label: String, action: @escaping () -> Void) -> some View {
+        let color = party ? partyColor(c) : pawnColor(c)
+        return Button { Sounds.shared.play(.tap); action() } label: {
+            ZStack {
+                Circle().fill(color).padding(ring ? 4 * s : 0)
+                if ring { Circle().strokeBorder(Theme.ink, lineWidth: 2) }
+                Text(verbatim: text).font(Theme.font(13 * s, .black)).foregroundStyle(inkOn(color))
+            }
+            .frame(width: 34 * s, height: 34 * s)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(ring ? .isSelected : [])
     }
 
     private func inkOn(_ color: Color) -> Color {
@@ -1659,7 +1705,7 @@ struct GameRoomOptions: View {
     @AppStorage(GapleSettings.matchKey) private var gapleMatch = true
     @AppStorage(PenyusupSettings.passKey) private var penyusupPass = true
     @AppStorage(PenyusupSettings.levelKey) private var penyusupLevel = 1
-    @AppStorage(KataSettings.passKey) private var kataPass = false
+    @AppStorage(KataSettings.tilesKey) private var kataSeatsText = ""
     @AppStorage(KataSettings.levelKey) private var kataLevel = 1
     @AppStorage(UrutSettings.seatsKey) private var urutSeatsText = ""
     @AppStorage(UrutSettings.cardsKey) private var urutCards = UrutSettings.defaultCards
@@ -1712,7 +1758,7 @@ struct GameRoomOptions: View {
         case .kata:
             Group {
                 if !onCard { KataLangRow() }
-                if !onPhone || !kataPass {
+                if !onPhone || KataSettings.seats(kataSeatsText).contains(.computer) {
                     SettingRow(label: "Level") {
                         Segmented(options: [(0, "Easy", nil), (1, "Medium", nil), (2, "Hard", nil)], selection: $kataLevel, label: "Level")
                     }

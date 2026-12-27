@@ -33,6 +33,9 @@ class WerewolfUpdate(val state: WerewolfState, val fresh: Boolean)
  */
 abstract class WerewolfTable {
     abstract val mySeat: Int
+
+    /** Colour index per seat picked on the play card; empty in rooms (see [com.ardeman.krida.ui.LocalSeatColors]). */
+    open val colors: List<Int> = emptyList()
     abstract val isHost: Boolean
 
     var players by mutableStateOf<List<PlayerInfo>>(emptyList())
@@ -121,6 +124,7 @@ class WerewolfHostTable(
     private val session: HostSession<WerewolfState, WerewolfMove>,
     override val mySeat: Int,
     private val transport: Transport,
+    override val colors: List<Int> = emptyList(),
 ) : WerewolfTable() {
     override val isHost = true
     override val canRestart = true
@@ -207,6 +211,7 @@ class WerewolfHostTable(
         fun vsComputer(
             you: String,
             players: Int = WerewolfSettings.targetSeats,
+            colors: List<Int> = emptyList(),
             computerName: (Int) -> String,
         ): WerewolfHostTable {
             val total = players.coerceIn(WerewolfGame.minPlayers, WerewolfGame.maxPlayers)
@@ -217,7 +222,7 @@ class WerewolfHostTable(
                 session.addBot(computerName(i), Platform.ANDROID, WerewolfSettings.bot())
             }
             session.start()
-            return WerewolfHostTable(session, mySeat = 0, transport = transport)
+            return WerewolfHostTable(session, mySeat = 0, transport = transport, colors = colors)
         }
     }
 }

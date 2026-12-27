@@ -139,6 +139,12 @@
     <string name="seat_empty">Kosong</string>
     <string name="seat_n">Kursi %1$d</string>
     <string name="seat_change">Ganti</string>
+    <string name="seat_colors">Warna pemain</string>
+    <string name="seat_color_switch">%1$s, tukar dengan kursi %2$d</string>
+    <string name="color_purple">Ungu</string>
+    <string name="color_teal">Toska</string>
+    <string name="color_pink">Merah muda</string>
+    <string name="color_gray">Abu-abu</string>
     <string name="ular_detail_mixed">HP digilir; komputer melempar dadunya sendiri.</string>
     <string name="ular_option_six_again">6 lempar lagi</string>
     <string name="ular_option_six_to_enter">6 untuk mulai</string>
@@ -976,6 +982,7 @@
     <string name="kata_lang_en">Inggris</string>
     <string name="kata_lang_both">Keduanya</string>
     <string name="kata_detail_pass">Oper HP-nya; 15 detik mulai saat pemain berikutnya siap.</string>
+    <string name="kata_detail_mixed">Oper HP antarpemain; komputer main sendiri.</string>
     <string name="kata_detail_computer">Kamu lawan komputer. 15 detik per kata.</string>
     <string name="kata_detail_nearby">2–8 HP lewat Wi‑Fi, 2–4 lewat Bluetooth</string>
     <string name="kata_detail_online">2–8 pemain online, 15 detik per kata</string>

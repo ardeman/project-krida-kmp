@@ -1,5 +1,6 @@
 import Foundation
 import Shared
+import SwiftUI
 
 /// Urut angka table bridge: the host session or a guest's copy, for the screen. Same as
 /// Android's `UrutTable`.
@@ -21,6 +22,9 @@ class UrutTable: ObservableObject {
 
     /// This player's seat, or −1 when several people share this phone.
     var mySeat: Int { 0 }
+    /// Colour index per seat picked on the play card; empty in rooms.
+    fileprivate(set) var colors: [Int] = []
+    func seatColor(_ seat: Int) -> Color { partySeatColor(seat, colors) }
     var isHost: Bool { false }
     var canEmote: Bool { false }
     var canRestart: Bool { false }
@@ -175,7 +179,7 @@ final class UrutHostTable: UrutTable {
     /// This phone with `seats` from the play card; the first is a person. People are named by
     /// `personName` (1…) and take turns on the open board, computers by `computerName` (1…).
     static func onPhone(
-        seats: [LocalSeat], rules: UrutRules, personName: (Int) -> String, computerName: (Int) -> String
+        seats: [LocalSeat], rules: UrutRules, colors: [Int] = [], personName: (Int) -> String, computerName: (Int) -> String
     ) -> UrutTable {
         let transport = LocalTransport()
         let session = HostSession<UrutState, UrutMove>(rules: rules, transport: transport, roomCode: "LOCAL")
@@ -192,7 +196,9 @@ final class UrutHostTable: UrutTable {
             }
         }
         session.start()
-        return UrutHostTable(session: session, mySeat: people == 1 ? 0 : -1, transport: transport)
+        let table = UrutHostTable(session: session, mySeat: people == 1 ? 0 : -1, transport: transport)
+        table.colors = colors
+        return table
     }
 }
 

@@ -34,6 +34,10 @@ object LocalSeats {
     /** Swift-friendly overload with empty seats allowed. */
     fun next(seats: List<LocalSeat>, index: Int): List<LocalSeat> = next(seats, index, allowEmpty = true)
 
+    /** A person first, then [others] up to [filled] seats, the rest of [size] empty. */
+    fun firstSeats(filled: Int, size: Int, others: LocalSeat): List<LocalSeat> =
+        List(size) { if (it == 0) LocalSeat.PERSON else if (it < filled) others else LocalSeat.EMPTY }
+
     /** Seats as a short string for settings: P (person), C (computer), - (empty). */
     fun encode(seats: List<LocalSeat>): String = seats.joinToString("") {
         when (it) {
@@ -58,26 +62,27 @@ object LocalSeats {
     }
 
     /**
-     * Pawn colour per seat index (`-1` when empty). Colours stay on the seat index when free.
-     * With exactly one person and [personColor] in `0 until colorCount`, that person takes
-     * [personColor] (switching with a computer that held it, or a free colour).
+     * The colour each seat of this phone plays in, as a permutation of `0 until count` read back
+     * from [encodeColors]'s string. Without one, seat colours, with [personColor] (what the first
+     * seat had picked before every seat could) in front.
      */
-    fun colors(seats: List<LocalSeat>, personColor: Int = -1, colorCount: Int = 4): List<Int> {
-        val assigned = MutableList(seats.size) { -1 }
-        val used = mutableSetOf<Int>()
-        fun take(prefer: Int): Int {
-            val c = if (prefer in 0 until colorCount && prefer !in used) prefer
-            else (0 until colorCount).first { it !in used }
-            used += c
-            return c
-        }
-        val people = seats.indices.filter { seats[it] == LocalSeat.PERSON }
-        if (people.size == 1 && personColor in 0 until colorCount) {
-            assigned[people[0]] = take(personColor)
-        }
-        for (i in seats.indices) {
-            if (seats[i] != LocalSeat.EMPTY && assigned[i] < 0) assigned[i] = take(i)
-        }
-        return assigned
+    fun colorOrder(text: String?, count: Int, personColor: Int = -1): List<Int> {
+        val saved = text?.map { it - '0' }
+        if (saved != null && saved.size == count && saved.toSet() == (0 until count).toSet()) return saved
+        return pickColor(List(count) { it }, 0, personColor)
     }
+
+    /** A colour order as a short string for settings, one digit per seat. */
+    fun encodeColors(order: List<Int>): String = order.joinToString("")
+
+    /** [seat] takes [color]; the seat that held it gets the old one, so no two seats share a colour. */
+    fun pickColor(order: List<Int>, seat: Int, color: Int): List<Int> {
+        val holder = order.indexOf(color)
+        if (holder < 0 || seat !in order.indices) return order
+        return order.toMutableList().also { it[holder] = order[seat]; it[seat] = color }
+    }
+
+    /** Colour per seat index from [order], `-1` when the seat is empty. */
+    fun colors(seats: List<LocalSeat>, order: List<Int>): List<Int> =
+        seats.mapIndexed { i, kind -> if (kind == LocalSeat.EMPTY) -1 else order[i] }
 }

@@ -76,6 +76,7 @@ import com.ardeman.krida.core.games.UrutPhase
 import com.ardeman.krida.core.games.UrutRules
 import com.ardeman.krida.core.games.UrutState
 import com.ardeman.krida.core.protocol.Krida
+import com.ardeman.krida.ui.partySeatColor
 import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.CountdownNotice
 import com.ardeman.krida.ui.DiceOffCover
@@ -113,11 +114,6 @@ private const val BOT_MS = 1_200L
 
 /** The black of the cards, for the number to find. */
 private val CARD = Color(0xFF26211D)
-
-/** Six seats, so not the four pawn colours; the same hues as Penyusup and Kata Berantai. */
-private val SeatColors = listOf(0xFF3F76BC, 0xFFB0473C, 0xFF3F8A55, 0xFF7B55B4, 0xFFB98218, 0xFF2E8C97).map { Color(it) }
-
-internal fun urutSeatColor(seat: Int) = SeatColors[seat % SeatColors.size]
 
 /** The real table, for the menu card. */
 @Composable
@@ -162,6 +158,8 @@ fun UrutScreen(table: UrutTable, onExit: () -> Unit) {
     val playing = state.phase == UrutPhase.PLAY && !diceVisible && !loading
     val mine = playing && table.isMine(state.turn) && lifetime.active
     val onAuto = state.turn in auto && table.isMine(state.turn)
+    /** The autopilot button stays through other players' turns, but gives way to a person's own clock. */
+    val autopilot = !diceVisible && !loading && !state.opening && !state.finished && auto.isNotEmpty() && (onAuto || !mine)
     /** A guest's tap is on its way to the host; a second one would open another card. */
     var sent by remember(turnKey, table.refusals) { mutableStateOf(false) }
 
@@ -236,8 +234,9 @@ fun UrutScreen(table: UrutTable, onExit: () -> Unit) {
                 Sounds.play(Sounds.Effect.Out)
                 // Said for people only: computers miss too often to hear it each time.
                 if (table.isMine(state.turn)) {
-                    Sounds.say(Sounds.Line.UrutWrong)
                     Haptics.medium(hapticView)
+                    delay(UrutCues.WRONG_SAY_MS)
+                    if (lifetime.active) Sounds.say(Sounds.Line.UrutWrong)
                 }
             }
             UrutCue.TIME_UP -> {
@@ -356,7 +355,9 @@ fun UrutScreen(table: UrutTable, onExit: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Theme.backdropBrush).finalePush(finale)) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(gameInsets).padding(horizontal = if (tall) 16.dp else 24.dp, vertical = 12.dp)) {
             val target = @Composable {
-                Target(table, state, seconds, onAuto && playing, covered = diceVisible) { auto = auto - state.turn }
+                Target(table, state, seconds, autopilot, covered = diceVisible) {
+                    auto = if (onAuto) auto - state.turn else emptySet()
+                }
             }
             if (tall) {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -397,7 +398,7 @@ fun UrutScreen(table: UrutTable, onExit: () -> Unit) {
         }
 
         if (state.finished) {
-            val entries = ranking(state).take(3).map { FinaleEntry(seatName(table, it), urutSeatColor(it), it == table.mySeat) }
+            val entries = ranking(state).take(3).map { FinaleEntry(seatName(table, it), partySeatColor(it), it == table.mySeat) }
             WinFinaleGate(finale, entries) {
                 ResultCard(table, state, onExit = ::requestExit) {
                     auto = emptySet()
@@ -504,7 +505,7 @@ private fun Seats(table: UrutTable, state: UrutState, perRow: Int) {
                 row.forEach { seat ->
                     PlayerSeat(
                         name = seatName(table, seat),
-                        color = urutSeatColor(seat),
+                        color = partySeatColor(seat),
                         avatar = table.players.avatarOf(seat),
                         bot = table.isBot(seat),
                         live = seat == state.turn && !state.finished,
@@ -550,7 +551,7 @@ private fun ResultCard(table: UrutTable, state: UrutState, onExit: () -> Unit, o
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Text("${places[seat]}", style = Theme.font(14, FontWeight.Black, Theme.ink))
-                                SeatAvatar(table.players.avatarOf(seat), urutSeatColor(seat), 18.dp, bot = table.isBot(seat))
+                                SeatAvatar(table.players.avatarOf(seat), partySeatColor(seat), 18.dp, bot = table.isBot(seat))
                                 Text(
                                     seatName(table, seat), style = Theme.font(12, FontWeight.Bold, Theme.ink),
                                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),

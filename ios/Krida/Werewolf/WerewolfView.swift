@@ -441,8 +441,9 @@ struct WerewolfView: View {
 }
 
 @MainActor
-private final class WerewolfVillageHolder {
-    let scene = WerewolfScene()
+private final class WerewolfVillageHolder: ObservableObject {
+    let scene: WerewolfScene
+    init(colors: [Int]) { scene = WerewolfScene(colors: colors) }
 }
 
 private struct WerewolfBoardView: View {
@@ -451,7 +452,8 @@ private struct WerewolfBoardView: View {
     @ObservedObject private var ads = Ads.shared
     @State private var showRules = false
     @State private var confirmingLeave = false
-    @State private var village = WerewolfVillageHolder()
+    /// A `StateObject` so the 3D view is built once, not on every redraw of the parent.
+    @StateObject private var village: WerewolfVillageHolder
     @State private var labelPoints: [SeatSpot] = []
     /// A claim waiting for its player: tap one on the board.
     @State private var asking: String?
@@ -473,6 +475,7 @@ private struct WerewolfBoardView: View {
     init(table: WerewolfTable, onExit: @escaping () -> Void) {
         self.table = table
         _model = StateObject(wrappedValue: WerewolfGameModel(table: table))
+        _village = StateObject(wrappedValue: WerewolfVillageHolder(colors: table.colors))
         self.onExit = onExit
     }
 
@@ -653,15 +656,6 @@ private struct WerewolfBoardView: View {
         }
     }
 
-    /// Distinct seat tints so bots aren’t a wall of identical computer icons.
-    private func seatTint(_ seat: Int) -> Color {
-        let colors: [UInt32] = [
-            0x4A5D78, 0x6B4E3D, 0x3D5A45, 0x5A4568,
-            0x6B5A3D, 0x3D5568, 0x684545, 0x456068,
-        ]
-        return Color(hex: colors[seat % colors.count])
-    }
-
     /// Living seats the local player may tap on the board, or nil when not picking.
     private var boardPickSeats: Set<Int>? {
         guard !beating, model.canPlay, asking != nil || model.acting else { return nil }
@@ -770,13 +764,13 @@ private struct WerewolfBoardView: View {
         if table.botSeats.contains(seat) {
             BotFace(avatar: avatar, size: size)
         } else if let avatar {
-            AvatarBadge(avatar: avatar, size: size)
+            SeatAvatar(avatar: avatar, color: table.seatColor(seat), size: size)
         } else {
             Image(systemName: "person.fill")
                 .font(.system(size: size * 0.55 * s))
                 .foregroundStyle(.white)
                 .frame(width: size * s, height: size * s)
-                .background(seatTint(seat), in: Circle())
+                .background(table.seatColor(seat), in: Circle())
         }
     }
 

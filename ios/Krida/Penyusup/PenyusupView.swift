@@ -1,13 +1,6 @@
 import Shared
 import SwiftUI
 
-/// Clothes of the voxel player in each seat, so a plate, a used clue and a figure match.
-private let seatColors: [Color] = [
-    0x3F76BC, 0xB0473C, 0x3F8A55, 0x7B55B4, 0xB98218, 0x2E8C97, 0xB85C86, 0x737B86,
-].map { Color(hex: $0) }
-
-private func seatColor(_ seat: Int) -> Color { seatColors[seat % seatColors.count] }
-
 /// The secret word: always with its label, never by colour alone.
 private let wordFill = Color(hex: 0x3B8551)
 private let wordInk = Color(light: 0x2F7344, dark: 0x6DC28C)
@@ -73,7 +66,7 @@ final class PenyusupGameModel: ObservableObject {
     @Published private(set) var note: GameRecords.Note?
 
     let table: PenyusupTable
-    let scene = PenyusupScene()
+    let scene: PenyusupScene
     private let sounds = Sounds.shared
     private let lifetime = GameLifetime()
     private var timerKey: String?
@@ -87,6 +80,7 @@ final class PenyusupGameModel: ObservableObject {
 
     init(table: PenyusupTable) {
         self.table = table
+        scene = PenyusupScene(colors: table.colors)
         state = table.latest
         shownClaim = table.claims.last?.n ?? -1
         scene.onSpots = { [weak self] in self?.spots = $0 }
@@ -507,7 +501,7 @@ struct PenyusupView: View {
                 : $0 == model.me || ($1 != model.me && $0 < $1)
         }
         return order.prefix(3).map {
-            FinaleEntry(name: seatName(table, $0), color: seatColor($0), me: $0 == model.me)
+            FinaleEntry(name: seatName(table, $0), color: table.seatColor($0), me: $0 == model.me)
         }
     }
 
@@ -663,14 +657,15 @@ private struct Face: View {
         if table.players.isBot(seat) {
             BotFace(avatar: avatar, size: size)
         } else if let avatar {
-            SeatAvatar(avatar: avatar, color: seatColor(seat), size: size)
+            SeatAvatar(avatar: avatar, color: table.seatColor(seat), size: size)
         } else {
-            SeatNumber(seat: seat, size: size)
+            SeatNumber(table: table, seat: seat, size: size)
         }
     }
 }
 
 private struct SeatNumber: View {
+    let table: PenyusupTable
     let seat: Int
     let size: CGFloat
     @Environment(\.uiScale) private var s
@@ -680,7 +675,7 @@ private struct SeatNumber: View {
             .font(Theme.font(size * 0.6 * s, .black))
             .foregroundStyle(.white)
             .frame(width: size * s, height: size * s)
-            .background(seatColor(seat), in: Circle())
+            .background(table.seatColor(seat), in: Circle())
     }
 }
 
@@ -1143,7 +1138,7 @@ private struct ClueBoard: View {
                 .padding(.horizontal, 4 * s)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(shape.strokeBorder(Theme.border, lineWidth: 1))
-                .overlay(alignment: .topTrailing) { SeatNumber(seat: by, size: 15).padding(2 * s) }
+                .overlay(alignment: .topTrailing) { SeatNumber(table: table, seat: by, size: 15).padding(2 * s) }
         } else {
             let on = chosen == i
             Button {
@@ -1191,7 +1186,7 @@ private struct SeatStrip: View {
         let clues = state.clueTexts(seat, pack)
         return HStack(spacing: 5 * s) {
             // The number that marks this seat's used chips.
-            SeatNumber(seat: seat, size: 20)
+            SeatNumber(table: table, seat: seat, size: 20)
             VStack(alignment: .leading, spacing: 0) {
                 Text(seatName(table, seat)).font(Theme.font(11 * s, .black)).lineLimit(1)
                 Text(clues.isEmpty ? (turn ? tr("Picking…") : "–") : clues.joined(separator: " · "))
@@ -1202,7 +1197,7 @@ private struct SeatStrip: View {
         }
         .padding(.horizontal, 6 * s)
         .frame(height: (perRow == 8 ? 46 : 50) * s)
-        .clay(RoundedRectangle(cornerRadius: 12 * s), size: .tile, border: turn ? seatColor(seat) : nil, borderWidth: 2)
+        .clay(RoundedRectangle(cornerRadius: 12 * s), size: .tile, border: turn ? table.seatColor(seat) : nil, borderWidth: 2)
         .accessibilityElement(children: .combine)
     }
 }

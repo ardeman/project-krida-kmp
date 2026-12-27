@@ -38,6 +38,9 @@ class PenyusupUpdate(val state: PenyusupState, val fresh: Boolean)
 abstract class PenyusupTable {
     /** This player's seat, or −1 when one phone is passed around. */
     abstract val mySeat: Int
+
+    /** Colour index per seat picked on the play card; empty in rooms (see [com.ardeman.krida.ui.LocalSeatColors]). */
+    open val colors: List<Int> = emptyList()
     abstract val isHost: Boolean
 
     var players by mutableStateOf<List<PlayerInfo>>(emptyList())
@@ -118,6 +121,7 @@ class PenyusupHostTable(
     private val session: HostSession<PenyusupState, PenyusupMove>,
     override val mySeat: Int,
     private val transport: Transport,
+    override val colors: List<Int> = emptyList(),
 ) : PenyusupTable() {
     override val isHost = true
     override val canRestart = true
@@ -204,6 +208,7 @@ class PenyusupHostTable(
         fun vsComputer(
             you: String,
             players: Int = PenyusupSettings.targetSeats,
+            colors: List<Int> = emptyList(),
             computerName: (Int) -> String,
         ): PenyusupHostTable {
             val total = players.coerceIn(rules.minPlayers, rules.maxPlayers)
@@ -214,18 +219,18 @@ class PenyusupHostTable(
                 session.addBot(computerName(i), Platform.ANDROID, PenyusupSettings.bot())
             }
             session.start()
-            return PenyusupHostTable(session, mySeat = 0, transport = transport)
+            return PenyusupHostTable(session, mySeat = 0, transport = transport, colors = colors)
         }
 
         /** One phone passed around [players] people; clues are spoken. */
-        fun passPhone(players: Int, personName: (Int) -> String): PenyusupHostTable {
+        fun passPhone(players: Int, colors: List<Int> = emptyList(), personName: (Int) -> String): PenyusupHostTable {
             val transport = LocalTransport()
             val session = HostSession(PenyusupRules(spoken = true), transport, roomCode = "LOCAL")
             for (i in 1..players.coerceIn(rules.minPlayers, rules.maxPlayers)) {
                 session.addLocalPlayer(personName(i), Platform.ANDROID)
             }
             session.start()
-            return PenyusupHostTable(session, mySeat = -1, transport = transport)
+            return PenyusupHostTable(session, mySeat = -1, transport = transport, colors = colors)
         }
     }
 }

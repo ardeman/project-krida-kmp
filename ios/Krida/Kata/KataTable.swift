@@ -1,5 +1,6 @@
 import Foundation
 import Shared
+import SwiftUI
 
 /// A word the host refused, and why (`KataRefusal`). Only its player sees it.
 struct KataRefused: Equatable {
@@ -27,6 +28,9 @@ class KataTable: ObservableObject {
 
     /// This player's seat, or −1 when one phone is passed around.
     var mySeat: Int { 0 }
+    /// Colour index per seat picked on the play card; empty in rooms.
+    fileprivate(set) var colors: [Int] = []
+    func seatColor(_ seat: Int) -> Color { partySeatColor(seat, colors) }
     var isHost: Bool { false }
     var canEmote: Bool { false }
     var canRestart: Bool { false }
@@ -175,25 +179,36 @@ final class KataHostTable: KataTable {
     static func vsComputer(
         you: String, players: Int, rules: KataRules, computerName: (Int) -> String
     ) -> KataTable {
-        let transport = LocalTransport()
-        let session = HostSession<KataState, KataMove>(rules: rules, transport: transport, roomCode: "LOCAL")
-        _ = session.addLocalPlayer(name: you, platform: .ios)
-        for i in 1..<KataSettings.clamp(players) {
-            _ = session.addBot(name: computerName(i), platform: .ios, bot: KataSettings.bot())
-        }
-        session.start()
-        return KataHostTable(session: session, mySeat: 0, transport: transport)
+        onPhone(
+            seats: LocalSeats.shared.firstSeats(filled: Int32(KataSettings.clamp(players)), size: Int32(KataSettings.maxPlayers), others: .computer),
+            rules: rules, personName: { _ in you }, computerName: computerName
+        )
     }
 
-    /// One phone passed around `players` people.
-    static func passPhone(players: Int, personName: (Int) -> String) -> KataTable {
+    /// This phone with `seats` from the play card; the first is a person. People are named by
+    /// `personName` (1…) and pass the phone, computers by `computerName` (1…). `colors` has one
+    /// colour index per filled seat.
+    static func onPhone(
+        seats: [LocalSeat], rules: KataRules, colors: [Int] = [], personName: (Int) -> String, computerName: (Int) -> String
+    ) -> KataTable {
         let transport = LocalTransport()
-        let session = HostSession<KataState, KataMove>(rules: KataSettings.rules, transport: transport, roomCode: "LOCAL")
-        for i in 1...KataSettings.clamp(players) {
-            _ = session.addLocalPlayer(name: personName(i), platform: .ios)
+        let session = HostSession<KataState, KataMove>(rules: rules, transport: transport, roomCode: "LOCAL")
+        var people = 0, computers = 0
+        for kind in seats {
+            switch kind {
+            case .person:
+                people += 1
+                _ = session.addLocalPlayer(name: personName(people), platform: .ios)
+            case .computer:
+                computers += 1
+                _ = session.addBot(name: computerName(computers), platform: .ios, bot: KataSettings.bot())
+            default: break
+            }
         }
         session.start()
-        return KataHostTable(session: session, mySeat: -1, transport: transport)
+        let table = KataHostTable(session: session, mySeat: people == 1 ? 0 : -1, transport: transport)
+        table.colors = colors
+        return table
     }
 }
 
@@ -273,7 +288,9 @@ enum KataSettings {
     static let gameId = StandardRules.shared.kataBerantai.id
     static let seatsKey = "kata.seats"
     static let levelKey = "kata.level"
-    static let passKey = "kata.pass"
+    /// Before the seat tiles: everyone passes the phone (true) or plays computers. Only read.
+    private static let passKey = "kata.pass"
+    static let tilesKey = "kata.tiles"
     static let langKey = "kata.lang"
     static let minPlayers = 2
     static let maxPlayers = 8
@@ -285,6 +302,15 @@ enum KataSettings {
 
     static var target: Int {
         clamp(UserDefaults.standard.object(forKey: seatsKey) as? Int ?? defaultPlayers)
+    }
+
+    /// On this phone: the first seat is a person, the rest a person, a computer or empty.
+    static func seats(_ text: String?) -> [LocalSeat] {
+        let before = LocalSeats.shared.firstSeats(
+            filled: Int32(target), size: Int32(maxPlayers),
+            others: UserDefaults.standard.bool(forKey: passKey) ? .person : .computer)
+        let list = LocalSeats.shared.decode(text: text?.isEmpty == false ? text : nil, size: Int32(maxPlayers), fallback: before)
+        return list.first == .person ? list : before
     }
 
     /// Accepted words in rooms and games started here; the app's language until one is chosen.

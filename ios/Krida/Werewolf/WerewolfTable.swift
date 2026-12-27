@@ -1,5 +1,6 @@
 import Foundation
 import Shared
+import SwiftUI
 
 struct WerewolfUpdate {
     let state: WerewolfState
@@ -24,6 +25,9 @@ class WerewolfTable: ObservableObject {
     private var seq: Int32
 
     var mySeat: Int { 0 }
+    /// Colour index per seat picked on the play card; empty in rooms.
+    fileprivate(set) var colors: [Int] = []
+    func seatColor(_ seat: Int) -> Color { partySeatColor(seat, colors) }
     var isHost: Bool { false }
     var canEmote: Bool { false }
     var canClaim: Bool { false }
@@ -215,7 +219,7 @@ final class WerewolfHostTable: WerewolfTable {
 
     /// You in seat 0 against enough computers to reach [players] (5–8). For simulator smoke /
     /// local practice without opening an Online room.
-    static func vsComputer(you: String, players: Int = 5, computerName: (Int) -> String) -> WerewolfTable {
+    static func vsComputer(you: String, players: Int = 5, colors: [Int] = [], computerName: (Int) -> String) -> WerewolfTable {
         let total = min(max(players, WerewolfSettings.minPlayers), WerewolfSettings.maxPlayers)
         let transport = LocalTransport()
         let session = HostSession<WerewolfState, WerewolfMove>(
@@ -225,7 +229,9 @@ final class WerewolfHostTable: WerewolfTable {
             _ = session.addBot(name: computerName(i), platform: .ios, bot: WerewolfSettings.bot())
         }
         session.start()
-        return WerewolfHostTable(session: session, mySeat: 0, transport: transport)
+        let table = WerewolfHostTable(session: session, mySeat: 0, transport: transport)
+        table.colors = colors
+        return table
     }
 }
 

@@ -78,7 +78,16 @@ in the same commit as the code.
   for the owner.
 - **Colour choice is the four logo colours** (owner, 2026-12-07): Merah, Biru, Hijau, Kuning,
   even when the game has only two seats. A two-player game still uses two of them. Werewolf
-  has no pawn colours. Pass-and-play with only people keeps seat colours (red, then blue).
+  has no pawn colours in rooms; on this phone see "Player colours".
+- **Player colours on this phone** (owner, 2026-12-28): every seat of every game picks its own
+  colour, people and computers. Picking a colour another seat plays switches the two, and the choice
+  is remembered. The board games share the four logo colours; Penyusup, Kata Berantai, Urut Angka and
+  Werewolf share eight, worn by the figures too. Replaces "pass-and-play keeps seat colours". Rooms
+  are unchanged. Rules in `LocalSeats`.
+- **Kata Berantai seat tiles** (owner, 2026-12-28): on this phone each of the eight seats is a person,
+  a computer or empty, as in Urut Angka, instead of "pass the phone" or "against computers". The
+  same for Penyusup and Werewolf is step two: they need a way to pass the phone without giving
+  roles away, mockup first.
 - **Loading screen** (wordmark + spinning die) at start until the menu's board preview is ready
   (0.7–3 s) and before each game until the board's first frame. The menu pictures are made
   on a simulator with `scripts/bake-card-previews.sh` and shipped in the build, so a fresh
@@ -160,7 +169,8 @@ in the same commit as the code.
   (`KataCues`); the last five seconds of one's own turn tick.
 - **Urut Angka sounds (2026-12-27):** three narrator lines in both languages (wrong card, time up,
   the hint) beside the shared turn, win and lose lines. Wrong card and time up are said only for
-  people on this device. Its effects are shared ones; when each plays is `UrutCues`.
+  people on this device. Its effects are shared ones; when each plays is `UrutCues`. "Wrong card"
+  waits 0.35 s, until the card has turned over (owner, 2026-12-28).
 
 ## Congklak
 
@@ -216,8 +226,8 @@ in the same commit as the code.
 - 3D die: tap for a short toss, hold to spin and release for a long throw. Both players see the
   same throw ([dice-animation.md](dice-animation.md)).
 - **Pawn colours** are picked in room lobbies (a colour another person holds is disabled). A
-  computer's colour can be taken: you switch with that computer. On this phone, a lone person
-  vs computers gets the same picker; pass-and-play with only people keeps seat colours.
+  computer's colour can be taken: you switch with that computer. On this phone every
+  seat picks its own (2026-12-28).
 
 ## Nearby and online rooms
 

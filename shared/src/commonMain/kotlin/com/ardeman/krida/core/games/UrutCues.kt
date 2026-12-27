@@ -18,6 +18,12 @@ enum class UrutCue {
 }
 
 object UrutCues {
+    /**
+     * Wait before the narrator says a card is wrong: the card has turned over by then, and the
+     * line still ends before the cards close ([com.ardeman.krida.core.protocol.Krida.URUT_SHOW_MS]).
+     */
+    const val WRONG_SAY_MS: Long = 350L
+
     private val STEPS = intArrayOf(0, 2, 4, 7, 9)
 
     /** Playback rate for finding [number]: one step up a five-note scale each, within an octave. */

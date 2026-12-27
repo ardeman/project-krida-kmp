@@ -2,13 +2,6 @@ import Shared
 import SwiftUI
 import UIKit
 
-/// Eight seats, more than the four pawn colours; the same set as Penyusup's figures.
-private let seatColors: [Color] = [
-    0x3F76BC, 0xB0473C, 0x3F8A55, 0x7B55B4, 0xB98218, 0x2E8C97, 0xB85C86, 0x737B86,
-].map { Color(hex: $0) }
-
-private func seatColor(_ seat: Int) -> Color { seatColors[seat % seatColors.count] }
-
 /// `kata.<key>` from the string catalog, with its arguments filled in.
 func kataText(_ key: String, _ args: CVarArg...) -> String {
     let format = Bundle.app.localizedString(forKey: "kata." + key, value: nil, table: nil)
@@ -105,7 +98,7 @@ final class KataGameModel: ObservableObject {
     init(table: KataTable) {
         self.table = table
         before = table.state
-        ready = table.mySeat >= 0
+        ready = table.mySeat >= 0 || table.isBot(table.turn)
         turnKey = Self.key(table.state)
         table.onUpdate = { [weak self] in self?.update() }
         sync()
@@ -133,7 +126,8 @@ final class KataGameModel: ObservableObject {
         let key = Self.key(next)
         if key != turnKey {
             turnKey = key
-            ready = !passing
+            // Computers play on their own; only the next person needs the phone.
+            ready = !passing || table.isBot(table.turn)
         }
         sound(old, next)
         if finished, old.phase != KataPhase.shared.FINISHED { saveRecord() }
@@ -321,7 +315,7 @@ struct KataView: View {
             .padding(.bottom, keyboard > 0 ? max(0, keyboard - bottomInset) + (tall ? 10 * s : 0) : 0)
             notices
             if model.covered {
-                PassCover(name: table.name(table.turn), color: seatColor(table.turn), onContinue: model.takePhone)
+                PassCover(name: table.name(table.turn), color: table.seatColor(table.turn), onContinue: model.takePhone)
             }
             if model.finished {
                 WinFinaleGate(
@@ -506,7 +500,7 @@ struct KataView: View {
             places[$0] != places[$1] ? places[$0] < places[$1] : $0 == model.me || ($1 != model.me && $0 < $1)
         }
         return order.prefix(3).map {
-            FinaleEntry(name: seatName(table, $0), color: seatColor($0), me: $0 == model.me)
+            FinaleEntry(name: seatName(table, $0), color: table.seatColor($0), me: $0 == model.me)
         }
     }
 
@@ -589,7 +583,7 @@ private struct KataSeats: View {
         return VStack(spacing: 3 * s) {
             PlayerSeat(
                 name: seatName(table, seat),
-                color: seatColor(seat),
+                color: table.seatColor(seat),
                 avatar: table.players.avatar(of: seat),
                 bot: table.isBot(seat),
                 live: seat == table.turn && state.phase != KataPhase.shared.FINISHED,
@@ -711,7 +705,7 @@ private struct KataPlaces: View {
         let lives = table.state.livesOf(seat)
         return HStack(spacing: 5 * s) {
             Text(verbatim: "\(place)").font(Theme.font(14 * s, .black))
-            SeatAvatar(avatar: table.players.avatar(of: seat), color: seatColor(seat), size: 18, bot: table.isBot(seat))
+            SeatAvatar(avatar: table.players.avatar(of: seat), color: table.seatColor(seat), size: 18, bot: table.isBot(seat))
             Text(seatName(table, seat)).font(Theme.font(12 * s, .bold)).lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             KataHearts(lives: lives, total: lives)

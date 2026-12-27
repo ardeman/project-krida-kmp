@@ -12,6 +12,7 @@ import com.ardeman.krida.core.protocol.Platform
 import com.ardeman.krida.core.protocol.PlayerInfo
 import com.ardeman.krida.core.session.GuestSession
 import com.ardeman.krida.core.session.HostSession
+import com.ardeman.krida.core.session.LocalSeat
 import com.ardeman.krida.core.transport.LocalTransport
 import com.ardeman.krida.core.transport.Transport
 import com.ardeman.krida.nearby.LastRoom
@@ -30,6 +31,9 @@ class KataRefused(val word: String, val reason: String)
 abstract class KataTable {
     /** This player's seat, or −1 when one phone is passed around. */
     abstract val mySeat: Int
+
+    /** Colour index per seat picked on the play card; empty in rooms (see [com.ardeman.krida.ui.LocalSeatColors]). */
+    open val colors: List<Int> = emptyList()
     abstract val isHost: Boolean
 
     var state by mutableStateOf<KataState?>(null)
@@ -96,6 +100,7 @@ class KataHostTable(
     private val session: HostSession<KataState, KataMove>,
     override val mySeat: Int,
     private val transport: Transport,
+    override val colors: List<Int> = emptyList(),
 ) : KataTable() {
     override val isHost = true
     override val canRestart = true
@@ -170,32 +175,32 @@ class KataHostTable(
 
     companion object {
         /** You in seat 0 against enough computers to reach [players] (2–8). */
-        fun vsComputer(
-            you: String,
-            players: Int = KataSettings.targetSeats,
-            rules: KataRules = KataSettings.rules,
+        fun vsComputer(you: String, players: Int, rules: KataRules, computerName: (Int) -> String): KataHostTable =
+            onPhone(List(players) { if (it == 0) LocalSeat.PERSON else LocalSeat.COMPUTER }, { you }, computerName, rules)
+
+        /**
+         * This phone with [seats] from the play card; the first is a person. People are named by
+         * [personName] (1..) and pass the phone, computers by [computerName] (1..). [colors] has
+         * one colour index per filled seat.
+         */
+        fun onPhone(
+            seats: List<LocalSeat>,
+            personName: (Int) -> String,
             computerName: (Int) -> String,
+            rules: KataRules = KataSettings.rules,
+            colors: List<Int> = emptyList(),
         ): KataHostTable {
             val transport = LocalTransport()
             val session = HostSession(rules, transport, roomCode = "LOCAL")
-            session.addLocalPlayer(you, Platform.ANDROID)
-            for (i in 1 until players.coerceIn(rules.minPlayers, rules.maxPlayers)) {
-                session.addBot(computerName(i), Platform.ANDROID, KataSettings.bot())
+            var people = 0
+            var computers = 0
+            for (kind in seats) when (kind) {
+                LocalSeat.PERSON -> session.addLocalPlayer(personName(++people), Platform.ANDROID)
+                LocalSeat.COMPUTER -> session.addBot(computerName(++computers), Platform.ANDROID, KataSettings.bot())
+                LocalSeat.EMPTY -> Unit
             }
             session.start()
-            return KataHostTable(session, mySeat = 0, transport = transport)
-        }
-
-        /** One phone passed around [players] people. */
-        fun passPhone(players: Int, personName: (Int) -> String): KataHostTable {
-            val rules = KataSettings.rules
-            val transport = LocalTransport()
-            val session = HostSession(rules, transport, roomCode = "LOCAL")
-            for (i in 1..players.coerceIn(rules.minPlayers, rules.maxPlayers)) {
-                session.addLocalPlayer(personName(i), Platform.ANDROID)
-            }
-            session.start()
-            return KataHostTable(session, mySeat = -1, transport = transport)
+            return KataHostTable(session, mySeat = if (people == 1) 0 else -1, transport = transport, colors = colors)
         }
     }
 }

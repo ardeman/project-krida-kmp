@@ -12,6 +12,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Bluetooth, and a first download from the live site. Also open:
   `relay/scripts/smoke-accounts.mjs` stops at its first call, `POST /v1/testers/promo` (404).
 
+- **Player colours and Kata Berantai seat tiles (2026-12-28):** on Android and iOS, for games on one
+  phone ([decisions.md](decisions.md)). Seen on a simulator or emulator in Congklak, Kata Berantai
+  and Werewolf. Open: a game with changed colours in the others, and step two, seat tiles for
+  Penyusup and Werewolf (mockup first).
+
 - **Registered users page (2026-12-24):** owner-only list at `/dashboard/user/` with search, filters
   and pages from the relay ([decisions.md](decisions.md)). The apps now send phone model, OS and app
   version while signed in; filled in only after the next app release. Relay and site deploy with

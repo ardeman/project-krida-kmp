@@ -1,5 +1,7 @@
 package com.ardeman.krida.penyusup
 
+import com.ardeman.krida.ui.LocalSeatColors
+import com.ardeman.krida.ui.partySeatColor
 import com.ardeman.krida.ui.SeatSpot
 import com.ardeman.krida.ui.atSpot
 import android.view.TextureView
@@ -126,13 +128,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val rules = PenyusupRules()
-
-/** Clothes of the voxel player in each seat, so a plate, a used clue and a figure match. */
-private val SeatColors = listOf(
-    0xFF3F76BC, 0xFFB0473C, 0xFF3F8A55, 0xFF7B55B4, 0xFFB98218, 0xFF2E8C97, 0xFFB85C86, 0xFF737B86,
-).map { Color(it) }
-
-private fun seatColor(seat: Int) = SeatColors[seat % SeatColors.size]
 
 /** The secret word: always with its label, never by colour alone. */
 private val WordFill = Color(0xFF3B8551)
@@ -451,7 +446,7 @@ fun PenyusupScreen(table: PenyusupTable, onExit: () -> Unit) {
             val order = state.scores.indices.sortedWith(
                 compareByDescending<Int> { state.scores[it] }.thenBy { if (it == me) 0 else 1 },
             )
-            val entries = order.take(3).map { FinaleEntry(seatName(table, it), seatColor(it), it == me) }
+            val entries = order.take(3).map { FinaleEntry(seatName(table, it), partySeatColor(it), it == me) }
             val shared = if (leaders.size > 1) stringResource(R.string.penyusup_shared_win) else null
             WinFinaleGate(finale, entries, shared) {
                 ResultOverlay(table, state, onExit = ::requestExit) {
@@ -595,11 +590,12 @@ private fun MarketScene(
         modifier.clip(shape).background(Brush.verticalGradient(listOf(NightTop, NightBottom))).clipToBounds()
             .then(if (beating) Modifier.clickable(role = Role.Button, onClick = onSkip) else Modifier),
     ) {
+        val seatColors = LocalSeatColors.current
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 TextureView(ctx).also { view ->
-                    val renderer = PenyusupRenderer(view, still).apply { resume() }
+                    val renderer = PenyusupRenderer(view, still, seatColors).apply { resume() }
                     view.tag = renderer
                     onMarket(renderer)
                 }
@@ -693,14 +689,14 @@ private fun Face(table: PenyusupTable, seat: Int, size: Int) {
     val avatar = table.players.avatarOf(seat)
     when {
         table.players.isBot(seat) -> BotFace(avatar, size.dp)
-        avatar != null -> SeatAvatar(avatar, seatColor(seat), size.dp)
+        avatar != null -> SeatAvatar(avatar, partySeatColor(seat), size.dp)
         else -> SeatNumber(seat, size)
     }
 }
 
 @Composable
 private fun SeatNumber(seat: Int, size: Int, modifier: Modifier = Modifier) {
-    Box(modifier.size(size.dp).clip(CircleShape).background(seatColor(seat)), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size.dp).clip(CircleShape).background(partySeatColor(seat)), contentAlignment = Alignment.Center) {
         Text("${seat + 1}", style = Theme.font(size * 6 / 10, FontWeight.Black, Color.White))
     }
 }
@@ -1106,7 +1102,7 @@ private fun SeatStrip(table: PenyusupTable, state: PenyusupState, pack: Penyusup
                 row.forEach { seat ->
                     Row(
                         Modifier.weight(1f).height(if (perRow == 8) 46.dp else 50.dp)
-                            .clay(RoundedCornerShape(12.dp), size = Clay.Tile, border = if (seat == turn) BorderStroke(2.dp, seatColor(seat)) else null)
+                            .clay(RoundedCornerShape(12.dp), size = Clay.Tile, border = if (seat == turn) BorderStroke(2.dp, partySeatColor(seat)) else null)
                             .padding(horizontal = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
