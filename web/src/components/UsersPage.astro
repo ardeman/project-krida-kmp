@@ -25,7 +25,7 @@ const copy = {
     platform: "Perangkat", anyPlatform: "Semua HP", unknown: "Belum diketahui",
     provider: "Cara masuk", anyProvider: "Semua akun",
     activity: "Aktivitas", anyActivity: "Kapan saja", active7: "Aktif 7 hari", active30: "Aktif 30 hari", idle: "Tidak aktif 30 hari",
-    sort: "Urutkan", sorts: ["Terbaru bergabung", "Terlama bergabung", "Baru saja aktif", "Paling lama tidak aktif", "Nama A–Z", "Nama Z–A"],
+    sort: "Urutkan", sorts: ["Baru saja aktif", "Paling lama tidak aktif", "Terbaru bergabung", "Terlama bergabung", "Nama A–Z", "Nama Z–A"],
     plus: "Plus", reset: "Hapus filter", more: "Muat lagi", retry: "Coba lagi",
     cols: ["User", "Perangkat", "Bergabung", "Terakhir akses"],
   },
@@ -36,12 +36,13 @@ const copy = {
     platform: "Device", anyPlatform: "All phones", unknown: "Not known yet",
     provider: "Sign-in", anyProvider: "All accounts",
     activity: "Activity", anyActivity: "Any time", active7: "Active 7 days", active30: "Active 30 days", idle: "Inactive 30 days",
-    sort: "Sort", sorts: ["Newest first", "Oldest first", "Recently active", "Longest inactive", "Name A–Z", "Name Z–A"],
+    sort: "Sort", sorts: ["Recently active", "Longest inactive", "Newest first", "Oldest first", "Name A–Z", "Name Z–A"],
     plus: "Plus", reset: "Clear filters", more: "Load more", retry: "Try again",
     cols: ["User", "Device", "Joined", "Last access"],
   },
 }[lang];
-const sorts = ["joined", "joined_asc", "active", "active_asc", "name", "name_desc"];
+// The first one is the default.
+const sorts = ["active", "active_asc", "joined", "joined_asc", "name", "name_desc"];
 // Per column: the order of the first click, and of the second.
 const columns = [["name", "name_desc"], null, ["joined", "joined_asc"], ["active", "active_asc"]];
 ---

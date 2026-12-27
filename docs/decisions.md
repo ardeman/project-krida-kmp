@@ -857,6 +857,8 @@ Dashboard itself stays totals only. The apps send the phone details only while s
 kept with the session and deleted with it. Players without an account are not listed.
 Since 2026-12-27 the list shows the time of last access, and a session without phone details gets its
 platform (Android or iOS) from the app's own HTTP client name, so older app versions fill in too.
+The page opens sorted by last active, most recent first (owner, 2026-12-27); the relay's own
+default stays newest account first.
 Online (2026-12-25) is asked live from the invites inbox and not stored. After 1.0.21 the
 app keeps that inbox open during games and lobbies too and says when a board is open, shown as
 "Sedang bermain" / "Playing"; invites still show on menus only. It does not say which game. Up to
