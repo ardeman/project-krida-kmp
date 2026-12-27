@@ -769,8 +769,8 @@ merch points (`{cup, place, points, field, sharedIp}`). `POST /v1/testers/merch`
 `{id, status: "shipped" | "cancelled"}` (owner, step-up) closes one; a cancel refunds.
 `X-Krida-Device` on `GET /v1/me` is optional: `platform;model;os;app`, printable ASCII, for example
 `android;Google Pixel 9a;16;1.0.22` or `ios;iPhone18,3;27.2.1;1.0.22`. The relay keeps it on the
-session (Apple identifiers as shop names, `relay/src/apple-models.ts`), so it goes with sign-out,
-expiry and account deletion. A missing or malformed header changes nothing.
+session (Apple identifiers as shop names, `relay/src/apple-models.ts`; Android emulator build names
+as "Android Emulator"), so it goes with sign-out, expiry and account deletion. A missing or malformed header changes nothing.
 
 `POST /v1/testers/users` (owner only; other staff get `owner_required`, 403) lists registered
 players, 50 at a time. Body, all optional: `q` (part of a name or phone model),

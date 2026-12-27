@@ -20,6 +20,11 @@ export interface Device {
   app: string;
 }
 
+/** An emulator's build name, such as "Google sdk_gphone64_arm64", says nothing to a reader. */
+function readableModel(model: string): string {
+  return /\bsdk_g?(phone|tablet)|\bAndroid SDK built for\b/i.test(model) ? "Android Emulator" : model;
+}
+
 /** Reads `X-Krida-Device: platform;model;os;app`; null when it is missing or malformed. */
 export function parseDevice(header: string | null): Device | null {
   if (!header || header.length > 200) return null;
@@ -28,7 +33,7 @@ export function parseDevice(header: string | null): Device | null {
   const [platform, model, os, app] = parts;
   if (platform !== "android" && platform !== "ios") return null;
   if (!model || !/^[0-9][0-9A-Za-z.]{0,15}$/.test(os) || !/^[0-9][0-9A-Za-z.-]{0,23}$/.test(app)) return null;
-  const name = platform === "ios" ? APPLE_MODELS[model] ?? model : model;
+  const name = platform === "ios" ? APPLE_MODELS[model] ?? model : readableModel(model);
   return { platform, model: name.slice(0, 60), os, app };
 }
 
@@ -166,7 +171,7 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
   const current = await Promise.all(list.map((u) => (u.active !== null && u.active > now - 2 * DAY_MS ? presence(u.id) : OFFLINE)));
   return {
     // Account ids stay here, except inside the cursor.
-    users: list.map(({ id, key: _, plus, avatar, picture, ...user }, i) => ({ ...user, avatar: resolvedAvatar(avatar ?? "", picture) ?? defaultMix(id), online: current[i].online, playing: current[i].playing, plus: plus === 1, plusTest: plus === 2 })),
+    users: list.map(({ id, key: _, plus, avatar, picture, ...user }, i) => ({ ...user, model: user.model && readableModel(user.model), avatar: resolvedAvatar(avatar ?? "", picture) ?? defaultMix(id), online: current[i].online, playing: current[i].playing, plus: plus === 1, plusTest: plus === 2 })),
     next: rows.results.length > USERS_PAGE ? `${last.key}.${last.id}` : null,
     ...(total ? { total: Math.min(total.n, USERS_COUNT_MAX), more: total.n > USERS_COUNT_MAX } : {}),
   };

@@ -54,6 +54,9 @@ test("the device header is read strictly", () => {
   assert.deepEqual(parseDevice("ios;iPhone18,3;27.2.1;1.0.22"), { platform: "ios", model: "iPhone 17", os: "27.2.1", app: "1.0.22" });
   assert.deepEqual(parseDevice("android;Google Pixel 9a;16;1.0.22-debug"), { platform: "android", model: "Google Pixel 9a", os: "16", app: "1.0.22-debug" });
   assert.equal(parseDevice("ios;iPhone99,1;30.0;2.0").model, "iPhone99,1");
+  for (const model of ["Google sdk_gphone64_arm64", "Google sdk_gphone16k_arm64", "Google sdk_gtablet_arm64", "Google Android SDK built for x86"]) {
+    assert.equal(parseDevice(`android;${model};16;1.0.24`).model, "Android Emulator", model);
+  }
   for (const bad of [null, "", "ios", "web;Mac;1;1", "ios;;27;1", "ios;a;b;c", "ios;a;27;1;x", "android;" + "x".repeat(300) + ";16;1"]) {
     assert.equal(parseDevice(bad), null, String(bad));
   }
@@ -241,6 +244,13 @@ test("GET /v1/me saves the phone with the session, and works without the header"
   assert.deepEqual(phone(), [{ model: "iPhone 17", os: "27.2" }]);
   assert.equal((await me()).status, 200); // An older app does not erase it.
   assert.deepEqual(phone(), [{ model: "iPhone 17", os: "27.2" }]);
+});
+
+test("an emulator stored under its build name reads as one", async () => {
+  const { raw, db } = await database();
+  raw.prepare("INSERT INTO users (id,name,provider,created_at) VALUES ('e','Eka','google',?)").run(NOW);
+  raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at,platform,model) VALUES ('e1','e',?,'android','Google sdk_gphone64_arm64')").run(NOW);
+  assert.equal((await usersPage(db, {}, NOW)).users[0].model, "Android Emulator");
 });
 
 test("each player comes with the avatar the app shows", async () => {
