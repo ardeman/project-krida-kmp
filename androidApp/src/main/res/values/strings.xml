@@ -980,7 +980,7 @@
     <string name="kata_card_players">2–8 players</string>
     <string name="kata_card_tagline">Start with the last letter. Last one standing wins.</string>
     <string name="kata_hint">Three lives, two with five or more players. Words come from the app\'s own list, so no internet is needed.</string>
-    <string name="kata_lang">Words</string>
+    <string name="kata_lang">Word language</string>
     <string name="kata_lang_id">Indonesian</string>
     <string name="kata_lang_en">English</string>
     <string name="kata_lang_both">Both</string>

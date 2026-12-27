@@ -122,6 +122,11 @@ in the same commit as the code.
 - Indonesian and English. Indonesian devices get Indonesian; every other locale gets English.
   The app also has an ID | EN picker beside the sound toggles. The website is Indonesian at `/`
   and English at `/en/`.
+- **Word language (owner, 2026-12-27):** a game that checks typed words has a "Bahasa kata / Word
+  language" choice apart from the app language, which it follows until one is picked. In Kata
+  Berantai the host picks Indonesian, English or both for the room. Penyusup has no such choice:
+  the wire carries only indices, so each player reads words and clues in their own app language
+  and one table can mix languages.
 - Voice lines exist in both languages (same voice) and switch live with the in-app language. They
   stay mono AAC at 64 kbps: re-encoded to 40 kbps they sounded broken (owner, 2026-12-25).
 - **Music follows the moment (owner, 2026-12-10):** each game has its loop and werewolf switches

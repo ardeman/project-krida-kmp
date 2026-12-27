@@ -14929,13 +14929,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Words"
+            "value": "Word language"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kata"
+            "value": "Bahasa kata"
           }
         }
       }

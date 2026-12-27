@@ -1201,6 +1201,8 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                     fill = true,
                 )
             }
+            // Online too, so the rows below don't jump when the place changes.
+            if (kata) KataLangRow()
             if (nearby && !online && !werewolf) {
                 SettingRow(stringResource(R.string.nearby_link)) {
                     Segmented(
@@ -1548,7 +1550,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                         }
                     }
                 }
-            if (!online) GameRoomOptions(game, onPhone = !nearby)
+            if (!online) GameRoomOptions(game, onPhone = !nearby, onCard = true)
             if (permissionDenied && !online && !lan) {
                 Text(stringResource(R.string.nearby_permission_denied), style = Theme.font(14, FontWeight.Bold, Theme.error))
             }
@@ -1803,8 +1805,23 @@ private fun nearbyGame(id: String) = when (id) {
     else -> NearbyRoom.Game.CONGKLAK
 }
 
+/** Words Kata Berantai accepts in games started here, apart from the app's language. */
 @Composable
-private fun GameRoomOptions(game: Any, onPhone: Boolean = false) {
+private fun KataLangRow() {
+    SettingRow(stringResource(R.string.kata_lang)) {
+        Segmented(
+            options = KataLang.ALL.map { it to stringResource(kataLangLabel(it)) },
+            current = KataSettings.lang,
+            label = stringResource(R.string.kata_lang),
+            onChange = KataSettings::chooseLang,
+            fill = true,
+        )
+    }
+}
+
+/** [onCard]: on the play card, which shows the word language under the place itself. */
+@Composable
+private fun GameRoomOptions(game: Any, onPhone: Boolean = false, onCard: Boolean = false) {
     val ular = game == Game.ULAR_TANGGA || game == UlarTanggaGame.id
     val ludo = game == Game.LUDO || game == LudoGame.id
     val kapal = game == Game.PERANG_KAPAL || game == PerangKapalGame.id
@@ -1855,15 +1872,7 @@ private fun GameRoomOptions(game: Any, onPhone: Boolean = false) {
             Hint(stringResource(R.string.urut_hint))
         }
         kata -> {
-            SettingRow(stringResource(R.string.kata_lang)) {
-                Segmented(
-                    options = KataLang.ALL.map { it to stringResource(kataLangLabel(it)) },
-                    current = KataSettings.lang,
-                    label = stringResource(R.string.kata_lang),
-                    onChange = KataSettings::chooseLang,
-                    fill = true,
-                )
-            }
+            if (!onCard) KataLangRow()
             if (!onPhone || !KataSettings.passPhone) {
                 SettingRow(stringResource(R.string.play_level)) {
                     Segmented(

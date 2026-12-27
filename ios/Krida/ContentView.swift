@@ -918,6 +918,8 @@ struct ContentView: View {
             SettingRow(label: "Play on") {
                 Segmented(options: places, selection: $place, label: "Play on")
             }
+            // Online too, so the rows below don't jump when the place changes.
+            if kata { KataLangRow() }
             if nearby && !online && !werewolf {
                 SettingRow(label: "Link") {
                     Segmented(options: links, selection: $nearbyLink, label: "Link")
@@ -1083,7 +1085,7 @@ struct ContentView: View {
                     }
                 }
             }
-            if !online { GameRoomOptions(rules: rules(for: game), onPhone: !nearby) }
+            if !online { GameRoomOptions(rules: rules(for: game), onPhone: !nearby, onCard: true) }
         }
         .padding(.leading, 18 * s)
         .padding(.trailing, 14 * s)
@@ -1657,6 +1659,8 @@ struct GameRoomOptions: View {
     let rules: RoomRules
     /// On this phone (not a room); gaple's partners then need four seats on the card.
     var onPhone = false
+    /// On the play card, which shows Kata Berantai's word language under the place itself.
+    var onCard = false
     @AppStorage(GapleSettings.seatsKey) private var gapleSeatsText = ""
     @AppStorage(GapleSettings.partnersKey) private var gaplePartners = false
     @AppStorage(GapleSettings.drawKey) private var gapleDraw = false
@@ -1665,7 +1669,6 @@ struct GameRoomOptions: View {
     @AppStorage(PenyusupSettings.levelKey) private var penyusupLevel = 1
     @AppStorage(KataSettings.passKey) private var kataPass = false
     @AppStorage(KataSettings.levelKey) private var kataLevel = 1
-    @AppStorage(KataSettings.langKey) private var kataLang = ""
     @AppStorage(UrutSettings.seatsKey) private var urutSeatsText = ""
     @AppStorage(UrutSettings.cardsKey) private var urutCards = UrutSettings.defaultCards
     @AppStorage(UrutSettings.levelKey) private var urutLevel = 1
@@ -1716,15 +1719,7 @@ struct GameRoomOptions: View {
             }
         case .kata:
             Group {
-                SettingRow(label: "kata.lang") {
-                    Segmented(
-                        options: [
-                            (KataLang.shared.ID, "kata.lang_id", nil), (KataLang.shared.EN, "kata.lang_en", nil),
-                            (KataLang.shared.BOTH, "kata.lang_both", nil),
-                        ],
-                        selection: Binding(get: { KataSettings.lang(kataLang) }, set: { kataLang = $0 }), label: "kata.lang"
-                    )
-                }
+                if !onCard { KataLangRow() }
                 if !onPhone || !kataPass {
                     SettingRow(label: "Level") {
                         Segmented(options: [(0, "Easy", nil), (1, "Medium", nil), (2, "Hard", nil)], selection: $kataLevel, label: "Level")
@@ -1755,6 +1750,23 @@ struct GameRoomOptions: View {
             SettingRow(label: "Rules") { BalokOptionChips() }
         case .congklak:
             SettingRow(label: "Rules") { CongklakOptionChips() }
+        }
+    }
+}
+
+/// Words Kata Berantai accepts in games started here, apart from the app's language.
+private struct KataLangRow: View {
+    @AppStorage(KataSettings.langKey) private var lang = ""
+
+    var body: some View {
+        SettingRow(label: "kata.lang") {
+            Segmented(
+                options: [
+                    (KataLang.shared.ID, "kata.lang_id", nil), (KataLang.shared.EN, "kata.lang_en", nil),
+                    (KataLang.shared.BOTH, "kata.lang_both", nil),
+                ],
+                selection: Binding(get: { KataSettings.lang(lang) }, set: { lang = $0 }), label: "kata.lang"
+            )
         }
     }
 }
