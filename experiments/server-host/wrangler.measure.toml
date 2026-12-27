@@ -1,0 +1,14 @@
+# Temporary deploy for measuring cost only; delete it after each run (docs/server-host.md).
+name = "krida-server-host-measure"
+main = "worker/measure.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "ServerHostedRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ServerHostedRoom"]
