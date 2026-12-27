@@ -1,6 +1,9 @@
 package com.ardeman.krida.nearby
 
 import android.content.Context
+import android.os.Build
+import android.content.pm.PackageManager
+import android.Manifest
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.getValue
@@ -57,6 +60,7 @@ import com.ardeman.krida.core.session.LobbyOptionRules
 import com.ardeman.krida.core.session.RoomCode
 import com.ardeman.krida.core.session.SavedRoom
 import com.ardeman.krida.core.session.SeatColorRules
+import com.ardeman.krida.core.transport.EitherTransport
 import com.ardeman.krida.core.transport.Transport
 import com.ardeman.krida.online.OnlineGuestTransport
 import com.ardeman.krida.online.OnlineHostTransport
@@ -95,12 +99,16 @@ class NearbyRoom private constructor(
     /** Through the relay rather than over Bluetooth or Wi‑Fi. */
     val online: Boolean,
     /** Nearby over Wi‑Fi/hotspot instead of BLE; ignored when [online]. */
-    val lan: Boolean = false,
+    lan: Boolean = false,
     private val transport: Transport,
     val publicRoom: Boolean = false,
     rankedRoom: Boolean = false,
     private val hostSeats: Int? = null,
 ) {
+    /** Over Wi‑Fi. A guest that finds the host on the other radio switches ([EitherTransport]). */
+    var lan by mutableStateOf(lan)
+        private set
+
     /** Online room the host marked Ranked. Guests learn it from the lobby. */
     var ranked by mutableStateOf(rankedRoom)
     /**
@@ -373,6 +381,17 @@ class NearbyRoom private constructor(
     companion object {
         /** A guest that hasn't reached the host by then gives up; online may be unreachable. */
         private const val NOT_FOUND_MS = 20_000L
+        /** A nearby guest also searches on the radio it did not pick after this long. */
+        private const val OTHER_RADIO_MS = 3_000L
+
+        private fun bluetoothAllowed(context: Context): Boolean {
+            val needed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+            } else {
+                listOf(Manifest.permission.ACCESS_FINE_LOCATION)
+            }
+            return needed.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+        }
 
         fun host(context: Context, name: String, game: Game, online: Boolean = false, lan: Boolean = false, code: String? = null, onOnlineReady: (() -> Unit)? = null, publicRoom: Boolean = false, ranked: Boolean = false, seats: Int? = null, standardRules: Boolean = false, avatar: String? = null): NearbyRoom {
             val roomCode = code ?: if (online) RoomCode.generateOnline() else RoomCode.generate()
@@ -563,10 +582,13 @@ class NearbyRoom private constructor(
             lanPort: Int = 0,
         ): NearbyRoom {
             val useLan = lan && !online
+            var wifi: LanGuestTransport? = null
+            var ble: BleGuestTransport? = null
             val transport: Transport = when {
                 online -> OnlineGuestTransport(code, reservation)
-                useLan -> LanGuestTransport(context, code, lanHost, lanPort)
-                else -> BleGuestTransport(context, code)
+                // The code does not say which radio the host is on, so a nearby guest tries both.
+                useLan -> EitherTransport(LanGuestTransport(context, code, lanHost, lanPort).also { wifi = it }, BleGuestTransport(context, code).also { ble = it })
+                else -> EitherTransport(BleGuestTransport(context, code).also { ble = it }, LanGuestTransport(context, code, lanHost, lanPort).also { wifi = it })
             }
             val room = NearbyRoom(code, isHost = false, online = online, lan = useLan, transport = transport)
             if (!online) room.avatarFiles = EmojiMotion.sharing(context.applicationContext.cacheDir)
@@ -629,8 +651,16 @@ class NearbyRoom private constructor(
             }
             room.main.postDelayed(room.notFound, NOT_FOUND_MS)
             when (transport) {
-                is BleGuestTransport -> transport.start()
-                is LanGuestTransport -> transport.start()
+                is EitherTransport -> {
+                    transport.onChosen = { radio -> room.lan = radio is LanGuestTransport }
+                    if (useLan) wifi?.start() else ble?.start()
+                    room.main.postDelayed({
+                        if (transport.searching && room.stage == Stage.SEARCHING) {
+                            // Bluetooth only when it is already allowed: no permission question mid-search.
+                            if (!useLan) wifi?.start() else if (bluetoothAllowed(context)) ble?.start()
+                        }
+                    }, OTHER_RADIO_MS)
+                }
                 is OnlineGuestTransport -> {
                     transport.onClosed = { closeCode -> room.relayClosed(closeCode) }
                     transport.start()

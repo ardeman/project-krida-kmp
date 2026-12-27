@@ -17,7 +17,8 @@ final class NearbyRoom: ObservableObject {
     /// Through the relay rather than over Bluetooth or Wi‑Fi.
     let online: Bool
     /// Nearby over Wi‑Fi/hotspot instead of BLE; ignored when `online`.
-    let lan: Bool
+    /// Over Wi‑Fi. A guest that finds the host on the other radio switches (`EitherTransport`).
+    @Published private(set) var lan: Bool
     /// Online and discoverable by matchmaking (host only).
     let publicRoom: Bool
     /// People only, with a rating at the end. A guest learns this from the lobby.
@@ -83,6 +84,8 @@ final class NearbyRoom: ObservableObject {
 
     /// A guest that hasn't reached the host by then gives up; online may be unreachable.
     private static let notFoundSeconds = 20
+    /// A nearby guest also searches on the radio it did not pick after this long.
+    private static let otherRadioSeconds = 3
 
     var failed: Bool { ![.searching, .connecting, .lobby].contains(stage) }
 
@@ -444,9 +447,13 @@ final class NearbyRoom: ObservableObject {
                      lanHost: String? = nil, lanPort: UInt16? = nil) -> NearbyRoom {
         let useLan = lan && !online
         let relay = online ? OnlineGuestTransport(code: code, reservation: reservation) : nil
-        let lanGuest = useLan ? LanGuestTransport(roomCode: code, host: lanHost, port: lanPort) : nil
-        let ble = (!online && !useLan) ? BleGuestTransport(roomCode: code) : nil
-        let transport: Transport = (relay as Transport?) ?? (lanGuest as Transport?) ?? ble!
+        // The code does not say which radio the host is on, so a nearby guest tries both.
+        let lanGuest = online ? nil : LanGuestTransport(roomCode: code, host: lanHost, port: lanPort)
+        let ble = online ? nil : BleGuestTransport(roomCode: code)
+        let either: EitherTransport? = if let lanGuest, let ble {
+            useLan ? EitherTransport(first: lanGuest, second: ble) : EitherTransport(first: ble, second: lanGuest)
+        } else { nil }
+        let transport: Transport = (relay as Transport?) ?? either!
         let room = NearbyRoom(code: code, isHost: false, online: online, lan: useLan, transport: transport)
         // Joining a room this device has a seat in asks for that seat back.
         let join = GuestJoin(
@@ -551,8 +558,16 @@ final class NearbyRoom: ObservableObject {
             relay.onClosed = { [weak room] in room?.relayClosed($0) }
             relay.start()
         }
-        lanGuest?.start()
-        ble?.start()
+        if let either, let lanGuest, let ble {
+            either.onChosen = { [weak room] radio in room?.lan = radio is LanGuestTransport }
+            // The picked radio first: the other one may ask for a permission nobody needs.
+            if useLan { lanGuest.start() } else { ble.start() }
+            Task { [weak room] in
+                try? await Task.sleep(for: .seconds(otherRadioSeconds))
+                guard either.searching, room?.stage == .searching else { return }
+                if useLan { ble.start() } else { lanGuest.start() }
+            }
+        }
         return room
     }
 }
