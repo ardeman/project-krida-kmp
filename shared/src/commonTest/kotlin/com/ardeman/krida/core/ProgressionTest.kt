@@ -124,4 +124,14 @@ class ProgressionTest {
         // 10 first + 10 wins10 + play_all + streak_7
         assertEquals(22, Achievements.ALL.size)
     }
+
+    @Test
+    fun matchesByGameLeavesOutTheOnesBefore() {
+        var state = ProgressEngine.empty()
+        for ((game, won, online) in listOf(Triple("ludo", true, false), Triple("ludo", false, true), Triple("balok", false, false))) {
+            state = ProgressEngine.apply(state, ProgressEvent.Finished(game, won, online), "2026-12-27").state
+        }
+        assertEquals(mapOf("ludo" to 2, "balok" to 1), ProgressEngine.matchesByGame(state))
+        assertEquals(mapOf("ludo" to 1), ProgressEngine.matchesByGame(state, mapOf("ludo" to 1, "balok" to 1)))
+    }
 }

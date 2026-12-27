@@ -1,0 +1,103 @@
+package com.ardeman.krida.online
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import com.ardeman.krida.account.Account
+import com.ardeman.krida.core.progress.ProgressEngine
+import com.ardeman.krida.progress.Progress
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.io.IOException
+import java.util.UUID
+
+/**
+ * Tells the relay about a player without an account, for the owner's user list ("Players without
+ * an account" in docs/protocol.md): a random id made here, the phone, and finished matches per
+ * game. Signing in removes it from the relay. Same as iOS (`PlayOnline/InstallReport.swift`).
+ */
+object InstallReport {
+    private const val PREFS = "install"
+    private const val KEY_ID = "id"
+    /** Matches from before the last sign-out; they belong to that account. */
+    private const val KEY_BEFORE = "before"
+    /** With nothing new, the relay hears again only after this long. */
+    private const val STEP_MS = 10 * 60_000L
+
+    private lateinit var prefs: SharedPreferences
+    private val main = Handler(Looper.getMainLooper())
+    private val http by lazy { OkHttpClient() }
+    private var sending = false
+    private var again = false
+    private var told: Pair<Map<String, Int>, Long>? = null
+
+    fun init(context: Context) {
+        prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        sync()
+    }
+
+    /** After a launch, a finished match, a sign-in and now and then on the menu; on the main thread. */
+    fun sync() {
+        if (!::prefs.isInitialized) return
+        if (sending) {
+            again = true
+            return
+        }
+        val saved = prefs.getString(KEY_ID, null)
+        if (Account.sessionToken != null) {
+            if (saved != null) post(buildJsonObject { put("id", saved); put("gone", true) }.toString()) { prefs.edit().remove(KEY_ID).apply() }
+            return
+        }
+        val games = ProgressEngine.matchesByGame(Progress.state, before())
+        told?.let { (last, at) -> if (saved != null && last == games && SystemClock.elapsedRealtime() - at < STEP_MS) return }
+        val id = saved ?: UUID.randomUUID().toString().also { prefs.edit().putString(KEY_ID, it).apply() }
+        val body = buildJsonObject {
+            put("id", id)
+            putJsonObject("games") { games.forEach { (game, n) -> put(game, n) } }
+        }
+        post(body.toString()) { told = games to SystemClock.elapsedRealtime() }
+    }
+
+    /** The account's matches stay the account's: only later ones count for the signed-out phone. */
+    fun signedOut() {
+        if (!::prefs.isInitialized) return
+        val counts = buildJsonObject { ProgressEngine.matchesByGame(Progress.state).forEach { (game, n) -> put(game, n) } }
+        prefs.edit().putString(KEY_BEFORE, counts.toString()).apply()
+        told = null
+        sync()
+    }
+
+    private fun before(): Map<String, Int> =
+        prefs.getString(KEY_BEFORE, null)?.let { runCatching { Json.decodeFromString<Map<String, Int>>(it) }.getOrNull() }.orEmpty()
+
+    private fun post(body: String, taken: () -> Unit) {
+        sending = true
+        val request = Request.Builder().url("${Account.API}/v1/install").header(Account.DEVICE_HEADER, Account.device)
+            .post(body.toRequestBody(Account.JSON_TYPE)).build()
+        http.newCall(request).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) = done(false)
+            override fun onResponse(call: Call, response: Response) = done(response.use { it.code } == 200)
+
+            private fun done(ok: Boolean) {
+                main.post {
+                    sending = false
+                    if (ok) taken()
+                    if (again) {
+                        again = false
+                        sync()
+                    }
+                }
+            }
+        })
+    }
+}

@@ -9,6 +9,7 @@ import com.ardeman.krida.core.progress.ProgressEngine
 import com.ardeman.krida.core.progress.ProgressEvent
 import com.ardeman.krida.core.progress.ProgressState
 import com.ardeman.krida.core.progress.Progression
+import com.ardeman.krida.online.InstallReport
 import java.time.LocalDate
 import java.util.UUID
 
@@ -56,6 +57,7 @@ object Progress {
         lastCardStars = delta.starsGained
         commit(delta.state)
         StarSync.grant("finish:$gameId:${UUID.randomUUID()}", delta)
+        InstallReport.sync()
         return delta
     }
 

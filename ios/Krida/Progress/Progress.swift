@@ -52,6 +52,7 @@ final class ProgressStore: ObservableObject {
         lastCardStars = delta.starsGained
         commit(delta.state)
         StarSync.shared.grant(key: "finish:\(gameId):\(UUID().uuidString)", delta: delta)
+        InstallReport.shared.sync()
         return delta
     }
 

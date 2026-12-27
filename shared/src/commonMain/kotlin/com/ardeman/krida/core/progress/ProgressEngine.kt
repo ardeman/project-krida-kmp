@@ -367,6 +367,12 @@ object ProgressEngine {
         return MatchStats(online + localWins + count(false, false), onlineWins + localWins, online, onlineWins)
     }
 
+    /** Finished matches per game, online and local together, less those already in [before]. */
+    fun matchesByGame(state: ProgressState, before: Map<String, Int> = emptyMap()): Map<String, Int> =
+        state.matchCounts.entries.groupBy({ it.key.substringBefore(':') }, { it.value })
+            .mapValues { (game, counts) -> counts.sum() - (before[game] ?: 0) }
+            .filterValues { it > 0 }
+
     fun lifetimeWin(state: ProgressState, gameId: String): Int = state.lifetimeWins[gameId] ?: 0
 
     fun lifetimePlayedCount(state: ProgressState): Int = state.lifetimePlayed.size

@@ -248,6 +248,7 @@ import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.Theme
 import kotlinx.coroutines.delay
 import com.ardeman.krida.online.GamesPlayedSender
+import com.ardeman.krida.online.InstallReport
 import com.ardeman.krida.core.session.GamesPlayed
 import com.ardeman.krida.online.PlayersOnline
 
@@ -378,6 +379,7 @@ class MainActivity : ComponentActivity() {
         com.ardeman.krida.progress.Progress.init(this)
         if (Account.user != null) com.ardeman.krida.progress.StarSync.sync()
         GamesPlayedSender.init(this)
+        InstallReport.init(this)
         AppUpdate.bind(appUpdateLauncher)
         // Language and theme changes recreate this activity with its original launch intent.
         // Apply a room link only on the initial launch so leaving it is not undone later.
@@ -2257,6 +2259,7 @@ private fun GameCard(
     LaunchedEffect(Unit) {
         while (true) {
             GamesPlayedSender.send()
+            InstallReport.sync()
             PlayersOnline.refresh()
             delay(60_000)
         }

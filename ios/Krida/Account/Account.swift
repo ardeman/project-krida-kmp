@@ -402,6 +402,7 @@ final class Account: NSObject, ObservableObject {
         Push.shared.upload()
         StarSync.shared.sync()
         PlusStore.shared.syncWithAccount()
+        InstallReport.shared.sync()
     }
 
     private func clear() {
@@ -420,12 +421,13 @@ final class Account: NSObject, ObservableObject {
         Self.saveToken(nil)
         UserDefaults.standard.removeObject(forKey: Self.userKey)
         StarSync.shared.signedOut()
+        InstallReport.shared.signedOut()
         PlusStore.shared.syncWithAccount()
     }
 
     /// This phone for the owner's user list: "ios;model;os;app" (docs/protocol.md). The model is
     /// Apple's identifier, such as "iPhone18,3"; the relay knows its shop name.
-    private static let device: String = {
+    static let device: String = {
         var system = utsname()
         uname(&system)
         let machine = withUnsafeBytes(of: &system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }

@@ -63,12 +63,12 @@ object Account {
     internal val API = Krida.RELAY_URL.replaceFirst("ws", "http")
     internal val JSON_TYPE = "application/json".toMediaType()
 
-    private const val DEVICE_HEADER = "X-Krida-Device"
+    internal const val DEVICE_HEADER = "X-Krida-Device"
 
     private lateinit var app: Context
 
     /** This phone for the owner's user list: "android;model;os;app" (docs/protocol.md). */
-    private val device: String by lazy {
+    internal val device: String by lazy {
         val maker = Build.MANUFACTURER.orEmpty().replaceFirstChar { it.uppercase() }
         val model = Build.MODEL.orEmpty()
         val name = if (model.startsWith(maker, ignoreCase = true)) model else "$maker $model"
@@ -392,6 +392,7 @@ object Account {
         prefs().edit().putString(KEY_TOKEN, session).putString(KEY_USER, signedIn.toString()).apply()
         com.ardeman.krida.progress.StarSync.sync()
         com.ardeman.krida.progress.PlusStore.syncWithAccount()
+        com.ardeman.krida.online.InstallReport.sync()
     }
 
     private fun clear() {
@@ -409,6 +410,7 @@ object Account {
         savingProfile = false
         prefs().edit().remove(KEY_TOKEN).remove(KEY_USER).apply()
         com.ardeman.krida.progress.StarSync.signedOut()
+        com.ardeman.krida.online.InstallReport.signedOut()
         com.ardeman.krida.progress.PlusStore.syncWithAccount()
     }
 

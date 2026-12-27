@@ -2010,6 +2010,7 @@ private struct GameCard: View {
         .task {
             while !Task.isCancelled {
                 GamesPlayedSender.shared.send()
+                InstallReport.shared.sync()
                 await PlayersOnline.shared.refresh()
                 guard (try? await Task.sleep(for: .seconds(60))) != nil else { return }
             }
