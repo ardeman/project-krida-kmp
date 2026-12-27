@@ -52,7 +52,7 @@ App Store metadata must not name other platforms (Guideline 2.3.10 — Bedug rej
 >
 > Kata Berantai: 2–8 pemain. Sebut kata yang diawali huruf terakhir kata sebelumnya dan sesuai kategorinya, dalam 15 detik. Kehabisan waktu, nyawamu berkurang. Bisa memakai kata bahasa Indonesia, Inggris, atau keduanya.
 >
-> Urut Angka: 2–6 pemain. Buka kartu tertutup berurutan mulai dari 1. Salah satu, semuanya tertutup lagi dan giliran pindah. Letak kartu tidak berubah, jadi ingat baik-baik.
+> Urut Angka: 2–6 pemain. Buka kartu tertutup berurutan mulai dari 1. Salah sekali, semuanya tertutup lagi dan giliran pindah. Letak kartu tidak berubah, jadi ingat baik-baik.
 >
 > CARA MAIN
 > • Lawan komputer: pilih tingkat kesulitan (congklak) atau isi kursi dengan komputer.
