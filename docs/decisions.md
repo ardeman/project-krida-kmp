@@ -845,7 +845,7 @@ Admin, Partner or Player. Beside it stands what the page is about: tester points
 A page of its own (`/dashboard/`, `/en/dashboard/`), named Dashboard, shows the owner, not other admins, app usage and store money: accounts, active accounts, Plus
 subscribers, Remove ads, games started, buyer payments, tax, store proceeds, and Partner share. It uses data the relay already has,
 verified store orders, and one daily total per game. Amounts stay empty when the store did not send them. Phones still send no identifier with game counts, so players
-without an account are not counted as people. Admin sign-in lands on the dashboard and its tab comes
+without an account were not counted as people until the user list took them in (below). Admin sign-in lands on the dashboard and its tab comes
 first; admins who are not the owner go on to the tester page.
 
 ### Registered users for the owner (owner, 2026-12-24)
@@ -854,7 +854,13 @@ A page of its own (`/dashboard/user/`, `/en/dashboard/users/`), linked from the 
 registered players for the owner only: name, sign-in method, joined, last active, Plus, and the phone
 model, OS and app version. It has search and filters, and the relay answers 50 players at a time. The
 Dashboard itself stays totals only. The apps send the phone details only while signed in; they are
-kept with the session and deleted with it. Players without an account are not listed.
+kept with the session and deleted with it.
+Players without an account are listed too, with the games each player has played (owner, 2026-12-27;
+until then they were left out). While signed out, app versions after 1.0.24 send a random id made for
+this, the phone, and finished matches per game; the page tells them apart by four letters of the id.
+Signing in deletes that row, so nobody is listed twice and the id is never tied to an account; unused
+rows go after 180 days. An account's games come from the progress it already syncs. Matches played
+before a sign-out stay with the account.
 Since 2026-12-27 the list shows the time of last access, and a session without phone details gets its
 platform (Android or iOS) from the app's own HTTP client name, so older app versions fill in too.
 The page opens sorted by last active, most recent first (owner, 2026-12-27); the relay's own

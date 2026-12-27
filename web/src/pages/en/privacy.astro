@@ -22,7 +22,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
     <article class="doc doc-wide">
       <h1>Privacy Policy</h1>
-      <p class="doc-date">Effective 25 December 2026</p>
+      <p class="doc-date">Effective 28 December 2026</p>
 
       <p>
         Krida is a collection of board games for Android and iPhone, made by Ardeman. This page explains what data
@@ -39,6 +39,8 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
           a history of games.</li>
         <li>To show how often each game is played, the app sends the number of games it started, per game, with
           nothing that identifies you or your device.</li>
+        <li>If you play without an account, app versions after 1.0.24 send a random ID, your device model and the
+          number of matches per game, so we know how many people use Krida and what they play.</li>
         <li>Ads in Krida are provided by Google AdMob, which collects some device data as described below.</li>
         <li>Payments are processed by Google Play or the App Store; we never see your payment details.</li>
         <li>If you send a test note on the site, we store the name, email, device type, and the text of that note.</li>
@@ -113,6 +115,19 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         are sent; no account, name, device ID, or location. The relay keeps a running total and a total per
         day for each game, not who played. While sending, the relay sees your IP address, which it uses only to limit how much one
         address can add and does not store.
+      </p>
+
+      <h2 id="without-account">Playing without an account</h2>
+      <p>
+        From versions after 1.0.24, while you are not signed in, the app sends the relay: a random ID the app makes only
+        for this, your device model, operating system version, app version, and the number of finished matches per game,
+        including ones played offline. The relay also keeps when that ID was first and last seen. We use this to know
+        how many people use Krida, which devices to support, and which games are played. Only Krida's owner can see it.
+      </p>
+      <p>
+        The ID is not your advertising ID or device ID, carries no name or contact, is not shared, and is not used for
+        ads. When you sign in, this data is deleted from the relay and is not linked to your account. If the app is no
+        longer used or is uninstalled, the data is deleted 180 days after it was last seen.
       </p>
 
       <h2>Ads (Google AdMob)</h2>
@@ -209,8 +224,8 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         While you are signed in, the app also sends your device model (for example "iPhone 17"), operating system
         version and Krida app version. We keep them with your session to know which devices to support and to help when
         something goes wrong. Only Krida's owner can see them, together with your display name, avatar, sign-in method, the date
-        the account was created, when it was last active, whether the app is open or in a game right now, and Plus status. This device data is deleted when you sign out,
-        when your session ends, or when you delete your account. Without an account, it is not sent to us.
+        the account was created, when it was last active, whether the app is open or in a game right now, the number of matches per game, and Plus status. This device data is deleted when you sign out,
+        when your session ends, or when you delete your account. For players without an account, see <a href="#without-account">Playing without an account</a>.
       </p>
       <p>
         A signed-in account gets a friend code. When you or another player adds the other by code or friend link,
@@ -226,7 +241,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
       <p>
         Signed-in play also keeps a progress ledger on the relay (XP, stars, daily missions, login streak,
         achievement IDs and counts of games and wins by game and online or local mode) and a cosmetics locker (owned and equipped look ids) so the same balance and looks
-        show on every phone. Guests keep progress and cosmetics only on the device. Deleting the account
+        show on every phone. Guests keep progress and cosmetics only on the device, except the match counts described in <a href="#without-account">Playing without an account</a>. Deleting the account
         removes the ledger and cosmetics with it. A ranked online game also stores a per-game rating.
         Your display name and rating can appear on the in-app leaderboard (global, or friends only).
       </p>
@@ -243,7 +258,8 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
       <h2>Deleting data</h2>
       <p>
-        Without an account, uninstalling the app deletes all Krida data on your device; an account is deleted from
+        Without an account, uninstalling the app deletes all Krida data on your device; the data on the relay described in
+        <a href="#without-account">Playing without an account</a> is deleted 180 days later. An account is deleted from
         the app as described above. Data Google
         collects for ads is managed by Google; you can manage it in your device's ad settings or your Google account.
         To delete a test note, email the address in Contact.
