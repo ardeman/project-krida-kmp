@@ -29,6 +29,7 @@ import {
 } from "./stars";
 import { TESTER_FRAME, UJI_REDEEM_SCHEMA, issueLinkCode, noteGoogleEmail, testerGameUser } from "./uji-redeem";
 import { tellOwner } from "./testers";
+import { INSTALL_TTL_MS, INSTALLS_SCHEMA, saveInstall } from "./installs";
 import { appPlatform, ensureDeviceColumns, parseDevice, saveDevice } from "./users";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
@@ -87,6 +88,7 @@ const SCHEMA = [
   // Phase 3 cosmetics ownership + equipped loadout (JSON CosmeticsState).
   `CREATE TABLE IF NOT EXISTS cosmetics (
      user_id TEXT PRIMARY KEY, snapshot TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
+  ...INSTALLS_SCHEMA,
   ...PUSH_SCHEMA,
   ...RANKED_SCHEMA,
   ...PARTNER_SCHEMA,
@@ -126,7 +128,7 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   const ranked = path === "/v1/ranked" || path.startsWith("/v1/ranked/");
   const plus = path === "/v1/plus" || path.startsWith("/v1/plus/");
   const cups = path === "/v1/cups" || path.startsWith("/v1/cups/");
-  if (path !== "/v1/me" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked && !plus && !cups && path !== "/v1/merch" && path !== "/v1/partner/remove-ads" && path !== "/v1/remove-ads" && path !== "/v1/partner/claim" && path !== "/v1/uji-link/code") return null;
+  if (path !== "/v1/me" && path !== "/v1/install" && !path.startsWith("/v1/auth/") && !friends && !invites && !progress && !cosmetics && !ranked && !plus && !cups && path !== "/v1/merch" && path !== "/v1/partner/remove-ads" && path !== "/v1/remove-ads" && path !== "/v1/partner/claim" && path !== "/v1/uji-link/code") return null;
   const db = env.DB;
   if (!db) return fail(503, "accounts_unavailable");
   try {
@@ -138,6 +140,10 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   }
 
   const method = request.method;
+  if (path === "/v1/install" && method === "POST") {
+    // The phone of a player without an account (src/installs.ts).
+    return await saveInstall(db, await body(request), request.headers.get("X-Krida-Device")) ? json({ ok: true }) : fail(400, "bad_request");
+  }
   if (path === "/v1/auth/google/start" && method === "GET") return googleStart(env, db, url);
   if (path === "/v1/auth/google/callback" && method === "GET") return googleCallback(env, db, url);
   if (path === "/v1/auth/exchange" && method === "POST") return exchange(db, await body(request));
@@ -648,6 +654,7 @@ export async function cleanUpAccounts(env: Env): Promise<void> {
   const ttl = Number(env.SESSION_TTL_MS) || SESSION_TTL_MS;
   await db.batch([
     db.prepare("DELETE FROM sessions WHERE COALESCE(last_used, created_at) < ?").bind(now - ttl),
+    db.prepare("DELETE FROM installs WHERE seen < ?").bind(now - INSTALL_TTL_MS),
     db.prepare("DELETE FROM push_tokens WHERE session NOT IN (SELECT token_hash FROM sessions)"),
     db.prepare("DELETE FROM auth_pending WHERE expires < ?").bind(now),
     db.prepare("DELETE FROM uji_email_codes WHERE expires < ?").bind(now),

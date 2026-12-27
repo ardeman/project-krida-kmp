@@ -785,18 +785,28 @@ as "Android Emulator"), so it goes with sign-out, expiry and account deletion. A
 request from a session with no platform yet stores just that, read from the app's `User-Agent` (`okhttp/…` or
 `Krida/… CFNetwork/…`).
 
-`POST /v1/testers/users` (owner only; other staff get `owner_required`, 403) lists registered
-players, 50 at a time. Body, all optional: `q` (part of a name or phone model),
-`platform` (`android`, `ios`, `unknown`), `provider` (`google`, `apple`), `activity` (`7`, `30` days,
+### Players without an account
+
+`POST /v1/install`, from apps after 1.0.24 while signed out: `{id, games: {ludo: 3}}` with the same
+`X-Krida-Device` header. `id` is a random lowercase UUID v4 the app makes for this; `games` holds the
+finished matches so far per game, as totals, so sending twice changes nothing. Unknown games and
+bad counts are left out; a bad id or phone is `bad_request` (400). The app sends it at launch, after
+each finished match, and at most every 10 minutes on the menu. Once signed in it sends `{id, gone: true}`, which
+deletes the row, and forgets the id. Rows unused for 180 days are deleted.
+
+`POST /v1/testers/users` (owner only; other staff get `owner_required`, 403) lists players, with an
+account or without one, 50 at a time. Body, all optional: `q` (part of a name or phone model),
+`platform` (`android`, `ios`, `unknown`), `provider` (`google`, `apple`, `none` without an account, `account` for either sign-in), `activity` (`7`, `30` days,
 or `idle` for none in 30 days), `plus: true`, `sort`
 (`joined`, the default, `active`, both newest first, `name`, or `joined_asc`, `active_asc`,
 `name_desc`), and `cursor`, which belongs to the same `sort`. It answers `{users: [{name, provider,
-avatar, created, active, online, playing, platform, model, os, app, plus, plusTest}], next, total, more}`: times in ms, `active` the last signed-in request (to within 10 minutes), null
+avatar, created, active, online, playing, platform, model, os, app, plus, plusTest, games, tag?}], next, total, more}`: times in ms, `active` the last signed-in request (to within 10 minutes), null
 without a session, phone fields null when not known. `avatar` is what the app shows: a mix, the Google
 picture URL the player chose, or the account's default mix. `next` is the cursor of the next page or null;
 `online`: the app is open now, that is, its invites inbox socket is open (up to 1.0.21 a
 board or lobby closes it); `playing`: one of its sockets last sent `status` with `playing: true`.
-Neither is stored in the database. `plusTest` marks a Plus bought in a store's test mode; `plus` and the
+Neither is stored in the database. `games` is finished matches per game id; 0 means played before matches were
+counted. A player without an account has `provider: "none"`, an empty name, and `tag`, the first four characters of its id. `plusTest` marks a Plus bought in a store's test mode; `plus` and the
 `plus` filter leave it out. `total` comes with the first page only and stops at 1000, with `more: true` beyond that. A bad
 value is `bad_request` (400).
 

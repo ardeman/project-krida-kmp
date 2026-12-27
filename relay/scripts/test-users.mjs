@@ -13,8 +13,9 @@ async function load(name) {
   return import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 }
 const { appPlatform, parseDevice, ensureDeviceColumns, saveDevice, usersPage, USERS_PAGE, USERS_COUNT_MAX } = await load("users");
+const { INSTALLS_SCHEMA, INSTALL_TTL_MS, saveInstall } = await load("installs");
 const { handleTesters } = await load("testers");
-const { handleAccounts } = await load("accounts");
+const { cleanUpAccounts, handleAccounts } = await load("accounts");
 
 const DAY = 86_400_000;
 const NOW = Date.parse("2026-12-24T12:00:00Z");
@@ -39,11 +40,13 @@ const TABLES = `CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT, provider TEX
   CREATE INDEX users_created ON users (created_at);
   CREATE TABLE push_tokens (token TEXT, user_id TEXT);
   CREATE INDEX push_tokens_user ON push_tokens (user_id);
-  CREATE TABLE plus (user_id TEXT PRIMARY KEY, status TEXT, period_end INTEGER, test INTEGER);`;
+  CREATE TABLE plus (user_id TEXT PRIMARY KEY, status TEXT, period_end INTEGER, test INTEGER);
+  CREATE TABLE progress (user_id TEXT PRIMARY KEY, snapshot TEXT, updated_at INTEGER);`;
 
 async function database() {
   const raw = new DatabaseSync(":memory:");
   raw.exec(TABLES);
+  INSTALLS_SCHEMA.forEach((sql) => raw.exec(sql));
   const db = d1(raw);
   await ensureDeviceColumns(db);
   await ensureDeviceColumns(db); // Safe to run again.
@@ -86,7 +89,7 @@ test("search, filters and the newest phone", async () => {
   assert.deepEqual([all.total, all.more, all.next], [4, false, null]);
   assert.deepEqual(all.users[1], {
     name: "Ayu", provider: "google", created: NOW - 3 * DAY, active: NOW,
-    platform: "android", model: "Google Pixel 9a", os: "16", app: "1.0.22", avatar: "1-8-0", online: false, playing: false, plus: false, plusTest: false,
+    platform: "android", model: "Google Pixel 9a", os: "16", app: "1.0.22", avatar: "1-8-0", online: false, playing: false, plus: false, plusTest: false, games: {},
   });
   assert.deepEqual(await names({}), ["Budi 100%", "Ayu", "Dewi", "Citra"]);
   assert.deepEqual(await names({ q: "AY" }), ["Ayu"]);
@@ -300,4 +303,78 @@ test("each player comes with the avatar the app shows", async () => {
   // The last two match Avatar.defaultMix in shared/ (AvatarTest).
   assert.deepEqual(users.map((u) => u.avatar), ["3-1-13", photo, "0-0-12", "9-0-2"]);
   assert.ok(users.every((u) => !("picture" in u) && !("id" in u)));
+});
+
+const PHONE = "00000000-0000-4000-8000-000000000001";
+const id = (n) => `${n.toString(16).padStart(4, "0")}0000-0000-4000-8000-000000000000`;
+
+test("players without an account are listed with their phone and games", async () => {
+  const { raw, db } = await database();
+  raw.prepare("INSERT INTO users (id,name,provider,created_at) VALUES ('a','Ayu','google',?)").run(NOW - 9 * DAY);
+  raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at) VALUES ('s','a',?)").run(NOW - DAY);
+  raw.prepare("INSERT INTO progress VALUES ('a',?,0)").run(JSON.stringify({
+    lifetimePlayed: ["ludo", "balok", "chess"], matchCounts: { "ludo:local:win": 2, "ludo:online:other": 3, "chess:local:win": 1 } }));
+  const phone = "android;Google Pixel 9a;16;1.0.25";
+  assert.equal(await saveInstall(db, { id: id(0xab12), games: { congklak: 4, chess: 2, ludo: -1, balok: 1.5 } }, phone, NOW - 2 * DAY), true);
+  assert.equal(await saveInstall(db, { id: id(2), games: {} }, "ios;iPhone18,3;27.2;1.0.25", NOW - 40 * DAY), true);
+  const page = await usersPage(db, { sort: "active" }, NOW, async (user) => (assert.equal(user, "a"), { online: true, playing: false }));
+  assert.deepEqual(page.users.map((u) => [u.name, u.provider, u.tag, u.platform, u.model, u.games, u.online]), [
+    ["Ayu", "google", undefined, null, null, { ludo: 5, balok: 0 }, true],
+    ["", "none", "AB12", "android", "Google Pixel 9a", { congklak: 4 }, false],
+    ["", "none", "0002", "ios", "iPhone 17", {}, false],
+  ]);
+  const tags = async (input) => (await usersPage(db, input, NOW)).users.map((u) => u.tag ?? u.name);
+  assert.deepEqual(await tags({ provider: "none", sort: "active" }), ["AB12", "0002"]);
+  assert.deepEqual(await tags({ provider: "account" }), ["Ayu"]);
+  assert.deepEqual(await tags({ q: "ab12" }), ["AB12"]);
+  assert.deepEqual(await tags({ q: "pixel" }), ["AB12"]);
+  assert.deepEqual(await tags({ platform: "ios" }), ["0002"]);
+  assert.deepEqual(await tags({ activity: "7", sort: "active" }), ["Ayu", "AB12"]);
+  assert.deepEqual(await tags({ activity: "idle" }), ["0002"]);
+  assert.equal((await tags({ sort: "name" }))[0], "Ayu");
+  assert.equal((await tags({ sort: "name_desc" })).at(-1), "Ayu");
+  assert.deepEqual(await tags({ plus: true }), []);
+});
+
+test("accounts and players without one page together, in every sort", async () => {
+  const { raw, db } = await database();
+  for (let i = 0; i < 90; i++) {
+    raw.prepare("INSERT INTO users (id,name,provider,created_at) VALUES (?,?,'google',?)").run(`u${i}`, `P${i % 7}`, NOW - (i % 9) * DAY);
+    await saveInstall(db, { id: id(i), games: {} }, "ios;iPhone18,3;27.2;1.0.25", NOW - (i % 9) * DAY);
+  }
+  for (const sort of ["joined", "joined_asc", "active", "active_asc", "name", "name_desc"]) {
+    let cursor, count = 0;
+    const tags = new Set();
+    do {
+      const page = await usersPage(db, { sort, cursor }, NOW);
+      for (const u of page.users) { count++; if (u.tag) tags.add(u.tag); }
+      cursor = page.next;
+    } while (cursor);
+    assert.deepEqual([count, tags.size], [180, 90], sort);
+  }
+});
+
+test("POST /v1/install keeps one row per app, and signing in or time removes it", async () => {
+  const url = new URL("https://example.org/v1/install");
+  const post = async (value, device = "android;Google Pixel 9a;16;1.0.25") => (await handleAccounts(new Request(url, {
+    method: "POST", body: JSON.stringify(value), headers: device ? { "X-Krida-Device": device } : {},
+  }), env, url)).status;
+  const rows = () => raw.prepare("SELECT id, games FROM installs").all().map((r) => ({ ...r }));
+  assert.equal(await post({ id: PHONE, games: { ludo: 1 } }), 200);
+  assert.equal(await post({ id: PHONE, games: { ludo: 2 } }), 200);
+  assert.deepEqual(rows(), [{ id: PHONE, games: '{"ludo":2}' }]);
+  const seen = () => raw.prepare("SELECT seen FROM installs").get().seen;
+  const before = seen();
+  await new Promise((r) => setTimeout(r, 5));
+  await post({ id: PHONE, games: { ludo: 2 } }); // Nothing new so soon: not written.
+  assert.equal(seen(), before);
+  for (const bad of [{}, { id: "x" }, { id: 5 }, { id: PHONE.toUpperCase() + "'" }]) assert.equal(await post(bad), 400);
+  assert.equal(await post({ id: PHONE }, null), 400);
+  assert.equal(await post({ id: PHONE, gone: true }, null), 200);
+  assert.deepEqual(rows(), []);
+
+  await saveInstall(env.DB, { id: id(1) }, "ios;iPhone18,3;27.2;1.0.25", Date.now() - INSTALL_TTL_MS - 1000);
+  await saveInstall(env.DB, { id: id(2) }, "ios;iPhone18,3;27.2;1.0.25", Date.now() - INSTALL_TTL_MS + 60_000);
+  await cleanUpAccounts(env);
+  assert.deepEqual(rows().map((r) => r.id), [id(2)]);
 });

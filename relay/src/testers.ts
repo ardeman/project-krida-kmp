@@ -12,6 +12,7 @@ import {
 import { backfillAppleOrders, backfillPlayOrders, backfillPlusTests, ensurePlusTest } from "./plus";
 import { ensureOrders } from "./orders";
 import { usageReport, type GameUsage } from "./usage";
+import { INSTALLS_SCHEMA } from "./installs";
 import { ensureDeviceColumns, usersPage } from "./users";
 /**
  * Tester ledger for the marketing site (`/uji/`, `/ajak/`, and the EN paths).
@@ -1218,7 +1219,9 @@ async function postUsers(request: Request, env: TesterEnv): Promise<Response> {
   if (!("owner" in actor)) return json({ error: "owner_required" }, 403);
   const input = await request.json<Record<string, unknown>>().catch(() => null);
   if (!input || typeof input !== "object") return json({ error: "bad_request" }, 400);
-  devicesReady ??= ensureDeviceColumns(env.DB!).catch((e) => {
+  devicesReady ??= Promise.all([
+    ensureDeviceColumns(env.DB!), env.DB!.batch(INSTALLS_SCHEMA.map((sql) => env.DB!.prepare(sql))),
+  ]).then(() => undefined).catch((e) => {
     devicesReady = undefined;
     throw e;
   });

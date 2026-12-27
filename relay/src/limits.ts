@@ -9,7 +9,7 @@ import { logError, logLimited } from "./log";
 export interface LimitsEnv {
   /** All requests of one address. Optional, so a relay without the bindings still works. */
   REQUEST_LIMIT?: RateLimit;
-  /** Requests that make the relay call Apple or Google, or open a sign-in. */
+  /** Requests that make the relay call Apple or Google, open a sign-in, or name an app without an account. */
   COSTLY_LIMIT?: RateLimit;
 }
 
@@ -28,7 +28,9 @@ const BODY: Record<string, number> = {
 };
 
 const isCostly = (path: string) =>
-  path.startsWith("/v1/auth/") || path === "/v1/plus/verify" || path === "/v1/partner/remove-ads" || path === "/v1/remove-ads";
+  path.startsWith("/v1/auth/") || path === "/v1/plus/verify" || path === "/v1/partner/remove-ads" || path === "/v1/remove-ads" ||
+  // Each one may add a row to the owner's list.
+  path === "/v1/install";
 
 /** The caller's address; for IPv6 its /64, since one phone or home holds that whole block. */
 export function addressKey(ip: string): string {

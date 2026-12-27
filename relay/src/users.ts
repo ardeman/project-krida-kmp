@@ -1,10 +1,11 @@
 /**
- * Registered players for the owner: `POST /v1/testers/users` (docs/protocol.md), and the
- * phone each signed-in session reports. The search text travels in the body, so names never
+ * Players for the owner, with an account or without one (src/installs.ts): `POST
+ * /v1/testers/users` (docs/protocol.md), and the phone each signed-in session reports. The search text travels in the body, so names never
  * end up in a URL.
  */
 import { defaultMix, resolvedAvatar } from "./avatar";
 import type { Presence } from "./inbox";
+import { gamesOfProgress, parseGames } from "./installs";
 import { APPLE_MODELS } from "./apple-models";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -61,26 +62,34 @@ export function saveDevice(db: D1Database, tokenHash: string, device: Device) {
   ).bind(device.platform, device.model, device.os, device.app, tokenHash).run();
 }
 
+/** Accounts, and apps without one: provider "none", no name, their own phone, games and last use. */
+const PLAYERS = `(
+  SELECT id, name, provider, avatar, picture, created_at,
+    NULL AS seen, NULL AS i_platform, NULL AS i_model, NULL AS i_os, NULL AS i_app, NULL AS i_games FROM users
+  UNION ALL
+  SELECT id, '', 'none', '', NULL, created_at, seen, platform, model, os, app, games FROM installs) u`;
 const USED = "COALESCE(s.last_used, s.created_at)";
 /** The phone used last, among the sessions that named one. */
 const PHONE = `LEFT JOIN sessions d ON d.token_hash = (
   SELECT s.token_hash FROM sessions s WHERE s.user_id = u.id AND s.platform IS NOT NULL
   ORDER BY ${USED} DESC LIMIT 1)`;
 /** Only iPhones and iPads store a push token, so one tells the platform of an older app. */
-const PLATFORM = `COALESCE(d.platform, CASE WHEN EXISTS (SELECT 1 FROM push_tokens p WHERE p.user_id = u.id) THEN 'ios' END)`;
+const PLATFORM = `COALESCE(u.i_platform, d.platform, CASE WHEN EXISTS (SELECT 1 FROM push_tokens p WHERE p.user_id = u.id) THEN 'ios' END)`;
 /** 1 for a running Plus, 2 for one bought in a store's test mode, null without one. */
 const PLUS = `(SELECT CASE WHEN x.test = 1 THEN 2 ELSE 1 END FROM plus x WHERE x.user_id = u.id AND x.status IN ('active', 'grace')
   AND (x.period_end IS NULL OR x.period_end > ?))`;
 
-const ACTIVE = `(SELECT MAX(${USED}) FROM sessions s WHERE s.user_id = u.id)`;
+const ACTIVE = `COALESCE(u.seen, (SELECT MAX(${USED}) FROM sessions s WHERE s.user_id = u.id))`;
+/** Players without an account have no name and come after everyone who has one. */
+const NAME = "CASE WHEN u.provider = 'none' THEN '\uffff' ELSE u.name END COLLATE NOCASE";
 /** What a page can be sorted by; the id settles ties. Signed-out players count as least active. */
 const SORTS: Record<string, { key: string; dir: "ASC" | "DESC"; text?: boolean }> = {
   joined: { key: "u.created_at", dir: "DESC" },
   joined_asc: { key: "u.created_at", dir: "ASC" },
   active: { key: `COALESCE(${ACTIVE}, 0)`, dir: "DESC" },
   active_asc: { key: `COALESCE(${ACTIVE}, 0)`, dir: "ASC" },
-  name: { key: "u.name COLLATE NOCASE", dir: "ASC", text: true },
-  name_desc: { key: "u.name COLLATE NOCASE", dir: "DESC", text: true },
+  name: { key: NAME, dir: "ASC", text: true },
+  name_desc: { key: NAME, dir: "DESC", text: true },
 };
 
 interface Row {
@@ -97,6 +106,7 @@ interface Row {
   os: string | null;
   app: string | null;
   plus: number | null;
+  games: string | null;
 }
 
 const OFFLINE: Presence = { online: false, playing: false };
@@ -119,8 +129,10 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
 
   if (q) {
     const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
-    where.push("(u.name LIKE ? ESCAPE '\\' OR d.model LIKE ? ESCAPE '\\')");
-    args.push(like, like);
+    // The page shows the first four characters of an app's id, to tell them apart.
+    const tag = /^[0-9a-f]{4}$/i.test(q);
+    where.push(`(u.name LIKE ? ESCAPE '\\' OR COALESCE(u.i_model, d.model) LIKE ? ESCAPE '\\'${tag ? " OR (u.provider = 'none' AND u.id LIKE ?)" : ""})`);
+    args.push(like, like, ...(tag ? [`${q}%`] : []));
     phone = true;
   }
   if (platform) {
@@ -133,14 +145,14 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
     }
   }
   if (provider) {
-    if (provider !== "google" && provider !== "apple") return null;
-    where.push("u.provider = ?");
-    args.push(provider);
+    if (!["google", "apple", "none", "account"].includes(provider)) return null;
+    where.push(provider === "account" ? "u.provider != ?" : "u.provider = ?");
+    args.push(provider === "account" ? "none" : provider);
   }
   if (activity) {
     const days = { "7": 7, "30": 30, idle: 30 }[activity];
     if (!days) return null;
-    where.push(`${activity === "idle" ? "NOT " : ""}EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.id AND ${USED} > ?)`);
+    where.push(`COALESCE(${ACTIVE}, 0) ${activity === "idle" ? "<=" : ">"} ?`);
     args.push(now - days * DAY_MS);
   }
   if (input.plus === true) {
@@ -151,7 +163,7 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
   const filter = (list: string[]) => (list.length ? `WHERE ${list.join(" AND ")}` : "");
   // Counted once, with the first page.
   const count = cursor ? null : db.prepare(
-    `SELECT COUNT(*) AS n FROM (SELECT 1 FROM users u ${phone ? PHONE : ""} ${filter(where)} LIMIT ${USERS_COUNT_MAX + 1})`,
+    `SELECT COUNT(*) AS n FROM (SELECT 1 FROM ${PLAYERS} ${phone ? PHONE : ""} ${filter(where)} LIMIT ${USERS_COUNT_MAX + 1})`,
   ).bind(...args).first<{ n: number }>();
 
   const pageWhere = [...where];
@@ -166,19 +178,24 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
     db.prepare(
       `SELECT ${sort.key} AS key, u.id, u.name, u.provider, u.avatar, u.picture, u.created_at AS created,
          ${ACTIVE} AS active,
-         ${PLATFORM} AS platform, d.model, d.os, d.app, ${PLUS} AS plus
-       FROM users u ${PHONE} ${filter(pageWhere)}
+         ${PLATFORM} AS platform, COALESCE(u.i_model, d.model) AS model, COALESCE(u.i_os, d.os) AS os,
+         COALESCE(u.i_app, d.app) AS app, u.i_games AS games, ${PLUS} AS plus
+       FROM ${PLAYERS} ${PHONE} ${filter(pageWhere)}
        ORDER BY ${sort.key} ${sort.dir}, u.id ${sort.dir} LIMIT ${USERS_PAGE + 1}`,
     ).bind(now, ...pageArgs).all<Row>(),
     count,
   ]);
   const list = rows.results.slice(0, USERS_PAGE);
   const last = list[list.length - 1];
+  const accounts = list.filter((u) => u.provider !== "none").map((u) => u.id);
+  const progress = new Map(accounts.length ? (await db.prepare(
+    `SELECT user_id, snapshot FROM progress WHERE user_id IN (${accounts.map(() => "?").join()})`,
+  ).bind(...accounts).all<{ user_id: string; snapshot: string }>()).results.map((row) => [row.user_id, row.snapshot]) : []);
   // Opening the inbox notes activity at least once a day, so only recent players are asked about.
-  const current = await Promise.all(list.map((u) => (u.active !== null && u.active > now - 2 * DAY_MS ? presence(u.id) : OFFLINE)));
+  const current = await Promise.all(list.map((u) => (u.provider !== "none" && u.active !== null && u.active > now - 2 * DAY_MS ? presence(u.id) : OFFLINE)));
   return {
-    // Account ids stay here, except inside the cursor.
-    users: list.map(({ id, key: _, plus, avatar, picture, ...user }, i) => ({ ...user, model: user.model && readableModel(user.model), avatar: resolvedAvatar(avatar ?? "", picture) ?? defaultMix(id), online: current[i].online, playing: current[i].playing, plus: plus === 1, plusTest: plus === 2 })),
+    // Ids stay here, except inside the cursor and the short tag of an app without an account.
+    users: list.map(({ id, key: _, plus, avatar, picture, games, ...user }, i) => ({ ...user, ...(user.provider === "none" ? { tag: id.slice(0, 4).toUpperCase() } : {}), games: user.provider === "none" ? parseGames(games) : gamesOfProgress(progress.get(id)), model: user.model && readableModel(user.model), avatar: resolvedAvatar(avatar ?? "", picture) ?? defaultMix(id), online: current[i].online, playing: current[i].playing, plus: plus === 1, plusTest: plus === 2 })),
     next: rows.results.length > USERS_PAGE ? `${last.key}.${last.id}` : null,
     ...(total ? { total: Math.min(total.n, USERS_COUNT_MAX), more: total.n > USERS_COUNT_MAX } : {}),
   };
