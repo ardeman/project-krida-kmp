@@ -235,7 +235,12 @@ in the same commit as the code.
   [online.md](online.md)). A dropped player gets a 15 s countdown, then a computer plays the
   seat; they can rejoin and take it back any time during the game ("Rejoin / Forget" on the
   menu).
-- **Quick match:** search for the selected total (2 for congklak; 2–4 for ular tangga).
+- **Finding a room asks for no player count (owner, 2026-12-27):** in every game, so more searches
+  meet. The search joins a public room of any size that has space; without one, all searches of
+  a game wait in one queue for its usual table (two-player games 2, Werewolf 8, Penyusup 5, the
+  rest 4). After 20 s the vote below still starts with fewer. Creating a room still asks. Older
+  apps keep their chosen size and share the queue when it is the usual one.
+- **Quick match (the chosen total was dropped on 2026-12-27, above):** search for the selected total (2 for congklak; 2–4 for ular tangga).
   Ular tangga defaults to four seats. Full human groups proceed immediately. After 20 s,
   two or three humans vote to start with just those humans or fill the remaining seats
   with computers; they can also keep searching together or cancel. Every player sees the

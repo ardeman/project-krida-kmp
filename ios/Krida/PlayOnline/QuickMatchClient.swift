@@ -2,6 +2,7 @@ import Foundation
 import Shared
 
 /// Group-search events are separate from the game-session protocol.
+/// `any=1` also finds public rooms of other sizes; `playerCount` is the usual table to wait for.
 /// Socket state and UI callbacks stay on the main actor, like native transports.
 @MainActor
 final class QuickMatchClient {
@@ -20,7 +21,7 @@ final class QuickMatchClient {
 
     func start(onEvent: @escaping ([String: Any]) -> Void, onError: @escaping () -> Void) {
         guard !closed, webSocket == nil else { return }
-        guard let url = URL(string: "\(Krida.shared.RELAY_URL)/v1/match/\(game)/\(playerCount)?flow=group&public=1&ranked=\(ranked ? 1 : 0)") else {
+        guard let url = URL(string: "\(Krida.shared.RELAY_URL)/v1/match/\(game)/\(playerCount)?flow=group&public=1&any=1&ranked=\(ranked ? 1 : 0)") else {
             close()
             onError()
             return

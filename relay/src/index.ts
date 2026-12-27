@@ -1,4 +1,4 @@
-import { GroupMatchmaker, validSeats } from "./group-matchmaker";
+import { GroupMatchmaker, usualSeats, validSeats } from "./group-matchmaker";
 import { Inbox } from "./inbox";
 import { cleanUpAccounts, handleAccounts } from "./accounts";
 import { cleanUpTesters, handleTesters } from "./testers";
@@ -197,7 +197,9 @@ async function serve(request: Request, env: Env, url: URL): Promise<Response> {
       if (!validSeats(game, playerCount)) {
         return new Response("invalid game or player count\n", { status: 400 });
       }
-      return env.GROUP_MATCHMAKERS.get(env.GROUP_MATCHMAKERS.idFromName(`${game}/${playerCount}`)).fetch(request);
+      // Searches that take any size share one queue per game.
+      const queue = url.searchParams.get("any") === "1" ? usualSeats(game) : playerCount;
+      return env.GROUP_MATCHMAKERS.get(env.GROUP_MATCHMAKERS.idFromName(`${game}/${queue}`)).fetch(request);
     }
     if (!/^[a-z][a-z0-9_]*$/.test(game) || playerCount < 1 || playerCount > 8) {
       return new Response("invalid game or player count\n", { status: 400 });
@@ -268,17 +270,17 @@ export class Room implements DurableObject {
   }
 
   private async reserve(body: unknown): Promise<Response> {
-    const { game, seats, count, ranked } = body as { game: string; seats: number; count: number; ranked?: boolean };
+    const { game, seats, count, ranked } = body as { game: string; seats?: number; count: number; ranked?: boolean };
     const room = await this.ctx.storage.get<RoomListing>("listing");
     const reservations = await this.reservations();
-    if (!room || !room.public || room.started || !this.hosts().length || room.game !== game || room.seats !== seats ||
+    if (!room || !room.public || room.started || !this.hosts().length || room.game !== game || (seats !== undefined && room.seats !== seats) ||
         (room.ranked === true) !== (ranked === true) ||
         !Number.isInteger(count) || count < 1 || 1 + room.bots + this.guests().length + reservations.length + count > room.seats) {
       return Response.json({ tokens: [] });
     }
     const added = Array.from({ length: count }, () => ({ token: crypto.randomUUID(), expires: Date.now() + 15_000 }));
     await this.ctx.storage.put("reservations", [...reservations, ...added]);
-    return Response.json({ tokens: added.map(r => r.token) });
+    return Response.json({ tokens: added.map(r => r.token), seats: room.seats });
   }
 
   /**
@@ -323,10 +325,12 @@ export class Room implements DurableObject {
     const room = await this.ctx.storage.get<RoomListing>("listing");
     if (!room) return;
     const available = room.public && !room.started && this.hosts().length > 0;
-    const directory = this.env.GROUP_MATCHMAKERS.get(this.env.GROUP_MATCHMAKERS.idFromName(`${room.game}/${room.seats}`));
-    await directory.fetch(new Request("https://internal/public-room", {
-      method: "POST", body: JSON.stringify({ code: room.code, available, ranked: room.ranked === true }),
-    }));
+    // Listed under its own size, and in the queue of searches that take any size.
+    await Promise.all([...new Set([room.seats, usualSeats(room.game)])].map(seats =>
+      this.env.GROUP_MATCHMAKERS.get(this.env.GROUP_MATCHMAKERS.idFromName(`${room.game}/${seats}`))
+        .fetch(new Request("https://internal/public-room", {
+          method: "POST", body: JSON.stringify({ code: room.code, available, ranked: room.ranked === true }),
+        }))));
   }
 
   /** Tells the stats object how many people are connected, leaving out [except] (closing). */

@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 async function load(file) {
   const source = (await readFile(new URL(`../src/${file}.ts`, import.meta.url), 'utf8'))
-    .replace('import { GroupMatchmaker, validSeats } from "./group-matchmaker";', 'class GroupMatchmaker {} const validSeats = (...args) => globalThis.kridaValidSeats(...args);')
+    .replace('import { GroupMatchmaker, usualSeats, validSeats } from "./group-matchmaker";', 'class GroupMatchmaker {} const usualSeats = (...args) => globalThis.kridaUsualSeats(...args); const validSeats = (...args) => globalThis.kridaValidSeats(...args);')
     .replace('import { Inbox } from "./inbox";', 'class Inbox {}')
     .replace('import { checkLimits, type LimitsEnv } from "./limits";', 'interface LimitsEnv {} const checkLimits = async (request) => request;')
     .replace('import { logError, logFailure, logThrows, route, takeProblems } from "./log";', 'const logError = () => {}, logFailure = logError, logThrows = logError, route = (path) => path, takeProblems = () => 0;')
@@ -17,8 +17,9 @@ async function load(file) {
   return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 }
 const { Room, default: router } = await load('index');
-const { GroupMatchmaker, validSeats } = await load('group-matchmaker');
+const { GroupMatchmaker, usualSeats, validSeats } = await load('group-matchmaker');
 globalThis.kridaValidSeats = validSeats;
+globalThis.kridaUsualSeats = usualSeats;
 class Socket {
   static READY_STATE_OPEN = 1;
   readyState = 1;
@@ -90,9 +91,9 @@ function fixture(t) {
       const response = await r.worker.fetch(request(`https://relay/v1/rooms/${code}?role=guest${token ? `&reservation=${token}` : ''}`));
       return { response, socket: r.ctx.sockets.at(-1) };
     },
-    async search({ game = 'ular_tangga', seats = 4, discover = true } = {}) {
-      const d = directory(`${game}/${seats}`);
-      await d.worker.fetch(request(`https://relay/v1/match/${game}/${seats}?flow=group${discover ? '&public=1' : ''}`));
+    async search({ game = 'ular_tangga', seats = 4, discover = true, any = false } = {}) {
+      const d = directory(`${game}/${any ? usualSeats(game) : seats}`);
+      await d.worker.fetch(request(`https://relay/v1/match/${game}/${seats}?flow=group${discover ? '&public=1' : ''}${any ? '&any=1' : ''}`));
       return d.ctx.sockets.at(-1);
     },
     async status(r, bots, started = false) {
@@ -235,4 +236,44 @@ test('a penyusup room opens for three to eight players only', async t => {
     const r = await f.host({ code, game: 'penyusup', seats });
     assert.equal((await r.ctx.storage.get('listing')).seats, seats);
   }
+});
+
+test('a search for any size joins a public room of another size; a chosen size does not', async t => {
+  const f = fixture(t);
+  await f.host({ seats: 2 });
+  const chosen = await f.search({ seats: 4 });
+  assert.equal(chosen.last.type, 'queue');
+  chosen.close(1000); await f.directory().worker.webSocketClose(chosen);
+  const any = await f.search({ any: true });
+  assert.equal(any.last.role, 'guest');
+  assert.equal(any.last.code, 'ABCDEF');
+  assert.equal(any.last.seats, 2);
+});
+
+test('any-size searches wait together with older apps, and a mixed group keeps the chosen size', async t => {
+  const f = fixture(t);
+  const old = await f.search({ seats: 4 }), any = await f.search({ any: true, seats: 3 });
+  assert.equal(any.last.humans, 2);
+  assert.equal(old.last.humans, 2);
+  assert.equal(any.last.target, 4);
+  await f.host({ seats: 3 });
+  await f.directory().worker.alarm();
+  assert.equal(any.last.type, 'queue');
+});
+
+test('a closed room leaves every queue it was listed in', async t => {
+  const f = fixture(t);
+  const r = await f.host({ seats: 2 });
+  assert.ok(f.directory('ular_tangga/4').ctx.values.has('public:ABCDEF'));
+  await f.status(r, 0, true);
+  assert.ok(!f.directory('ular_tangga/2').ctx.values.has('public:ABCDEF'));
+  assert.ok(!f.directory('ular_tangga/4').ctx.values.has('public:ABCDEF'));
+});
+
+test('the router sends every any-size search of a game to one queue', async t => {
+  const f = fixture(t), keys = [];
+  const env = { ...f.env, GROUP_MATCHMAKERS: { idFromName: key => { keys.push(key); return key; }, get: () => ({ fetch: async () => new Response(null, { status: 101 }) }) } };
+  const ask = path => router.fetch(new Request(`https://relay/v1/match/${path}`, { headers: { Upgrade: 'websocket' } }), env, { waitUntil() {}, passThroughOnException() {} });
+  await ask('ludo/2?flow=group&any=1'); await ask('ludo/4?flow=group&any=1'); await ask('ludo/2?flow=group');
+  assert.deepEqual(keys, ['ludo/4', 'ludo/4', 'ludo/2']);
 });

@@ -2911,18 +2911,18 @@
         }
       }
     },
-    "Join a public room (its host's rules) or find other players (standard rules).": {
+    "Join a public room of any size (its host's rules) or find other players (standard rules).": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Join a public room (its host's rules) or find other players (standard rules)."
+            "value": "Join a public room of any size (its host's rules) or find other players (standard rules)."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gabung room publik (aturan dari host) atau cari pemain lain (aturan standar)."
+            "value": "Gabung room publik berapa pun pemainnya (aturan dari host) atau cari pemain lain (aturan standar)."
           }
         }
       }

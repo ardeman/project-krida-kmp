@@ -76,11 +76,10 @@ fun JoinOnlineRoomScreen(
     onCode: (String) -> Unit,
     onScan: () -> Unit,
     onJoin: () -> Unit,
-    onSearch: (Int, Boolean) -> Unit,
+    onSearch: (ranked: Boolean) -> Unit,
     onBack: () -> Unit,
     error: Int?,
 ) {
-    var seats by rememberSaveable(game) { mutableIntStateOf(defaultSeats(game)) }
     var ranked by rememberSaveable(game) { mutableStateOf(false) }
     val signedIn = Account.user != null
     val valid = RoomCode.isValidOnline(code)
@@ -88,7 +87,6 @@ fun JoinOnlineRoomScreen(
         Column(Modifier.weight(1f).fillMaxHeight().card().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             RoomHeading(R.string.room_find)
             RoomDetail(R.string.room_find_detail)
-            RoomPlayerCount(game, seats) { seats = it }
             if (signedIn) {
                 Segmented(
                     listOf(false to stringResource(R.string.room_casual), true to stringResource(R.string.room_ranked)),
@@ -100,7 +98,7 @@ fun JoinOnlineRoomScreen(
                 RoomDetail(R.string.match_fallback_hint)
             }
             Spacer(Modifier.weight(1f))
-            PrimaryButton(stringResource(R.string.room_find_match), { onSearch(seats, ranked && signedIn) }, Modifier.fillMaxWidth())
+            PrimaryButton(stringResource(R.string.room_find_match), { onSearch(ranked && signedIn) }, Modifier.fillMaxWidth())
         }
         Column(Modifier.weight(1f).fillMaxHeight().card().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             RoomHeading(R.string.room_have_code)

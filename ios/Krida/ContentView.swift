@@ -63,8 +63,6 @@ struct ContentView: View {
     @State private var showingWhatsNew = WhatsNew.shouldShow
     @State private var playingQuickMatch = false
     @State private var quickMatchGame: String = CongklakGame.shared.id
-    /// Total seats the join screen searches for.
-    @State private var quickMatchTarget = 4
     @State private var quickMatchRanked = false
     /// Under the join screen's code: the scanner can't open or read another QR.
     @State private var joinError: LocalizedStringKey?
@@ -163,7 +161,6 @@ struct ContentView: View {
             } else if playingQuickMatch {
                 PlayOnlineView(
                     game: quickMatchGame,
-                    target: quickMatchTarget,
                     ranked: quickMatchRanked,
                     onCancel: { playingQuickMatch = false },
                     createHost: { code, humans, bots, onReady in
@@ -227,7 +224,7 @@ struct ContentView: View {
                 JoinOnlineRoomView(
                     game: quickMatchGame, code: $roomCode, error: joinError,
                     onScan: scanRoomQr, onJoin: joinRoom,
-                    onSearch: { target, ranked in quickMatchTarget = target; quickMatchRanked = ranked; playingQuickMatch = true },
+                    onSearch: { ranked in quickMatchRanked = ranked; playingQuickMatch = true },
                     onBack: { joining = false; joinError = nil }
                 )
             } else if joining {
@@ -359,11 +356,6 @@ struct ContentView: View {
                 let selected = args[index + 1]
                 if [CongklakGame.shared.id, UlarTanggaGame.shared.id, LudoGame.shared.id, PerangKapalGame.shared.id, GapleGame.shared.id, WerewolfGame.shared.id, PenyusupSettings.gameId, KataSettings.gameId, UrutSettings.gameId].contains(selected) {
                     quickMatchGame = selected
-                    quickMatchTarget = selected == WerewolfGame.shared.id ? WerewolfSettings.target
-                        : selected == PenyusupSettings.gameId ? PenyusupSettings.defaultPlayers
-                        : selected == KataSettings.gameId ? KataSettings.defaultPlayers
-                        : selected == UrutSettings.gameId ? UrutSettings.defaultPlayers
-                        : selected == CongklakGame.shared.id || selected == PerangKapalGame.shared.id ? 2 : 4
                     playingQuickMatch = true
                 }
             }

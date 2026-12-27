@@ -28,8 +28,7 @@ private struct VoteTally: View {
 
 struct PlayOnlineView: View {
     let game: String
-    /// Total seats to search for, chosen on the join screen.
-    let target: Int
+    private var target: Int { usualSeats(game) }
     var ranked: Bool = false
     let onCancel: () -> Void
     let createHost: (String, Int, Int, @escaping () -> Void) -> NearbyRoom

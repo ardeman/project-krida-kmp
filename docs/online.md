@@ -174,7 +174,8 @@ and the Pixel on different networks (one on mobile data).
 Android and iOS offer Create room (Room setup left; Private/Public right) and Join room
 (matchmaking left; code/QR right). Private is the default. New searches opt in to public
 lobby discovery before group matchmaking. Public rooms retain their host, options,
-computer controls and manual Start. Search matches the same game and selected total seats,
+computer controls and manual Start. Search matches the same game, with any total seats since 2026-12-27
+(`any=1`; older apps still match only their selected total),
 and does not split a waiting group across rooms. Host disconnects, starts and room closure
 remove eligibility; an authenticated reconnect can restore a still-waiting public room.
 

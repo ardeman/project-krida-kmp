@@ -77,15 +77,14 @@ struct JoinOnlineRoomView: View {
     let error: LocalizedStringKey?
     let onScan: () -> Void
     let onJoin: () -> Void
-    let onSearch: (_ seats: Int, _ ranked: Bool) -> Void
+    let onSearch: (_ ranked: Bool) -> Void
     let onBack: () -> Void
 
-    @State private var seats: Int
     @State private var ranked = false
     @Environment(\.uiScale) private var s
 
     init(game: String, code: Binding<String>, error: LocalizedStringKey?, onScan: @escaping () -> Void,
-         onJoin: @escaping () -> Void, onSearch: @escaping (_ seats: Int, _ ranked: Bool) -> Void, onBack: @escaping () -> Void) {
+         onJoin: @escaping () -> Void, onSearch: @escaping (_ ranked: Bool) -> Void, onBack: @escaping () -> Void) {
         self.game = game
         _code = code
         self.error = error
@@ -93,7 +92,6 @@ struct JoinOnlineRoomView: View {
         self.onJoin = onJoin
         self.onSearch = onSearch
         self.onBack = onBack
-        _seats = State(initialValue: defaultSeats(game))
     }
 
     private var valid: Bool { RoomCode.shared.isValidOnline(code: code) }
@@ -102,8 +100,7 @@ struct JoinOnlineRoomView: View {
         NearbyFrame(title: gameTitle(game), subtitle: placeLine(true), online: true, backLabel: "Back", onBack: onBack) {
             VStack(alignment: .leading, spacing: 12 * s) {
                 RoomHeading(text: "Find a room")
-                RoomDetail(text: "Join a public room (its host's rules) or find other players (standard rules).")
-                RoomPlayerCount(game: game, seats: $seats)
+                RoomDetail(text: "Join a public room of any size (its host's rules) or find other players (standard rules).")
                 RoomDetail(text: "After 20 seconds, agree to play with the players found or add computers.")
                 if Account.shared.user != nil {
                     Segmented(options: [(false, "Casual", nil), (true, "Ranked", nil)],
@@ -115,7 +112,7 @@ struct JoinOnlineRoomView: View {
                     RoomDetail(text: "Sign in to play ranked")
                 }
                 Spacer(minLength: 0)
-                Button { onSearch(seats, ranked && Account.shared.user != nil) } label: {
+                Button { onSearch(ranked && Account.shared.user != nil) } label: {
                     Text("Find a match").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PrimaryButtonStyle())
@@ -195,6 +192,11 @@ private func defaultSeats(_ game: String) -> Int {
     if game == KataSettings.gameId { return KataSettings.defaultPlayers }
     if game == UrutSettings.gameId { return UrutSettings.defaultPlayers }
     return fourSeatGame(game) ? 4 : 2
+}
+
+/// Seats a search waits for; the relay's `USUAL_SEATS`. It also joins public rooms of any size.
+func usualSeats(_ game: String) -> Int {
+    werewolfGame(game) ? WerewolfSettings.maxPlayers : defaultSeats(game)
 }
 
 /// Fewest humans allowed to start without filling empty seats with computers.

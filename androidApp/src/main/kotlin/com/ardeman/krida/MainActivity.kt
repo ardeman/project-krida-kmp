@@ -269,7 +269,6 @@ class MainActivity : ComponentActivity() {
     private var showingShop by mutableStateOf(false)
     /** Home “What’s New” after a marketing-version bump; cleared on dismiss. */
     private var showingWhatsNew by mutableStateOf(false)
-    private var quickMatchTarget by mutableStateOf(4)
     private var quickMatchRanked by mutableStateOf(false)
     private var showingRanks by mutableStateOf(false)
     private var showingCups by mutableStateOf(false)
@@ -470,7 +469,6 @@ class MainActivity : ComponentActivity() {
                         )
                         playingQuickMatch -> PlayOnlineScreen(
                             game = quickMatchGame,
-                            target = quickMatchTarget,
                             ranked = quickMatchRanked,
                             onCancel = { playingQuickMatch = false },
                             createHost = { code, humans, bots, onReady ->
@@ -523,7 +521,7 @@ class MainActivity : ComponentActivity() {
                             onCode = { roomCode = it; joinError = null },
                             onScan = ::scanRoomQr,
                             onJoin = ::joinRoom,
-                            onSearch = { target, ranked -> quickMatchTarget = target; quickMatchRanked = ranked; playingQuickMatch = true },
+                            onSearch = { ranked -> quickMatchRanked = ranked; playingQuickMatch = true },
                             onBack = { joining = false; joinError = null },
                             error = joinError,
                         )

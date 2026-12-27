@@ -13,7 +13,10 @@ import okhttp3.WebSocketListener
 import okio.ByteString
 import java.util.concurrent.TimeUnit
 
-/** Group-search events are separate from the game-session protocol. Callbacks run on main. */
+/**
+ * Group-search events are separate from the game-session protocol. Callbacks run on main.
+ * `any=1` also finds public rooms of other sizes; [playerCount] is the usual table to wait for.
+ */
 class QuickMatchClient(private val game: String, private val playerCount: Int, private val ranked: Boolean = false) {
     private val main = Handler(Looper.getMainLooper())
     private var socket: WebSocket? = null
@@ -23,7 +26,7 @@ class QuickMatchClient(private val game: String, private val playerCount: Int, p
         if (closed || socket != null) return
         socket = httpClient.newWebSocket(
             Request.Builder().url(
-                "${Krida.RELAY_URL}/v1/match/$game/$playerCount?flow=group&public=1&ranked=${if (ranked) 1 else 0}",
+                "${Krida.RELAY_URL}/v1/match/$game/$playerCount?flow=group&public=1&any=1&ranked=${if (ranked) 1 else 0}",
             ).build(),
             object : WebSocketListener() {
                 private fun receive(text: String) {

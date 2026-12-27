@@ -14,6 +14,8 @@ type Ticket = {
   discover?: boolean;
   /** Ranked tickets only match each other and never fill with computers. */
   ranked?: boolean;
+  /** Joins a public room of any size (`any=1`); [target] is then the game's usual table. */
+  any?: boolean;
   /** Game id from the match URL (`congklak`, `ular_tangga`, `ludo`). */
   game?: string;
   /** End of the vote once the offer is open to two or more humans; absent means no limit. */
@@ -30,6 +32,16 @@ const SEATS = new Map<string, readonly [number, number]>([
   ["werewolf", [5, 8]], ["penyusup", [3, 8]], ["kata_berantai", [2, 8]],
   ["urut_angka", [2, 6]],
 ]);
+/** Seats a search that takes any size waits for (must match the apps' defaults). */
+const USUAL_SEATS = new Map<string, number>([
+  ["congklak", 2], ["perang_kapal", 2],
+  ["ular_tangga", 4], ["ludo", 4], ["gaple", 4], ["balok", 4],
+  ["werewolf", 8], ["penyusup", 5], ["kata_berantai", 4], ["urut_angka", 4],
+]);
+/** The one queue of a game that every any-size search shares, with older apps' usual choice. */
+export function usualSeats(game: string): number {
+  return USUAL_SEATS.get(game) ?? maxPlayers(game);
+}
 /** True when [game] is known and can be played with [seats] players. */
 export function validSeats(game: string, seats: number): boolean {
   const range = SEATS.get(game);
@@ -70,8 +82,10 @@ export class GroupMatchmaker implements DurableObject {
     const discover = new URL(request.url).searchParams.get("public") === "1";
     const ranked = new URL(request.url).searchParams.get("ranked") === "1";
     const parts = new URL(request.url).pathname.split("/");
-    const target = Number(parts.pop());
+    const asked = Number(parts.pop());
     const game = parts.pop() ?? "ular_tangga";
+    const any = new URL(request.url).searchParams.get("any") === "1";
+    const target = any ? usualSeats(game) : asked;
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     await this.expire();
@@ -81,7 +95,7 @@ export class GroupMatchmaker implements DurableObject {
     });
     const first = waiting && this.ticket(waiting);
     server.serializeAttachment({
-      discover, ranked, group: first?.group ?? this.code(), target, game,
+      discover, ranked, any, group: first?.group ?? this.code(), target, game,
       deadline: first?.deadline ?? Date.now() + 20_000,
       phase: first?.phase ?? "searching", consent: false, revision: first?.revision ?? 0,
       maxPlayers: maxPlayers(game),
@@ -183,8 +197,10 @@ export class GroupMatchmaker implements DurableObject {
           const room = this.env.ROOMS.get(this.env.ROOMS.idFromName(code));
           const game = t.game ?? (t.maxPlayers === 2 ? "congklak" : "ular_tangga");
           const response = await room.fetch(new Request("https://internal/reserve", { method: "POST",
-            body: JSON.stringify({ game, seats: t.target, count: group.length, ranked: t.ranked === true }) }));
-          const { tokens } = await response.json() as { tokens: string[] };
+            body: JSON.stringify({ game, count: group.length, ranked: t.ranked === true,
+              // A group with someone who chose a size keeps to it.
+              ...(group.every(ws => this.ticket(ws).any) ? {} : { seats: t.target }) }) }));
+          const { tokens, seats = t.target } = await response.json() as { tokens: string[]; seats?: number };
           if (tokens.length !== group.length) continue;
           const current = this.group(id);
           if (current.length !== group.length || !group.every(ws => current.includes(ws)) || this.ticket(group[0]).revision !== t.revision) {
@@ -192,7 +208,7 @@ export class GroupMatchmaker implements DurableObject {
             return;
           }
           group.forEach((ws, i) => {
-            this.send(ws, { type: "matched", role: "guest", code, reservation: tokens[i], target: t.target, seats: t.target });
+            this.send(ws, { type: "matched", role: "guest", code, reservation: tokens[i], target: t.target, seats });
             ws.serializeAttachment({ ...this.ticket(ws), phase: "done" });
             ws.close(1000, "matched");
           });

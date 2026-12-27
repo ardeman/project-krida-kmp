@@ -331,6 +331,13 @@ Valid selections are `congklak/2`, `perang_kapal/2`, `ular_tangga/2`–`/4`, `lu
 using the shared game IDs. All group events are JSON text WebSocket frames, independent of
 game-session messages and binary room framing. Clients close the socket to cancel.
 
+`any=1` (optional, 2026-12-27) beside `flow=group` searches without a player count: the relay
+ignores the count in the URL beyond checking it, queues every such search of a game together at
+its usual size (`USUAL_SEATS` in `relay/src/group-matchmaker.ts`: two-player games 2, Werewolf 8,
+Penyusup 5, others 4), and with `public=1` also joins public rooms of any other size; `seats` in
+`matched` is then that room's size. A group holding a search without `any=1` only joins rooms of
+its own `target`. Clients still put the usual size in the URL, so an older relay works as before.
+
 Relay events:
 
 | type | Fields / meaning |
@@ -423,7 +430,7 @@ Existing kinds retain their meanings and the game-session protocol remains v1.
 
 New group-search clients add `&public=1` to `?flow=group`. Their tickets stay separate from
 older clients' groups. Before preparing a new group room, the matchmaker checks public
-lobbies for the same game and selected total seats. It also checks while waiting, so new
+lobbies for the same game and selected total seats (any size with `any=1`). It also checks while waiting, so new
 public rooms can receive queued groups. A group is transferred together only when it fits.
 When none fits, existing full-group preparation, offers and local fallback remain unchanged.
 
