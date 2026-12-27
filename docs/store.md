@@ -193,7 +193,7 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.24`, Android `versionCode` `27` / iOS build `28` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.24`, Android `versionCode` `28` / iOS build `29` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
