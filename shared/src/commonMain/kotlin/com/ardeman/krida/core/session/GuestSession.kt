@@ -71,6 +71,10 @@ class GuestSession<S, M>(
     /** Last measured RTT to the host (ms), from [pingLinks] / [Message.Pong]. */
     private var hostRttMs: Long? = null
     private var hostRttAt: Long = 0L
+    private var hostPingAt: Long? = null
+
+    /** True in an online room: [pingLinks] then spares the relay ([LinkQuality.RELAY_PING_MS]). */
+    var relayed: Boolean = false
 
     var onLobby: ((List<PlayerInfo>) -> Unit)? = null
     var onState: ((S) -> Unit)? = null
@@ -148,11 +152,14 @@ class GuestSession<S, M>(
 
     /**
      * Pings the host so [linkBars] can update. The guest app calls this from its second
-     * ticker (the session has no timers of its own).
+     * ticker (the session has no timers of its own); online most calls send nothing.
      */
     fun pingLinks() {
         if (seat == null) return
-        transport.send(null, Codec.encode(Message.Ping(clock())))
+        val t = clock()
+        if (!LinkQuality.pingDue(relayed, hostPingAt, t)) return
+        hostPingAt = t
+        transport.send(null, Codec.encode(Message.Ping(t)))
     }
 
     /**
@@ -166,7 +173,7 @@ class GuestSession<S, M>(
         val p = players.firstOrNull { it.seat == seat } ?: return 0
         if (p.bot || !p.connected || !p.local) return 0
         val rtt = hostRttMs ?: return 0
-        if (clock() - hostRttAt > LinkQuality.STALE_MS) return 0
+        if (clock() - hostRttAt > LinkQuality.staleMs(relayed)) return 0
         return LinkQuality.barsFromRttMs(rtt)
     }
 
@@ -181,6 +188,7 @@ class GuestSession<S, M>(
     override fun onPeerDisconnected(peer: String) {
         hostRttMs = null
         hostRttAt = 0L
+        hostPingAt = null
         onDisconnected?.invoke()
     }
 

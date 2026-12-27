@@ -274,6 +274,7 @@ class NearbyRoom private constructor(
         maxPlayers = hostSeats ?: rules.maxPlayers
         val session = HostSession(rules, transport, roomCode = code, maxSeats = maxPlayers)
         session.ranked = online && ranked
+        session.relayed = online
         colorCount = session.colorCount
         lobbyOptions = (rules as? LobbyOptionRules)?.lobbyOptions
         session.onPlayersChanged = { list ->
@@ -297,6 +298,7 @@ class NearbyRoom private constructor(
         maxPlayers = rules.maxPlayers
         colorCount = (rules as? SeatColorRules<*>)?.colorCount ?: 0
         val session = GuestSession(rules, join)
+        session.relayed = online
         session.onLobby = { list ->
             maxPlayers = session.lobbyCapacity
             lobbyOptions = session.lobbyOptions

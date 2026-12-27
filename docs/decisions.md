@@ -525,6 +525,10 @@ in the same commit as the code.
   has seats over a link (Nearby / Online). Fills by measured quality (ping / recent
   delivery); empty or dim when unknown / local-only / bots. Keep it quiet — not a large
   signal-strength HUD (owner, 2026-11-16).
+- **Online pings every 10 s, not every second (owner, 2026-12-27).** They only feed the dots,
+  yet were most of an online game's billed relay messages. A sample lasts 25 s there. Bluetooth,
+  Wi‑Fi and same-phone play keep 1 s and 5 s. A dropped player is noticed from the closed
+  socket, never from pings.
 
 ## Game lineup
 

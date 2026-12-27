@@ -175,6 +175,7 @@ final class NearbyRoom: ObservableObject {
         maxPlayers = hostSeats ?? Int(rules.maxPlayers)
         let session = HostSession<S, M>(rules: rules, transport: transport, roomCode: code, maxSeats: Int32(maxPlayers))
         session.ranked = online && ranked
+        session.relayed = online
         colorCount = Int(session.colorCount)
         if game == KataSettings.gameId, let rules = rules as? KataRules { kataOptions = rules.options }
         if game == UrutSettings.gameId, let rules = rules as? UrutRules { urutOptions = rules.options }
@@ -201,6 +202,7 @@ final class NearbyRoom: ObservableObject {
         maxPlayers = Int(rules.maxPlayers)
         colorCount = Int((rules as? SeatColorRules)?.colorCount ?? 0)
         let session = GuestSession<S, M>(rules: rules, join: join)
+        session.relayed = online
         session.onLobby = { [weak self, weak session] list in
             guard let self else { return }
             if let session {

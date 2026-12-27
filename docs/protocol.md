@@ -49,6 +49,10 @@ opaque JSON value owned by each game's `GameRules`.
 A guest that sees a gap simply waits for the next full `state` — every `state` is a full
 snapshot, so there is no diffing to get wrong.
 
+`ping` only measures the link for the seat dots; answer every one with a `pong` carrying the same
+`t`. Apps send it every second over Bluetooth and Wi‑Fi and every 10 s online (older apps: every
+second everywhere), so never treat missing pings as a dropped player.
+
 Each entry in `players` is `{seat, name, platform, connected?, local?, bot?, color?, avatar?, cosmetics?}`. `bot: true`
 marks a computer player; bots run only on the host, which moves for them like any other
 seat, so guests just show them (e.g. as "Komputer") and never act for them. Older guests

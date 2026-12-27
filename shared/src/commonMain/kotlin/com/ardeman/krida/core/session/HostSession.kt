@@ -102,6 +102,10 @@ class HostSession<S, M>(
     /** Last measured RTT (ms) per connected guest peer, from [pingLinks] / [Message.Pong]. */
     private val rttMsByPeer = mutableMapOf<String, Long>()
     private val rttAtByPeer = mutableMapOf<String, Long>()
+    private val pingAtByPeer = mutableMapOf<String, Long>()
+
+    /** True in an online room: [pingLinks] then spares the relay ([LinkQuality.RELAY_PING_MS]). */
+    var relayed: Boolean = false
 
     init {
         transport.setListener(this)
@@ -344,11 +348,14 @@ class HostSession<S, M>(
 
     /**
      * Pings every connected guest so [linkBars] can update. The host app calls this from its
-     * second ticker (the session has no timers of its own).
+     * second ticker (the session has no timers of its own); online most calls send nothing.
      */
     fun pingLinks() {
         val t = clock()
-        remotePeers().forEach { send(it, Message.Ping(t)) }
+        remotePeers().filter { LinkQuality.pingDue(relayed, pingAtByPeer[it], t) }.forEach {
+            pingAtByPeer[it] = t
+            send(it, Message.Ping(t))
+        }
     }
 
     /**
@@ -360,7 +367,7 @@ class HostSession<S, M>(
         val peer = s.peer ?: return 0
         if (s.bot != null || !s.connected) return 0
         val at = rttAtByPeer[peer] ?: return 0
-        if (clock() - at > LinkQuality.STALE_MS) return 0
+        if (clock() - at > LinkQuality.staleMs(relayed)) return 0
         return LinkQuality.barsFromRttMs(rttMsByPeer[peer])
     }
 
@@ -373,6 +380,7 @@ class HostSession<S, M>(
     override fun onPeerDisconnected(peer: String) {
         rttMsByPeer.remove(peer)
         rttAtByPeer.remove(peer)
+        pingAtByPeer.remove(peer)
         val index = seats.indexOfFirst { it.peer == peer }
         if (index < 0 || !seats[index].connected) return
         if (!started) {
