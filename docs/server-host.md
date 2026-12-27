@@ -72,7 +72,7 @@ Not measured: slower games (computers that search deeper, Balok, Werewolf).
   median, 311 ms p95, 2.3 s at worst, and creating a room 1.3 s median, 3.3 s at worst. After the
   last room was cleared, Cloudflare recorded no activity at all.
 
-### Fewer writes (2026-12-28, counted locally only)
+### Fewer writes (2026-12-28)
 
 The alarm is touched only when its time changes, the room is cleared with one `deleteAll()`, and an
 ordinary wake no longer logs who is present. Old and new code played 26 rooms each side by side on
@@ -86,10 +86,22 @@ local servers (12 whole games, 6 where a player leaves, 8 slow ones cut at 3 min
 | Table, room data | 7 | 6 |
 | Total | 138 | 54 |
 
-The old code's 138 matches the 139 Cloudflare billed. At 54 rows, a million games past the included
-amounts would cost about $54 instead of $139. Not confirmed on Cloudflare: its docs don't say how
-many rows `deleteAll()` bills. If it bills one per log entry, the total is about 90 rows. Repeat the
-measurement below before relying on the figure.
+Confirmed on Cloudflare the same day: 40 rooms at human pace again, average per room, slow games
+cut at 6 min instead of 12:
+
+| | Normal | One player leaves | Slow (6 min) |
+|---|---|---|---|
+| Rows written | 56 (was 139) | 54 (was 132) | 25 |
+| Rows read | 377 (was 517) | 204 (was 311) | 189 |
+| Billed duration | 0.084 GB-s (was 0.100) | 0.065 GB-s (was 0.086) | 0.051 GB-s |
+
+- `deleteAll()` is not billed per log entry: that would have given about 90 rows.
+- Past the included amounts, a million normal games cost about $56 in rows written (was $139), $1 in
+  duration and $1 in requests (requests not measured again). The 50 million included rows last for
+  about 900,000 games a month (was 360,000).
+- Every normal game finished and no socket dropped; answers took 50 ms (median), 332 ms (p95), 1.8 s
+  at worst.
+- Most of what is left is one row per move, which is what lets a room survive a restart.
 
 To repeat it: build (above), then from `experiments/server-host/`:
 
@@ -101,7 +113,8 @@ HOST=<the printed workers.dev host> KEY=$KEY node scripts/measure.mjs > rooms.js
 $W delete -c wrangler.measure.toml
 ```
 
-A new address can take a minute to answer. Query `durableObjectsPeriodicGroups` by object name (the
+A new address can take a minute to answer, and flips between ready and not at first: wait for about
+20 good answers in a row. Query `durableObjectsPeriodicGroups` by object name (the
 room code) before deleting; it lags up to half an hour, so compare its outgoing messages with
 `received` in `rooms.json` first.
 
