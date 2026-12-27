@@ -51,7 +51,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
   be asked before the app makes and sends the random id (rules not checked, no consent screen yet).
 - **Server-hosted online rooms (2026-12-27):** Congklak experiment works and was measured on
   Cloudflare; no app uses it. Results and what is missing in [server-host.md](server-host.md).
-  Chosen direction for online; next is fewer storage writes, last is the cleanup listed there.
+  Chosen direction for online; storage writes were cut
+  by about 60% on 2026-12-28 (counted locally, not yet on Cloudflare); next is Congklak quick
+  match on a server room, last is the cleanup listed there.
 - **Kata Berantai (2026-12-25):** 2–8 player word chain ([kata-berantai.md](kata-berantai.md)).
   Shared rules, eight bilingual word lists, computers and tests are done; Android and iOS have the
   screens for pass the phone, computers, nearby and online. Checked on one Pixel 9a emulator and one

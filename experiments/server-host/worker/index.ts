@@ -38,6 +38,10 @@ export default {
 export class ServerHostedRoom implements DurableObject {
   private room?: ServerRoom;
   private meta?: Meta;
+  /** When the stored alarm fires, null without one. Setting or deleting it is a paid write. */
+  private alarmAt: number | null = null;
+  /** Peers the room has heard from and not seen leave. */
+  private known = new Set<number>();
   /** While replaying, what the room says was already sent. */
   private replaying = false;
 
@@ -46,16 +50,19 @@ export class ServerHostedRoom implements DurableObject {
   }
 
   private async wake(): Promise<void> {
-    this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS log (id INTEGER PRIMARY KEY, entry TEXT NOT NULL)");
     this.meta = await this.ctx.storage.get<Meta>("meta");
+    // A code nobody made a room for leaves nothing behind.
     if (!this.meta) return;
+    this.alarmAt = await this.ctx.storage.getAlarm();
     this.open();
     const log = this.ctx.storage.sql.exec<{ entry: string }>("SELECT entry FROM log ORDER BY id").toArray();
     this.replaying = true;
     for (const row of log) this.play(JSON.parse(row.entry) as Entry);
     this.replaying = false;
-    // Sockets that vanished without a close event (a crash or a deploy).
+    // Sockets that vanished without a close event (a crash or a deploy). An ordinary wake finds
+    // everyone here and writes nothing; the event that woke the room sets the alarm.
     const peers = this.sockets().map(ws => this.peer(ws));
+    if ([...this.known].every(peer => peers.includes(peer))) return;
     this.apply({ k: "present", peers, at: Date.now() });
     await this.schedule();
   }
@@ -71,6 +78,7 @@ export class ServerHostedRoom implements DurableObject {
     if (path.startsWith("/create/")) {
       if (this.meta) return new Response("taken\n", { status: 409 });
       this.meta = { code: path.slice(8), seed: crypto.getRandomValues(new Int32Array(1))[0], nextPeer: 1, emptySince: Date.now() };
+      this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS log (id INTEGER PRIMARY KEY, entry TEXT NOT NULL)");
       await this.ctx.storage.put("meta", this.meta);
       this.open();
       await this.schedule();
@@ -109,7 +117,8 @@ export class ServerHostedRoom implements DurableObject {
 
   private async left(ws: WebSocket): Promise<void> {
     if (!this.room || !this.meta) return;
-    this.apply({ k: "gone", peer: this.peer(ws), at: Date.now() });
+    // Waking up for this close may have noticed it already.
+    if (this.known.has(this.peer(ws))) this.apply({ k: "gone", peer: this.peer(ws), at: Date.now() });
     if (!this.sockets().some(other => other !== ws)) {
       this.meta = { ...this.meta, emptySince: Date.now() };
       await this.ctx.storage.put("meta", this.meta);
@@ -118,13 +127,15 @@ export class ServerHostedRoom implements DurableObject {
   }
 
   async alarm(): Promise<void> {
+    this.alarmAt = await this.ctx.storage.getAlarm(); // The one that fired is no longer stored.
     if (!this.room || !this.meta) return;
     if (this.meta.emptySince && Date.now() - this.meta.emptySince >= EMPTY_MS) {
       this.room = undefined;
       this.meta = undefined;
-      this.ctx.storage.sql.exec("DELETE FROM log");
-      await this.ctx.storage.deleteAlarm();
-      await this.ctx.storage.delete("meta");
+      this.known.clear();
+      this.alarmAt = null;
+      // Everything at once: deleting the log row by row would be a write for each.
+      await this.ctx.storage.deleteAll();
       return;
     }
     const due = this.room.nextAt();
@@ -142,6 +153,9 @@ export class ServerHostedRoom implements DurableObject {
 
   private play(e: Entry): void {
     const room = this.room!;
+    if (e.k === "message") this.known.add(e.peer);
+    else if (e.k === "gone") this.known.delete(e.peer);
+    else if (e.k === "present") this.known = new Set(e.peers.filter(peer => this.known.has(peer)));
     if (e.k === "message") room.message(e.peer, new Int8Array(new TextEncoder().encode(e.text)), e.at);
     else if (e.k === "gone") room.disconnected(e.peer, e.at);
     else if (e.k === "present") room.reconcile(new Int32Array(e.peers), e.at);
@@ -152,8 +166,11 @@ export class ServerHostedRoom implements DurableObject {
     if (!this.meta || !this.room) return;
     // With nobody watching, computers don't play on.
     const next = this.meta.emptySince ? this.meta.emptySince + EMPTY_MS : this.room.nextAt();
-    if (next >= 0) await this.ctx.storage.setAlarm(Math.max(next, Date.now() + 1));
-    else await this.ctx.storage.deleteAlarm();
+    const at = next >= 0 ? Math.max(next, Date.now() + 1) : null;
+    if (at === this.alarmAt) return;
+    this.alarmAt = at;
+    if (at === null) await this.ctx.storage.deleteAlarm();
+    else await this.ctx.storage.setAlarm(at);
   }
 
   private sockets(): WebSocket[] { return this.ctx.getWebSockets().filter(ws => ws.readyState === WebSocket.OPEN); }

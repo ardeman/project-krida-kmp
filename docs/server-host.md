@@ -63,15 +63,33 @@ Not measured: slower games (computers that search deeper, Balok, Werewolf).
 - **Storage writes are the cost, not compute.** Past the included monthly amounts, a million normal
   games cost about $139 in rows written, $1.25 in duration and $1 in requests. The 50 million
   included rows last for about 360,000 games a month.
-- Each message writes three rows: its log entry, the alarm that `schedule()` sets or deletes every
-  time, and the log entry's deletion at the end. Fix before real use: touch the alarm only when it
-  changes (about a third less), and clear the room with `deleteAll()`, which also frees its database.
+- Each message wrote three rows: its log entry, the alarm that `schedule()` set or deleted every
+  time, and the log entry's deletion at the end. Reduced since, see below.
 - The phone-hosted relay for comparison: 12 rooms with over 400 outgoing messages in the six days
   before averaged 0.51 GB-s and 25 rows written, with link pings every second. So server hosting
   uses less duration and fewer requests but more storage writes, and as written costs more at scale.
 - Scaling: 300 rooms (600 players) opened at once from one address with no drop; answers took 37 ms
   median, 311 ms p95, 2.3 s at worst, and creating a room 1.3 s median, 3.3 s at worst. After the
   last room was cleared, Cloudflare recorded no activity at all.
+
+### Fewer writes (2026-12-28, counted locally only)
+
+The alarm is touched only when its time changes, the room is cleared with one `deleteAll()`, and an
+ordinary wake no longer logs who is present. Old and new code played 26 rooms each side by side on
+local servers (12 whole games, 6 where a player leaves, 8 slow ones cut at 3 min), counting each write:
+
+| Rows written per room | Before | After |
+|---|---|---|
+| Log entries | 42 | 38 |
+| Deleting them | 42 | 1 (`deleteAll()`) |
+| Alarm | 46 | 9 |
+| Table, room data | 7 | 6 |
+| Total | 138 | 54 |
+
+The old code's 138 matches the 139 Cloudflare billed. At 54 rows, a million games past the included
+amounts would cost about $54 instead of $139. Not confirmed on Cloudflare: its docs don't say how
+many rows `deleteAll()` bills. If it bills one per log entry, the total is about 90 rows. Repeat the
+measurement below before relying on the figure.
 
 To repeat it: build (above), then from `experiments/server-host/`:
 
