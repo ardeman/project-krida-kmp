@@ -18,46 +18,31 @@ struct ResultPanel<Content: View, Buttons: View>: View {
     @ViewBuilder let buttons: () -> Buttons
     @Environment(\.uiScale) private var s
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Full height of the rows; the card is no taller than this.
+    @State private var rowsHeight: CGFloat?
 
     var body: some View {
         ZStack {
             Theme.ink.opacity(0.45).ignoresSafeArea()
             if won && !reduceMotion { SoftConfetti() }
             VStack(spacing: 12 * s) {
-                ZStack {
-                    Circle()
-                        .fill(won ? Theme.gold.opacity(0.35) : Theme.surfaceSoft)
-                        .frame(width: 56 * s, height: 56 * s)
-                    if won {
-                        Circle().stroke(Theme.gold, lineWidth: 2 * s)
-                            .frame(width: 56 * s, height: 56 * s)
-                    }
-                    Image(systemName: draw ? "equal.circle" : "trophy")
-                        .font(.system(size: 26 * s, weight: .semibold))
-                        .foregroundStyle(Color(hex: 0xC98A1B))
+                // A phone on its side is too low for a full card: its rows scroll, the buttons stay.
+                ScrollView {
+                    rows
+                        .padding(.horizontal, 24 * s)
+                        .padding(.top, 22 * s)
+                        .background {
+                            GeometryReader { geo in
+                                Color.clear
+                                    .onAppear { rowsHeight = geo.size.height }
+                                    .onChange(of: geo.size.height) { _, height in rowsHeight = height }
+                            }
+                        }
                 }
-                Text(title).font(Theme.font(26 * s, .black))
-                if let line = detailLine, !line.isEmpty {
-                    Text(line).font(Theme.font(15 * s, .bold)).foregroundStyle(Theme.muted)
-                }
-                content()
-                if let gameId, let grantKey {
-                    ResultRewards(
-                        gameId: gameId, mySeat: mySeat, won: won, online: online, grantKey: grantKey,
-                        places: places, seatCount: seatCount, draw: draw
-                    )
-                }
-                if let chip = historyText {
-                    Text(chip)
-                        .font(Theme.font(13 * s, .bold))
-                        .padding(.horizontal, 12 * s)
-                        .padding(.vertical, 6 * s)
-                        .clay(RoundedRectangle(cornerRadius: 12 * s), fill: Theme.chip, size: .tile)
-                }
-                buttons()
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: rowsHeight)
+                buttons().padding(.horizontal, 24 * s)
             }
-            .padding(.horizontal, 24 * s)
-            .padding(.top, 22 * s)
             .padding(.bottom, 20 * s)
             .frame(width: 380 * s)
             .clay(
@@ -70,6 +55,42 @@ struct ResultPanel<Content: View, Buttons: View>: View {
             .foregroundStyle(Theme.ink)
             .accessibilityElement(children: .contain)
             .accessibilityAddTraits(.isModal)
+            .padding(.vertical, 10 * s)
+        }
+    }
+
+    private var rows: some View {
+        VStack(spacing: 12 * s) {
+            ZStack {
+                Circle()
+                    .fill(won ? Theme.gold.opacity(0.35) : Theme.surfaceSoft)
+                    .frame(width: 56 * s, height: 56 * s)
+                if won {
+                    Circle().stroke(Theme.gold, lineWidth: 2 * s)
+                        .frame(width: 56 * s, height: 56 * s)
+                }
+                Image(systemName: draw ? "equal.circle" : "trophy")
+                    .font(.system(size: 26 * s, weight: .semibold))
+                    .foregroundStyle(Color(hex: 0xC98A1B))
+            }
+            Text(title).font(Theme.font(26 * s, .black))
+            if let line = detailLine, !line.isEmpty {
+                Text(line).font(Theme.font(15 * s, .bold)).foregroundStyle(Theme.muted)
+            }
+            content()
+            if let gameId, let grantKey, mySeat != nil {
+                ResultRewards(
+                    gameId: gameId, mySeat: mySeat, won: won, online: online, grantKey: grantKey,
+                    places: places, seatCount: seatCount, draw: draw
+                )
+            }
+            if let chip = historyText {
+                Text(chip)
+                    .font(Theme.font(13 * s, .bold))
+                    .padding(.horizontal, 12 * s)
+                    .padding(.vertical, 6 * s)
+                    .clay(RoundedRectangle(cornerRadius: 12 * s), fill: Theme.chip, size: .tile)
+            }
         }
     }
 

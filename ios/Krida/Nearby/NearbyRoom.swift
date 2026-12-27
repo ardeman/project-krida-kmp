@@ -7,7 +7,7 @@ import UIKit
 /// A guest joins by code and learns the game from the host's Welcome. Same as Android.
 @MainActor
 final class NearbyRoom: ObservableObject {
-    enum Game { case congklak, ularTangga, ludo, perangKapal, gaple, werewolf, penyusup, balok, kata }
+    enum Game { case congklak, ularTangga, ludo, perangKapal, gaple, werewolf, penyusup, balok, kata, urut }
     /// Where the room stands; a guest goes searching → connecting → lobby, or stops at a
     /// failure. offline: the relay couldn't be reached (online only, host or guest).
     enum Stage { case searching, connecting, lobby, full, started, version, notFound, lost, unknownGame, refused, offline }
@@ -40,6 +40,7 @@ final class NearbyRoom: ObservableObject {
     @Published private(set) var perangKapalOptions: PerangKapalOptions?
     @Published private(set) var gapleOptions: GapleOptions?
     @Published private(set) var kataOptions: KataOptions?
+    @Published private(set) var urutOptions: UrutOptions?
     /// Pawn colours to pick from in the lobby (ular tangga); 0 when the game has none.
     @Published private(set) var colorCount = 0
     /// The host can fill empty seats with computers (ular tangga and ludo).
@@ -52,10 +53,11 @@ final class NearbyRoom: ObservableObject {
     @Published private(set) var werewolf: WerewolfTable?
     @Published private(set) var penyusup: PenyusupTable?
     @Published private(set) var kata: KataTable?
+    @Published private(set) var urut: UrutTable?
     @Published private(set) var balok: BalokTable?
 
     /// A game table has taken over the session.
-    var playing: Bool { congklak != nil || ular != nil || ludo != nil || perangKapal != nil || gaple != nil || werewolf != nil || penyusup != nil || kata != nil || balok != nil }
+    var playing: Bool { congklak != nil || ular != nil || ludo != nil || perangKapal != nil || gaple != nil || werewolf != nil || penyusup != nil || kata != nil || urut != nil || balok != nil }
 
     /// Ids of the friend invites whose guests hold a seat now (host only).
     @Published private(set) var joinedInvites: [String] = []
@@ -151,6 +153,7 @@ final class NearbyRoom: ObservableObject {
         else if let werewolf { werewolf.leave() }
         else if let penyusup { penyusup.leave() }
         else if let kata { kata.leave() }
+        else if let urut { urut.leave() }
         else if let balok { balok.leave() }
         else if let guestLeave { guestLeave() }
         else if let join { join.leave() }
@@ -174,6 +177,7 @@ final class NearbyRoom: ObservableObject {
         session.ranked = online && ranked
         colorCount = Int(session.colorCount)
         if game == KataSettings.gameId, let rules = rules as? KataRules { kataOptions = rules.options }
+        if game == UrutSettings.gameId, let rules = rules as? UrutRules { urutOptions = rules.options }
         session.onPlayersChanged = { [weak self, weak session] list in
             guard let self, let session else { return }
             self.players = list
@@ -208,6 +212,7 @@ final class NearbyRoom: ObservableObject {
                 self.perangKapalOptions = self.game == PerangKapalGame.shared.id ? LobbyOptions.shared.perangKapal(options: session.lobbyOptions) : nil
                 self.gapleOptions = self.game == GapleGame.shared.id ? LobbyOptions.shared.gaple(options: session.lobbyOptions) : nil
                 self.kataOptions = self.game == KataSettings.gameId ? LobbyOptions.shared.kataBerantai(options: session.lobbyOptions) : nil
+                self.urutOptions = self.game == UrutSettings.gameId ? LobbyOptions.shared.urutAngka(options: session.lobbyOptions) : nil
             }
             self.players = list
             self.mySeat = session?.seat.map { $0.intValue }
@@ -267,6 +272,7 @@ final class NearbyRoom: ObservableObject {
         case .werewolf: WerewolfGame.shared.id
         case .penyusup: PenyusupSettings.gameId
         case .kata: KataSettings.gameId
+        case .urut: UrutSettings.gameId
         case .balok: BalokGame.shared.id
         case .congklak: CongklakGame.shared.id
         }
@@ -281,6 +287,9 @@ final class NearbyRoom: ObservableObject {
         case .kata:
             min(KataSettings.clamp(seats ?? (standardRules ? KataSettings.maxPlayers : KataSettings.target)),
                 online || lan ? KataSettings.maxPlayers : KataSettings.maxBluetoothPlayers)
+        case .urut:
+            min(UrutSettings.clamp(seats ?? (standardRules ? UrutSettings.maxPlayers : UrutSettings.target)),
+                online || lan ? UrutSettings.maxPlayers : UrutSettings.maxBluetoothPlayers)
         default: min(max(seats ?? 4, 2), 4)
         }
         let useLan = lan && !online
@@ -289,7 +298,7 @@ final class NearbyRoom: ObservableObject {
         let ble = (!online && !useLan) ? BleHostTransport(roomCode: roomCode) : nil
         let transport: Transport = (relay as Transport?) ?? (lanHost as Transport?) ?? ble!
         let room = NearbyRoom(code: roomCode, isHost: true, online: online, lan: useLan, transport: transport,
-                              publicRoom: online && publicRoom, ranked: online && ranked, hostSeats: online || game == .penyusup || game == .kata ? total : nil)
+                              publicRoom: online && publicRoom, ranked: online && ranked, hostSeats: online || game == .penyusup || game == .kata || game == .urut ? total : nil)
         room.hostGame = game
         switch game {
         case .congklak:
@@ -369,6 +378,16 @@ final class NearbyRoom: ObservableObject {
             }
             room.canAddBots = true
             room.addBotAction = { [weak session] name in _ = session?.addBot(name: name, platform: .ios, bot: KataSettings.bot()) }
+            room.removeBotAction = { [weak session] seat in _ = session?.removeBot(seat: Int32(seat)) }
+        case .urut:
+            let session: HostSession<UrutState, UrutMove> = room.hostSession(standardRules ? StandardRules.shared.urutAngka : UrutSettings.rules, transport: transport)
+            room.begin = { [weak room] in
+                guard let room, session.canStart() else { return }
+                session.start()
+                room.urut = UrutHostTable(session: session, mySeat: 0, transport: transport)
+            }
+            room.canAddBots = true
+            room.addBotAction = { [weak session] name in _ = session?.addBot(name: name, platform: .ios, bot: UrutSettings.bot()) }
             room.removeBotAction = { [weak session] seat in _ = session?.removeBot(seat: Int32(seat)) }
         case .balok:
             let session: HostSession<BalokState, BalokMove> = room.hostSession(standardRules ? StandardRules.shared.balok : BalokSettings.rules, transport: transport)
@@ -477,6 +496,13 @@ final class NearbyRoom: ObservableObject {
                 s.onState = { [weak room, weak s] _ in
                     guard let room, let s, room.kata == nil else { return }
                     room.kata = KataGuestTable(session: s)
+                }
+                s.replay()
+            case UrutSettings.gameId:
+                let s: GuestSession<UrutState, UrutMove> = room.guestSession(StandardRules.shared.urutAngka, join: join)
+                s.onState = { [weak room, weak s] _ in
+                    guard let room, let s, room.urut == nil else { return }
+                    room.urut = UrutGuestTable(session: s)
                 }
                 s.replay()
             case BalokGame.shared.id:

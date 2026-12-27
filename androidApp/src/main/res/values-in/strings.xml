@@ -1002,6 +1002,7 @@
     <string name="kata_rule_win">Pemain terakhir yang masih punya nyawa menang.</string>
     <string name="kata_rule_list">Kata diperiksa dengan daftar di aplikasi, jadi ada kata benar yang belum terdaftar. Spasi dan tanda hubung tidak berpengaruh.</string>
     <string name="progress_mission_win_kata">Menang 1 kata berantai</string>
+    <string name="progress_mission_win_urut">Menang 1 urut angka</string>
 
     <!-- Urut Angka -->
     <string name="urut_title">Urut Angka</string>

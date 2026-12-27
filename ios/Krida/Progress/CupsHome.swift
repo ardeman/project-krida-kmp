@@ -90,6 +90,7 @@ func cupGameName(_ id: String) -> String {
     case WerewolfGame.shared.id: String(localized: "Werewolf", bundle: .app)
     case PenyusupSettings.gameId: String(localized: "Impostor", bundle: .app)
     case KataSettings.gameId: kataText("title")
+    case UrutSettings.gameId: urutText("title")
     case BalokGame.shared.id: String(localized: "Balok", bundle: .app)
     default: String(localized: "Congklak", bundle: .app)
     }

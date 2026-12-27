@@ -54,9 +54,9 @@ A change to one side usually needs the same change in the file on the same row.
 | Penyusup night market | `penyusup/PenyusupRenderer.kt` (+ shared `PenyusupMarket`) | `Penyusup/PenyusupScene.swift`, `PenyusupPreview.swift` |
 | Kata berantai screen + preview | `kata/KataScreen.kt` | `Kata/KataView.swift` |
 | Kata berantai table + settings | `kata/KataTable.kt`, `KataSettings.kt` | `Kata/KataTable.swift` |
-| Urut angka screen + preview | `urut/UrutScreen.kt` | not yet |
-| Urut angka 3D table | `urut/UrutRenderer.kt` | not yet |
-| Urut angka table + settings | `urut/UrutTable.kt`, `UrutSettings.kt` | not yet |
+| Urut angka screen + preview | `urut/UrutScreen.kt` | `Urut/UrutView.swift` |
+| Urut angka 3D table | `urut/UrutRenderer.kt` | `Urut/UrutScene.swift` |
+| Urut angka table + settings | `urut/UrutTable.kt`, `UrutSettings.kt` | `Urut/UrutTable.swift` |
 | Werewolf menu preview | (in screen / MainActivity) | `Werewolf/WerewolfPreview.swift` |
 | Balok screen | `balok/BalokScreen.kt` | `Balok/BalokView.swift` |
 | Balok board | `balok/BalokRenderer.kt` (+ shared `BalokBoard`) | `Balok/BalokScene.swift` |

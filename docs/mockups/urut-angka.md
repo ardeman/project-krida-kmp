@@ -1,6 +1,6 @@
 # Urut Angka UI mockup
 
-Approved by the owner (2026-12-27). Coded in shared and Android; iOS and the relay are open. Open
+Approved by the owner (2026-12-27). Coded in shared, Android, iOS and the relay. Open
 [the light and dark mockup](urut-angka.svg). Landscape panels are 874 × 402, portrait panels
 402 × 874. The drawing is in Indonesian; English copy is below.
 

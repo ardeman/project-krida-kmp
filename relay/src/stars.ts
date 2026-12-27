@@ -18,10 +18,10 @@ export const DAILY_STARS = 275;
 /** Stars, plus the price of items bought as a guest, that a first sign-in may bring. */
 export const OPENING_STARS = 500;
 export const ACHIEVEMENT_STARS = 20;
-/** All 18 achievements, once per account. */
-const ACHIEVEMENTS_TOTAL = 18 * ACHIEVEMENT_STARS;
+/** All 22 achievements (two per game, play all, streak), once per account. */
+const ACHIEVEMENTS_TOTAL = 22 * ACHIEVEMENT_STARS;
 /** A first day with every game won once, "play all" and two more. */
-const ACHIEVEMENTS_PER_DAY = 11 * ACHIEVEMENT_STARS;
+const ACHIEVEMENTS_PER_DAY = 13 * ACHIEVEMENT_STARS;
 const WIN_STARS = 5;
 const MISSION_STARS = 10;
 const AD_STARS = 10;
@@ -35,11 +35,11 @@ const FINISH_XP = 10;
 const WIN_XP = 25;
 const DAY_MS = 86_400_000;
 
-const GAMES = "congklak|ludo|ular_tangga|gaple|perang_kapal|balok|werewolf|penyusup|kata_berantai";
+const GAMES = "congklak|ludo|ular_tangga|gaple|perang_kapal|balok|werewolf|penyusup|kata_berantai|urut_angka";
 const FINISH_KEY = new RegExp(`^finish:(${GAMES}):[A-Za-z0-9-]{8,64}$`);
 const DOUBLE_KEY = /^double:[A-Za-z0-9-]{8,64}$/;
 const CLAIM_KEY =
-  /^claim:(play_any_1|win_any_1|win_(?:congklak|ludo|ular|gaple|kapal|balok|werewolf|penyusup|kata)_1|roll_six_3|clear_line_2|capture_3|play_online_1):(\d{4}-\d{2}-\d{2})$/;
+  /^claim:(play_any_1|win_any_1|win_(?:congklak|ludo|ular|gaple|kapal|balok|werewolf|penyusup|kata|urut)_1|roll_six_3|clear_line_2|capture_3|play_online_1):(\d{4}-\d{2}-\d{2})$/;
 const STREAK_KEY = /^streak:(\d{4}-\d{2}-\d{2})$/;
 const AD_KEY = /^ad:(\d{4}-\d{2}-\d{2}):([1-9]\d?)$/;
 

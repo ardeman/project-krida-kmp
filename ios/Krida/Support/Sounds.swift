@@ -80,6 +80,8 @@ final class Sounds: ObservableObject {
 
     /// A few players per effect so quick seed drops can overlap.
     private var effects: [Effect: [AVAudioPlayer]] = [:]
+    /// Effects played at another pitch, by name and rate.
+    private var pitched: [String: AVAudioPlayer] = [:]
     /// Each line in Indonesian and in English (`<name>_en`), spoken in the app language.
     private var lines: [Line: AVAudioPlayer] = [:]
     private var linesEn: [Line: AVAudioPlayer] = [:]
@@ -127,11 +129,48 @@ final class Sounds: ObservableObject {
         player.play()
     }
 
+    /// `effect` at another pitch: `rate` 0.5…2 speeds the sound up or down with it.
+    func play(_ effect: Effect, rate: Float) {
+        guard soundOn else { return }
+        let key = "\(effect.rawValue)-\(Int(rate * 1000))"
+        guard let player = pitched[key] ?? Self.pitchedPlayer(effect.rawValue, rate: rate) else { return play(effect) }
+        pitched[key] = player
+        player.volume = Self.volume[effect] ?? 1
+        player.currentTime = 0
+        player.play()
+    }
+
+    /// `AVAudioPlayer.rate` keeps the pitch, so the samples are wrapped as a WAV whose sample rate
+    /// is `rate` times the real one.
+    private static func pitchedPlayer(_ name: String, rate: Float) -> AVAudioPlayer? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "m4a"),
+              let file = try? AVAudioFile(forReading: url, commonFormat: .pcmFormatInt16, interleaved: true),
+              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+              (try? file.read(into: buffer)) != nil,
+              let samples = buffer.int16ChannelData
+        else { return nil }
+        let channels = Int(file.processingFormat.channelCount)
+        let bytes = Int(buffer.frameLength) * channels * 2
+        let sampleRate = Int(file.processingFormat.sampleRate * Double(rate))
+        var wav = Data()
+        func text(_ s: String) { wav.append(contentsOf: s.utf8) }
+        func u32(_ v: Int) { withUnsafeBytes(of: UInt32(v).littleEndian) { wav.append(contentsOf: $0) } }
+        func u16(_ v: Int) { withUnsafeBytes(of: UInt16(v).littleEndian) { wav.append(contentsOf: $0) } }
+        text("RIFF"); u32(36 + bytes); text("WAVEfmt "); u32(16); u16(1); u16(channels)
+        u32(sampleRate); u32(sampleRate * channels * 2); u16(channels * 2); u16(16)
+        text("data"); u32(bytes)
+        wav.append(UnsafeBufferPointer(start: samples[0], count: bytes / 2))
+        let player = try? AVAudioPlayer(data: wav)
+        player?.prepareToPlay()
+        return player
+    }
+
     /// Leaving a board stops its effects and voice without interrupting menu music or taps.
     func stopGameAudio() {
         for (effect, pool) in effects where effect != .tap {
             for player in pool { player.stop() }
         }
+        for player in pitched.values { player.stop() }
         for player in Array(lines.values) + Array(linesEn.values) { player.stop() }
         setDucked(false)
     }

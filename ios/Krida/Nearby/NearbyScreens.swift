@@ -188,6 +188,7 @@ func gameTitle(_ game: String?) -> Text {
     case WerewolfGame.shared.id: Text("Werewolf")
     case PenyusupSettings.gameId: Text("Impostor")
     case KataSettings.gameId: Text(kataText("title"))
+    case UrutSettings.gameId: Text(urutText("title"))
     case BalokGame.shared.id: Text("Balok")
     case CongklakGame.shared.id: Text("Congklak")
     default: Text("Join a room")
@@ -391,7 +392,7 @@ struct RoomLobby: View {
             .multilineTextAlignment(.center)
             // "How to play" with the host's options, so a guest knows the rules before the start.
             // Older hosts send none; the game's own Rules button has them then.
-            if room.congklakOptions != nil || room.ularOptions != nil || room.ludoOptions != nil || room.balokOptions != nil || room.perangKapalOptions != nil || room.gapleOptions != nil || room.kataOptions != nil {
+            if room.congklakOptions != nil || room.ularOptions != nil || room.ludoOptions != nil || room.balokOptions != nil || room.perangKapalOptions != nil || room.gapleOptions != nil || room.kataOptions != nil || room.urutOptions != nil {
                 Button { showRules = true } label: { Text("How to play") }
                     .buttonStyle(SecondaryButtonStyle())
             }
@@ -411,6 +412,8 @@ struct RoomLobby: View {
                 GapleRulesSheet(partners: options.partners, drawing: options.draw, match: options.match)
             } else if let options = room.kataOptions {
                 KataRulesSheet(lang: options.lang)
+            } else if let options = room.urutOptions {
+                UrutRulesSheet(cards: Int(UrutRules.companion.cardsFor(cards: options.cards, players: Int32(room.players.count))))
             }
         }
     }
@@ -433,6 +436,10 @@ struct RoomLobby: View {
                 Text("Players · \(count) of \(room.maxPlayers)").font(Theme.font(17 * s, .black)).lineLimit(1)
                 if let options = room.kataOptions {
                     Text(verbatim: kataLangLine(options.lang)).font(Theme.font(13 * s, .black)).foregroundStyle(Theme.accent).lineLimit(2)
+                }
+                if let options = room.urutOptions {
+                    Text(urutText("lobby_cards", Int(UrutRules.companion.cardsFor(cards: options.cards, players: Int32(room.players.count)))))
+                        .font(Theme.font(13 * s, .black)).foregroundStyle(Theme.accent).lineLimit(1)
                 }
                 Text(hint).font(Theme.font(12 * s, .bold)).foregroundStyle(Theme.muted).lineLimit(2)
             }

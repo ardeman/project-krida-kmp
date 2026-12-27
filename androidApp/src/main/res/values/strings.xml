@@ -1020,6 +1020,7 @@
     <string name="kata_rule_win">The last player with lives left wins.</string>
     <string name="kata_rule_list">Words are checked against the list in the app, so a real word can be missing. Spaces, hyphens and accents don\'t matter.</string>
     <string name="progress_mission_win_kata">Win 1 word chain</string>
+    <string name="progress_mission_win_urut">Win 1 number hunt</string>
 
     <!-- Urut Angka -->
     <string name="urut_title">Number Hunt</string>
