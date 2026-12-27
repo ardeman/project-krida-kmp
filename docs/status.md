@@ -44,9 +44,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
   were skipped. The code is shared by every game and dates from 2026-12-12; older iOS versions may
   differ. Checked with Urut Angka and Kata Berantai on the simulator; open: one
   ranked and one cup match on iOS.
-- **Server-hosted online rooms (2026-12-27):** Congklak experiment works on a local server, not
-  deployed; results and what is missing in [server-host.md](server-host.md). Chosen direction for
-  online; next is measuring compute cost on Cloudflare, last is the cleanup listed there.
+- **Server-hosted online rooms (2026-12-27):** Congklak experiment works and was measured on
+  Cloudflare; no app uses it. Results and what is missing in [server-host.md](server-host.md).
+  Chosen direction for online; next is fewer storage writes, last is the cleanup listed there.
 - **Kata Berantai (2026-12-25):** 2–8 player word chain ([kata-berantai.md](kata-berantai.md)).
   Shared rules, eight bilingual word lists, computers and tests are done; Android and iOS have the
   screens for pass the phone, computers, nearby and online. Checked on one Pixel 9a emulator and one

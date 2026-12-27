@@ -1,6 +1,7 @@
 # Server-hosted online rooms (experiment)
 
-Status 2026-12-27: works locally for Congklak, not deployed. The released apps, `shared/` and
+Status 2026-12-27: works for Congklak, locally and on a temporary Cloudflare Worker (deleted after
+measuring); no app uses it. The released apps, `shared/` and
 `relay/` are unchanged by it. Code: `experiments/server-host/`.
 
 ## Why
@@ -44,8 +45,47 @@ first player leaving and coming back, and the server killed mid-game.
 | First message after loading | 7 ms |
 | Worker size | 970 KB, 158 KB gzipped (test guest included) |
 
-Not measured: CPU and cost on Cloudflare itself, and slower games (computers that search deeper,
-Balok, Werewolf).
+Not measured: slower games (computers that search deeper, Balok, Werewolf).
+
+## Measured on Cloudflare (2026-12-27)
+
+40 rooms at human pace from one Mac, figures from Cloudflare's own analytics, average per room:
+
+| | Normal (4–12 s a move, whole game, about 6 min) | Slow (15–30 s, cut at 12 min) | One player leaves |
+|---|---|---|---|
+| Billed duration | 0.100 GB-s | 0.106 GB-s | 0.086 GB-s |
+| Rows written | 139 | 141 | 132 |
+| Rows read | 517 | 1,109 | 311 |
+| Messages from phones | 50 | 34 | 30 |
+
+- Requests: about 7 a normal game (estimate: 3 connections, messages at 20 to 1, alarms).
+- An answer took 53–58 ms (median), about 280 ms (p95), 0.97 s at worst. No socket dropped.
+- **Storage writes are the cost, not compute.** Past the included monthly amounts, a million normal
+  games cost about $139 in rows written, $1.25 in duration and $1 in requests. The 50 million
+  included rows last for about 360,000 games a month.
+- Each message writes three rows: its log entry, the alarm that `schedule()` sets or deletes every
+  time, and the log entry's deletion at the end. Fix before real use: touch the alarm only when it
+  changes (about a third less), and clear the room with `deleteAll()`, which also frees its database.
+- The phone-hosted relay for comparison: 12 rooms with over 400 outgoing messages in the six days
+  before averaged 0.51 GB-s and 25 rows written, with link pings every second. So server hosting
+  uses less duration and fewer requests but more storage writes, and as written costs more at scale.
+- Scaling: 300 rooms (600 players) opened at once from one address with no drop; answers took 37 ms
+  median, 311 ms p95, 2.3 s at worst, and creating a room 1.3 s median, 3.3 s at worst. After the
+  last room was cleared, Cloudflare recorded no activity at all.
+
+To repeat it: build (above), then from `experiments/server-host/`:
+
+```sh
+KEY=$(openssl rand -hex 16)
+W=../../relay/node_modules/.bin/wrangler
+$W deploy -c wrangler.measure.toml --var KEY:$KEY
+HOST=<the printed workers.dev host> KEY=$KEY node scripts/measure.mjs > rooms.json   # BURST=300 for the burst
+$W delete -c wrangler.measure.toml
+```
+
+A new address can take a minute to answer. Query `durableObjectsPeriodicGroups` by object name (the
+room code) before deleting; it lags up to half an hour, so compare its outgoing messages with
+`received` in `rooms.json` first.
 
 ## Open before real use
 
