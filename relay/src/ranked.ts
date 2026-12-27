@@ -5,7 +5,7 @@ import {
 } from "./season";
 
 const GAMES = new Set([
-  "congklak", "ular_tangga", "ludo", "gaple", "perang_kapal", "balok", "werewolf", "penyusup", "kata_berantai",
+  "congklak", "ular_tangga", "ludo", "gaple", "perang_kapal", "balok", "werewolf", "penyusup", "kata_berantai", "urut_angka",
 ]);
 const START = 1000;
 const WINDOW_MS = 20_000;

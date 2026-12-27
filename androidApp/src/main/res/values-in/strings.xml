@@ -1002,4 +1002,41 @@
     <string name="kata_rule_win">Pemain terakhir yang masih punya nyawa menang.</string>
     <string name="kata_rule_list">Kata diperiksa dengan daftar di aplikasi, jadi ada kata benar yang belum terdaftar. Spasi dan tanda hubung tidak berpengaruh.</string>
     <string name="progress_mission_win_kata">Menang 1 kata berantai</string>
+    <string name="progress_mission_win_urut">Menang 1 urut angka</string>
+
+    <!-- Urut Angka -->
+    <string name="urut_title">Urut Angka</string>
+    <string name="urut_card_players">2–6 pemain</string>
+    <string name="urut_card_tagline">Buka kartu berurutan. Jangan salah.</string>
+    <string name="urut_hint">Salah buka, semua kartu tertutup lagi. Letak kartu tidak berubah.</string>
+    <string name="urut_cards">Jumlah kartu</string>
+    <string name="urut_cards_9">9 · cepat</string>
+    <string name="urut_cards_16">16 · susah</string>
+    <string name="urut_detail_phone">Orang bergiliran di ponsel ini.</string>
+    <string name="urut_detail_computer">Kamu lawan komputer. 10 detik per kartu.</string>
+    <string name="urut_detail_mixed">Orang dan komputer di ponsel ini.</string>
+    <string name="urut_detail_nearby">2–6 HP lewat Wi‑Fi, 2–4 lewat Bluetooth</string>
+    <string name="urut_detail_online">2–6 pemain online, 10 detik per kartu</string>
+    <string name="urut_your_turn">Giliranmu · cari %1$d</string>
+    <string name="urut_turn_of">%1$s · cari %2$d</string>
+    <string name="urut_their_turn">%1$s mencari %2$d</string>
+    <string name="urut_tap">Ketuk satu kartu.</string>
+    <string name="urut_wrong">Bukan %1$d!</string>
+    <string name="urut_time_up">Waktu habis!</string>
+    <string name="urut_closing">Kartu ditutup lagi. Giliran %1$s.</string>
+    <string name="urut_closing_you">Kartu ditutup lagi. Giliranmu.</string>
+    <string name="urut_hint_shown">Bocoran untuk semua</string>
+    <string name="urut_hint_next">Setelah ini giliran %1$s.</string>
+    <string name="urut_hint_next_you">Setelah ini giliranmu.</string>
+    <string name="urut_best">Terjauh %1$s</string>
+    <string name="urut_result_detail">1 sampai %1$d tanpa salah</string>
+    <string name="urut_rules_title">Cara main Urut Angka</string>
+    <string name="urut_rule_order">Saat giliranmu, buka kartu berurutan: 1, lalu 2, lalu 3. Kartu yang benar tetap terbuka dan kamu lanjut.</string>
+    <string name="urut_rule_wrong">Kartu yang salah dilihat semua orang, lalu semua kartu tertutup dan giliran pindah. Pemain berikutnya mulai dari 1 lagi.</string>
+    <string name="urut_rule_win">Buka semua kartu dalam satu giliran untuk menang. Letak kartu tidak berubah, jadi ingat yang dibuka semua orang.</string>
+    <string name="urut_rule_time">Waktunya 10 detik per kartu. Kalau habis, giliran pindah.</string>
+    <string name="urut_rule_hint">Kalau satu putaran tidak membuka kartu baru, game menunjukkan satu kartu yang belum pernah terlihat.</string>
+    <string name="urut_lobby_cards">%1$d kartu</string>
+    <string name="urut_card_closed">Kartu %1$d, tertutup</string>
+    <string name="urut_card_open">Kartu %1$d, angka %2$d</string>
 </resources>

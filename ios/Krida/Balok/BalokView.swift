@@ -1009,7 +1009,7 @@ private final class BalokPanView: UIView, UIGestureRecognizerDelegate {
 
 /// Hosts the RealityKit view. A plain host UIView forces `ARView` to the SwiftUI size each
 /// layout pass. Returning the ARView alone leaves a stale drawable, so the board jumps or vanishes.
-private struct BalokStage: UIViewRepresentable {
+struct BalokStage: UIViewRepresentable {
     let view: ARView
     func makeUIView(context: Context) -> UIView {
         let host = StageHost()

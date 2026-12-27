@@ -185,6 +185,7 @@ func bigTable(_ game: String) -> ClosedRange<Int>? {
     if werewolfGame(game) { return WerewolfSettings.minPlayers...WerewolfSettings.maxPlayers }
     if game == PenyusupSettings.gameId { return PenyusupSettings.minPlayers...PenyusupSettings.maxPlayers }
     if game == KataSettings.gameId { return KataSettings.minPlayers...KataSettings.maxPlayers }
+    if game == UrutSettings.gameId { return UrutSettings.minPlayers...UrutSettings.maxPlayers }
     return nil
 }
 
@@ -192,6 +193,7 @@ private func defaultSeats(_ game: String) -> Int {
     if werewolfGame(game) { return WerewolfSettings.target }
     if game == PenyusupSettings.gameId { return PenyusupSettings.defaultPlayers }
     if game == KataSettings.gameId { return KataSettings.defaultPlayers }
+    if game == UrutSettings.gameId { return UrutSettings.defaultPlayers }
     return fourSeatGame(game) ? 4 : 2
 }
 

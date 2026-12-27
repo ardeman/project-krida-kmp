@@ -24,6 +24,8 @@ object LobbyOptions {
 
     fun kataBerantai(options: JsonElement?): KataOptions? = decode(KataOptions.serializer(), options)
 
+    fun urutAngka(options: JsonElement?): UrutOptions? = decode(UrutOptions.serializer(), options)
+
     private fun <T> decode(serializer: KSerializer<T>, options: JsonElement?): T? =
         options?.let { runCatching { Codec.json.decodeFromJsonElement(serializer, it) }.getOrNull() }
 }

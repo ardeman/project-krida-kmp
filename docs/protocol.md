@@ -202,6 +202,15 @@ late turn) or `advance` (seat 0 only, ends the intro). `invalid` reasons are `ne
 `wrong_letter`, `word_used`, `wrong_category` and `not_listed`. The lobby options carry `lang`.
 This is a new game id; the `protocol` version is unchanged.
 
+Urut angka (`urut_angka`, 2–6 seats) `state` has `numbers`, one per place on the table; a card that
+is face down is 0 for every guest, and `seen` is always empty for guests. `open` lists the places
+opened this turn in order, `shown` is the card everyone sees for a moment, `best` the furthest
+number per seat. `phase` is `opening` (dice-off), `play`, `miss`, `hint` or `finished`. A move sets
+`card` (a place), `miss` (the player ran out of time; seat 0 may send it for a late turn), `auto`
+(the host picks a card for this seat) or `advance` (seat 0 only, closes the shown cards); a move
+with none of them is the dice throw. The lobby options carry `cards` (9, 12 or 16; five or six
+players play 12 instead of 9). This is a new game id; the `protocol` version is unchanged.
+
 Werewolf `state` may carry `discussReady` (optional boolean list, default empty): during
 `discuss`, which living seats have marked ready to open the lynch vote early. A living seat
 sends `{"done":true}` to mark ready; when every living seat is ready (or the host timer

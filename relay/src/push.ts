@@ -26,10 +26,10 @@ export const PUSH_SCHEMA = [
 ];
 
 const GAME_NAMES: Record<string, string> = {
-  congklak: "Congklak", ular_tangga: "Ular Tangga", ludo: "Ludo", perang_kapal: "Perang Kapal", gaple: "Gaple", werewolf: "Werewolf", balok: "Balok", penyusup: "Penyusup", kata_berantai: "Kata Berantai",
+  congklak: "Congklak", ular_tangga: "Ular Tangga", ludo: "Ludo", perang_kapal: "Perang Kapal", gaple: "Gaple", werewolf: "Werewolf", balok: "Balok", penyusup: "Penyusup", kata_berantai: "Kata Berantai", urut_angka: "Urut Angka",
 };
 /** Games the apps call something else in English. */
-const ENGLISH_NAMES: Record<string, string> = { penyusup: "Impostor", kata_berantai: "Word Chain" };
+const ENGLISH_NAMES: Record<string, string> = { penyusup: "Impostor", kata_berantai: "Word Chain", urut_angka: "Number Hunt" };
 
 let jwt: { at: number; kid: string; value: string } | undefined;
 

@@ -15584,6 +15584,601 @@
           }
         }
       }
+    },
+    "urut.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Number Hunt"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Urut Angka"
+          }
+        }
+      }
+    },
+    "urut.card_players": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2–6 players"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2–6 pemain"
+          }
+        }
+      }
+    },
+    "urut.card_tagline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the cards in order. No mistakes."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buka kartu berurutan. Jangan salah."
+          }
+        }
+      }
+    },
+    "urut.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One wrong card and they all close. The cards never move."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salah buka, semua kartu tertutup lagi. Letak kartu tidak berubah."
+          }
+        }
+      }
+    },
+    "urut.cards": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cards"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jumlah kartu"
+          }
+        }
+      }
+    },
+    "urut.cards_9": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9 · quick"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9 · cepat"
+          }
+        }
+      }
+    },
+    "urut.cards_16": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "16 · hard"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "16 · susah"
+          }
+        }
+      }
+    },
+    "urut.detail_phone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "People take turns on this phone."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orang bergiliran di ponsel ini."
+          }
+        }
+      }
+    },
+    "urut.detail_computer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You against computers. 10 seconds per card."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamu lawan komputer. 10 detik per kartu."
+          }
+        }
+      }
+    },
+    "urut.detail_mixed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "People and computers on this phone."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orang dan komputer di ponsel ini."
+          }
+        }
+      }
+    },
+    "urut.detail_nearby": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2–6 phones over Wi‑Fi, 2–4 over Bluetooth"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2–6 HP lewat Wi‑Fi, 2–4 lewat Bluetooth"
+          }
+        }
+      }
+    },
+    "urut.detail_online": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2–6 players online, 10 seconds per card"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2–6 pemain online, 10 detik per kartu"
+          }
+        }
+      }
+    },
+    "urut.your_turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your turn · find %1$lld"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giliranmu · cari %1$lld"
+          }
+        }
+      }
+    },
+    "urut.turn_of": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · find %2$lld"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · cari %2$lld"
+          }
+        }
+      }
+    },
+    "urut.their_turn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is looking for %2$lld"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ mencari %2$lld"
+          }
+        }
+      }
+    },
+    "urut.tap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a card."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ketuk satu kartu."
+          }
+        }
+      }
+    },
+    "urut.wrong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not %1$lld!"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bukan %1$lld!"
+          }
+        }
+      }
+    },
+    "urut.time_up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time's up!"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waktu habis!"
+          }
+        }
+      }
+    },
+    "urut.closing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cards close. %1$@'s turn."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu ditutup lagi. Giliran %1$@."
+          }
+        }
+      }
+    },
+    "urut.closing_you": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cards close. Your turn."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu ditutup lagi. Giliranmu."
+          }
+        }
+      }
+    },
+    "urut.hint_shown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A hint for everyone"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bocoran untuk semua"
+          }
+        }
+      }
+    },
+    "urut.hint_next": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then it's %1$@'s turn."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setelah ini giliran %1$@."
+          }
+        }
+      }
+    },
+    "urut.hint_next_you": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then it's your turn."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setelah ini giliranmu."
+          }
+        }
+      }
+    },
+    "urut.best": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Furthest %1$@"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terjauh %1$@"
+          }
+        }
+      }
+    },
+    "urut.result_detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 to %1$lld without a mistake"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 sampai %1$lld tanpa salah"
+          }
+        }
+      }
+    },
+    "urut.rules_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to play Number Hunt"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cara main Urut Angka"
+          }
+        }
+      }
+    },
+    "urut.rule_order": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On your turn, open the cards in order: 1, then 2, then 3. A right card stays open and you go on."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saat giliranmu, buka kartu berurutan: 1, lalu 2, lalu 3. Kartu yang benar tetap terbuka dan kamu lanjut."
+          }
+        }
+      }
+    },
+    "urut.rule_wrong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A wrong card is shown to everyone, then all cards close and the turn passes. The next player starts from 1 again."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu yang salah dilihat semua orang, lalu semua kartu tertutup dan giliran pindah. Pemain berikutnya mulai dari 1 lagi."
+          }
+        }
+      }
+    },
+    "urut.rule_win": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open every card in one turn to win. The cards never move, so remember what everyone opens."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buka semua kartu dalam satu giliran untuk menang. Letak kartu tidak berubah, jadi ingat yang dibuka semua orang."
+          }
+        }
+      }
+    },
+    "urut.rule_time": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have 10 seconds per card. Run out and the turn passes."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waktunya 10 detik per kartu. Kalau habis, giliran pindah."
+          }
+        }
+      }
+    },
+    "urut.rule_hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If a whole round shows nothing new, the game shows one card nobody has seen."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalau satu putaran tidak membuka kartu baru, game menunjukkan satu kartu yang belum pernah terlihat."
+          }
+        }
+      }
+    },
+    "urut.lobby_cards": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld cards"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld kartu"
+          }
+        }
+      }
+    },
+    "urut.card_closed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Card %1$lld, face down"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu %1$lld, tertutup"
+          }
+        }
+      }
+    },
+    "urut.card_open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Card %1$lld, number %2$lld"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu %1$lld, angka %2$lld"
+          }
+        }
+      }
+    },
+    "urut.mission": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Win 1 number hunt"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menang 1 urut angka"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

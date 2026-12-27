@@ -249,6 +249,7 @@ internal fun gameTitle(game: String?) = when (game) {
     WerewolfGame.id -> stringResource(R.string.werewolf_title)
     "penyusup" -> stringResource(R.string.penyusup_title)
     "kata_berantai" -> stringResource(R.string.kata_title)
+    "urut_angka" -> stringResource(R.string.urut_title)
     BalokGame.id -> stringResource(R.string.balok_title)
     CongklakGame.id -> stringResource(R.string.congklak_title)
     else -> stringResource(R.string.nearby_join_title)
@@ -489,7 +490,8 @@ private fun LobbyRules(room: NearbyRoom) {
     val kapal = if (room.game == PerangKapalGame.id) LobbyOptions.perangKapal(options) else null
     val gaple = if (room.game == GapleGame.id) LobbyOptions.gaple(options) else null
     val kata = if (room.game == "kata_berantai") LobbyOptions.kataBerantai(options) else null
-    if (congklak == null && ular == null && balok == null && kapal == null && gaple == null && kata == null) return // older host: the game's Rules button has them
+    val urut = if (room.game == "urut_angka") LobbyOptions.urutAngka(options) else null
+    if (congklak == null && ular == null && balok == null && kapal == null && gaple == null && kata == null && urut == null) return // older host: the game's Rules button has them
     SecondaryButton(stringResource(R.string.congklak_rules_title), onClick = { show = true })
     if (show) {
         congklak?.let { CongklakRulesDialog(it.tembakAfterStore, it.storeEndsTurn) { show = false } }
@@ -497,6 +499,7 @@ private fun LobbyRules(room: NearbyRoom) {
         balok?.let { BalokRulesSheet(it.clearPlaysAgain) { show = false } }
         kapal?.let { PerangKapalRulesSheet(it.hitPlaysAgain) { show = false } }
         gaple?.let { GapleRulesSheet(it.partners, it.draw, it.match) { show = false } }
+        urut?.let { com.ardeman.krida.urut.UrutRulesSheet(com.ardeman.krida.core.games.UrutRules.cardsFor(it.cards, room.players.size)) { show = false } }
         kata?.let { com.ardeman.krida.kata.KataRulesSheet(it.lang) { show = false } }
     }
 }
@@ -517,6 +520,14 @@ private fun PlayersHeader(room: NearbyRoom, onLeave: () -> Unit, onInvite: (() -
             if (room.game == "kata_berantai") {
                 LobbyOptions.kataBerantai(room.lobbyOptions)?.let {
                     Text(com.ardeman.krida.kata.kataLangLine(it.lang), style = Theme.font(13, FontWeight.Black, Theme.accent), maxLines = 2)
+                }
+            }
+            if (room.game == "urut_angka") {
+                LobbyOptions.urutAngka(room.lobbyOptions)?.let {
+                    Text(
+                        stringResource(R.string.urut_lobby_cards, com.ardeman.krida.core.games.UrutRules.cardsFor(it.cards, room.players.size)),
+                        style = Theme.font(13, FontWeight.Black, Theme.accent), maxLines = 1,
+                    )
                 }
             }
             Text(stringResource(hint), style = Theme.font(12, FontWeight.Bold, Theme.muted), maxLines = 2, overflow = TextOverflow.Ellipsis)

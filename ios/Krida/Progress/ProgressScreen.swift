@@ -340,6 +340,7 @@ struct ProgressScreen: View {
         case "win_werewolf_1": return "Win 1 werewolf"
         case "win_penyusup_1": return "Win 1 impostor"
         case "win_kata_1": return "kata.mission"
+        case "win_urut_1": return "urut.mission"
         case "roll_six_3": return "Roll 3 sixes"
         case "clear_line_2": return "Clear 2 lines"
         case "capture_3": return "Capture 3 times"
@@ -372,6 +373,7 @@ struct ProgressScreen: View {
         case "werewolf": return String(localized: "Werewolf", bundle: .app)
         case "penyusup": return String(localized: "Impostor", bundle: .app)
         case "kata_berantai": return kataText("title")
+        case "urut_angka": return urutText("title")
         default: return id
         }
     }
@@ -410,7 +412,9 @@ struct ResultRewards: View {
     @Environment(\.uiScale) private var s
 
     var body: some View {
-        Group {
+        // A ZStack, not a Group: a Group hands `onAppear` to its children, and there are none
+        // until the rewards are granted, so they never were.
+        ZStack {
             if mySeat != nil, let delta {
                 VStack(spacing: 10 * s) {
                     let line = rewardLine(delta)
@@ -554,6 +558,7 @@ private struct AchievementBadge: View {
         case "werewolf": return Color(hex: 0x1A2332)
         case "penyusup": return Color(hex: 0x3B2752)
         case "kata_berantai": return Color(hex: 0x1F6B63)
+        case "urut_angka": return Color(hex: 0x3A332D)
         case "congklak", "balok": return Theme.wood
         default: return Theme.accent
         }
@@ -642,6 +647,10 @@ private struct AchievementBadge: View {
             rect(0.0, 0.1, 0.62, 0.4, 0.12); rect(0.38, 0.5, 0.62, 0.4, 0.12)
             dot(0.16, 0.3, 0.06, cut); dot(0.31, 0.3, 0.06, cut); dot(0.46, 0.3, 0.06, cut)
             dot(0.54, 0.7, 0.06, cut); dot(0.69, 0.7, 0.06, cut); dot(0.84, 0.7, 0.06, cut)
+        case "urut_angka": // two by two cards, the first one open on 1
+            rect(0.06, 0.06, 0.42, 0.42, 0.09); rect(0.52, 0.06, 0.42, 0.42, 0.09)
+            rect(0.06, 0.52, 0.42, 0.42, 0.09); rect(0.52, 0.52, 0.42, 0.42, 0.09)
+            rect(0.23, 0.14, 0.09, 0.26, 0.02, cut)
         case "play_all": // trophy
             var cup = Path()
             cup.move(to: p(0.2, 0.06)); cup.addLine(to: p(0.8, 0.06))

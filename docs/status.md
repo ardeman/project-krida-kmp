@@ -26,6 +26,20 @@ file in the same commit when an item is done or a new one comes up. Last updated
   2026-12-26 and the iPhone simulator fetched it; Android's live fetch is not checked yet. When Bedug (Android) or Bilah Aksara is listed in a
   store, change its link and status there, not here.
 
+- **Urut Angka (2026-12-27):** 2–6 player memory game ([mockups/urut-angka.md](mockups/urut-angka.md)).
+  Shared rules, computers and tests are done; Android and iOS have the screens for this phone,
+  nearby and online; the relay lists, achievements, mission and badge are in. Checked on emulators
+  only: full games against computers on both (Pixel 9a tall, iPhone 17e tall and wide), 6 seats, 9,
+  12 and 16 cards, a time-out, autopilot and the result card. Open: deploy the relay before an app
+  release (online and quick match are refused until then), any match between two phones, a wide
+  Android phone (the Pixel 9a emulator restarts when turned), its own song (it borrows Balok's), a
+  baked iOS menu picture, the web game list and guide.
+- **iOS result card rewards not paid (seen on iOS 27.3, fixed 2026-12-27, not released):** the result card's XP, stars,
+  mission progress, ranked and cup reports hung on a view that did not exist yet, so they
+  were skipped. The code is shared by every game and dates from 2026-12-12; older iOS versions may
+  differ. Checked with Urut Angka only; look at one other game, one ranked and one cup match on iOS
+  before the release.
+
 - **Kata Berantai (2026-12-25):** 2–8 player word chain ([kata-berantai.md](kata-berantai.md)).
   Shared rules, eight bilingual word lists, computers and tests are done; Android and iOS have the
   screens for pass the phone, computers, nearby and online. Checked on one Pixel 9a emulator and one

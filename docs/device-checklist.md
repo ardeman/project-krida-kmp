@@ -29,6 +29,7 @@ Kursi sisa diisi komputer.
 | 7 | Congklak (2) | Timer belum dicek antar-HP | ☐ | ☐ | ☐ |
 | 8 | Ular Tangga (2–4) | Room Bluetooth sudah pernah dicek | ☐ | ☐ | ☐ |
 | 9 | Kata Berantai (2–8) | Game baru, belum rilis, belum pernah di HP | ☐ 2–4 kursi | ☐ 5+ kursi | ☐ relay baru dulu |
+| 10 | Urut Angka (2–6) | Game baru, belum rilis, belum pernah di HP | ☐ 2–4 kursi | ☐ 5+ kursi | ☐ relay baru dulu |
 
 ## Cek khusus
 

@@ -1020,4 +1020,41 @@
     <string name="kata_rule_win">The last player with lives left wins.</string>
     <string name="kata_rule_list">Words are checked against the list in the app, so a real word can be missing. Spaces, hyphens and accents don\'t matter.</string>
     <string name="progress_mission_win_kata">Win 1 word chain</string>
+    <string name="progress_mission_win_urut">Win 1 number hunt</string>
+
+    <!-- Urut Angka -->
+    <string name="urut_title">Number Hunt</string>
+    <string name="urut_card_players">2–6 players</string>
+    <string name="urut_card_tagline">Open the cards in order. No mistakes.</string>
+    <string name="urut_hint">One wrong card and they all close. The cards never move.</string>
+    <string name="urut_cards">Cards</string>
+    <string name="urut_cards_9">9 · quick</string>
+    <string name="urut_cards_16">16 · hard</string>
+    <string name="urut_detail_phone">People take turns on this phone.</string>
+    <string name="urut_detail_computer">You against computers. 10 seconds per card.</string>
+    <string name="urut_detail_mixed">People and computers on this phone.</string>
+    <string name="urut_detail_nearby">2–6 phones over Wi‑Fi, 2–4 over Bluetooth</string>
+    <string name="urut_detail_online">2–6 players online, 10 seconds per card</string>
+    <string name="urut_your_turn">Your turn · find %1$d</string>
+    <string name="urut_turn_of">%1$s · find %2$d</string>
+    <string name="urut_their_turn">%1$s is looking for %2$d</string>
+    <string name="urut_tap">Tap a card.</string>
+    <string name="urut_wrong">Not %1$d!</string>
+    <string name="urut_time_up">Time\'s up!</string>
+    <string name="urut_closing">Cards close. %1$s\'s turn.</string>
+    <string name="urut_closing_you">Cards close. Your turn.</string>
+    <string name="urut_hint_shown">A hint for everyone</string>
+    <string name="urut_hint_next">Then it\'s %1$s\'s turn.</string>
+    <string name="urut_hint_next_you">Then it\'s your turn.</string>
+    <string name="urut_best">Furthest %1$s</string>
+    <string name="urut_result_detail">1 to %1$d without a mistake</string>
+    <string name="urut_rules_title">How to play Number Hunt</string>
+    <string name="urut_rule_order">On your turn, open the cards in order: 1, then 2, then 3. A right card stays open and you go on.</string>
+    <string name="urut_rule_wrong">A wrong card is shown to everyone, then all cards close and the turn passes. The next player starts from 1 again.</string>
+    <string name="urut_rule_win">Open every card in one turn to win. The cards never move, so remember what everyone opens.</string>
+    <string name="urut_rule_time">You have 10 seconds per card. Run out and the turn passes.</string>
+    <string name="urut_rule_hint">If a whole round shows nothing new, the game shows one card nobody has seen.</string>
+    <string name="urut_lobby_cards">%1$d cards</string>
+    <string name="urut_card_closed">Card %1$d, face down</string>
+    <string name="urut_card_open">Card %1$d, number %2$d</string>
 </resources>

@@ -20,6 +20,8 @@ test("a finished kata berantai game is worth stars like any other", async () => 
   old(raw, 0);
   assert.equal((await grant(call, "finish:kata_berantai:game-000001", { xp: 25, stars: 5 })).status, 200);
   assert.equal((await grant(call, `claim:win_kata_1:${today}`)).status, 200);
+  assert.equal((await grant(call, "finish:urut_angka:game-000002", { xp: 25, stars: 5 })).status, 200);
+  assert.equal((await grant(call, `claim:win_urut_1:${today}`)).status, 200);
 });
 
 test("a finished penyusup game is worth stars like any other", async () => {
@@ -85,7 +87,7 @@ test("the streak pays once per day, and rewards earned offline arrive late", asy
   assert.equal((await grant(call, `streak:${today}`, { stars: 2 })).data.stars, 2);
   assert.equal((await grant(call, `streak:${today}`, { stars: 15 })).data.stars, 2);
   assert.equal((await grant(call, `streak:${daysAgo(1)}`, { stars: 35 })).data.stars, 37, "week bonus and its achievement");
-  assert.equal((await grant(call, `streak:${daysAgo(2)}`, { stars: 9999 })).data.stars <= 37 + 15 + 200, true);
+  assert.equal((await grant(call, `streak:${daysAgo(2)}`, { stars: 9999 })).data.stars <= 37 + 15 + 240, true, "the day's 13 achievements, one already paid");
   const before = await balance(call);
   assert.equal((await grant(call, `claim:play_any_1:${daysAgo(5)}`)).data.stars, before + 10);
   for (const key of [`streak:${daysAgo(40)}`, `streak:${daysAgo(-3)}`]) {
@@ -130,7 +132,7 @@ test("achievements pay beside the day, once each", async () => {
     await sync(call, 99_999, { achievements: Array.from({ length: 50 }, (_, i) => `fake_${d}_${i}`) });
   }
   const paid = raw.prepare("SELECT SUM(amount) AS n FROM star_log WHERE kind = 'achievement'").get().n;
-  assert.equal(paid, 360, "never more than all 18");
+  assert.equal(paid, 440, "never more than all 22");
 });
 
 test("a first sign-in keeps items bought as a guest", async () => {

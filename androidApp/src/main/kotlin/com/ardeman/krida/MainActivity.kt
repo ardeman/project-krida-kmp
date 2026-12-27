@@ -161,6 +161,14 @@ import com.ardeman.krida.gaple.GaplePreview
 import com.ardeman.krida.gaple.GapleScreen
 import com.ardeman.krida.gaple.GapleSettings
 import com.ardeman.krida.gaple.GapleTable
+import com.ardeman.krida.core.games.UrutBot
+import com.ardeman.krida.core.games.UrutRules
+import com.ardeman.krida.urut.UrutHostTable
+import com.ardeman.krida.urut.UrutPreview
+import com.ardeman.krida.urut.UrutScreen
+import com.ardeman.krida.urut.UrutSettings
+import com.ardeman.krida.urut.UrutTable
+import com.ardeman.krida.urut.urutSeatColor
 import com.ardeman.krida.kata.KataHostTable
 import com.ardeman.krida.kata.KataPreview
 import com.ardeman.krida.kata.KataScreen
@@ -280,6 +288,7 @@ class MainActivity : ComponentActivity() {
     private var gapleTable by mutableStateOf<GapleTable?>(null)
     private var werewolfTable by mutableStateOf<WerewolfTable?>(null)
     private var kataTable by mutableStateOf<KataTable?>(null)
+    private var urutTable by mutableStateOf<UrutTable?>(null)
     private var penyusupTable by mutableStateOf<PenyusupTable?>(null)
     private var balokTable by mutableStateOf<BalokTable?>(null)
     private var permissionDenied by mutableStateOf(false)
@@ -363,6 +372,7 @@ class MainActivity : ComponentActivity() {
         WerewolfSettings.init(this)
         PenyusupSettings.init(this)
         KataSettings.init(this)
+        UrutSettings.init(this)
         BalokSettings.init(this)
         LastRoom.init(this)
         Account.init(this)
@@ -402,6 +412,7 @@ class MainActivity : ComponentActivity() {
                 val werewolf = werewolfTable ?: r?.werewolf
                 val penyusup = penyusupTable ?: r?.penyusup
                 val kata = kataTable ?: r?.kata
+                val urut = urutTable ?: r?.urut
                 val balok = balokTable ?: r?.balok
                 // Wide boards: lock landscape (and turn the stage if the OS still opens upright).
                 // Else the rotate button can force portrait / landscape when system lock is on.
@@ -418,7 +429,7 @@ class MainActivity : ComponentActivity() {
                         applySystemBars(showStatus = tall)
                         onDispose { }
                     }
-                    val playing = kata != null || penyusup != null || balok != null || werewolf != null || gaple != null || perang != null || ludo != null || ular != null || table != null
+                    val playing = urut != null || kata != null || penyusup != null || balok != null || werewolf != null || gaple != null || perang != null || ludo != null || ular != null || table != null
                     // Games and rooms can sit idle between turns / while waiting for a friend;
                     // keep the screen awake so the phone doesn't sleep mid-session.
                     val keepAwake = playing || r != null
@@ -439,6 +450,7 @@ class MainActivity : ComponentActivity() {
                     }
                     when {
                         balok != null -> BalokScreen(balok, onExit = { balokTable = null; exitGame() })
+                        urut != null -> UrutScreen(urut, onExit = { urutTable = null; exitGame() })
                         kata != null -> KataScreen(kata, onExit = { kataTable = null; exitGame() })
                         penyusup != null -> PenyusupScreen(penyusup, onExit = { penyusupTable = null; exitGame() })
                         werewolf != null -> WerewolfScreen(werewolf, onExit = { werewolfTable = null; exitGame() })
@@ -497,6 +509,7 @@ class MainActivity : ComponentActivity() {
                                     )
                                     GapleGame.id -> gapleTable = GapleHostTable.vsComputer(you, count - 1) { n -> bots[n - 1] }
                                     WerewolfGame.id -> werewolfTable = WerewolfHostTable.vsComputer(you, count) { n -> bots[n - 1] }
+                                    UrutRules.ID -> urutTable = UrutHostTable.vsComputer(you, count, StandardRules.urutAngka) { n -> bots[n - 1] }
                                     KATA -> kataTable = KataHostTable.vsComputer(you, count, StandardRules.kataBerantai) { n -> bots[n - 1] }
                                     PENYUSUP -> penyusupTable = PenyusupHostTable.vsComputer(you, count) { n -> bots[n - 1] }
                                     else -> passAndPlay = HostTable.vsComputer(
@@ -603,7 +616,7 @@ class MainActivity : ComponentActivity() {
         // on the account screen once the menus are back.
         if (Account.handleLink(intent.data)) { showingAccount = true; return }
         // A running game or lobby stays; the link only applies from the menus.
-        if (room == null && passAndPlay == null && ularTable == null && ludoTable == null && perangKapalTable == null && gapleTable == null && werewolfTable == null && penyusupTable == null && kataTable == null && balokTable == null) {
+        if (room == null && passAndPlay == null && ularTable == null && ludoTable == null && perangKapalTable == null && gapleTable == null && werewolfTable == null && penyusupTable == null && kataTable == null && urutTable == null && balokTable == null) {
             intent.getStringExtra(com.ardeman.krida.progress.CupReminders.EXTRA_CUP_ID)?.let {
                 if (!playingQuickMatch) openCup(it, checkIn = true)
                 return
@@ -1131,6 +1144,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
         val werewolf = game == Game.WEREWOLF
         val penyusup = game == Game.PENYUSUP
         val kata = game == Game.KATA
+        val urut = game == Game.URUT
         val passPhone = penyusup && PenyusupSettings.passPhone || kata && KataSettings.passPhone
         val balok = game == Game.BALOK
         val multi = ular || ludo
@@ -1147,6 +1161,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
             kapal -> PerangKapalSettings.seats
             gaple -> GapleSettings.seats
             balok -> BalokSettings.seats
+            urut -> UrutSettings.seats
             else -> CongklakSettings.seats
         }
         val computers = seats.count { it == LocalSeat.COMPUTER }
@@ -1154,7 +1169,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
         // Vs computer on this phone: the lone person can switch colour with a computer or take a free one.
         // Always the four logo colours, even when the game has only two seats. Werewolf has none.
         val personColor = PlaySettings.personColor
-        val colorCount = if (werewolf || penyusup || kata) 0 else 4
+        val colorCount = if (werewolf || penyusup || kata || urut) 0 else 4
         val seatColors = if (colorCount > 0) {
             LocalSeats.colors(seats, if (people == 1) personColor else -1, colorCount)
         } else {
@@ -1257,6 +1272,30 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                     fill = true,
                 )
             }
+            val urutMax = if (nearby && !online && !lan) UrutSettings.MAX_BLUETOOTH_SEATS else UrutSettings.MAX_SEATS
+            val urutSeats = UrutSettings.roomSeats.coerceAtMost(urutMax)
+            // An online room asks for its seats on the next screen.
+            if (urut && nearby && !online) SettingRow(stringResource(R.string.play_players)) {
+                Segmented(
+                    options = (UrutSettings.MIN_SEATS..urutMax).map { it to "$it" },
+                    current = urutSeats,
+                    label = stringResource(R.string.play_players),
+                    onChange = UrutSettings::chooseRoomSeats,
+                    fill = true,
+                )
+            }
+            if (urut && !nearby) SettingRow(stringResource(R.string.play_players)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Six tiles in one row are too narrow for their labels.
+                    for (from in seats.indices step 3) SeatTiles(
+                        seats = seats.subList(from, from + 3),
+                        colors = List(3) { urutSeatColor(from + it) },
+                        tappable = if (from == 0) setOf(1, 2) else setOf(0, 1, 2),
+                        onTap = { UrutSettings.tapSeat(from + it) },
+                        first = from,
+                    )
+                }
+            }
             if (!nearby && gaple) SettingRow(stringResource(R.string.play_players)) {
                 SeatTiles(
                     seats = seats,
@@ -1279,7 +1318,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                     onTap = BalokSettings::tapSeat,
                 )
             }
-            if (!nearby && !kapal && !gaple && !werewolf && !penyusup && !kata && !balok) SettingRow(stringResource(R.string.play_players)) {
+            if (!nearby && !kapal && !gaple && !werewolf && !penyusup && !kata && !balok && !urut) SettingRow(stringResource(R.string.play_players)) {
                 SeatTiles(
                     seats = seats,
                     colors = seats.indices.map { i ->
@@ -1331,6 +1370,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                 werewolf -> WerewolfGame.id
                 penyusup -> PENYUSUP
                 kata -> KATA
+                urut -> UrutRules.ID
                 balok -> BalokGame.id
                 else -> CongklakGame.id
             }
@@ -1362,6 +1402,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                                         werewolf -> NearbyRoom.Game.WEREWOLF
                                         penyusup -> NearbyRoom.Game.PENYUSUP
                                         kata -> NearbyRoom.Game.KATA
+                                        urut -> NearbyRoom.Game.URUT
                                         balok -> NearbyRoom.Game.BALOK
                                         else -> NearbyRoom.Game.CONGKLAK
                                     },
@@ -1369,6 +1410,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                                     seats = when {
                                         werewolf -> WerewolfSettings.targetSeats
                                         kata -> kataSeats
+                                        urut -> urutSeats
                                         else -> penyusupSeats.takeIf { penyusup }
                                     },
                                     avatar = myAvatar,
@@ -1384,6 +1426,14 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                                 computerName = { n -> botNames[n - 1] },
                                 level = BalokSettings.botLevel,
                                 colors = seatColors,
+                            )
+                        }
+                        urut -> {
+                            val botNames = BotNames.pick(computers, listOf(you))
+                            urutTable = UrutHostTable.onPhone(
+                                seats,
+                                personName = { n -> if (people == 1) you else getString(R.string.gaple_player_n, n) },
+                                computerName = { n -> botNames[n - 1] },
                             )
                         }
                         kata && passPhone -> kataTable = KataHostTable.passPhone(kataSeats) { n ->
@@ -1447,7 +1497,7 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                     }
                 }
             }
-            SettingRow(if (!nearby && !werewolf && !penyusup && !kata && !multi && !gaple && computers > 0) stringResource(R.string.play_level) else "") {
+            SettingRow(if (!nearby && !werewolf && !penyusup && !kata && !urut && !multi && !gaple && computers > 0) stringResource(R.string.play_level) else "") {
                 Box(Modifier.fillMaxWidth()) {
                     when {
                             online -> Detail(stringResource(when {
@@ -1458,9 +1508,11 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                                 werewolf -> R.string.werewolf_detail_online
                                 penyusup -> R.string.penyusup_detail_online
                                 kata -> R.string.kata_detail_online
+                                urut -> R.string.urut_detail_online
                                 balok -> R.string.balok_detail_online
                                 else -> R.string.online_detail
                             }))
+                            nearby && urut -> Detail(stringResource(R.string.urut_detail_nearby))
                             nearby && kata -> Detail(stringResource(R.string.kata_detail_nearby))
                             nearby && penyusup -> Detail(stringResource(R.string.penyusup_detail_nearby))
                             lan -> Detail(stringResource(if (werewolf) R.string.werewolf_detail_nearby else R.string.nearby_detail_wifi))
@@ -1474,6 +1526,11 @@ private val LocalMenuStart = staticCompositionLocalOf<((LayoutCoordinates) -> Un
                                 else -> R.string.nearby_detail
                             }))
                             werewolf -> Detail(stringResource(R.string.werewolf_detail_computer))
+                            urut -> Detail(stringResource(when {
+                                computers == 0 -> R.string.urut_detail_phone
+                                people == 1 -> R.string.urut_detail_computer
+                                else -> R.string.urut_detail_mixed
+                            }))
                             kata -> Detail(stringResource(if (passPhone) R.string.kata_detail_pass else R.string.kata_detail_computer))
                             penyusup -> Detail(stringResource(if (passPhone) R.string.penyusup_detail_pass else R.string.penyusup_detail_computer))
                             gaple -> Detail(stringResource(when {
@@ -1615,7 +1672,7 @@ private enum class NearbyLink(val label: Int) {
  * on a seat in [tappable] moves it on (see [LocalSeats.next]).
  */
 @Composable
-private fun SeatTiles(seats: List<LocalSeat>, colors: List<Color>, tappable: Set<Int>, onTap: (Int) -> Unit) {
+private fun SeatTiles(seats: List<LocalSeat>, colors: List<Color>, tappable: Set<Int>, onTap: (Int) -> Unit, first: Int = 0) {
     val change = stringResource(R.string.seat_change)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         seats.forEachIndexed { i, kind ->
@@ -1629,7 +1686,7 @@ private fun SeatTiles(seats: List<LocalSeat>, colors: List<Color>, tappable: Set
                     LocalSeat.EMPTY -> R.string.seat_empty
                 },
             )
-            val seatLabel = stringResource(R.string.seat_n, i + 1)
+            val seatLabel = stringResource(R.string.seat_n, first + i + 1)
             Column(
                 Modifier.weight(1f).height(60.dp)
                     .then(if (empty) Modifier.dashedBorder(1.5.dp, Theme.line, 12.dp) else Modifier.clay(shape, Theme.surfaceSoft, Clay.Tile))
@@ -1732,6 +1789,7 @@ private enum class Game(val id: String, val title: Int, val players: Int, val ta
     PENYUSUP(StandardRules.penyusup.id, R.string.penyusup_title, R.string.penyusup_card_players, R.string.penyusup_card_tagline, Color(0xFF3B2752), Color(0xFF2A1B3C)),
     BALOK(BalokGame.id, R.string.balok_title, R.string.balok_card_players, R.string.balok_card_tagline, Theme.wood, Theme.woodShadow),
     KATA(StandardRules.kataBerantai.id, R.string.kata_title, R.string.kata_card_players, R.string.kata_card_tagline, Color(0xFF1F6B63), Color(0xFF154B45)),
+    URUT(UrutRules.ID, R.string.urut_title, R.string.urut_card_players, R.string.urut_card_tagline, Color(0xFF3A332D), Color(0xFF26211D)),
 }
 
 private fun nearbyGame(id: String) = when (id) {
@@ -1742,6 +1800,7 @@ private fun nearbyGame(id: String) = when (id) {
     WerewolfGame.id -> NearbyRoom.Game.WEREWOLF
     PENYUSUP -> NearbyRoom.Game.PENYUSUP
     KATA -> NearbyRoom.Game.KATA
+    UrutRules.ID -> NearbyRoom.Game.URUT
     BalokGame.id -> NearbyRoom.Game.BALOK
     else -> NearbyRoom.Game.CONGKLAK
 }
@@ -1756,7 +1815,47 @@ private fun GameRoomOptions(game: Any, onPhone: Boolean = false) {
     val balok = game == Game.BALOK
     val penyusup = game == Game.PENYUSUP || game == PENYUSUP
     val kata = game == Game.KATA || game == KATA
+    val urut = game == Game.URUT || game == UrutRules.ID
     when {
+        urut -> {
+            // Nine cards only suit a small table; a bigger one plays twelve.
+            val nine = !onPhone || UrutSettings.seats.count { it != LocalSeat.EMPTY } <= UrutRules.MAX_PLAYERS_NINE
+            SettingRow(stringResource(R.string.urut_cards)) {
+                Segmented(
+                    options = UrutRules.CARDS.filter { it != 9 || nine }.map {
+                        it to when (it) {
+                            9 -> stringResource(R.string.urut_cards_9)
+                            16 -> stringResource(R.string.urut_cards_16)
+                            else -> "$it"
+                        }
+                    },
+                    current = if (nine) UrutSettings.cards else UrutSettings.cards.coerceAtLeast(UrutRules.DEFAULT_CARDS),
+                    label = stringResource(R.string.urut_cards),
+                    onChange = UrutSettings::chooseCards,
+                    fill = true,
+                )
+            }
+            if (!onPhone || UrutSettings.seats.any { it == LocalSeat.COMPUTER }) {
+                SettingRow(stringResource(R.string.play_level)) {
+                    Segmented(
+                        options = UrutBot.Level.entries.map {
+                            it to stringResource(
+                                when (it) {
+                                    UrutBot.Level.EASY -> R.string.bot_easy
+                                    UrutBot.Level.HARD -> R.string.bot_hard
+                                    else -> R.string.bot_normal
+                                },
+                            )
+                        },
+                        current = UrutSettings.botLevel,
+                        label = stringResource(R.string.play_level),
+                        onChange = UrutSettings::chooseLevel,
+                        fill = true,
+                    )
+                }
+            }
+            Hint(stringResource(R.string.urut_hint))
+        }
         kata -> {
             SettingRow(stringResource(R.string.kata_lang)) {
                 Segmented(
@@ -2263,6 +2362,7 @@ private fun GameCardFace(
                     Game.PENYUSUP -> PenyusupPreview(preview, onReady = onReady)
                     Game.BALOK -> BalokPreview(preview, onReady = onReady)
                     Game.KATA -> KataPreview(preview, onReady = onReady)
+                    Game.URUT -> UrutPreview(preview, onReady = onReady)
                 }
                 if (actions != null) {
                     PlayActionButtons(
