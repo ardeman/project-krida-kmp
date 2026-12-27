@@ -528,7 +528,22 @@ in the same commit as the code.
 - **Online pings every 10 s, not every second (owner, 2026-12-27).** They only feed the dots,
   yet were most of an online game's billed relay messages. A sample lasts 25 s there. Bluetooth,
   Wi‑Fi and same-phone play keep 1 s and 5 s. A dropped player is noticed from the closed
-  socket, never from pings.
+  socket, never from pings. Interim: server-hosted rooms (below) need no pings.
+
+## Online host
+
+- **The server is where online rooms are heading (owner, 2026-12-27).** Every phone becomes a
+  guest, so a game survives any one phone leaving, and it should cost the least relay requests:
+  replies to players leave the server for free and no link pings are needed. A phone as host with
+  other phones as backup was considered and dropped: it costs more and would hand hidden cards
+  and roles to other phones.
+- Move over one game at a time, starting with Congklak quick match, once its compute cost is
+  measured on Cloudflare. Until then online rooms stay phone-hosted, and rooms made by older
+  apps stay so after. Nearby and same-phone play always keep a phone as host, for play without
+  internet. Design and what is missing: [server-host.md](server-host.md).
+- **The transition ends with a cleanup (owner, 2026-12-27).** Once every online game is
+  server-hosted and the app versions that host on a phone are no longer in use, delete what is
+  left unused; the list is in [server-host.md](server-host.md), "Cleanup after the move".
 
 ## Game lineup
 
