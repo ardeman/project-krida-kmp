@@ -4,7 +4,9 @@
  *
  * Online: the number of people connected to each room; rooms report on every join and leave,
  * and again every few minutes while their sockets talk. A room that stops reporting (it
- * hibernated with nobody talking) drops out after [STALE_MS].
+ * hibernated with nobody talking) drops out after [STALE_MS]. The rooms are kept in memory and
+ * read from storage only when the object wakes, so an answer costs the same storage reads with
+ * ten rooms as with thousands.
  *
  * Played: a running total per game. The hosting phone sends the games it started, also
  * offline ones once it is back online; only the game id and a count, nothing about the
@@ -38,15 +40,33 @@ export class Stats implements DurableObject {
   /** Games added per address in the current window; in memory, a rough limit is enough. */
   private added = new Map<string, { count: number; since: number }>();
 
+  /** The stored rooms, by code. Loaded on first use; every report changes both. */
+  private rooms?: Map<string, Entry>;
+
   constructor(private ctx: DurableObjectState) {}
+
+  private async loadRooms(): Promise<Map<string, Entry>> {
+    if (!this.rooms) {
+      const stored = await this.ctx.storage.list<Entry>({ prefix: "room:" });
+      // Another request may have loaded them, and changed them since, during the read.
+      this.rooms ??= new Map([...stored].map(([key, entry]) => [key.slice("room:".length), entry]));
+    }
+    return this.rooms;
+  }
 
   async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
     // Internal routes, called by rooms and by the Worker; the /v1 router never exposes them.
     if (path === "/room") {
       const { code, game, players } = (await request.json()) as { code: string; game: string; players: number };
-      if (players > 0) await this.ctx.storage.put<Entry>(`room:${code}`, { game, players, at: Date.now() });
-      else await this.ctx.storage.delete(`room:${code}`);
+      const rooms = await this.loadRooms();
+      if (players > 0) {
+        const entry: Entry = { game, players, at: Date.now() };
+        rooms.set(code, entry);
+        await this.ctx.storage.put(`room:${code}`, entry);
+      } else if (rooms.delete(code)) {
+        await this.ctx.storage.delete(`room:${code}`);
+      }
       return Response.json({ ok: true });
     }
     if (path === "/played") return this.played(request);
@@ -55,12 +75,16 @@ export class Stats implements DurableObject {
     const now = Date.now();
     const games: Record<string, number> = {};
     const stale: string[] = [];
-    for (const [key, entry] of await this.ctx.storage.list<Entry>({ prefix: "room:" })) {
-      if (now - entry.at > STALE_MS) stale.push(key);
+    const rooms = await this.loadRooms();
+    for (const [code, entry] of rooms) {
+      if (now - entry.at > STALE_MS) stale.push(code);
       else games[entry.game] = (games[entry.game] ?? 0) + entry.players;
     }
-    // storage.delete takes at most 128 keys at once.
-    for (let i = 0; i < stale.length; i += 128) await this.ctx.storage.delete(stale.slice(i, i + 128));
+    for (const code of stale) rooms.delete(code);
+    // storage.delete takes at most 128 keys at once. Not awaited in between, so a room that
+    // reports again meanwhile is written after its delete, never before.
+    await Promise.all(Array.from({ length: Math.ceil(stale.length / 128) }, (_, i) =>
+      this.ctx.storage.delete(stale.slice(i * 128, (i + 1) * 128).map(code => `room:${code}`))));
     const played: Record<string, number> = {};
     for (const [key, n] of await this.ctx.storage.list<number>({ prefix: "played:" })) {
       if (n > 0) played[key.slice("played:".length)] = n;
