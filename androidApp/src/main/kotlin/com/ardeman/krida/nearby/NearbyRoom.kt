@@ -63,6 +63,10 @@ import com.ardeman.krida.ulartangga.UlarTanggaGuestTable
 import com.ardeman.krida.ulartangga.UlarTanggaHostTable
 import com.ardeman.krida.ulartangga.UlarTanggaSettings
 import com.ardeman.krida.ulartangga.UlarTanggaTable
+import com.ardeman.krida.urut.UrutGuestTable
+import com.ardeman.krida.urut.UrutHostTable
+import com.ardeman.krida.urut.UrutSettings
+import com.ardeman.krida.urut.UrutTable
 import com.ardeman.krida.kata.KataGuestTable
 import com.ardeman.krida.kata.KataHostTable
 import com.ardeman.krida.kata.KataSettings
@@ -144,13 +148,15 @@ class NearbyRoom private constructor(
     var werewolf by mutableStateOf<WerewolfTable?>(null)
     var kata by mutableStateOf<KataTable?>(null)
         private set
+    var urut by mutableStateOf<UrutTable?>(null)
+        private set
     var penyusup by mutableStateOf<PenyusupTable?>(null)
         private set
     var balok by mutableStateOf<BalokTable?>(null)
         private set
 
     /** A game table has taken over the session. */
-    private val playing: Boolean get() = congklak != null || ular != null || ludo != null || perangKapal != null || gaple != null || werewolf != null || penyusup != null || kata != null || balok != null
+    private val playing: Boolean get() = congklak != null || ular != null || ludo != null || perangKapal != null || gaple != null || werewolf != null || penyusup != null || kata != null || urut != null || balok != null
 
     /** Ids of the friend invites whose guests hold a seat now (host only). */
     var joinedInvites by mutableStateOf<List<String>>(emptyList())
@@ -244,6 +250,7 @@ class NearbyRoom private constructor(
             werewolf != null -> werewolf?.leave()
             penyusup != null -> penyusup?.leave()
             kata != null -> kata?.leave()
+            urut != null -> urut?.leave()
             balok != null -> balok?.leave()
             guest != null -> guest?.leave()
             join != null -> join?.leave()
@@ -339,7 +346,7 @@ class NearbyRoom private constructor(
         if (!failed) stage = Stage.LOST
     }
 
-    enum class Game { CONGKLAK, ULAR_TANGGA, LUDO, PERANG_KAPAL, GAPLE, WEREWOLF, PENYUSUP, BALOK, KATA }
+    enum class Game { CONGKLAK, ULAR_TANGGA, LUDO, PERANG_KAPAL, GAPLE, WEREWOLF, PENYUSUP, BALOK, KATA, URUT }
 
     companion object {
         /** A guest that hasn't reached the host by then gives up; online may be unreachable. */
@@ -355,6 +362,7 @@ class NearbyRoom private constructor(
                 Game.WEREWOLF -> WerewolfGame.id
                 Game.PENYUSUP -> StandardRules.penyusup.id
                 Game.KATA -> StandardRules.kataBerantai.id
+                Game.URUT -> StandardRules.urutAngka.id
                 Game.BALOK -> BalokGame.id
                 Game.CONGKLAK -> CongklakGame.id
             }
@@ -366,6 +374,8 @@ class NearbyRoom private constructor(
                     .coerceIn(PenyusupSettings.MIN_SEATS, if (online || lan) PenyusupSettings.MAX_SEATS else PenyusupSettings.MAX_BLUETOOTH_SEATS)
                 Game.KATA -> (seats ?: if (standardRules) KataSettings.MAX_SEATS else KataSettings.targetSeats)
                     .coerceIn(KataSettings.MIN_SEATS, if (online || lan) KataSettings.MAX_SEATS else KataSettings.MAX_BLUETOOTH_SEATS)
+                Game.URUT -> (seats ?: if (standardRules) UrutSettings.MAX_SEATS else UrutSettings.roomSeats)
+                    .coerceIn(UrutSettings.MIN_SEATS, if (online || lan) UrutSettings.MAX_SEATS else UrutSettings.MAX_BLUETOOTH_SEATS)
                 else -> seats?.coerceIn(2, 4) ?: 4
             }
             val useLan = lan && !online
@@ -374,7 +384,7 @@ class NearbyRoom private constructor(
                 useLan -> LanHostTransport(context, roomCode)
                 else -> BleHostTransport(context, roomCode)
             }
-            val room = NearbyRoom(roomCode, isHost = true, online = online, lan = useLan, transport = transport, publicRoom = online && publicRoom, rankedRoom = online && ranked, hostSeats = if (online || game == Game.PENYUSUP || game == Game.KATA) total else null)
+            val room = NearbyRoom(roomCode, isHost = true, online = online, lan = useLan, transport = transport, publicRoom = online && publicRoom, rankedRoom = online && ranked, hostSeats = if (online || game == Game.PENYUSUP || game == Game.KATA || game == Game.URUT) total else null)
             room.hostGame = game
             when (game) {
                 Game.CONGKLAK -> {
@@ -473,6 +483,18 @@ class NearbyRoom private constructor(
                         }
                     }
                 }
+                Game.URUT -> {
+                    val session = room.hostSession(if (standardRules) StandardRules.urutAngka else UrutSettings.rules, name, transport, avatar)
+                    room.canAddBots = true
+                    room.addBot = { botName -> session.addBot(botName, Platform.ANDROID, UrutSettings.bot()) }
+                    room.removeBot = { seat -> session.removeBot(seat) }
+                    room.begin = {
+                        if (session.canStart()) {
+                            session.start()
+                            room.urut = UrutHostTable(session, mySeat = 0, transport = transport)
+                        }
+                    }
+                }
                 Game.BALOK -> {
                     val session = room.hostSession(if (standardRules) StandardRules.balok else BalokSettings.rules, name, transport, avatar)
                     room.canAddBots = true
@@ -568,6 +590,10 @@ class NearbyRoom private constructor(
                     }
                     StandardRules.kataBerantai.id -> room.guestSession(StandardRules.kataBerantai, join).also { s ->
                         s.onState = { _ -> room.kata = KataGuestTable(s) }
+                        s.replay()
+                    }
+                    StandardRules.urutAngka.id -> room.guestSession(StandardRules.urutAngka, join).also { s ->
+                        s.onState = { _ -> room.urut = UrutGuestTable(s) }
                         s.replay()
                     }
                     BalokGame.id -> room.guestSession(BalokGame, join).also { s ->

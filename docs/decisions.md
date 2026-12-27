@@ -542,6 +542,14 @@ in the same commit as the code.
   match takes Indonesian and English; a drawn screen without a 3D scene, because the keyboard covers
   half of it; not in the weekly cup. Details: [kata-berantai.md](kata-berantai.md).
 
+- **Urut Angka / Number Hunt** (owner, 2026-12-27): approved from the mockup, after a street game in
+  a video. 2–6 players open face-down cards in order; one wrong card closes them all and passes the
+  turn; the first to open every card in one turn wins. 10 seconds per card, a wrong card shows for
+  1.5 seconds, 9, 12 or 16 cards (default 12; quick match always 12). Two rules the video does not
+  have: a full round without a new card shows everyone one unseen card, and 9 cards are only for
+  2–4 players, because later seats rarely win with more. Details:
+  [mockups/urut-angka.md](mockups/urut-angka.md).
+
 ## Progression and subscription
 
 - **Plan (owner, 2026-12-12):** animations, free rewards, cosmetics, ranked play, a

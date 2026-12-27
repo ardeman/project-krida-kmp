@@ -550,6 +550,7 @@ private fun gameName(id: String): String = stringResource(
         "werewolf" -> R.string.werewolf_title
         "penyusup" -> R.string.penyusup_title
         "kata_berantai" -> R.string.kata_title
+        "urut_angka" -> R.string.urut_title
         else -> R.string.app_name
     },
 )

@@ -21,6 +21,8 @@ object StandardRules {
     val penyusup: PenyusupRules get() = PenyusupRules()
     /** Kata berantai with words of both languages, since strangers may not share one. */
     val kataBerantai: KataRules get() = KataRules(KataOptions(KataLang.BOTH))
+    /** Urut angka with twelve cards. */
+    val urutAngka: UrutRules get() = UrutRules()
     /** Balok with the turn passing after every placement, line clears included. */
     val balok: BalokRules get() = BalokRules(BalokOptions())
 }

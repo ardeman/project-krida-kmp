@@ -105,6 +105,10 @@ object Krida {
     const val KATA_INTRO_MS: Long = 5_000L
     /** Extra time the host leaves another phone before ending its turn, for a slow link. */
     const val KATA_LATE_MS: Long = 2_000L
+    /** Urut angka: a player's time to open each card. */
+    const val URUT_CARD_MS: Long = 10_000L
+    /** Urut angka: how long everyone sees a wrong card, or a hint, before it closes. */
+    const val URUT_SHOW_MS: Long = 1_500L
     /**
      * Once a player on this phone lets a turn timer run out, the phone plays their later turns
      * (rolls, picks, moves) after this short pause instead of a full countdown, until that

@@ -276,10 +276,13 @@ object Sounds {
     }
 
     /** Not yet loaded sounds are skipped (SoundPool loads in the background). */
-    fun play(effect: Effect) {
+    fun play(effect: Effect) = play(effect, 1f)
+
+    /** [rate] 0.5..2 shifts the pitch along with the speed. */
+    fun play(effect: Effect, rate: Float) {
         if (!soundOn) return
         val id = ids[effect] ?: return
-        val stream = pool?.play(id, effect.volume, effect.volume, 1, 0, 1f) ?: return
+        val stream = pool?.play(id, effect.volume, effect.volume, 1, 0, rate) ?: return
         if (effect != Effect.Tap && stream != 0) {
             gameStreams.add(stream)
         }
