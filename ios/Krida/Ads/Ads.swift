@@ -315,6 +315,7 @@ final class Ads: NSObject, ObservableObject {
 
     private func closed() {
         covering = false
+        Sounds.shared.renewEffects()
         let done = onClosed
         onClosed = nil
         done?()

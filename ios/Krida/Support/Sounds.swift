@@ -83,9 +83,8 @@ final class Sounds: ObservableObject {
     private var effects: [Effect: [AVAudioPlayer]] = [:]
     /// Effects played at another pitch, by name and rate.
     private var pitched: [String: AVAudioPlayer] = [:]
-    /// Each line in Indonesian and in English (`<name>_en`), spoken in the app language.
-    private var lines: [Line: AVAudioPlayer] = [:]
-    private var linesEn: [Line: AVAudioPlayer] = [:]
+    /// The voice line being spoken. Loaded when it is said: well over a hundred files, one at a time.
+    private var voice: AVAudioPlayer?
     private var music: AVAudioPlayer?
     private var musicTrack: Music?
     private var track = Music.menu
@@ -95,13 +94,38 @@ final class Sounds: ObservableObject {
 
     private init() {
         try? AVAudioSession.sharedInstance().setCategory(.ambient)
-        for effect in Effect.allCases {
-            effects[effect] = (0..<(effect == .sow || effect == .step || effect == .die || effect == .domino || effect == .vote ? 4 : 2)).compactMap { _ in Self.player(effect.rawValue) }
+        for effect in Effect.allCases { effects[effect] = Self.pool(effect) }
+        // iOS restarted its audio service: every player made before this is dead, music included.
+        NotificationCenter.default.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main
+        ) { _ in
+            Task { @MainActor in Sounds.shared.rebuild() }
         }
-        for line in Line.allCases {
-            lines[line] = Self.player(line.rawValue)
-            linesEn[line] = Self.player(line.rawValue + "_en")
+    }
+
+    private static func pool(_ effect: Effect) -> [AVAudioPlayer] {
+        let size = switch effect {
+        case .sow, .step, .die, .domino, .vote: 4
+        default: 2
         }
+        return (0..<size).compactMap { _ in player(effect.rawValue) }
+    }
+
+    /// Effects are kept ready for the whole run, unlike music and voice, so they go silent when
+    /// something outside (a full-screen ad, a call, the camera) takes the audio away. The next
+    /// play of each one makes its players again.
+    func renewEffects() {
+        effects = [:]
+        pitched = [:]
+    }
+
+    private func rebuild() {
+        try? AVAudioSession.sharedInstance().setCategory(.ambient)
+        renewEffects()
+        voice = nil
+        music = nil
+        musicTrack = nil
+        setActive(active)
     }
 
     private static func player(_ name: String) -> AVAudioPlayer? {
@@ -124,10 +148,19 @@ final class Sounds: ObservableObject {
     ]
 
     func play(_ effect: Effect) {
-        guard soundOn, let pool = effects[effect], let player = pool.first(where: { !$0.isPlaying }) ?? pool.first else { return }
+        guard soundOn else { return }
+        if start(effect) { return }
+        effects[effect] = nil
+        start(effect)
+    }
+
+    @discardableResult private func start(_ effect: Effect) -> Bool {
+        let pool = effects[effect] ?? Self.pool(effect)
+        effects[effect] = pool
+        guard let player = pool.first(where: { !$0.isPlaying }) ?? pool.first else { return false }
         player.volume = Self.volume[effect] ?? 1
         player.currentTime = 0
-        player.play()
+        return player.play()
     }
 
     /// `effect` at another pitch: `rate` 0.5…2 speeds the sound up or down with it.
@@ -172,16 +205,16 @@ final class Sounds: ObservableObject {
             for player in pool { player.stop() }
         }
         for player in pitched.values { player.stop() }
-        for player in Array(lines.values) + Array(linesEn.values) { player.stop() }
+        voice?.stop()
         setDucked(false)
     }
 
     /// A voice line cuts off the one before it, so two never talk over each other.
     func say(_ line: Line) {
-        let english = Language.shared.code == .en
-        guard soundOn, let player = english ? linesEn[line] : lines[line] else { return }
-        (Array(lines.values) + Array(linesEn.values)).filter(\.isPlaying).forEach { $0.stop() }
-        player.currentTime = 0
+        let name = Language.shared.code == .en ? line.rawValue + "_en" : line.rawValue
+        guard soundOn, let player = Self.player(name) else { return }
+        voice?.stop()
+        voice = player
         player.play()
         // The music steps back while the narrator talks.
         setDucked(true)
@@ -223,6 +256,8 @@ final class Sounds: ObservableObject {
 
     /// Music plays only while the app is in the foreground.
     func setActive(_ value: Bool) {
+        // Back from the background, a call or the lock screen.
+        if value && !active { renewEffects() }
         active = value
         if value { try? AVAudioSession.sharedInstance().setActive(true) }
         updateMusic()

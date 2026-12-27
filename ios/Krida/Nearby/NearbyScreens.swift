@@ -818,6 +818,7 @@ struct QrScannerView: View {
             .overlay(alignment: .topLeading) {
                 CircleIconButton(systemImage: "xmark", label: "Cancel", action: onClose).padding(20)
             }
+            .onDisappear { Sounds.shared.renewEffects() }
     }
 
     /// Whether this phone can scan (A12 or newer, camera allowed); asks for the camera first.
