@@ -492,7 +492,7 @@ with several phones counts once. Counts wait on the phone until the relay answer
 offline games are sent later. Each count must be a whole number from 1 to 50 and each id a
 known game; anything else gets 400 and the phone drops that batch. One address may add 200
 games an hour (429 after that; the phone keeps the counts). The body carries nothing else:
-no account, device or seat. The relay also adds each batch to a total per game for the day it
+no account, device or seat. After 1.0.24, debug builds, emulators and simulators send nothing. The relay also adds each batch to a total per game for the day it
 arrives (Jakarta time); only the owner's usage view reads those.
 
 For the online counts, each room counts its open host and guest sockets (computer seats are
@@ -815,11 +815,14 @@ request from a session with no platform yet stores just that, read from the app'
 finished matches so far per game, as totals, so sending twice changes nothing. Unknown games and
 bad counts are left out; a bad id or phone is `bad_request` (400). The app sends it at launch, after
 each finished match, and at most every 10 minutes on the menu. Once signed in it sends `{id, gone: true}`, which
-deletes the row, and forgets the id. Rows unused for 180 days are deleted.
+deletes the row, and forgets the id. Rows unused for 180 days are deleted. An
+emulator, simulator or debug build (app version ending in `-debug`; on iOS after 1.0.24) gets the same
+200, but no row is kept.
 
 `POST /v1/testers/users` (owner only; other staff get `owner_required`, 403) lists players, with an
 account or without one, 50 at a time. Body, all optional: `q` (part of a name or phone model),
-`platform` (`android`, `ios`, `unknown`), `provider` (`google`, `apple`, `none` without an account, `account` for either sign-in), `activity` (`7`, `30` days,
+`platform` (`android`, `ios`, `unknown`, or `test`: players seen only on emulators, simulators and debug builds, left
+out of every other answer), `provider` (`google`, `apple`, `none` without an account, `account` for either sign-in), `activity` (`7`, `30` days,
 or `idle` for none in 30 days), `plus: true`, `sort`
 (`joined`, the default, `active`, both newest first, `name`, or `joined_asc`, `active_asc`,
 `name_desc`), and `cursor`, which belongs to the same `sort`. It answers `{users: [{name, provider,
@@ -838,7 +841,8 @@ owner dashboard as totals, with no player data: `{today, days, accounts: {total,
 created: [{day, count}]}, plus: {play, apple, test}, games: {online, played, days: [{day, games}],
 since}, sales, partner}`. Daily lists cover the last `days` (30) days in Jakarta time and leave out empty
 days; `since` is the first day with a daily game count. Active accounts are those whose
-session was used in the last 7 or 30 days. `plus.play` and `plus.apple` count paid
+session was used in the last 7 or 30 days. `accounts` leaves out accounts seen only on emulators,
+simulators and debug builds, like the user list below. `plus.play` and `plus.apple` count paid
 subscribers only; `plus.test` counts active Sandbox, TestFlight and Play license-tester
 subscriptions, which still get Plus in the app. A part that cannot be read is null.
 `sales` is `{removeAds: {play, apple}, refunded, missingMoney, money: [{currency, gross, tax,

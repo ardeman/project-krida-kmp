@@ -899,6 +899,13 @@ rows go after 180 days. An account's games come from the progress it already syn
 before a sign-out stay with the account.
 Since 2026-12-27 the list shows the time of last access, and a session without phone details gets its
 platform (Android or iOS) from the app's own HTTP client name, so older app versions fill in too.
+Emulators, simulators and debug builds, also on real phones, are left out (owner, 2026-12-28), since most
+are our own tests: they send no games played, the relay keeps no row for one without an account, and
+the list hides players seen only on them. Accounts are kept, and the device filter "Emulator /
+debug" shows them. An iPhone debug build says so only after 1.0.24; older ones read as release builds.
+An account that also has a release build on a real or unnamed phone stays in the list.
+The Dashboard's account totals, active accounts and new accounts per day leave out the same accounts;
+Plus and sales do not. Games counted before this can't be told apart.
 The page opens sorted by last active, most recent first (owner, 2026-12-27); the relay's own
 default stays newest account first.
 Online (2026-12-25) is asked live from the invites inbox and not stored. After 1.0.21 the

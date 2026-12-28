@@ -286,11 +286,44 @@ test("any signed-in request notes the access and an older app's platform", async
   assert.equal(raw.prepare("SELECT model FROM sessions WHERE platform IS NOT NULL").get().model, "Google Pixel 9a");
 });
 
+test("emulators, simulators and debug builds show only when asked for", async () => {
+  const { raw, db } = await database();
+  const user = raw.prepare("INSERT INTO users (id,name,provider,created_at) VALUES (?,?,'google',?)");
+  const session = raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at,platform,model) VALUES (?,?,?,?,?)");
+  ["emulator", "debug", "both", "unnamed", "real", "signedout"].forEach((name) => user.run(name, name, NOW));
+  session.run("1", "emulator", NOW - DAY, "android", "Google sdk_gphone64_arm64");
+  session.run("2", "emulator", NOW, "ios", "iPhone Simulator");
+  session.run("3", "both", NOW, "android", "Android Emulator");
+  session.run("4", "both", NOW - DAY, "android", "Google Pixel 9a");
+  session.run("5", "unnamed", NOW, "android", "Android Emulator");
+  session.run("6", "unnamed", NOW, null, null);
+  session.run("7", "real", NOW, "ios", "iPhone 17");
+  raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at,platform,model,app) VALUES ('8','debug',?,'android','Google Pixel 9a','1.0.25-debug')").run(NOW);
+  const install = raw.prepare("INSERT INTO installs (id,created_at,seen,platform,model,os,app,games) VALUES (?,?,?,?,?,'16','1.0.25','{}')");
+  install.run("old-simulator", NOW, NOW, "ios", "iPhone Simulator");
+  install.run("phone", NOW, NOW, "ios", "iPhone 17");
+  const ids = async (input) => {
+    const page = await usersPage(db, input, NOW);
+    assert.equal(page.total, page.users.length);
+    return page.users.map((u) => u.name || u.tag).sort();
+  };
+  assert.deepEqual(await ids({}), ["PHON", "both", "real", "signedout", "unnamed"]);
+  assert.deepEqual(await ids({ platform: "test" }), ["OLD-", "debug", "emulator"]);
+  assert.deepEqual(await ids({ platform: "android" }), ["both", "unnamed"]);
+  assert.deepEqual(await ids({ q: "simulator" }), []);
+  assert.deepEqual(await ids({ q: "simulator", platform: "test" }), ["OLD-", "emulator"]);
+
+  const id = "11111111-1111-4111-8111-111111111111";
+  assert.equal(await saveInstall(db, { id }, "ios;iPhone18,3 Simulator;27.2;1.0.25", NOW), true);
+  assert.equal(await saveInstall(db, { id }, "ios;iPhone18,3;27.2;1.0.25-debug", NOW), true);
+  assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM installs WHERE id = ?").get(id).n, 0);
+});
+
 test("an emulator stored under its build name reads as one", async () => {
   const { raw, db } = await database();
   raw.prepare("INSERT INTO users (id,name,provider,created_at) VALUES ('e','Eka','google',?)").run(NOW);
   raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at,platform,model) VALUES ('e1','e',?,'android','Google sdk_gphone64_arm64')").run(NOW);
-  assert.equal((await usersPage(db, {}, NOW)).users[0].model, "Android Emulator");
+  assert.equal((await usersPage(db, { platform: "test" }, NOW)).users[0].model, "Android Emulator");
 });
 
 test("each player comes with the avatar the app shows", async () => {

@@ -20,9 +20,9 @@ const relay = "https://krida-relay.ardeman.com";
 const copy = {
   id: {
     title: "User — Krida", h1: "User", back: "Dashboard", help: "Tentang daftar ini",
-    note: "Pemain yang masuk akun, dan pemain tanpa akun dari versi aplikasi setelah 1.0.24. Yang tanpa akun ditandai empat huruf acak, satu baris per aplikasi terpasang, dan hilang dari daftar setelah masuk akun. Game: jumlah pertandingan yang selesai; angka kosong berarti dimainkan sebelum jumlahnya dicatat. Terakhir akses adalah waktu aplikasinya terakhir menghubungi relay, dalam WIB, dengan selisih sampai 10 menit. Titik hijau: online sekarang, aplikasinya sedang terbuka. Titik biru: sedang bermain, baru terlihat dari versi aplikasi setelah 1.0.21; di versi lama titiknya hilang saat bermain atau di lobi. Titik oranye: aktif dalam 7 hari terakhir. Tipe HP, OS, dan versi aplikasi terisi setelah user membuka versi aplikasi yang mengirimnya; versi lama hanya menunjukkan Android atau iPhone / iPad, dan ikut terhapus saat user keluar atau menghapus akun.",
+    note: "Pemain yang masuk akun, dan pemain tanpa akun dari versi aplikasi setelah 1.0.24. Yang tanpa akun ditandai empat huruf acak, satu baris per aplikasi terpasang, dan hilang dari daftar setelah masuk akun. User yang hanya memakai emulator, simulator, atau aplikasi debug disembunyikan; pilih Emulator / debug di filter perangkat untuk melihatnya. Game: jumlah pertandingan yang selesai; angka kosong berarti dimainkan sebelum jumlahnya dicatat. Terakhir akses adalah waktu aplikasinya terakhir menghubungi relay, dalam WIB, dengan selisih sampai 10 menit. Titik hijau: online sekarang, aplikasinya sedang terbuka. Titik biru: sedang bermain, baru terlihat dari versi aplikasi setelah 1.0.21; di versi lama titiknya hilang saat bermain atau di lobi. Titik oranye: aktif dalam 7 hari terakhir. Tipe HP, OS, dan versi aplikasi terisi setelah user membuka versi aplikasi yang mengirimnya; versi lama hanya menunjukkan Android atau iPhone / iPad, dan ikut terhapus saat user keluar atau menghapus akun.",
     search: "Cari nama atau tipe HP", filters: "Filter",
-    platform: "Perangkat", anyPlatform: "Semua HP", unknown: "Belum diketahui",
+    platform: "Perangkat", anyPlatform: "Semua HP", unknown: "Belum diketahui", test: "Emulator / debug",
     provider: "Cara masuk", anyProvider: "Semua user", account: "Dengan akun", none: "Tanpa akun",
     activity: "Aktivitas", anyActivity: "Kapan saja", active7: "Aktif 7 hari", active30: "Aktif 30 hari", idle: "Tidak aktif 30 hari",
     sort: "Urutkan", sorts: ["Baru saja aktif", "Paling lama tidak aktif", "Terbaru bergabung", "Terlama bergabung", "Nama A–Z", "Nama Z–A"],
@@ -31,9 +31,9 @@ const copy = {
   },
   en: {
     title: "Users — Krida", h1: "Users", back: "Dashboard", help: "About this list",
-    note: "Signed-in players, and players without an account from app versions after 1.0.24. Those without one carry four random letters, one row per installed app, and leave the list once they sign in. Games: finished matches; no number means played before matches were counted. Last access is when the app last reached the relay, in Jakarta time (WIB), to within 10 minutes. Green dot: online now, with the app open. Blue dot: in a game, seen only from app versions after 1.0.21; on older ones the dot goes away during a game or in a lobby. Orange dot: active in the last 7 days. Phone model, OS and app version appear once the player opens an app version that sends them (older ones show only Android or iPhone / iPad), and go away when the player signs out or deletes the account.",
+    note: "Signed-in players, and players without an account from app versions after 1.0.24. Those without one carry four random letters, one row per installed app, and leave the list once they sign in. Users seen only on an emulator, a simulator or a debug build are hidden; pick Emulator / debug in the device filter to see them. Games: finished matches; no number means played before matches were counted. Last access is when the app last reached the relay, in Jakarta time (WIB), to within 10 minutes. Green dot: online now, with the app open. Blue dot: in a game, seen only from app versions after 1.0.21; on older ones the dot goes away during a game or in a lobby. Orange dot: active in the last 7 days. Phone model, OS and app version appear once the player opens an app version that sends them (older ones show only Android or iPhone / iPad), and go away when the player signs out or deletes the account.",
     search: "Search name or phone model", filters: "Filters",
-    platform: "Device", anyPlatform: "All phones", unknown: "Not known yet",
+    platform: "Device", anyPlatform: "All phones", unknown: "Not known yet", test: "Emulator / debug",
     provider: "Sign-in", anyProvider: "All users", account: "With an account", none: "Without an account",
     activity: "Activity", anyActivity: "Any time", active7: "Active 7 days", active30: "Active 30 days", idle: "Inactive 30 days",
     sort: "Sort", sorts: ["Recently active", "Longest inactive", "Newest first", "Oldest first", "Name A–Z", "Name Z–A"],
@@ -72,6 +72,7 @@ const columns = [["name", "name_desc"], null, null, ["joined", "joined_asc"], ["
             <option value="android">Android</option>
             <option value="ios">iPhone / iPad</option>
             <option value="unknown">{copy.unknown}</option>
+            <option value="test">{copy.test}</option>
           </select>
           <select class="uji-field" name="provider" aria-label={copy.provider}>
             <option value="">{copy.anyProvider}</option>

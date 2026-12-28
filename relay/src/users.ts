@@ -21,6 +21,8 @@ export interface Device {
   app: string;
 }
 
+const EMULATORS = ["Android Emulator", "iPhone Simulator", "iPad Simulator"];
+
 /** An emulator's build name, such as "Google sdk_gphone64_arm64", says nothing to a reader. */
 function readableModel(model: string): string {
   return /\bsdk_g?(phone|tablet)|\bAndroid SDK built for\b/i.test(model) ? "Android Emulator" : model;
@@ -30,6 +32,11 @@ function readableModel(model: string): string {
 function appleModel(model: string): string {
   if (/ Simulator$/.test(model)) return model.startsWith("iPad") ? "iPad Simulator" : "iPhone Simulator";
   return APPLE_MODELS[model] ?? model;
+}
+
+/** Whether a phone, as [parseDevice] reads it, runs our tests: an emulator, a simulator or a debug build. */
+export function isTestApp(device: Device): boolean {
+  return EMULATORS.includes(device.model) || device.app.endsWith("-debug");
 }
 
 /** Reads `X-Krida-Device: platform;model;os;app`; null when it is missing or malformed. */
@@ -81,6 +88,16 @@ const PHONE = `LEFT JOIN sessions d ON d.token_hash = (
   ORDER BY ${USED} DESC LIMIT 1)`;
 /** Only iPhones and iPads store a push token, so one tells the platform of an older app. */
 const PLATFORM = `COALESCE(u.i_platform, d.platform, CASE WHEN EXISTS (SELECT 1 FROM push_tokens p WHERE p.user_id = u.id) THEN 'ios' END)`;
+/** [isTestApp] in SQL, also for the build names stored before they were made readable. 0 when nothing is known. */
+const testApp = (model: string, app: string) => `COALESCE(${model} IN (${EMULATORS.map((name) => `'${name}'`).join()})
+  OR ${model} LIKE '%sdk!_gphone%' ESCAPE '!' OR ${model} LIKE '%sdk!_gtablet%' ESCAPE '!'
+  OR ${model} LIKE '%sdk!_phone%' ESCAPE '!' OR ${model} LIKE '%sdk!_tablet%' ESCAPE '!'
+  OR ${model} LIKE '%Android SDK built for%' OR ${app} LIKE '%-debug', 0)`;
+/** 1 for an account seen only in test apps; one session of a release build on a real or unnamed phone makes it 0. */
+export const testAccount = (id: string) => `COALESCE((SELECT MIN(${testApp("e.model", "e.app")}) FROM sessions e WHERE e.user_id = ${id}), 0)`;
+/** The same for every row of [PLAYERS]. */
+const TEST_ONLY = `(CASE WHEN u.provider = 'none' THEN ${testApp("u.i_model", "u.i_app")}
+  ELSE ${testAccount("u.id")} END)`;
 /** 1 for a running Plus, 2 for one bought in a store's test mode, null without one. */
 const PLUS = `(SELECT CASE WHEN x.test = 1 THEN 2 ELSE 1 END FROM plus x WHERE x.user_id = u.id AND x.status IN ('active', 'grace')
   AND (x.period_end IS NULL OR x.period_end > ?))`;
@@ -141,7 +158,9 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
     args.push(like, like, ...(tag ? [`${q}%`] : []));
     phone = true;
   }
-  if (platform) {
+  // Emulators, simulators and debug builds are tests, so they show only when asked for.
+  where.push(`${TEST_ONLY} = ${platform === "test" ? 1 : 0}`);
+  if (platform && platform !== "test") {
     if (!["android", "ios", "unknown"].includes(platform)) return null;
     phone = true;
     if (platform === "unknown") where.push(`${PLATFORM} IS NULL`);

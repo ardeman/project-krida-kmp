@@ -4,7 +4,7 @@
  * own. Signing in removes the row, so nobody is listed twice and the id is not tied to an account.
  */
 import { GAMES } from "./stats";
-import { parseDevice } from "./users";
+import { isTestApp, parseDevice } from "./users";
 
 /** Unused this long, a row is deleted; the same as a session (src/accounts.ts). */
 export const INSTALL_TTL_MS = 180 * 24 * 60 * 60 * 1000;
@@ -28,7 +28,7 @@ function cleanGames(value: unknown): Record<string, number> {
     .sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
-/** Saves or removes one app's row; false when the input is malformed. */
+/** Saves or removes one app's row; false when the input is malformed. Test apps are accepted but not kept. */
 export async function saveInstall(db: D1Database, input: Record<string, unknown>, deviceHeader: string | null, now = Date.now()): Promise<boolean> {
   if (typeof input.id !== "string" || !ID.test(input.id)) return false;
   if (input.gone === true) {
@@ -37,6 +37,7 @@ export async function saveInstall(db: D1Database, input: Record<string, unknown>
   }
   const device = parseDevice(deviceHeader);
   if (!device) return false;
+  if (isTestApp(device)) return true;
   await db.prepare(
     `INSERT INTO installs (id, created_at, seen, platform, model, os, app, games) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7)
      ON CONFLICT (id) DO UPDATE SET seen = ?2, platform = ?3, model = ?4, os = ?5, app = ?6, games = ?7

@@ -53,14 +53,21 @@ test("days start at midnight in Jakarta", () => {
 test("accounts and Plus are counted once, and a broken part does not hide the rest", async () => {
   const raw = new DatabaseSync(":memory:");
   raw.exec(`CREATE TABLE users (id TEXT, created_at INTEGER);
-    CREATE TABLE sessions (user_id TEXT, created_at INTEGER, last_used INTEGER);
+    CREATE TABLE sessions (user_id TEXT, created_at INTEGER, last_used INTEGER, model TEXT, app TEXT);
     CREATE TABLE plus (store TEXT, status TEXT, period_end INTEGER, test INTEGER)`);
   const user = raw.prepare("INSERT INTO users VALUES (?,?)");
   user.run("a", NOW - 100 * DAY); user.run("b", NOW - DAY); user.run("c", NOW - 60_000);
-  const session = raw.prepare("INSERT INTO sessions VALUES (?,?,?)");
+  const session = raw.prepare("INSERT INTO sessions (user_id,created_at,last_used) VALUES (?,?,?)");
   session.run("a", NOW - 100 * DAY, NOW - 20 * DAY);
   session.run("b", NOW - DAY, null); session.run("b", NOW - DAY, NOW); // Two phones, one person.
   session.run("c", NOW - 60 * DAY, NOW - 50 * DAY);
+  // Only on an emulator: left out everywhere. "b" also has one, next to real phones: still counted.
+  user.run("emu", NOW - DAY);
+  const emulator = raw.prepare("INSERT INTO sessions VALUES (?,?,?,?,?)");
+  emulator.run("emu", NOW - DAY, NOW, "Google sdk_gphone64_arm64", "1.0.24"); emulator.run("emu", NOW - DAY, NOW, "iPhone Simulator", "1.0.24");
+  emulator.run("b", NOW - DAY, NOW, "Android Emulator", null);
+  user.run("debug", NOW - DAY); // A debug build on a real phone is a test too.
+  emulator.run("debug", NOW - DAY, NOW, "Google Pixel 9a", "1.0.24-debug");
   const plus = raw.prepare("INSERT INTO plus VALUES (?,?,?,?)");
   plus.run("play", "active", NOW + DAY, null); plus.run("play", "active", NOW - DAY, 0);
   plus.run("apple", "grace", NOW + DAY, 0); plus.run("apple", "refunded", NOW + DAY, 0);

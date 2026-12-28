@@ -4,6 +4,7 @@
  */
 import { logError } from "./log";
 import { partnerMoney, salesReport } from "./orders";
+import { testAccount } from "./users";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Days in the daily lists, today included. */
@@ -24,17 +25,18 @@ export interface GameUsage {
   since: string | null;
 }
 
+/** Accounts as the user list counts them: without those seen only on emulators, simulators and debug builds. */
 async function accountUsage(db: D1Database, now: number) {
   const row = await db.prepare(
-    `SELECT (SELECT COUNT(*) FROM users) AS total,
+    `SELECT (SELECT COUNT(*) FROM users u WHERE ${testAccount("u.id")} = 0) AS total,
        COUNT(DISTINCT CASE WHEN COALESCE(last_used, created_at) > ?1 THEN user_id END) AS active7,
        COUNT(DISTINCT user_id) AS active30
-     FROM sessions WHERE COALESCE(last_used, created_at) > ?2`,
+     FROM sessions WHERE COALESCE(last_used, created_at) > ?2 AND ${testAccount("sessions.user_id")} = 0`,
   ).bind(now - 7 * DAY_MS, now - 30 * DAY_MS).first<{ total: number; active7: number; active30: number }>();
   const first = Date.parse(`${wibDay(now - (USAGE_DAYS - 1) * DAY_MS)}T00:00:00+07:00`);
   const created = await db.prepare(
     `SELECT date(created_at / 1000, 'unixepoch', '+7 hours') AS day, COUNT(*) AS count
-     FROM users WHERE created_at >= ?1 GROUP BY day ORDER BY day`,
+     FROM users u WHERE created_at >= ?1 AND ${testAccount("u.id")} = 0 GROUP BY day ORDER BY day`,
   ).bind(first).all<{ day: string; count: number }>();
   return { total: row?.total ?? 0, active7: row?.active7 ?? 0, active30: row?.active30 ?? 0, created: created.results };
 }

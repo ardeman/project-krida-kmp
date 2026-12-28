@@ -2,6 +2,8 @@ package com.ardeman.krida.online
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.ApplicationInfo
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.ardeman.krida.account.Account
@@ -22,7 +24,8 @@ import java.io.IOException
  * Sends the games this phone hosted to the relay for the "played" counter ("Players online
  * and games played" in docs/protocol.md). Starts are kept on the phone until the relay takes
  * them, so offline games count once the phone is back online. Only game ids and counts are
- * sent. Same as iOS (`PlayOnline/GamesPlayedSender.swift`).
+ * sent. Debug builds and emulators count nothing: those are tests. Same as iOS
+ * (`PlayOnline/GamesPlayedSender.swift`).
  */
 object GamesPlayedSender {
     private const val PREFS = "games_played"
@@ -36,6 +39,7 @@ object GamesPlayedSender {
     private var sending = false
 
     fun init(context: Context) {
+        if (isTest(context)) return
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         GamesPlayed.onStarted = { game ->
             prefs.edit().putInt(game, prefs.getInt(game, 0) + 1).apply()
@@ -43,6 +47,10 @@ object GamesPlayedSender {
         }
         send()
     }
+
+    private fun isTest(context: Context): Boolean =
+        context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 ||
+            Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish" || Build.PRODUCT.startsWith("sdk_")
 
     /** Sends what is waiting; called on the main thread. */
     fun send() {

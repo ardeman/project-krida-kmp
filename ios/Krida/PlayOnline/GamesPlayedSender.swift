@@ -4,7 +4,8 @@ import Shared
 /// Sends the games this phone hosted to the relay for the "played" counter ("Players online
 /// and games played" in docs/protocol.md). Starts are kept on the phone until the relay takes
 /// them, so offline games count once the phone is back online. Only game ids and counts are
-/// sent. Same as Android (`online/GamesPlayedSender.kt`).
+/// sent. Debug builds and simulators count nothing: those are tests. Same as Android
+/// (`online/GamesPlayedSender.kt`).
 @MainActor
 final class GamesPlayedSender {
     static let shared = GamesPlayedSender()
@@ -13,8 +14,14 @@ final class GamesPlayedSender {
     /// Same as PLAYED_MAX_PER_GAME in relay/src/stats.ts.
     private static let maxPerGame = 50
     private var sending = false
+    #if DEBUG || targetEnvironment(simulator)
+    private static let isTest = true
+    #else
+    private static let isTest = false
+    #endif
 
     func start() {
+        guard !Self.isTest else { return }
         GamesPlayed.shared.onStarted = { game in
             Task { @MainActor in
                 GamesPlayedSender.shared.started(game)
@@ -35,7 +42,7 @@ final class GamesPlayedSender {
 
     /// Sends what is waiting.
     func send() {
-        guard !sending else { return }
+        guard !Self.isTest, !sending else { return }
         let batch = waiting.filter { $0.value > 0 }.mapValues { min($0, Self.maxPerGame) }
         guard !batch.isEmpty else { return }
         sending = true
