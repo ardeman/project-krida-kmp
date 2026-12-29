@@ -1,7 +1,7 @@
 // Plays the browser's guest against the apps' HostSession in memory. Run `npm run rules` first.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rankedReport, TestHost, WebBalokBoard, WebGapleTable, WebHost, WebKrida, WebLocal, WebPlayer, WebRoom } from "../build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs";
+import { rankedReport, TestHost, WebBalokBoard, WebGapleTable, WebHost, WebKapalBoard, WebKrida, WebLocal, WebPlayer, WebRoom } from "../build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs";
 
 const text = (value) => new Int8Array(new TextEncoder().encode(JSON.stringify(value)));
 
@@ -433,6 +433,121 @@ test("a gaple match in a room: guests never get another hand, and all see the sa
     assert.ok(!state.aside?.length);
     if (!state.roundOver) state.hands.forEach((hand, seat) => { if (seat !== peer) assert.equal(hand.length, 0); });
   }
+});
+
+/** Places a whole fleet for the viewer of [table] in rows, one ship after the other without waiting. */
+function placeFleet(table) {
+  for (let kind = 0; kind < 5; kind++) assert.ok(table.put(kind, kind * 10, true));
+  assert.equal(table.put(0, 6, true), false, "hangs over the edge");
+  assert.equal(table.put(1, 1, true), false, "lies on another ship");
+  assert.equal(table.fleet(table.viewer).length, 5);
+}
+
+test("perang kapal: local games end, a hit plays on only with the option, and the computer places meanwhile", () => {
+  for (const hitPlaysAgain of [false, true]) for (const level of ["EASY", "NORMAL", "HARD"]) {
+    const link = new WebLocal("perang_kapal", JSON.stringify({ hitPlaysAgain }), ["Ayu"], ["B1"], level, null, null), { table } = link;
+    for (let i = 0; i < 100 && table.opening; i++) { if (table.canAct) table.roll(); else table.hostAct(); show(link); }
+    assert.ok(table.placing && table.turn === 0 && table.turnSeconds === 60);
+    const clock = table.clockKey;
+    while (!table.isReady(1)) { assert.equal(table.hostWait, 1200); table.hostAct(); show(link); }
+    assert.deepEqual([table.clockKey, table.hostWait, table.fleet(1).length], [clock, -1, 0]);
+    placeFleet(table);
+    assert.ok(!table.canReady);
+    for (let i = 0; i < 10; i++) { show(link); table.flush(); }
+    assert.ok(table.rotate(41) && !table.fleet(0).find((ship) => ship.kind === 4).across);
+    show(link);
+    assert.ok(table.canReady && table.ready());
+    show(link);
+    assert.ok(!table.placing && !table.canPlace && table.turnSeconds === 15);
+    for (let i = 0; i < 400 && !table.finished; i++) {
+      const seat = table.turn;
+      if (table.canAct) {
+        const cell = [...Array(100).keys()].find((c) => table.canFire(c));
+        assert.ok(table.fire(cell));
+        show(link);
+        assert.ok(!table.canFire(cell));
+      } else { table.hostAct(); show(link); }
+      assert.deepEqual([table.lastSeat, table.finished || (table.turn === seat) === (hitPlaysAgain && table.lastHit)], [seat, true]);
+      assert.equal(table.fleet(1).length, table.lost(1).length);
+    }
+    const places = [...table.places()], winner = places.indexOf(1);
+    assert.ok(table.finished && table.shipsLeft(winner) > 0 && table.shipsLeft(1 - winner) === 0);
+    assert.deepEqual([...places].sort(), [1, 2]);
+  }
+});
+
+test("perang kapal on one screen shows a fleet only to whoever took the page", () => {
+  const link = new WebLocal("perang_kapal", "{}", ["P1", "P2"], [], "EASY", null, null), { table } = link;
+  let covers = 0;
+  for (let i = 0; i < 500 && !table.finished; i++) {
+    if (table.covered) {
+      covers++;
+      assert.ok(!table.canAct && !table.canPlace);
+      table.take();
+    }
+    if (!table.opening) {
+      assert.equal(table.viewer, table.turn);
+      assert.equal(table.fleet(1 - table.viewer).length, table.placing ? 0 : table.lost(1 - table.viewer).length);
+    }
+    assert.ok(table.timeOut(false));
+    show(link);
+  }
+  assert.ok(table.finished && covers > 10);
+});
+
+test("a room of perang kapal: both place at once, and the guest never gets the host's ships", () => {
+  const seen = [];
+  let guest = null;
+  const host = new WebHost("perang_kapal", JSON.stringify({ hitPlaysAgain: true }), 2, "Ayu", true, null, null, "ABC234", true,
+    (peer, bytes) => {
+      seen.push(JSON.parse(new TextDecoder().decode(bytes)));
+      guest?.message(bytes);
+      host.table?.flush(); // The page may look at its table while the session is still sending.
+    }, () => {});
+  // The guest's messages take a while, as over the internet.
+  const mail = [], post = () => { while (mail.length) host.message(1, mail.shift()); };
+  guest = new WebRoom("Budi", false, null, null, null, null, (bytes) => mail.push(bytes), () => {});
+  host.joined(1);
+  guest.hostConnected();
+  post();
+  assert.deepEqual(JSON.parse(guest.options), { hitPlaysAgain: true });
+  host.start();
+  const both = [host, guest], step = () => { post(); both.forEach(show); };
+  for (let i = 0; i < 100 && host.table.opening; i++) { step(); both.find(canAct)?.table.roll(); }
+  step();
+  assert.ok(both.every((link) => canAct(link) && link.table.placing && link.table.canPlace));
+  placeFleet(guest.table);
+  placeFleet(host.table);
+  for (let i = 0; i < 12; i++) { step(); both.forEach(({ table }) => table.flush()); }
+  assert.ok(guest.table.ready() && host.table.canReady);
+  step();
+  assert.ok(!guest.table.canPlace && !canAct(guest) && host.table.ready());
+  for (let i = 0; i < 400 && !host.table.finished; i++) { step(); both.find(canAct)?.table.timeOut(true); }
+  step();
+  assert.ok(guest.table.finished);
+  assert.deepEqual([...guest.table.places()], [...host.table.places()]);
+  const cells = JSON.stringify([...host.table.fleet(0)].map((ship) => [...ship.cells]));
+  let states = 0;
+  for (const message of seen) {
+    const { state, move } = message;
+    if (!state?.fleets) continue;
+    states++;
+    const lost = (state.shots?.[1] ?? []).filter((shot) => shot.sunk !== undefined && shot.sunk !== null).length;
+    assert.equal(state.fleets[0].length, state.placing ? 0 : lost, cells);
+    if (state.placing && state.lastSeat === 0) assert.ok(state.lastCell === undefined || state.lastCell === null);
+    assert.ok(!move?.fleet && !(message.lastMove?.fleet));
+  }
+  assert.ok(states > 20);
+});
+
+test("perang kapal: the board finds every cell again, and a bought fleet looks different", () => {
+  const board = WebKapalBoard.getInstance();
+  for (let cell = 0; cell < 100; cell++) {
+    const [x, , z] = board.center(cell);
+    assert.deepEqual([board.cellAt(x, z, false), board.cellAt(x + board.radarX, z, true)], [cell, cell]);
+  }
+  assert.equal(new WebPlayer("p", null, null, null).kapalId, "kapal_ship_classic");
+  assert.notEqual(board.shipColor(0, "kapal_ship_pinisi"), board.shipColor(0, "kapal_ship_classic"));
 });
 
 test("a room of four plays urut angka without telling guests the hidden numbers", () => {

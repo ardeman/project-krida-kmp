@@ -2,6 +2,7 @@
 const id = {
   games: "Permainan", hostSome: (n, m) => `${n} dari ${m} pemain`, addBot: "Tambah komputer", removeBot: (n) => `Hapus ${n}`, person: (n) => `Pemain ${n}`, passMany: "Gantian di satu layar.", turnOf: (n) => `Giliran ${n}`,
   cell: (row, col) => `Baris ${row}, kolom ${col}`, piece: (n, size) => `Balok ${n}, ${size} kotak`, usedPiece: "Sudah dipakai",
+  enemyCell: (row, col) => `Tembak baris ${row}, kolom ${col}`,
   level: "Tingkat kesulitan", EASY: "Mudah", NORMAL: "Sedang", HARD: "Sulit",
   start: "Mulai", you: "Kamu", bot: "Komputer", youTag: "KAMU", botTag: "KOM",
   direction: "Searah jarum jam · lumbungmu di kiri",
@@ -25,7 +26,7 @@ const id = {
   version: "Versi aplikasi berbeda", versionDetail: "Muat ulang halaman ini dan minta host memperbarui Krida.",
   rejected: "Tidak bisa masuk room", rejectedDetail: "Coba lagi, atau minta host membuat room baru.",
   offline: "Krida online tidak terjangkau", offlineDetail: "Cek koneksi internetmu, lalu coba lagi.",
-  otherGame: "Room ini belum bisa di browser", otherGameDetail: "Di browser baru ada Congklak, Urut Angka, Kata Berantai, Balok, dan Gaple. Buka room ini di aplikasi Krida.",
+  otherGame: "Room ini belum bisa di browser", otherGameDetail: "Di browser baru ada Congklak, Urut Angka, Kata Berantai, Balok, Gaple, dan Perang Kapal. Buka room ini di aplikasi Krida.",
   ranked: "Room ini berperingkat", rankedDetail: "Masuk dengan akunmu untuk main di sini.",
   inApp: "di aplikasi",
   gate: "Masuk untuk main", gateDetail: "Krida di browser untuk pemain yang masuk dengan akun Krida, sama seperti di aplikasi. Punya link room dari teman? Buka link itu, tanpa akun.",
@@ -65,6 +66,7 @@ const id = {
 const en = {
   games: "Game", hostSome: (n, m) => `${n} of ${m} players`, addBot: "Add a computer", removeBot: (n) => `Remove ${n}`, person: (n) => `Player ${n}`, passMany: "Take turns on one screen.", turnOf: (n) => `${n}'s turn`,
   cell: (row, col) => `Row ${row}, column ${col}`, piece: (n, size) => `Piece ${n}, ${size} ${size === 1 ? "cell" : "cells"}`, usedPiece: "Already used",
+  enemyCell: (row, col) => `Fire at row ${row}, column ${col}`,
   level: "Difficulty", EASY: "Easy", NORMAL: "Medium", HARD: "Hard",
   start: "Start", you: "You", bot: "Computer", youTag: "YOU", botTag: "CPU",
   direction: "Clockwise · your store is on the left",
@@ -88,7 +90,7 @@ const en = {
   version: "Different app versions", versionDetail: "Reload this page and ask the host to update Krida.",
   rejected: "Couldn't join the room", rejectedDetail: "Try again, or ask the host to make a new room.",
   offline: "Can't reach Krida online", offlineDetail: "Check your internet connection, then try again.",
-  otherGame: "This room can't be played in a browser yet", otherGameDetail: "Only Congklak, Number Hunt, Word Chain, Balok and Gaple are in the browser so far. Open this room in the Krida app.",
+  otherGame: "This room can't be played in a browser yet", otherGameDetail: "Only Congklak, Number Hunt, Word Chain, Balok, Gaple and Battleship are in the browser so far. Open this room in the Krida app.",
   ranked: "This is a ranked room", rankedDetail: "Sign in with your account to play here.",
   inApp: "in the app",
   gate: "Sign in to play", gateDetail: "Krida in the browser is for players signed in with a Krida account, the same as in the app. Got a room link from a friend? Open that link, no account needed.",

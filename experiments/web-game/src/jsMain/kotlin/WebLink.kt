@@ -31,7 +31,7 @@ internal class Game<S : Any, M : Any>(
     val table: (WebLink, S) -> WebTable<S, M>,
 )
 
-private val games = listOf(congklak, urut, kata, balok, gaple).associateBy { it.guest.id }
+private val games = listOf(congklak, urut, kata, balok, gaple, kapal).associateBy { it.guest.id }
 
 /** States and moves only travel between a game's own rules, session and table. */
 @Suppress("UNCHECKED_CAST")

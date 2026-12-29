@@ -11,5 +11,5 @@ export function make(tag, props = {}, ...children) {
 /** A text of the Android app by its resource name; English fills in what has no translation. */
 export function text(name, ...values) {
   const found = texts[lang][name] ?? texts.en[name] ?? name;
-  return found.replace(/%(\d)\$(\+?)[sd]/g, (_, at, sign) => (sign && values[at - 1] >= 0 ? "+" : "") + values[at - 1]);
+  return found.replace(/%(\d)\$(\+?)[sd]/g, (_, at, sign) => (sign && values[at - 1] >= 0 ? "+" : "") + values[at - 1]).replace(/%%/g, "%");
 }

@@ -30,7 +30,7 @@ abstract class WebTable<S : Any, M : Any> internal constructor(
     var moves = 0
         private set
 
-    val turn: Int get() = rules.currentTurn(shown)
+    open val turn: Int get() = rules.currentTurn(shown)
     val finished: Boolean get() = rules.isFinished(shown)
     internal abstract fun rolls(state: S): List<List<Int>>
     /** The dice-off for the first turn is still on. */
@@ -54,6 +54,9 @@ abstract class WebTable<S : Any, M : Any> internal constructor(
 
     /** Whoever let the time run out is played for until they touch the page. */
     open val autopilot: Boolean get() = true
+
+    /** The autopilot leaves what comes now its whole countdown. */
+    open val unhurried: Boolean get() = false
 
     /** The countdowns start again when this changes. */
     open val clockKey: String get() = "$moves"

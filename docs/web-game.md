@@ -1,6 +1,6 @@
 # Krida in the browser (experiment)
 
-Status 2026-12-30: a local prototype of Congklak, Urut Angka, Balok and Gaple in 3D, and Kata Berantai: against the computer, several
+Status 2026-12-30: a local prototype of Congklak, Urut Angka, Balok, Gaple and Perang Kapal in 3D, and Kata Berantai: against the computer, several
 people on one screen, and online as host or guest. Not deployed and not linked from the site; the apps, `shared/` and `web/` are
 unchanged by it, `relay/` has a small addition (below). Code: `experiments/web-game/`.
 
@@ -11,7 +11,7 @@ unchanged by it, `relay/` has a small addition (below). Code: `experiments/web-g
   is under "Adding a game".
 - Upright phones get Congklak turned on its side, as in the apps; Urut has an upright layout.
 - The dice-off uses the shared `DieSketch`, so the die, its throw and landing are the apps'.
-- Built size: 367 KB of gzipped JavaScript, 84 KB font, effects and voice lines, and 315 to 373 KB of
+- Built size: 385 KB of gzipped JavaScript, 84 KB font, effects and voice lines, and 315 to 373 KB of
   music per game (loaded on Start).
 
 The Congklak table does what the apps' does: levels, both rule options, 15 s turns with autopilot,
@@ -37,10 +37,15 @@ Gaple has the apps' table, tiles, rule options (to 250, partners, drawing), scor
 sounds and 2 to 4 players. An upright phone shows it on its side, as Congklak. On one screen every hand
 lies face down until the next person takes over.
 
+Perang Kapal has the apps' ships, grids, "Hit, go again" option, sounds, 60 s to place and 15 s to
+fire. Ships are dragged, or picked and tapped into place; a tap turns one. Both sides of a room place at
+once: a ship shows on the ocean at once and is sent when the host has answered the one before it. A guest
+only ever receives its own fleet and the ships it sank. On one screen a cover hides both boards between turns.
+
 ## Adding a game
 
 - Kotlin: a `Game` in the list in `WebLink.kt` (rules, options, bot) and its board, a `WebTable`
-  (`WebCongklak.kt`, `WebUrut.kt`, `WebKata.kt`, `WebBalok.kt`, `WebGaple.kt`). Local games, hosting and joining (`WebLocal`, `WebHost`, `WebRoom`)
+  (`WebCongklak.kt`, `WebUrut.kt`, `WebKata.kt`, `WebBalok.kt`, `WebGaple.kt`, `WebKapal.kt`). Local games, hosting and joining (`WebLocal`, `WebHost`, `WebRoom`)
   are the same code for every game.
 - Page: a module in `app/games/`, listed in `index.js`, which describes what it has to offer: seats,
   options, texts, the board behind the menu and the view during a game. `main.js` keeps the menu,
@@ -114,7 +119,7 @@ and is committed on its own. The line counts are the iOS screens, as a measure o
 | 3b, done | **Kata** | 750 |
 | 3c, done | **Balok** | 1,291 |
 | 3d, done | **Gaple** | 1,431 |
-| 3e | **Perang kapal** | 1,497 |
+| 3e, done | **Perang kapal** | 1,497 |
 
 ## Online rooms
 

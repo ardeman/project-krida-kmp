@@ -19,8 +19,9 @@
 import { balok } from "./balok.js";
 import { congklak } from "./congklak.js";
 import { gaple } from "./gaple.js";
+import { kapal } from "./kapal.js";
 import { kata } from "./kata.js";
 import { urut } from "./urut.js";
 
-export const games = [congklak, urut, kata, balok, gaple];
+export const games = [congklak, urut, kata, balok, gaple, kapal];
 export const gameOf = (id) => games.find((game) => game.id === id);

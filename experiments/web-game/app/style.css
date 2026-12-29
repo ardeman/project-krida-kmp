@@ -320,6 +320,47 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
 .chips button:disabled { opacity: 0.4; cursor: default; }
 @media (prefers-color-scheme: dark) { .gaple .target .notice { color: #ff9d8f; } }
 
+/* —— Perang kapal: the grids fill the middle; buttons lie over the cells the board draws —— */
+.kapal { flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(176px, 21vw, 230px) minmax(0, 1fr) clamp(156px, 19vw, 210px); gap: 12px; padding-top: 8px; }
+.kapal .side { justify-content: flex-start; gap: 8px; }
+.kapal .seats { grid-template-columns: 1fr; gap: 6px; }
+.kapal .target { min-height: 58px; padding: 6px 12px; }
+.kapal .target div { min-height: 0; }
+.kapal .target b { font-size: 14px; }
+.kapal .target small { font-size: 12px; }
+.kapal .target small::first-letter { text-transform: uppercase; }
+.kapal .target .notice, .kapal .target .hit { color: #b3261e; }
+.sea { position: absolute; inset: 0; }
+.sea button { position: absolute; padding: 0; background: none; touch-action: none; }
+.sea button:disabled { cursor: default; }
+.sea button:focus-visible { outline: 0; } /* The gold ring marks it. */
+.panel { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; min-height: 0; }
+.ship { display: block; flex: none; width: calc(var(--length) * var(--unit)); }
+.ship svg { display: block; width: 100%; }
+.dock { --unit: 24px; display: grid; gap: 4px; }
+.dock button:not(.primary) { display: flex; align-items: center; height: 34px; padding: 0 9px; border: 1px solid var(--rim); border-radius: 10px; background: var(--surface); touch-action: none; cursor: grab; }
+.dock button:disabled { cursor: default; }
+.dock [aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.dock .placed .ship { opacity: 0.35; }
+.dock .primary { margin-top: 2px; }
+.fleets { display: grid; gap: 10px; }
+.fleet { --unit: 13px; padding: 7px 10px; border: 1px solid var(--rim); border-radius: 14px; background: var(--surface); }
+.fleet b { font-size: 12px; font-weight: 800; }
+.fleet b span { color: var(--muted); }
+.fleet div { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.fleet .ship { position: relative; }
+.fleet .sunk svg { opacity: 0.3; }
+.fleet .sunk::after { content: ""; position: absolute; inset: calc(50% - 1px) 0 auto; height: 2px; border-radius: 1px; background: #b3261e; }
+.ship.lift { --unit: 30px; }
+#stage:not(.tall) .upright { display: none; }
+.tall .kapal { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+.tall .kapal .seats { grid-template-columns: 1fr 1fr; }
+.tall .dock { --unit: 20px; grid-template-columns: 5fr 4fr 3fr; }
+.tall .dock button:not(.primary) { height: 44px; justify-content: center; }
+.tall .fleets { grid-template-columns: 1fr 1fr; }
+@media (min-width: 700px) and (min-height: 700px) { .dock { --unit: 28px; } .dock button:not(.primary) { height: 44px; } .fleet { --unit: 17px; } }
+@media (prefers-color-scheme: dark) { .kapal .target .notice, .kapal .target .hit { color: #ff9d8f; } }
+
 #result-places { display: grid; gap: 4px; list-style: none; padding: 0; margin: -6px 0 14px; }
 #result-places:empty { display: none; }
 #result-places li { display: flex; align-items: center; gap: 10px; padding: 3px 12px 3px 6px; border-radius: 12px; background: var(--chip); text-align: left; }

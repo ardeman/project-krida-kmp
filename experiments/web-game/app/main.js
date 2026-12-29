@@ -285,7 +285,7 @@ const ui = {
 function paint() {
   view.paint();
   $("react").hidden = !room;
-  $("autopilot").hidden = !auto.has(table.turn) || table.finished;
+  $("autopilot").hidden = !auto.has(table.turn) || table.unhurried || table.finished;
   paintRing($("dice-timer"), table.opening ? seconds : 0, TURN_S);
 }
 
@@ -401,7 +401,7 @@ function startTimer() {
   stopTimer();
   timerKey = key;
   const seat = table.turn;
-  if (auto.has(seat)) { timer = setTimeout(() => act(() => table.timeOut(true)), AUTO_MS); return; }
+  if (auto.has(seat) && !table.unhurried) { timer = setTimeout(() => act(() => table.timeOut(true)), AUTO_MS); return; }
   turnClock = countTo(turnClock, key, table.turnSeconds * 1000);
   const left = Math.ceil((turnClock.end - performance.now()) / 1000);
   if (left <= 0 && !table.canAct) return; // Someone else's time is up; their page or the host says so.
