@@ -49,6 +49,15 @@ abstract class WebTable<S : Any, M : Any> internal constructor(
     /** The countdown for a person's move. */
     open val turnSeconds: Int get() = 15
 
+    /** The countdown is for everyone to see, also on another player's turn. */
+    open val ticks: Boolean get() = false
+
+    /** Whoever let the time run out is played for until they touch the page. */
+    open val autopilot: Boolean get() = true
+
+    /** The countdowns start again when this changes. */
+    open val clockKey: String get() = "$moves"
+
     /** Throws the die during the dice-off. */
     abstract fun roll(): Boolean
 

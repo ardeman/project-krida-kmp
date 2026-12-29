@@ -24,6 +24,12 @@ export function show(board, parent) {
   if (renderer.domElement.parentElement !== parent) parent.prepend(renderer.domElement);
 }
 
+/** For a game without a board. */
+export function hide() {
+  owner = null;
+  renderer?.domElement.remove();
+}
+
 export function resize(board, width, height) {
   if (owner !== board) return;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));

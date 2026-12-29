@@ -42,9 +42,10 @@ let run = null;      // AbortController of the current game; every wait hangs of
 let busy = null;     // { seat } while a snapshot is animated
 let room = null;     // { code, host, socket, link, ticker, lostAt, over }
 let auto = new Set(); // seats whose turn timer ran out: played on until someone touches the page
-let hostTimer = 0, hostKey = ""; // what the host's clock does next, and for which snapshot
+let hostTimer = 0, hostKey = ""; // what the host's clock does next, and what for
+let turnClock = null, hostClock = null; // { key, end }: a countdown goes on where it was while its key stays the same
 let search = null;
-let timer = 0, timerKey = -1; // turn countdown, and the snapshot it is for
+let timer = 0, timerKey = ""; // turn countdown, and what it is for
 let seconds = 0;
 let notice = "";
 let unrewarded = false; // a game went on here and its end has not been counted yet
@@ -62,7 +63,7 @@ function loadOptions() {
 }
 /** The rules a table of [seats] plays by. */
 const rulesFor = (seats) => game.fix?.(options, seats) ?? options;
-const standard = () => Object.fromEntries(game.options.map(({ key, value }) => [key, value]));
+const standard = () => Object.fromEntries(game.options.map(({ key, value, standard = value }) => [key, standard]));
 let level = LEVELS.includes(localStorage.getItem(LEVEL_KEY)) ? localStorage.getItem(LEVEL_KEY) : "NORMAL";
 
 // —— Texts and controls ——
@@ -113,6 +114,8 @@ function buildMenu() {
     chip.setAttribute("aria-pressed", String(one === game));
     return chip;
   }));
+  const chosen = $("games").querySelector('[aria-pressed="true"]');
+  $("games").scrollLeft = chosen.offsetLeft - $("games").offsetLeft - ($("games").clientWidth - chosen.offsetWidth) / 2;
   const seats = [...Array(game.seats.max - game.seats.min + 1).keys()].map((i) => [i + game.seats.min, String(i + game.seats.min)]);
   const field = (key, label, choices) => {
     const root = make("div", { className: "segments" });
@@ -149,6 +152,7 @@ function pickGame(next) {
 /** The chosen game's board behind the menu. */
 function showBackdrop() {
   if (!gl.ready()) return;
+  document.querySelector(".backdrop")?.remove();
   backdrop = game.backdrop($("stage"));
   layout();
 }
@@ -217,8 +221,11 @@ function layout() {
   const stage = $("stage"), playing = stage.classList.contains("playing");
   // Typing on a turned stage is awkward, so forms stay upright; so does the keyboard's resize.
   const tall = innerHeight > innerWidth, turned = tall && playing && game.turned;
+  // The browser lays its keyboard over the page, and may push the page up for it.
+  const seen = playing && game.typing ? visualViewport : null;
   const width = turned ? innerHeight : innerWidth;
-  const height = turned ? innerWidth : innerHeight;
+  const height = turned ? innerWidth : seen?.height ?? innerHeight;
+  stage.style.top = `${seen?.offsetTop ?? 0}px`;
   stage.classList.toggle("turned", turned);
   stage.classList.toggle("tall", height > width);
   stage.style.width = `${width}px`;
@@ -226,6 +233,7 @@ function layout() {
   if (view) view.layout(width, height); else backdrop?.(width, height);
 }
 addEventListener("resize", layout);
+for (const type of ["resize", "scroll"]) visualViewport?.addEventListener(type, layout);
 
 const nameOf = (seat) => (seat === link.me && !link.shared ? t.you : link.nameOf(seat));
 const avatarOf = (seat) => (link.isBot(seat) && !room ? BOT_AVATAR : link.avatarOf(seat));
@@ -246,6 +254,8 @@ const ui = {
   avatar: avatarOf,
   /** Plays what [move] does, if it may. */
   act,
+  /** The view let the next seat go on. */
+  resume: () => { if (table && !busy) idle(); },
   /** Waits; never resolves once the game was left, so nothing runs after it. */
   wait(ms) {
     const { signal } = run;
@@ -286,6 +296,7 @@ function begin(next) {
   if (game.id !== next.game) { game = gameOf(next.game); buildMenu(); }
   busy = null;
   auto.clear();
+  turnClock = hostClock = null;
   notice = "";
   card(null);
   $("hud").hidden = false;
@@ -349,19 +360,23 @@ async function drain() {
 
 /** The board is still: whoever is next may act. */
 function idle() {
-  if (table.canAct) startTimer(); else stopTimer();
+  if (table.canAct || table.ticks) startTimer(); else stopTimer();
   paint();
   if (table.finished) return finish();
   unrewarded = true;
   if (table.opening) showDice(); else view.idle?.();
-  const ms = table.hostWait, key = `${table.moves} ${ms}`;
+  const ms = table.hostWait, key = `${table.clockKey} ${ms}`;
   if (ms < 0) return stopHost();
   if (key === hostKey) return; // Someone dropped or came back; the clock goes on.
   stopHost();
   hostKey = key;
+  hostClock = countTo(hostClock, key, ms);
   const playing = table;
-  hostTimer = setTimeout(() => { hostKey = ""; if (table === playing && !busy) playing.hostAct(); }, ms);
+  hostTimer = setTimeout(() => { hostKey = ""; if (table === playing && !busy) playing.hostAct(); }, hostClock.end - performance.now());
 }
+
+/** [clock] if it is for [key], or a new one of [ms]. */
+const countTo = (clock, key, ms) => (clock?.key === key ? clock : { key, end: performance.now() + ms });
 
 function stopHost() {
   clearTimeout(hostTimer);
@@ -371,23 +386,30 @@ function stopHost() {
 /** Does [move] for the seat in turn, unless it is refused. */
 function act(move) {
   if (busy || !table || !move()) return;
-  stopTimer();
+  if (!table.ticks) stopTimer();
   $("dice-throw").disabled = true;
   if (!busy) paint();
 }
 
 /** The apps' time limit for a turn, on this page too when nobody else waits. */
 function startTimer() {
-  if (timer && timerKey === table.moves) return;
+  const key = table.clockKey;
+  if (timer && timerKey === key) return;
   stopTimer();
-  timerKey = table.moves;
+  timerKey = key;
   const seat = table.turn;
   if (auto.has(seat)) { timer = setTimeout(() => act(() => table.timeOut(true)), AUTO_MS); return; }
-  seconds = table.turnSeconds;
+  turnClock = countTo(turnClock, key, table.turnSeconds * 1000);
+  const left = Math.ceil((turnClock.end - performance.now()) / 1000);
+  if (left <= 0 && !table.canAct) return; // Someone else's time is up; their page or the host says so.
+  seconds = Math.max(left, 1);
   timer = setInterval(() => {
     seconds -= 1;
+    view.tick?.(seconds);
     if (seconds > 0) return paint();
-    auto.add(seat);
+    stopTimer();
+    if (!table.canAct) return paint();
+    if (table.autopilot) auto.add(seat);
     act(() => table.timeOut(false));
   }, 1000);
 }
@@ -400,6 +422,7 @@ function stopTimer() {
 addEventListener("pointerdown", () => {
   if (!auto.size) return;
   auto.clear();
+  turnClock = null;
   stopTimer();
   if (table && !busy) idle();
 }, true);
@@ -409,7 +432,7 @@ function finish() {
   const draw = places.every((place) => place === 1), won = !draw && places[me] === 1;
   if ($("result").hidden) {
     audio.play(won || draw || shared ? "win" : "lose");
-    if (draw) audio.say("draw"); else if (!shared) audio.say(won ? "win" : "lose");
+    if (view.saysResult) { /* It did. */ } else if (draw) audio.say("draw"); else if (!shared) audio.say(won ? "win" : "lose");
     $("result-reward").textContent = $("result-ranked").textContent = "";
     card("result");
     // Only a game played here counts, not a finished one a reload finds again.
@@ -678,6 +701,8 @@ function findPlayer() {
       const waiting = room;
       setTimeout(() => { if (room === waiting && !waiting.link.started) failSearch(); }, FOUND_WAIT_MS);
     },
+    // A ranked search ends by itself: computers do not play for rank.
+    nobody: () => { search = null; showRoom(t.alone, t.nobodyDetail, { retry: true, solo: true }); },
     failed: failSearch,
   });
   showRoom(t.searching, t.searchingDetail);
@@ -781,6 +806,7 @@ function onRoomEvent(type, detail) {
       if (!table) showRoom(t.connecting, `Room ${room.code}`);
       return countDown();
     case "invalid":
+      if (view?.refused?.(detail)) return table && !busy && idle();
       notice = t.refused;
       return table && !busy && idle();
     case "players": // Also what a rejoin answers with, so the turn may be on again.

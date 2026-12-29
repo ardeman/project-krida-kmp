@@ -215,13 +215,56 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
 .tall .seats.many .pill { padding-left: 12px; }
 @media (prefers-color-scheme: dark) { .target small.notice { color: #ff9d8f; } }
 
+/* —— Kata Berantai: seats, the word card and one text field, down to what the keyboard leaves —— */
+.chain { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: space-around; justify-content: space-around; gap: 12px; padding: 14px; }
+.chain b { padding: 6px 16px; border-radius: 14px; background: var(--surface); box-shadow: var(--clay); font-size: 24px; font-weight: 900; }
+.chain b:nth-child(even) { translate: 0 14px; }
+.playing .backdrop { display: none; }
+.chain i, .word i { font-style: normal; color: var(--accent); }
+#head small { display: block; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.25; }
+.kata { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; width: min(760px, 100%); margin: 0 auto; padding-top: 10px; }
+.kata .seats { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.tall .kata .seats { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+.tall .kata .seats.many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kata .seats.many .face { display: none; }
+.kata .seats.many .pill { padding-left: 10px; }
+.kata .gone { opacity: 0.5; }
+.seats .hearts { color: #b3261e; }
+.kata .seats small span + span { opacity: 0.35; }
+.word { flex: 1; min-height: 0; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--rim); border-radius: 20px; background: var(--surface); box-shadow: var(--clay); }
+.word .lines { flex: 1; min-width: 0; max-height: 100%; overflow: auto; display: grid; gap: 2px; text-align: center; font-size: 15px; font-weight: 800; line-height: 1.25; }
+.word .big { font-size: 26px; font-weight: 900; overflow-wrap: anywhere; }
+.word .small { font-size: 13px; font-weight: 700; color: var(--muted); }
+.word .lost, .word .notice { color: #b3261e; }
+.word .ring:not(:empty) { width: 44px; height: 44px; }
+.word .context, #hud:not(.roomy) .trail { display: none; }
+.roomy .word .lines { gap: 6px; }
+.roomy .word .big { font-size: 34px; }
+.tight header, .tight .seats, .tight .whose { display: none; }
+.tight .kata { padding-top: 0; }
+.tight .word { padding-block: 0; }
+.tight .word .lines { gap: 0; }
+.tight .word .big { font-size: 23px; }
+.tight .word .context { display: block; }
+.refusal { min-height: 18px; font-size: 13px; line-height: 18px; color: #b3261e; text-align: center; }
+.kata form { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+.kata form button { width: auto; padding: 0 16px; min-height: 48px; }
+.kata form button:disabled { opacity: 0.45; cursor: default; }
+.kata input { height: 48px; min-width: 0; padding: 0 12px; border: 2px solid transparent; border-radius: 14px; background: var(--chip); color: inherit; font: inherit; font-size: 18px; pointer-events: auto; user-select: text; -webkit-user-select: text; }
+.kata input:focus { outline: 0; border-color: var(--accent); }
+.kata .out { padding: 12px; text-align: center; color: var(--muted); }
+.cover { position: absolute; inset: 0; z-index: 2; background: rgba(0, 0, 0, 0.45); pointer-events: auto; }
+.cover h2 { margin-bottom: 16px; }
+@media (prefers-color-scheme: dark) { .seats .hearts, .word .lost, .word .notice, .refusal { color: #ff9d8f; } }
+
 #result-places { display: grid; gap: 4px; list-style: none; padding: 0; margin: -6px 0 14px; }
 #result-places:empty { display: none; }
 #result-places li { display: flex; align-items: center; gap: 10px; padding: 3px 12px 3px 6px; border-radius: 12px; background: var(--chip); text-align: left; }
 #result-places li > b { min-width: 22px; text-align: center; font-weight: 900; }
 #result-places li > span:nth-child(3) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
 #result-places small { color: var(--muted); }
-#games { margin: 8px 0 2px; justify-content: center; }
+#games { margin: 8px 0 2px; justify-content: safe center; gap: 6px; }
+#games button { padding: 0 10px; font-size: 13px; }
 
 /* A phone on its side: the play card in two columns. */
 @media (max-height: 480px) and (min-width: 640px) {

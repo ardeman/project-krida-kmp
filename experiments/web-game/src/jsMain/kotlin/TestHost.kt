@@ -1,4 +1,7 @@
 import com.ardeman.krida.core.games.CongklakState
+import com.ardeman.krida.core.games.KataMove
+import com.ardeman.krida.core.games.KataPhase
+import com.ardeman.krida.core.games.KataState
 import com.ardeman.krida.core.games.UrutMove
 import com.ardeman.krida.core.games.UrutPhase
 import com.ardeman.krida.core.games.UrutState
@@ -29,6 +32,7 @@ class TestHost(game: String, name: String, seats: Int, code: String, sendTo: (pe
         if (state is UrutState && (state.phase == UrutPhase.MISS || state.phase == UrutPhase.HINT)) {
             return session.submitLocal(0, UrutMove.advance()) == null
         }
+        if (state is KataState && state.phase == KataPhase.INTRO) return session.submitLocal(0, KataMove.open()) == null
         if (host.kind.guest.currentTurn(state) != 0) return false
         return session.submitLocal(0, bot.chooseMove(state, 0, Random.Default)) == null
     }

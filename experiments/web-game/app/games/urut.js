@@ -5,13 +5,10 @@ import * as audio from "../audio.js";
 import { paintRing } from "../dice.js";
 import { make, text } from "../dom.js";
 import * as gl from "../gl.js";
-import { paintFace } from "../people.js";
-import { t } from "../strings.js";
+import { Seats } from "./seats.js";
 
 const WRONG_SAY_MS = 350; // UrutCues.WRONG_SAY_MS
 const CAMERA = 40;
-// PARTY in ui/SeatColors.kt.
-const SEAT_COLORS = ["#3f76bc", "#b0473c", "#3f8a55", "#7b55b4", "#b98218", "#2e8c97"];
 const cardsText = (n) => text("urut_lobby_cards", n);
 
 /** The table with its cards. Frames are drawn only while a card turns. */
@@ -141,13 +138,7 @@ class Urut {
     this.line = make("small");
     this.ring = make("span", { className: "ring" });
     this.target = make("div", { className: "target" }, this.number, make("div", {}, this.title, this.line), this.ring, ui.autopilot);
-    this.pills = [...Array(table.seats).keys()].map((seat) => {
-      const face = make("span", { className: "face" }), name = make("b"), best = make("small");
-      const bars = make("span", { className: "link", innerHTML: "<u></u><u></u><u></u><u></u>" }), bubble = make("p", { className: "bubble", hidden: true });
-      const el = make("li", { className: "pill" }, face, make("span", { className: "who" }, name, best), bars, bubble);
-      el.style.setProperty("--seat", SEAT_COLORS[seat]);
-      return { el, face, name, best, bars, bubble };
-    });
+    this.seats = new Seats(ui);
     this.buttons = [...Array(table.cards).keys()].map((place) => {
       const [left, top, width, height] = this.board.cards.rect(place);
       const button = make("button", { type: "button", disabled: true, onclick: () => ui.act(() => table.play(place)) });
@@ -159,7 +150,7 @@ class Urut {
     ui.head.append(make("h2", { textContent: text("urut_title") }));
     ui.tools.prepend(ui.react);
     ui.body.append(make("div", { className: "urut" },
-      make("div", { className: "side" }, this.target, make("ul", { className: `seats${table.seats > 4 ? " many" : ""}` }, ...this.pills.map(({ el }) => el))), this.space));
+      make("div", { className: "side" }, this.target, this.seats.el), this.space));
     gl.show(this.board, this.wood);
     this.show(true);
   }
@@ -204,13 +195,7 @@ class Urut {
     this.target.classList.toggle("missed", missed);
     paintRing(this.ring, table.opening ? 0 : ui.seconds, table.turnSeconds);
     this.ring.hidden = missed || table.opening || !ui.seconds;
-    this.pills.forEach((pill, seat) => {
-      pill.el.classList.toggle("active", seat === turn && !table.finished);
-      paintFace(pill.face, ui.avatar(seat), link.frameOf(seat));
-      pill.name.textContent = ui.name(seat);
-      pill.best.textContent = this.best(seat);
-      ui.paintLink(pill.bars, seat);
-    });
+    this.seats.paint((line, seat) => { line.textContent = this.best(seat); });
     ui.say(table.opening || table.finished ? "" : `${title} ${line}`);
   }
 
@@ -245,7 +230,7 @@ class Urut {
 
   detail() { return text("urut_result_detail", this.ui.table.cards); }
 
-  bubble(seat) { return this.pills[seat].bubble; }
+  bubble(seat) { return this.seats.bubble(seat); }
 
   close() { this.board.close(); }
 }

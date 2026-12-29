@@ -1,6 +1,6 @@
 # Krida in the browser (experiment)
 
-Status 2026-12-30: a local prototype in 3D of Congklak and Urut Angka: against the computer, several
+Status 2026-12-30: a local prototype of Congklak and Urut Angka in 3D, and Kata Berantai: against the computer, several
 people on one screen, and online as host or guest. Not deployed and not linked from the site; the apps, `shared/` and `web/` are
 unchanged by it, `relay/` has a small addition (below). Code: `experiments/web-game/`.
 
@@ -11,7 +11,7 @@ unchanged by it, `relay/` has a small addition (below). Code: `experiments/web-g
   is under "Adding a game".
 - Upright phones get Congklak turned on its side, as in the apps; Urut has an upright layout.
 - The dice-off uses the shared `DieSketch`, so the die, its throw and landing are the apps'.
-- Built size: 311 KB of gzipped JavaScript, 84 KB font, effects and voice lines, and 315 to 373 KB of
+- Built size: 337 KB of gzipped JavaScript, 84 KB font, effects and voice lines, and 315 to 373 KB of
   music per game (loaded on Start).
 
 The Congklak table does what the apps' does: levels, both rule options, 15 s turns with autopilot,
@@ -23,14 +23,21 @@ rules is the clock, as the native host is. Hidden numbers never reach a guest; a
 them, as a phone host does, and shows only open cards. Differences: on one page either everyone is a
 person or one plays computers, where the apps can mix them.
 
+Kata Berantai has the apps' rules, words, clocks, sounds and 2 to 8 players. There is no 3D: the page
+shows hearts, the word and a text field, and shrinks to what the phone's keyboard leaves. The host
+judges every word, so a guest reads the reason for a refusal after its answer. As in the apps, a refused
+word costs no time, a turn that runs out costs a life without autopilot, and people sharing a page get a
+"turn of" cover before their 15 s start. A player search takes words of both languages.
+
 ## Adding a game
 
 - Kotlin: a `Game` in the list in `WebLink.kt` (rules, options, bot) and its board, a `WebTable`
-  (`WebCongklak.kt`, `WebUrut.kt`). Local games, hosting and joining (`WebLocal`, `WebHost`, `WebRoom`)
+  (`WebCongklak.kt`, `WebUrut.kt`, `WebKata.kt`). Local games, hosting and joining (`WebLocal`, `WebHost`, `WebRoom`)
   are the same code for every game.
 - Page: a module in `app/games/`, listed in `index.js`, which describes what it has to offer: seats,
   options, texts, the board behind the menu and the view during a game. `main.js` keeps the menu,
-  rooms, invites, dice-off, turn timer, ranked and result. All boards share one WebGL canvas (`gl.js`).
+  rooms, invites, dice-off, turn timer, ranked and result. All boards share one WebGL canvas (`gl.js`);
+  a game without a board hides it. `seats.js` draws the players of games for more than two.
 - Also: its music and sounds in `audio.js`, its id in `PLAYABLE` in `panel.js`, its texts in `WANTED` in
   `vite.config.js`.
 
@@ -93,7 +100,7 @@ and is committed on its own. The line counts are the iOS screens, as a measure o
 | Step | Work | iOS screen |
 |---|---|---|
 | 3a, done | Split the shared page from the board, a game picker, rooms with more than two players; then **Urut** | 822 |
-| 3b | **Kata** | 750 |
+| 3b, done | **Kata** | 750 |
 | 3c | **Balok** | 1,291 |
 | 3d | **Gaple** | 1,431 |
 | 3e | **Perang kapal** | 1,497 |

@@ -251,6 +251,60 @@ test("two people share one page, and hints are legal", () => {
   assert.ok(table.finished && seats.size === 2);
 });
 
+test("kata berantai: local games end, words are judged, and people sharing a page take over in turn", () => {
+  const link = new WebLocal("kata_berantai", JSON.stringify({ lang: "id" }), ["Ayu"], ["B1", "B2"], "HARD", null, null), { table } = link;
+  assert.deepEqual([table.lang, table.phase, table.startLives, table.turnSeconds, table.hostWait], ["id", "intro", 3, 5, 5000]);
+  assert.deepEqual([...table.cues].map((cue) => cue.cue), ["DEAL", "SAY_CATEGORY"]);
+  let tried = false;
+  playLocal(link, () => {
+    if (table.phase !== "play") return;
+    assert.equal(table.turnSeconds, 15);
+    if (!table.canAct) return assert.ok(table.hostWait >= 1800 && table.hostWait <= 5500 && table.hostWait === table.hostWait);
+    tried = true;
+    const key = table.clockKey;
+    assert.equal(table.play(" "), "need_word");
+    assert.equal(table.play(table.word), table.letter === table.word[0].toLowerCase() ? "word_used" : "wrong_letter");
+    assert.equal(table.play(`${table.letter}xyzxyz`), "not_listed");
+    assert.equal(table.clockKey, key, "a refused word costs no time");
+  });
+  assert.ok(tried);
+
+  const pass = new WebLocal("kata_berantai", "{}", ["A", "B"], [], "NORMAL", null, null);
+  assert.equal(pass.table.lang, "both");
+  pass.table.hostAct();
+  show(pass);
+  assert.ok(pass.table.covered && !pass.table.canAct && !pass.table.ticks);
+  pass.table.take();
+  assert.ok(!pass.table.covered && pass.table.canAct && pass.table.giveUp());
+});
+
+test("kata berantai in a room: the host judges a guest's word and ends a silent turn", () => {
+  let guest;
+  const refused = [];
+  const host = new WebHost("kata_berantai", JSON.stringify({ lang: "en" }), 3, "Ayu", true, null, null, "ABC234", false,
+    (_, bytes) => guest?.message(bytes), () => {});
+  guest = new WebRoom("Budi", false, null, null, null, null, (bytes) => host.message(1, bytes), (type, detail) => type === "invalid" && refused.push(detail));
+  host.joined(1);
+  guest.hostConnected();
+  assert.deepEqual([guest.game, JSON.parse(guest.options).lang], ["kata_berantai", "en"]);
+  host.start();
+  const both = [host, guest];
+  for (let i = 0; i < 20 && !(host.table.phase === "play" && host.table.turn === 1); i++) {
+    if (canAct(host)) host.table.giveUp(); else host.table.hostAct();
+    both.forEach(show);
+  }
+  assert.equal(host.table.hostWait, 17000);
+  assert.ok(guest.table.canAct && host.table.ticks);
+  assert.equal(guest.table.play(guest.table.word), "", "sent, for the host to judge");
+  assert.equal(refused.length, 1);
+  assert.ok(["word_used", "wrong_letter"].includes(refused[0]) && guest.table.canAct);
+  const lives = host.table.lives(1);
+  host.table.hostAct();
+  both.forEach(show);
+  assert.deepEqual([host.table.lives(1), guest.table.lives(1), guest.table.ended, guest.table.endedSeat], [lives - 1, lives - 1, "miss", 1]);
+  assert.ok([...guest.table.cues].some((cue) => cue.cue === "LIFE"));
+});
+
 test("a room of four plays urut angka without telling guests the hidden numbers", () => {
   const guests = new Map(), said = [];
   const host = new WebHost("urut_angka", JSON.stringify({ cards: 9 }), 4, "Ayu", true, null, null, "ABC234", true,

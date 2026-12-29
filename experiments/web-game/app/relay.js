@@ -105,7 +105,7 @@ export class Search {
       if (event.type === "queue") { this.revision = event.revision; on.queue(event); }
       if (event.type === "prepare_host") on.host(event.code, { humans: event.humans, seats: event.seats ?? event.target });
       if (event.type === "match_error") finish(on.failed);
-      if (event.type === "matched") finish(() => (event.role === "guest" ? on.guest(event.code, event.reservation) : on.matched()));
+      if (event.type === "matched") finish(() => (event.role === "guest" ? on.guest(event.code, event.reservation) : event.role === "solo" ? on.nobody() : on.matched()));
     };
     ws.onclose = () => { clearTimeout(hung); finish(on.failed); };
   }

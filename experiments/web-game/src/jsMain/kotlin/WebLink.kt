@@ -15,6 +15,7 @@ import kotlin.random.Random
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -30,7 +31,7 @@ internal class Game<S : Any, M : Any>(
     val table: (WebLink, S) -> WebTable<S, M>,
 )
 
-private val games = listOf(congklak, urut).associateBy { it.guest.id }
+private val games = listOf(congklak, urut, kata).associateBy { it.guest.id }
 
 /** States and moves only travel between a game's own rules, session and table. */
 @Suppress("UNCHECKED_CAST")
@@ -38,6 +39,8 @@ private fun gameOf(id: String): Game<Any, Any>? = games[id] as Game<Any, Any>?
 
 internal fun JsonObject.flag(name: String, other: Boolean): Boolean = this[name]?.jsonPrimitive?.booleanOrNull ?: other
 internal fun JsonObject.number(name: String, other: Int): Int = this[name]?.jsonPrimitive?.intOrNull ?: other
+
+internal fun JsonObject.text(name: String, other: String): String = this[name]?.jsonPrimitive?.contentOrNull ?: other
 
 /** The equipped items ([WebPlayer.loadout]) as a `hello` carries them. */
 private fun wire(loadout: String?): CosmeticsWire? = loadout?.let(CosmeticsEngine::decodeLoadout)?.forWire()

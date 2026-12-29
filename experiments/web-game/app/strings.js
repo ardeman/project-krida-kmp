@@ -1,6 +1,6 @@
 // Same wording as the apps' string resources.
 const id = {
-  games: "Permainan", hostSome: (n, m) => `${n} dari ${m} pemain`, addBot: "Tambah komputer", removeBot: (n) => `Hapus ${n}`, person: (n) => `Pemain ${n}`, passMany: "Gantian di satu layar.",
+  games: "Permainan", hostSome: (n, m) => `${n} dari ${m} pemain`, addBot: "Tambah komputer", removeBot: (n) => `Hapus ${n}`, person: (n) => `Pemain ${n}`, passMany: "Gantian di satu layar.", turnOf: (n) => `Giliran ${n}`,
   level: "Tingkat kesulitan", EASY: "Mudah", NORMAL: "Sedang", HARD: "Sulit",
   start: "Mulai", you: "Kamu", bot: "Komputer", youTag: "KAMU", botTag: "KOM",
   direction: "Searah jarum jam · lumbungmu di kiri",
@@ -24,7 +24,7 @@ const id = {
   version: "Versi aplikasi berbeda", versionDetail: "Muat ulang halaman ini dan minta host memperbarui Krida.",
   rejected: "Tidak bisa masuk room", rejectedDetail: "Coba lagi, atau minta host membuat room baru.",
   offline: "Krida online tidak terjangkau", offlineDetail: "Cek koneksi internetmu, lalu coba lagi.",
-  otherGame: "Room ini belum bisa di browser", otherGameDetail: "Di browser baru ada Congklak dan Urut Angka. Buka room ini di aplikasi Krida.",
+  otherGame: "Room ini belum bisa di browser", otherGameDetail: "Di browser baru ada Congklak, Urut Angka, dan Kata Berantai. Buka room ini di aplikasi Krida.",
   ranked: "Room ini berperingkat", rankedDetail: "Masuk dengan akunmu untuk main di sini.",
   inApp: "di aplikasi",
   gate: "Masuk untuk main", gateDetail: "Krida di browser untuk pemain yang masuk dengan akun Krida, sama seperti di aplikasi. Punya link room dari teman? Buka link itu, tanpa akun.",
@@ -42,7 +42,7 @@ const id = {
   hosting: "Room kamu", hostWait: "Menunggu teman masuk", hostFull: "Room penuh, siap main", share: "Bagikan link", copied: "Link tersalin", shareText: "Ayo main Krida bareng aku:", qr: "QR kode room",
   creating: "Membuka room…", hostLost: "Room terputus", hostLostDetail: "Sambungan internetmu hilang terlalu lama.", reconnecting: "Menyambung lagi…",
   leaveTitle: "Keluar room?", leaveText: "Keluar menutup room untuk semua orang.", stay: "Tetap di sini", leaveYes: "Keluar",
-  searching: "Mencari pemain…", searchingDetail: "Aturan standar. Begitu ketemu, langsung main.", alone: "Belum ada pemain lain", aloneDetail: "Pencarian masih jalan. Mau melawan komputer saja?", solo: "Lawan komputer",
+  searching: "Mencari pemain…", searchingDetail: "Aturan standar. Begitu ketemu, langsung main.", alone: "Belum ada pemain lain", aloneDetail: "Pencarian masih jalan. Mau melawan komputer saja?", nobodyDetail: "Tidak ada lawan peringkat sekarang. Coba lagi nanti, atau main melawan komputer.", solo: "Lawan komputer",
   found: "Lawan ketemu", foundDetail: "Menyiapkan room…", searchFailed: "Pencarian gagal", searchFailedDetail: "Coba cari lagi.",
   throwDie: "Lempar", yourThrow: "Giliranmu · lempar dadu", diceYou: "Lempar dadu untuk urutan main", diceOf: (n) => `${n}, lempar dadu untuk urutan main`,
   tieYou: "Seri · lempar lagi", tieOf: (n) => `Seri · ${n} lempar lagi`,
@@ -62,7 +62,7 @@ const id = {
   ],
 };
 const en = {
-  games: "Game", hostSome: (n, m) => `${n} of ${m} players`, addBot: "Add a computer", removeBot: (n) => `Remove ${n}`, person: (n) => `Player ${n}`, passMany: "Take turns on one screen.",
+  games: "Game", hostSome: (n, m) => `${n} of ${m} players`, addBot: "Add a computer", removeBot: (n) => `Remove ${n}`, person: (n) => `Player ${n}`, passMany: "Take turns on one screen.", turnOf: (n) => `${n}'s turn`,
   level: "Difficulty", EASY: "Easy", NORMAL: "Medium", HARD: "Hard",
   start: "Start", you: "You", bot: "Computer", youTag: "YOU", botTag: "CPU",
   direction: "Clockwise · your store is on the left",
@@ -86,7 +86,7 @@ const en = {
   version: "Different app versions", versionDetail: "Reload this page and ask the host to update Krida.",
   rejected: "Couldn't join the room", rejectedDetail: "Try again, or ask the host to make a new room.",
   offline: "Can't reach Krida online", offlineDetail: "Check your internet connection, then try again.",
-  otherGame: "This room can't be played in a browser yet", otherGameDetail: "Only Congklak and Number Hunt are in the browser so far. Open this room in the Krida app.",
+  otherGame: "This room can't be played in a browser yet", otherGameDetail: "Only Congklak, Number Hunt and Word Chain are in the browser so far. Open this room in the Krida app.",
   ranked: "This is a ranked room", rankedDetail: "Sign in with your account to play here.",
   inApp: "in the app",
   gate: "Sign in to play", gateDetail: "Krida in the browser is for players signed in with a Krida account, the same as in the app. Got a room link from a friend? Open that link, no account needed.",
@@ -104,7 +104,7 @@ const en = {
   hosting: "Your room", hostWait: "Waiting for a friend to join", hostFull: "Room full, ready to play", share: "Share link", copied: "Link copied", shareText: "Join my Krida game:", qr: "Room QR code",
   creating: "Opening the room…", hostLost: "Room disconnected", hostLostDetail: "Your internet connection was gone for too long.", reconnecting: "Reconnecting…",
   leaveTitle: "Leave room?", leaveText: "Leaving closes the room for everyone.", stay: "Stay", leaveYes: "Leave",
-  searching: "Finding a player…", searchingDetail: "Standard rules. The game starts as soon as someone is found.", alone: "No one around yet", aloneDetail: "Still searching. Play against the computer instead?", solo: "Play the computer",
+  searching: "Finding a player…", searchingDetail: "Standard rules. The game starts as soon as someone is found.", alone: "No one around yet", aloneDetail: "Still searching. Play against the computer instead?", nobodyDetail: "No ranked opponents right now. Try again later, or play the computer.", solo: "Play the computer",
   found: "Player found", foundDetail: "Getting the room ready…", searchFailed: "The search failed", searchFailedDetail: "Try searching again.",
   throwDie: "Roll", yourThrow: "Your turn · roll the die", diceYou: "Throw the die to set the playing order", diceOf: (n) => `${n}, throw the die to set the playing order`,
   tieYou: "A tie · throw again", tieOf: (n) => `A tie · ${n} throws again`,
