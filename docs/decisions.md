@@ -586,7 +586,7 @@ in the same commit as the code.
 - **An account opens everything, a shared link opens one room (owner, 2026-12-30).** Signed-in
   players get an experience like the phone's in the browser. Without an account a browser plays
   only in the room whose link a phone player shared: no computer game, no other room. A prototype
-  with Congklak exists; what it covers is in [web-game.md](web-game.md).
+  with Congklak and Urut Angka exists; what it covers is in [web-game.md](web-game.md).
 
 ## Game lineup
 

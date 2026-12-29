@@ -1,4 +1,3 @@
-import com.ardeman.krida.core.games.CongklakGame
 import com.ardeman.krida.core.progress.Achievements
 import com.ardeman.krida.core.progress.Cosmetics
 import com.ardeman.krida.core.progress.CosmeticsEngine
@@ -76,9 +75,9 @@ class WebPlayer(account: String, progress: String?, cosmetics: String?, outbox: 
     fun openDay(day: String) = grant("streak:$day", ProgressEngine.apply(state, ProgressEvent.AppOpened(day), day))
 
     /** [id] is a fresh UUID: the relay pays each one once. */
-    fun finish(won: Boolean, online: Boolean, day: String, id: String): WebReward = grant(
-        "finish:${CongklakGame.id}:$id",
-        ProgressEngine.apply(state, ProgressEvent.Finished(CongklakGame.id, won, online), day),
+    fun finish(game: String, won: Boolean, online: Boolean, day: String, id: String): WebReward = grant(
+        "finish:$game:$id",
+        ProgressEngine.apply(state, ProgressEvent.Finished(game, won, online), day),
     )
 
     fun captured(day: String) { state = ProgressEngine.apply(state, ProgressEvent.Captured(), day).state }
@@ -187,10 +186,9 @@ class WebPlayer(account: String, progress: String?, cosmetics: String?, outbox: 
     }
 }
 
-/** The ranked report of a two-player game (docs/protocol.md, "Ranked rooms"), as its JSON body. */
+/** The ranked report of a finished game (docs/protocol.md, "Ranked rooms"), as its JSON body. */
 @JsExport
-fun rankedReport(room: String, mySeat: Int, won: Boolean, draw: Boolean): String {
-    val places = Ranked.twoPlayer(mySeat, won, draw)
-    val digest = Ranked.digest(CongklakGame.id, places)
-    return """{"roomId":"$room","game":"${CongklakGame.id}","digest":"$digest","mySeat":$mySeat,"humans":2,"places":$places}"""
+fun rankedReport(game: String, room: String, mySeat: Int, places: IntArray): String {
+    val list = places.toList()
+    return """{"roomId":"$room","game":"$game","digest":"${Ranked.digest(game, list)}","mySeat":$mySeat,"humans":${list.size},"places":$list}"""
 }

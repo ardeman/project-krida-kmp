@@ -1,5 +1,4 @@
-import { rankedReport, WebBoard, WebHost, WebLocal, WebRoom } from "@rules";
-import { Board } from "./board.js";
+import { rankedReport, WebHost, WebKrida, WebLocal, WebRoom } from "@rules";
 import { FULL, HOST_GONE, NO_ROOM, OFFLINE, RelaySocket, Search } from "./relay.js";
 import { Die, paintRing, THROW_MS } from "./dice.js";
 import { bubble, buildEmotes, face, paintFace, qrSvg } from "./people.js";
@@ -7,56 +6,63 @@ import { make, text } from "./dom.js";
 import { t } from "./strings.js";
 import * as account from "./account.js";
 import * as audio from "./audio.js";
+import * as gl from "./gl.js";
+import { gameOf, games } from "./games/index.js";
 import * as friends from "./friends.js";
 import * as panel from "./panel.js";
 import * as stars from "./stars.js";
 
 // Same timing as the apps.
-const PICKUP_MS = 260, SOW_MS = 170, SETTLE_MS = 320, REST_MS = 280, BOT_PAUSE_MS = 1200;
-const LANDED_MS = 500, FIRST_TURN_MS = 1500, TURN_S = 15, AUTO_MS = 800, HOST_WAIT_S = 15;
+const LANDED_MS = 500, TURN_S = 15, AUTO_MS = 800, HOST_WAIT_S = 15;
 // A host's guests say hello again within this after its link is back; a found player comes within the other.
 const RESUME_SETTLE_MS = 2500, FOUND_WAIT_MS = 20_000;
-// The other seat of a ranked game has 20 s to report the same result; ask again until then.
+// The other seats of a ranked game have 20 s to report the same result; ask again until then.
 const REPORT_MS = 3000, REPORTS = 7;
 const BOT_AVATAR = "e9-3"; // The robot.
 const APPLE = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
 const MODES = ["computer", "pass", "online"];
-const MODE_KEY = "krida.mode", OPTIONS_KEY = "krida.congklak.options";
+const GAME_KEY = "krida.game", MODE_KEY = "krida.mode", LEVEL_KEY = "krida.level", NAME_KEY = "krida.name", SEAT_KEY = "krida.room";
+const optionsKey = () => `krida.${game.id}.options`;
 const LEVELS = ["EASY", "NORMAL", "HARD"];
-const SEAT_COLORS = ["#d64b3c", "#3f7fd0"];
-const LEVEL_KEY = "krida.congklak.level", NAME_KEY = "krida.name", SEAT_KEY = "krida.room";
 const SEAT_AGE_MS = 60 * 60_000; // As SavedRoom.MAX_AGE_MS in shared/.
 const CARDS = ["gate", "menu", "panel", "join", "room", "dice", "result"];
 
-const rules = WebBoard.getInstance();
-const HOLES = rules.holes;
+const rules = WebKrida.getInstance();
 const $ = (id) => document.getElementById(id);
-const pitOf = (seat, hole) => seat * (HOLES + 1) + hole;
 const query = new URLSearchParams(location.search);
 // Another relay only while developing, so a link can never send players elsewhere.
 const relay = (import.meta.env.DEV && query.get("relay")) || rules.relayUrl;
 
-let table = null;    // WebLocal, WebHost or WebRoom while a board is up
+let game = gameOf(localStorage.getItem(GAME_KEY)) ?? games[0]; // the one the menu shows, or the one being played
+let link = null;     // WebLocal, WebHost or WebRoom while a board is up
+let table = null;    // its board
+let view = null;     // the game's part of the page (games/index.js)
+let backdrop = null; // resizes the board behind the menu
 let run = null;      // AbortController of the current game; every wait hangs off it
 let busy = null;     // { seat } while a snapshot is animated
-let extraTurn = false;
-let room = null;     // { code, host, socket, table, ticker, lostAt, over }
+let room = null;     // { code, host, socket, link, ticker, lostAt, over }
 let auto = new Set(); // seats whose turn timer ran out: played on until someone touches the page
-let hinted = -1;     // the hole a hint points at
-let botTimer = 0;
+let hostTimer = 0, hostKey = ""; // what the host's clock does next, and for which snapshot
 let search = null;
-let timer = 0;       // turn countdown
+let timer = 0, timerKey = -1; // turn countdown, and the snapshot it is for
 let seconds = 0;
 let notice = "";
-let pits = [];
 let unrewarded = false; // a game went on here and its end has not been counted yet
 /** The signed-in player, or null: then only the room in [invite] is open. */
 let user = null;
 /** The room whose link opened this page, or "". */
 let invite = rules.parseRoom(query.get("room") ?? "") ?? "";
 let mode = MODES.includes(localStorage.getItem(MODE_KEY)) ? localStorage.getItem(MODE_KEY) : "computer";
-const options = { afterStore: true, storeNext: false, publicRoom: false, ranked: false };
-try { Object.assign(options, JSON.parse(localStorage.getItem(OPTIONS_KEY))); } catch { /* Defaults. */ }
+/** The menu's choices for [game]: its own, and for all games the players and the kind of room. */
+let options = {};
+function loadOptions() {
+  options = { players: game.seats.usual, publicRoom: false, ranked: false, ...Object.fromEntries(game.options.map(({ key, value }) => [key, value])) };
+  try { Object.assign(options, JSON.parse(localStorage.getItem(optionsKey()))); } catch { /* Defaults. */ }
+  options.players = Math.min(Math.max(options.players, game.seats.min), game.seats.max);
+}
+/** The rules a table of [seats] plays by. */
+const rulesFor = (seats) => game.fix?.(options, seats) ?? options;
+const standard = () => Object.fromEntries(game.options.map(({ key, value }) => [key, value]));
 let level = LEVELS.includes(localStorage.getItem(LEVEL_KEY)) ? localStorage.getItem(LEVEL_KEY) : "NORMAL";
 
 // —— Texts and controls ——
@@ -64,7 +70,7 @@ let level = LEVELS.includes(localStorage.getItem(LEVEL_KEY)) ? localStorage.getI
 const texts = {
   "mode-label": t.mode, "options-label": t.options, create: t.create, search: t.search, share: t.share, "room-start": t.start, "room-solo": t.solo,
   "leave-title": t.leaveTitle, "leave-detail": t.leaveText, "leave-no": t.stay, "leave-yes": t.leaveYes,
-  "level-label": t.level, start: t.start, "to-join": t.roomTitle,
+  "level-label": t.level, "game-label": t.games, "room-bot": t.addBot, start: t.start, "to-join": t.roomTitle,
   "join-title": t.roomTitle, "code-label": t.code, "name-label": t.name, "join-cancel": t.cancel, "join-go": t.join,
   "room-retry": t.retry, "room-app": t.openApp, 
   "gate-title": t.gate, "gate-detail": t.gateDetail, google: t.google, apple: t.apple, "sign-out": t.signOut, "join-account": t.withAccount,
@@ -74,47 +80,103 @@ const texts = {
 };
 for (const [id, words] of Object.entries(texts)) $(id).textContent = words;
 for (const [id, words] of [["back", t.back], ["panel-back", t.panelBack], ["help", t.rules], ["sound", t.sound], ["hint", t.hint], ["emote", t.emote], ["autopilot", t.autopilot], ["qr", t.qr]]) $(id).setAttribute("aria-label", words);
-const OPTION_NAMES = { afterStore: t.afterStore, storeNext: t.storeNext, publicRoom: t.publicRoom, ranked: text("room_ranked") };
-/** Radio buttons as one segmented control. */
+/** Radio buttons as one segmented control; [choices] are [value, label]. */
 function segments(root, name, choices, picked, pick) {
-  root.replaceChildren(...choices.map((choice) => {
-    const input = make("input", { type: "radio", name, checked: choice === picked });
-    input.onchange = () => pick(choice);
-    return make("label", {}, input, t[choice]);
+  root.style.gridTemplateColumns = `repeat(${choices.length}, 1fr)`;
+  root.replaceChildren(...choices.map(([value, label]) => {
+    const input = make("input", { type: "radio", name, checked: value === picked });
+    input.onchange = () => pick(value);
+    return make("label", {}, input, label);
   }));
 }
-segments($("levels"), "level", LEVELS, level, (name) => { level = name; localStorage.setItem(LEVEL_KEY, name); });
-segments($("modes"), "mode", MODES, mode, (name) => { mode = name; localStorage.setItem(MODE_KEY, name); paintMenu(); });
-for (const key of Object.keys(OPTION_NAMES)) {
-  const chip = make("button", { type: "button", id: `option-${key}`, textContent: OPTION_NAMES[key] });
-  chip.onclick = () => {
-    options[key] = !options[key];
-    localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
-    paintMenu(key);
+const named = (keys) => keys.map((key) => [key, t[key]]);
+segments($("levels"), "level", named(LEVELS), level, (name) => { level = name; localStorage.setItem(LEVEL_KEY, name); });
+segments($("modes"), "mode", named(MODES), mode, (name) => { mode = name; localStorage.setItem(MODE_KEY, name); paintMenu(); });
+const ROOM_OPTIONS = [
+  { key: "publicRoom", label: t.publicRoom, hint: (on) => (on ? t.publicOn : t.publicOff) },
+  { key: "ranked", label: text("room_ranked"), hint: (on) => text(on ? "room_ranked_detail" : "room_casual_detail") },
+];
+
+function setOption(key, value) {
+  options[key] = value;
+  localStorage.setItem(optionsKey(), JSON.stringify(options));
+  paintMenu(key);
+}
+
+/** The menu's controls for the chosen game. */
+function buildMenu() {
+  loadOptions();
+  $("menu-title").textContent = panel.gameTitle(game.id);
+  document.title = `${$("menu-title").textContent} · Krida`;
+  $("games").replaceChildren(...games.map((one) => {
+    const chip = make("button", { type: "button", textContent: panel.gameTitle(one.id), onclick: () => pickGame(one) });
+    chip.setAttribute("aria-pressed", String(one === game));
+    return chip;
+  }));
+  const seats = [...Array(game.seats.max - game.seats.min + 1).keys()].map((i) => [i + game.seats.min, String(i + game.seats.min)]);
+  const field = (key, label, choices) => {
+    const root = make("div", { className: "segments" });
+    const picked = key === "players" ? options.players : rulesFor(options.players)[key];
+    segments(root, key, choices, picked, (value) => {
+      setOption(key, value);
+      if (key !== "players") return;
+      buildMenu(); // Another table may rule out some choices.
+      $("choices").querySelector("[name=players]:checked").focus();
+    });
+    root.querySelectorAll("input").forEach((input, i) => { // One this many players can't have.
+      input.disabled = key !== "players" && (game.fix?.({ ...options, [key]: choices[i][0] }, options.players)[key] ?? choices[i][0]) !== choices[i][0];
+    });
+    return make("fieldset", {}, make("legend", { textContent: label }), root);
   };
-  $("options").append(chip);
+  $("choices").replaceChildren(...(seats.length > 1 ? [field("players", text("play_players"), seats)] : []),
+    ...game.options.filter(({ choices }) => choices).map(({ key, label, choices }) => field(key, label, choices)));
+  $("options").replaceChildren(...[...game.options.filter(({ choices }) => !choices), ...ROOM_OPTIONS].map(({ key, label }) => {
+    const chip = make("button", { type: "button", id: `option-${key}`, textContent: label });
+    chip.onclick = () => setOption(key, !options[key]);
+    return chip;
+  }));
+  paintMenu();
+}
+
+function pickGame(next) {
+  game = next;
+  localStorage.setItem(GAME_KEY, game.id);
+  buildMenu();
+  showBackdrop();
+  $("games").querySelector('[aria-pressed="true"]').focus();
+}
+
+/** The chosen game's board behind the menu. */
+function showBackdrop() {
+  if (!gl.ready()) return;
+  backdrop = game.backdrop($("stage"));
+  layout();
 }
 
 /** The play card for the chosen mode; [tapped] is the option its hint line explains. */
-function paintMenu(tapped = "afterStore") {
+function paintMenu(tapped = game.options[0].key) {
   const online = mode === "online";
-  $("tagline").textContent = t[`${mode}Detail`];
+  $("tagline").textContent = mode === "pass" && game.seats.max > 2 ? t.passMany : t[`${mode}Detail`];
   $("level-field").hidden = mode !== "computer";
   $("start").hidden = online;
   $("online").hidden = !online;
-  for (const key of Object.keys(OPTION_NAMES)) $(`option-${key}`).setAttribute("aria-pressed", String(options[key]));
-  for (const key of ["publicRoom", "ranked"]) $(`option-${key}`).hidden = !online;
-  if (["publicRoom", "ranked"].includes(tapped) && !online) tapped = "afterStore";
-  const about = tapped === "publicRoom" ? "public" : tapped;
-  $("option-hint").textContent = tapped === "ranked" ? text(options.ranked ? "room_ranked_detail" : "room_casual_detail") : t[about + (options[tapped] ? "On" : "Off")];
+  for (const chip of $("options").children) {
+    const key = chip.id.slice("option-".length);
+    chip.setAttribute("aria-pressed", String(options[key]));
+    chip.hidden = !online && ROOM_OPTIONS.some((option) => option.key === key);
+  }
+  $("options").hidden = [...$("options").children].every((chip) => chip.hidden);
+  const all = [...game.options, ...(online ? ROOM_OPTIONS : [])];
+  const about = all.find(({ key }) => key === tapped) ?? all[0];
+  $("option-hint").textContent = about.hint(rulesFor(options.players)[about.key]);
 }
 
 /** The player's level and stars, looks on the board and reactions, after any change. */
 function paintPlayer() {
   const player = user && stars.player();
   $("mine").hidden = !player;
-  board?.setSkin(player?.boardId ?? "congklak_board_teak", player?.seedsId ?? "congklak_seeds_classic");
-  buildEmotes($("emotes"), player?.emotes() ?? rules.emotes(), (id) => { table?.emote(id); showPicker(false); });
+  if (gl.ready()) for (const one of games) one.dress(player);
+  buildEmotes($("emotes"), player?.emotes() ?? rules.emotes(), (id) => { link?.emote(id); showPicker(false); });
   if (!player) return;
   $("to-progress").textContent = `${text("progress_level_short", player.level)} · ★ ${player.stars}`;
   $("to-progress").classList.toggle("ready", player.missions(stars.today()).some((goal) => goal.count >= goal.target && !goal.done));
@@ -124,11 +186,9 @@ function paintPlayer() {
 }
 
 function openRules() {
-  const afterStore = table?.captureAfterStore ?? options.afterStore, storeNext = table?.storeEndsTurn ?? options.storeNext;
-  const list = [...t.ruleList];
-  if (storeNext) list[2] = t.ruleStoreNext;
-  if (!afterStore) list.splice(4, 2, t.ruleAnytime);
-  $("rules-list").replaceChildren(...list.map((rule) => make("li", { textContent: rule })));
+  // A room's rules are its host's.
+  const words = game.rules(!table ? options : { ...standard(), ...link.playing });
+  $("rules-list").replaceChildren(...words.map((rule) => make("li", { textContent: rule })));
   $("rules").show();
 }
 $("name").value = localStorage.getItem(NAME_KEY) ?? "";
@@ -143,135 +203,99 @@ function card(name) {
 
 // —— Board ——
 
-let board;
 try {
-  board = new Board($("board"));
+  gl.openCanvas($("board"));
 } catch (error) {
   console.error(error);
-  $("tagline").textContent = t.noWebgl;
+  $("no-webgl").textContent = t.noWebgl;
   for (const id of ["start", "create", "search", "to-join", "join-go"]) $(id).disabled = true;
   $("join-error").textContent = t.noWebgl;
 }
 
-/** One element per pit, for [me]'s side: my holes are real buttons, so keys and readers work. */
-function buildPits(me, tags) {
-  pits = [...Array(rules.pits).keys()].map((pit) => {
-    const store = rules.isStore(pit), seat = Math.floor(pit / (HOLES + 1)), mine = seat === me;
-    const el = make(!store && table.isLocal(seat) ? "button" : "div", { className: `pit ${store ? "store" : "hole"} ${mine ? "mine" : "theirs"}` });
-    const count = make("b");
-    el.append(count);
-    if (store) el.append(make("i", { textContent: tags[mine ? me : 1 - me] }));
-    if (!store && table.isLocal(seat)) { el.disabled = true; el.onclick = () => act(pit % (HOLES + 1)); }
-    return { el, count };
-  });
-  // Left to right on screen, for the Tab key.
-  const mine = [...Array(HOLES).keys()].reverse().map((hole) => pitOf(me, hole));
-  const rest = [...pits.keys()].filter((pit) => !mine.includes(pit));
-  $("pits").replaceChildren(...[...mine, ...rest].map((pit) => pits[pit].el));
-}
-
-/** Upright phones get the whole stage turned on its side, as in the apps. */
+/** Upright phones get the whole stage of a wide game turned on its side, as in the apps. */
 function layout() {
-  const stage = $("stage");
+  const stage = $("stage"), playing = stage.classList.contains("playing");
   // Typing on a turned stage is awkward, so forms stay upright; so does the keyboard's resize.
-  const turned = innerHeight > innerWidth && stage.classList.contains("playing");
+  const tall = innerHeight > innerWidth, turned = tall && playing && game.turned;
   const width = turned ? innerHeight : innerWidth;
   const height = turned ? innerWidth : innerHeight;
   stage.classList.toggle("turned", turned);
+  stage.classList.toggle("tall", height > width);
   stage.style.width = `${width}px`;
   stage.style.height = `${height}px`;
-  if (!board) return;
-  const at = board.resize(width, height);
-  stage.style.setProperty("--gap", `${Math.hypot(at[0][0] - at[1][0], at[0][1] - at[1][1])}px`);
-  pits.forEach(({ el }, pit) => { el.style.translate = `${at[pit][0]}px ${at[pit][1]}px`; });
+  if (view) view.layout(width, height); else backdrop?.(width, height);
 }
 addEventListener("resize", layout);
 
-function draw() {
-  board.setSeeds(table.targets());
-  table.counts().forEach((n, pit) => {
-    pits[pit].count.textContent = n;
-    if (pits[pit].el.tagName === "BUTTON") pits[pit].el.setAttribute("aria-label", t.hole(HOLES - (pit % (HOLES + 1)), n));
-  });
-  status();
-}
-
-const passing = () => !room && table.pass;
-const nameOf = (seat) => (passing() ? [t.p1, t.p2][seat] : seat === table.me ? t.you : room ? table.nameOf(seat) : t.bot);
-const avatarOf = (seat) => (room ? table.avatarOf(seat) : passing() ? null : seat === table.me ? myAvatar() : BOT_AVATAR);
-const frameOf = (seat) => (room && seat !== table.me ? table.frameOf(seat) : seat === table.me && !passing() ? stars.player()?.frame : "") || "";
+const nameOf = (seat) => (seat === link.me && !link.shared ? t.you : link.nameOf(seat));
+const avatarOf = (seat) => (link.isBot(seat) && !room ? BOT_AVATAR : link.avatarOf(seat));
 const myLoadout = () => stars.player()?.loadout() ?? null;
 const myAvatar = () => (user ? rules.wireAvatar(user.avatar ?? null, user.id ?? "", user.picture ?? null) ?? null : null);
 
-function status() {
-  const { me } = table;
-  const open = busy ? [] : [...Array(HOLES).keys()].filter((hole) => table.canPlay(hole));
-  const lit = open.includes(hinted) ? [hinted] : open;
-  pits.forEach(({ el }, pit) => {
-    if (el.tagName === "BUTTON") el.disabled = Math.floor(pit / (HOLES + 1)) !== table.turn || !open.includes(pit % (HOLES + 1));
-  });
-  board.showRings(lit.map((hole) => pitOf(table.turn, hole)));
-  const active = busy ? busy.seat : table.finished ? -1 : table.turn;
-  const line = (seat) => {
-    if (seat !== active) return t.waiting;
-    if (busy && table.hand()) return t.sowing(table.hand());
-    if (passing()) return table.opening ? t.throwDie : t.seatTurn;
-    if (seat === me && table.opening) return t.yourThrow;
-    if (seat === me) return extraTurn ? t.again : t.yours;
-    return !room || table.isBot(seat) ? t.thinking : t.theirs;
-  };
-  for (const [id, seat] of [["near", me], ["far", 1 - me]]) {
-    const pill = $(id), part = (selector) => pill.querySelector(selector);
-    pill.style.setProperty("--seat", SEAT_COLORS[seat]);
-    pill.classList.toggle("active", seat === active);
-    paintFace(part(".face"), avatarOf(seat), frameOf(seat));
-    part("b").textContent = nameOf(seat) + (!room && !passing() && seat !== me ? ` · ${t[table.level]}` : "");
-    part(".line").textContent = line(seat);
-    paintRing(part(".ring"), table.isLocal(seat) && seat === table.turn && !table.opening ? seconds : 0, TURN_S);
-    part(".link").hidden = !room || seat === me; // This page's own link has no dots.
-    if (room) part(".link").dataset.bars = table.linkBars(seat);
-  }
-  // A hint costs an ad in the apps, so against people the web has none.
-  $("hint").hidden = !!room || !open.length || hinted >= 0;
-  $("emote").hidden = !room;
-  $("autopilot").hidden = !auto.has(table.turn);
+/** What a game's view may use of this page. */
+const ui = {
+  get link() { return link; },
+  get table() { return table; },
+  get busy() { return busy; },
+  get seconds() { return seconds; },
+  get notice() { return notice; },
+  get online() { return !!room; },
+  /** The computer's level in a game on this page, or "". */
+  get level() { return link.level ?? ""; },
+  name: nameOf,
+  avatar: avatarOf,
+  /** Plays what [move] does, if it may. */
+  act,
+  /** Waits; never resolves once the game was left, so nothing runs after it. */
+  wait(ms) {
+    const { signal } = run;
+    return new Promise((resolve) => {
+      const id = setTimeout(() => { if (!signal.aborted) resolve(); }, ms);
+      signal.addEventListener("abort", () => clearTimeout(id), { once: true });
+    });
+  },
+  /** Tells screen readers [words], once; a notice goes first. */
+  say(words) {
+    const say = notice.replace(/ \d+$/, "") || words;
+    if ($("live").textContent !== say) $("live").textContent = say;
+  },
+  /** The link dots of [seat]; this page's own link has none. */
+  paintLink(el, seat) {
+    el.hidden = !room || seat === link.me || link.isBot(seat);
+    if (room) el.dataset.bars = link.linkBars(seat);
+  },
+  stage: $("stage"), hud: $("hud"), head: $("head"), body: $("table"), tools: $("tools"),
+  react: $("react"), autopilot: $("autopilot"), hint: $("hint"),
+};
+
+/** What is on screen now, the shared controls included. */
+function paint() {
+  view.paint();
+  $("react").hidden = !room;
+  $("autopilot").hidden = !auto.has(table.turn) || table.finished;
   paintRing($("dice-timer"), table.opening ? seconds : 0, TURN_S);
-  $("direction").textContent = notice || `↻ ${t.direction}`;
-  $("direction").classList.toggle("notice", !!notice);
-  const say = notice.replace(/ \d+$/, "") || (open.length ? `${passing() ? `${nameOf(table.turn)}: ` : ""}${line(table.turn)}` : "");
-  if ($("live").textContent !== say) $("live").textContent = say;
 }
 
 // —— Game ——
 
-/** Waits, or never resolves once the game was left, so nothing runs after it. */
-const wait = (ms) => {
-  const { signal } = run;
-  return new Promise((resolve) => {
-    const id = setTimeout(() => { if (!signal.aborted) resolve(); }, ms);
-    signal.addEventListener("abort", () => clearTimeout(id), { once: true });
-  });
-};
-
-/** Puts [next] on the board and follows it until [endGame]. */
+/** Puts [next]'s board on the page and follows it until [endGame]. */
 function begin(next) {
   run = new AbortController();
-  table = next;
+  link = next;
+  table = next.table;
+  if (game.id !== next.game) { game = gameOf(next.game); buildMenu(); }
   busy = null;
-  extraTurn = false;
   auto.clear();
-  hinted = -1;
   notice = "";
-  const tag = (seat) => (passing() ? [t.p1Tag, t.p2Tag][seat] : seat === table.me ? t.youTag : room ? table.nameOf(seat).toUpperCase().slice(0, 8) : t.botTag);
-  buildPits(table.me, [tag(0), tag(1)]);
-  board.setSeat(table.me);
   card(null);
   $("hud").hidden = false;
   $("stage").classList.add("playing");
   inbox.status(true);
+  audio.setMusic(game.id);
+  view = game.open(ui);
   layout();
-  draw();
-  table.onUpdate = drain;
+  paint();
+  link.onUpdate = drain;
   drain();
 }
 
@@ -279,95 +303,92 @@ function endGame() {
   run?.abort();
   run = null;
   stopTimer();
-  if (table) table.onUpdate = null;
-  table = null;
+  stopHost();
+  if (link) link.onUpdate = null;
+  for (const id of ["rules", "leave"]) $(id).close();
+  showPicker(false);
+  if (view) {
+    // The shared controls outlive the game's part of the page.
+    $("hud").append($("react"), $("autopilot"));
+    $("hint").hidden = true;
+    view.close();
+    for (const id of ["head", "table"]) $(id).replaceChildren();
+  }
+  view = link = table = busy = null;
   unrewarded = false;
   inbox.status(false);
-  busy = null;
   $("hud").hidden = true;
-  for (const id of ["rules", "leave"]) $(id).close();
-  for (const id of ["emotes", "near-bubble", "far-bubble"]) $(id).hidden = true;
   $("stage").classList.remove("playing");
-  board?.showRings([]);
   layout();
 }
 
 /** Animates waiting snapshots one by one, then hands the turn on. */
 async function drain() {
   if (busy) return;
-  const move = table.next();
-  if (!move) return idle();
+  const step = table.next();
+  if (!step) return idle();
   stopTimer();
-  clearTimeout(botTimer);
-  hinted = -1;
-  if (room?.host || room?.table.connected) { room.lostAt = 0; notice = ""; }
-  busy = { seat: move.seat };
-  for (let i = 0; i < move.steps; i++) {
-    const pit = table.step(i);
-    draw();
-    if (pit >= 0) audio.play(rules.isStore(pit) ? "store" : "sow");
-    await wait(pit < 0 ? PICKUP_MS : SOW_MS);
-  }
-  if (move.steps) await wait(SETTLE_MS);
-  if (table.settle() && move.captured) {
-    audio.play("capture");
-    audio.say("shoot");
-    if (move.seat === table.me && !passing()) stars.captured();
-  }
-  draw();
-  if (move.die) {
-    showDice(move.seat, move.die);
-    await wait(THROW_MS);
+  stopHost();
+  if (room?.host || room?.link.connected) { room.lostAt = 0; notice = ""; }
+  busy = { seat: step.seat };
+  if (step.die) {
+    table.settle();
+    paint();
+    showDice(step.seat, step.die);
+    await ui.wait(THROW_MS);
     audio.play("die");
-    audio.say(`die_${move.die}`);
-    showDice(move.seat, move.die, true);
-    await wait(table.opening ? 0 : LANDED_MS);
-  } else if (move.steps) {
-    // Voice lines need one seat at this page; two people sharing it get the chime.
-    if (!table.finished && !move.extraTurn) passing() ? audio.play("turn") : audio.say(table.turn === table.me ? "your_turn" : "their_turn");
-    await wait(REST_MS);
-  }
+    audio.say(`die_${step.die}`);
+    showDice(step.seat, step.die, true);
+    await ui.wait(table.opening ? 0 : LANDED_MS);
+  } else await view.play(step);
   if (!table.opening && !$("dice").hidden) card(null);
   if (!table.finished && !$("result").hidden) card(null); // The host started again.
   busy = null;
-  extraTurn = move.extraTurn;
   drain();
 }
 
 /** The board is still: whoever is next may act. */
 function idle() {
-  status();
+  if (table.canAct) startTimer(); else stopTimer();
+  paint();
   if (table.finished) return finish();
   unrewarded = true;
-  if (table.opening) showDice();
-  clearTimeout(botTimer);
-  if (table.isLocal(table.turn)) return startTimer();
-  if (room && !(room.host && table.isBot(table.turn))) return;
+  if (table.opening) showDice(); else view.idle?.();
+  const ms = table.hostWait, key = `${table.moves} ${ms}`;
+  if (ms < 0) return stopHost();
+  if (key === hostKey) return; // Someone dropped or came back; the clock goes on.
+  stopHost();
+  hostKey = key;
   const playing = table;
-  botTimer = setTimeout(() => { if (table === playing) playing.botPlay(); }, table.opening ? FIRST_TURN_MS : BOT_PAUSE_MS);
+  hostTimer = setTimeout(() => { hostKey = ""; if (table === playing && !busy) playing.hostAct(); }, ms);
 }
 
-/** Plays [hole], or throws the die during the dice-off. */
-function act(hole) {
-  if (busy || !table?.play(hole)) return;
+function stopHost() {
+  clearTimeout(hostTimer);
+  hostKey = "";
+}
+
+/** Does [move] for the seat in turn, unless it is refused. */
+function act(move) {
+  if (busy || !table || !move()) return;
   stopTimer();
   $("dice-throw").disabled = true;
-  if (!busy) status();
+  if (!busy) paint();
 }
 
 /** The apps' time limit for a turn, on this page too when nobody else waits. */
 function startTimer() {
+  if (timer && timerKey === table.moves) return;
   stopTimer();
-  if (!table.canAct) return;
-  const timeUp = () => { stopTimer(); act(table.opening ? 0 : table.timeoutHole()); };
-  if (auto.has(table.turn)) { timer = setTimeout(timeUp, AUTO_MS); return; }
-  seconds = TURN_S;
-  status();
+  timerKey = table.moves;
+  const seat = table.turn;
+  if (auto.has(seat)) { timer = setTimeout(() => act(() => table.timeOut(true)), AUTO_MS); return; }
+  seconds = table.turnSeconds;
   timer = setInterval(() => {
     seconds -= 1;
-    if (seconds > 0) return status();
-    auto.add(table.turn);
-    timeUp();
+    if (seconds > 0) return paint();
+    auto.add(seat);
+    act(() => table.timeOut(false));
   }, 1000);
 }
 
@@ -379,41 +400,45 @@ function stopTimer() {
 addEventListener("pointerdown", () => {
   if (!auto.size) return;
   auto.clear();
-  if (table && !busy) startTimer();
+  stopTimer();
+  if (table && !busy) idle();
 }, true);
 
 function finish() {
-  const mine = table.score(table.me), theirs = table.score(1 - table.me), lead = mine - theirs;
+  const places = [...table.places()], { me, shared } = link;
+  const draw = places.every((place) => place === 1), won = !draw && places[me] === 1;
   if ($("result").hidden) {
-    audio.play(lead < 0 && !passing() ? "lose" : "win");
-    if (!lead) audio.say("draw"); else if (!passing()) audio.say(lead > 0 ? "win" : "lose");
+    audio.play(won || draw || shared ? "win" : "lose");
+    if (draw) audio.say("draw"); else if (!shared) audio.say(won ? "win" : "lose");
     $("result-reward").textContent = $("result-ranked").textContent = "";
     card("result");
     // Only a game played here counts, not a finished one a reload finds again.
-    if (unrewarded && !passing()) reward(lead);
+    if (unrewarded && !shared) reward(won, places);
     unrewarded = false;
   }
-  $("result-title").textContent = passing() && lead ? t.wins(nameOf(table.winner)) : lead > 0 ? t.win : lead < 0 ? t.wins(nameOf(1 - table.me)) : t.draw;
-  $("result-detail").textContent = passing() ? `${nameOf(0)} ${mine} · ${nameOf(1)} ${theirs}` : lead > 0 ? t.ahead(mine, lead) : lead < 0 ? t.behind(mine, -lead) : t.even(mine);
-  $("result-note").textContent = !room || room.host ? "" : room.over || !table.connected ? t.lost : t.waitAgain;
+  $("result-title").textContent = draw ? t.draw : won && !shared ? t.win : t.wins(nameOf(places.indexOf(1)));
+  $("result-detail").textContent = view.detail();
+  $("result-places").replaceChildren(...(places.length < 3 ? [] : places.map((place, seat) => ({ place, seat })).sort((a, b) => a.place - b.place).map(({ place, seat }) =>
+    make("li", {}, make("b", { textContent: place }), face(avatarOf(seat), link.frameOf(seat)), make("span", { textContent: nameOf(seat) }), make("small", { textContent: view.best?.(seat) ?? "" })))));
+  $("result-note").textContent = !room || room.host ? "" : room.over || !link.connected ? t.lost : t.waitAgain;
   $("again").hidden = !!room && !room.host;
   $("to-menu").textContent = room ? t.leaveRoom : t.menu;
 }
 
 /** Counts the finished game: XP and stars as in the apps, and the rating of a ranked room. */
-function reward(lead) {
-  const got = user && stars.finish(lead > 0, !!room);
+function reward(won, places) {
+  const got = user && stars.finish(game.id, won, !!room);
   if (got) {
     $("result-reward").textContent = [`+${got.xp} XP`, got.stars && `+${got.stars} ★`, got.missionReady && text("progress_mission_chip", rules.missionStars),
       got.level && text("progress_level_up", got.level)].filter(Boolean).join(" · ");
   }
-  if (room?.ranked) report(room, rankedReport(room.code, table.me, lead > 0, !lead));
+  if (room?.ranked) report(room, rankedReport(game.id, room.code, link.me, places));
 }
 
 /** Tells the relay who won; it rates the game once both seats said the same. */
 async function report(here, body) {
   // One rating per room, and none once a computer took over a seat.
-  const counts = !here.reported && ![0, 1].some((seat) => here.table.isBot(seat));
+  const counts = !here.reported && !here.link.names().some((_, seat) => here.link.isBot(seat));
   here.reported = true;
   saveSeat(here);
   const game = run;
@@ -438,7 +463,7 @@ let calling = 0, called = "";
 /** The dice-off card, as the apps': [seat]'s throw of [face] in the air or [landed], or a call to throw. */
 function showDice(seat = -1, face = 0, landed = false) {
   const rounds = table.rounds(), count = rounds.flat().filter((f) => f > 0).length;
-  const local = table.isLocal(table.turn), mine = local && !passing(), name = nameOf(table.turn);
+  const local = link.isLocal(table.turn), mine = local && !link.shared, name = nameOf(table.turn);
   if ($("dice").hidden) thrown = called = "";
   if (landed) thrown = t.rolled(nameOf(seat), face); else if (face) thrown = "";
   const settled = !face || landed, tie = rounds.length > 1;
@@ -471,8 +496,8 @@ const savedSeat = () => {
 
 /** Keeps a guest's seat for a reload, and what the lobby said about the room. */
 function saveSeat(here) {
-  if (here.host || !here.table?.token) return;
-  localStorage.setItem(SEAT_KEY, JSON.stringify({ code: here.code, token: here.table.token, at: Date.now(), ranked: here.ranked, reported: here.reported }));
+  if (here.host || !here.link?.token) return;
+  localStorage.setItem(SEAT_KEY, JSON.stringify({ code: here.code, token: here.link.token, at: Date.now(), ranked: here.ranked, reported: here.reported }));
 }
 
 /** The join form. Without an account it is for the invited room only: no code to type. */
@@ -484,27 +509,27 @@ function openJoin(code = "") {
   $("join-detail").textContent = user ? "" : t.invitedDetail;
   $("join-cancel").hidden = !user;
   $("join-account").hidden = !!user;
-  if (board) $("join-error").textContent = "";
+  if (gl.ready()) $("join-error").textContent = "";
   card("join");
   (user ? $(code ? "join-go" : "code") : $("name")).focus();
 }
 
 function joinRoom(code, name, reservation = "", inviteId = null) {
   const saved = savedSeat(), seat = saved?.code === code ? saved : null;
-  const here = room = { code, name, socket: null, table: null, ticker: 0, lostAt: 0, over: false, ranked: !!seat?.ranked, reported: !!seat?.reported };
+  const here = room = { code, name, socket: null, link: null, ticker: 0, lostAt: 0, over: false, ranked: !!seat?.ranked, reported: !!seat?.reported };
   const mine = (run) => (...args) => { if (room === here) run(...args); };
-  here.table = new WebRoom(name, APPLE, seat?.token ?? null, myAvatar(), myLoadout(), inviteId,
+  here.link = new WebRoom(name, APPLE, seat?.token ?? null, myAvatar(), myLoadout(), inviteId,
     (bytes) => here.socket.send(bytes), mine(onRoomEvent));
-  here.table.onUpdate = mine(() => begin(here.table)); // The first state starts the board.
+  here.link.onUpdate = mine(() => begin(here.link)); // The first state starts the board.
   here.socket = new RelaySocket(`${relay}/v1/rooms/${code}?role=guest${reservation && `&reservation=${reservation}`}`, {
-    connected: () => here.table.hostConnected(),
-    lost: () => here.table.hostLost(),
-    data: (bytes) => here.table.message(bytes),
+    connected: () => here.link.hostConnected(),
+    lost: () => here.link.hostLost(),
+    data: (bytes) => here.link.message(bytes),
     closed: mine(onRoomClosed),
     // A reservation from the player search works once.
     open: () => { here.socket.url = here.socket.url.replace(/&reservation=.*/, ""); },
   });
-  here.ticker = setInterval(() => { here.table.tick(); countDown(); }, 1000);
+  here.ticker = setInterval(() => { here.link.tick(); countDown(); }, 1000);
   history.replaceState(null, "", withRoom(code));
   showRoom(t.connecting, `Room ${code}`);
 }
@@ -512,37 +537,44 @@ function joinRoom(code, name, reservation = "", inviteId = null) {
 /** Opens a room with this page as its host. [found]: a room the player search asked for. */
 function hostRoom(code = rules.newRoom(), found = null) {
   if (!user) return showGate();
-  const name = user.name || t.player;
-  const here = room = { code, name, host: true, found, socket: null, table: null, ticker: 0, lostAt: 0, over: false, open: false, ranked: options.ranked, reported: false, sent: new Map() };
+  const name = user.name || t.player, seats = found?.seats ?? options.players;
+  const here = room = { code, name, host: true, found, seats, socket: null, link: null, ticker: 0, lostAt: 0, over: false, open: false, ranked: options.ranked, reported: false, sent: new Map() };
   const mine = (run) => (...args) => { if (room === here) run(...args); };
-  here.table = new WebHost(name, APPLE, myAvatar(), code, found ? true : options.afterStore, found ? false : options.storeNext, here.ranked, myLoadout(),
+  here.playing = found ? standard() : rulesFor(seats);
+  here.link = new WebHost(game.id, JSON.stringify(here.playing), seats, name, APPLE, myAvatar(), myLoadout(), code, here.ranked,
     (peer, bytes) => here.socket?.send(bytes, peer), mine(onHostEvent));
-  here.table.onUpdate = mine(() => begin(here.table));
+  here.link.playing = here.playing;
+  here.link.onUpdate = mine(() => begin(here.link));
   const key = here.key = crypto.randomUUID().replaceAll("-", "");
   const isPublic = !found && options.publicRoom ? 1 : 0;
   let settle = 0;
-  here.socket = new RelaySocket(`${relay}/v1/rooms/${code}?role=host&key=${key}&game=congklak&seats=2&public=${isPublic}&ranked=${here.ranked ? 1 : 0}`, {
+  here.socket = new RelaySocket(`${relay}/v1/rooms/${code}?role=host&key=${key}&game=${game.id}&seats=${seats}&public=${isPublic}&ranked=${here.ranked ? 1 : 0}`, {
     open: mine(() => {
-      here.socket.status(here.table.started);
-      if (here.open) settle = setTimeout(mine(() => { here.table.linkSettled(); here.lostAt = 0; notice = ""; onHostEvent("players"); }), RESUME_SETTLE_MS);
+      tellSeats(here);
+      if (here.open) settle = setTimeout(mine(() => { here.link.linkSettled(); here.lostAt = 0; notice = ""; onHostEvent("players"); }), RESUME_SETTLE_MS);
       here.open = true;
       found?.ready();
       showLobby();
     }),
-    connected: (peer) => here.table.joined(peer),
+    connected: (peer) => here.link.joined(peer),
     lost: (peer) => {
-      if (peer !== undefined) return here.table.gone(peer);
+      if (peer !== undefined) return here.link.gone(peer);
       clearTimeout(settle);
       if (!here.open || here.lostAt) return;
-      here.table.linkLost();
+      here.link.linkLost();
       here.lostAt = performance.now();
-      mine(() => { notice = t.reconnecting; if (table) status(); else showLobby(); })();
+      mine(() => { notice = t.reconnecting; if (table) paint(); else showLobby(); })();
     },
-    data: (bytes, peer) => here.table.message(peer, bytes),
+    data: (bytes, peer) => here.link.message(peer, bytes),
     closed: mine(() => (table?.finished && !busy ? (here.over = true, finish()) : failRoom(t.hostLost, t.hostLostDetail, { retry: true }))),
   });
-  here.ticker = setInterval(() => { here.table.tick(); countDown(); }, 1000);
+  here.ticker = setInterval(() => { here.link.tick(); countDown(); }, 1000);
   showLobby();
+}
+
+/** Tells the relay how full the room is, for the player search. */
+function tellSeats(here) {
+  here.socket?.status(here.link.names().filter((_, seat) => here.link.isBot(seat)).length, here.link.started);
 }
 
 /** The host's waiting card: invite, who is in, Start. */
@@ -550,16 +582,24 @@ function showLobby() {
   if (!room?.host || table) return;
   if (!room.open || room.lostAt) return showRoom(room.open ? t.reconnecting : t.creating, `Room ${room.code}`);
   if (room.found) return showRoom(t.found, t.foundDetail);
-  $("ask").hidden = room.table.canStart || !!room.friends;
-  showRoom(t.hosting, (room.table.canStart ? t.hostFull : t.hostWait) + (room.ranked ? ` · ${text("room_ranked")}` : ""), { players: roomPlayers(), invite: true, start: true, friends: true });
+  const { link: host, seats } = room, count = host.names().length, full = count >= seats;
+  $("ask").hidden = full || !!room.friends;
+  const state = full ? t.hostFull : !host.canStart ? t.hostWait : t.hostSome(count, seats);
+  showRoom(t.hosting, about(state, room.playing, room.ranked), { players: roomPlayers(), invite: true, start: true, friends: true, bots: seats > 2 && !full && !room.ranked });
   paintAsk();
 }
+
+/** A room's line: its game when there is a choice, its rules, and whether it is rated. */
+const about = (state, playing, ranked) => [state, panel.gameTitle(game.id), game.lobby(playing), ranked && text("room_ranked")].filter(Boolean).join(" · ");
+
+/** Computers in a room are named like the apps' ones. */
+const botName = (n) => text("ular_computer_n", n);
 
 /** The host's friends with an Invite button, once asked for. */
 function paintAsk() {
   const here = room;
-  if (!here?.friends || here.table.canStart) return $("room-friends").replaceChildren();
-  const joined = here.table.joinedInvites();
+  if (!here?.friends || here.link.names().length >= here.seats) return $("room-friends").replaceChildren();
+  const joined = here.link.joinedInvites();
   $("room-friends").replaceChildren(...here.friends.map((friend) => {
     const sent = here.sent.get(friend.id), name = friend.name || t.player;
     const row = make("li", {}, face(friend.avatar), make("span", {}, make("b", { textContent: name })));
@@ -595,36 +635,69 @@ async function askFriends() {
 
 function onHostEvent(type, detail) {
   if (type === "emote") return showEmote(detail);
-  if (!room.table || type !== "players") return; // Also said while the room is being made.
-  if (room.table.started) return table && !busy && idle();
-  if (room.found && room.table.canStart) return startHosted();
+  const here = room;
+  if (!here.link || type !== "players") return; // Also said while the room is being made.
+  if (here.link.started) return table && !busy && idle();
+  tellSeats(here);
+  if (here.found && here.link.names().length >= here.found.humans) {
+    while (here.link.names().length < here.seats && addBot(here));
+    return startHosted();
+  }
   showLobby();
 }
 
-function startHosted() {
-  if (!room?.host || !room.table.canStart) return;
-  audio.startAudio();
-  room.socket.status(true);
-  room.table.start();
+function addBot(here) {
+  let n = 1;
+  const { found } = here, names = here.link.names();
+  while (names.includes(botName(n))) n++;
+  here.found = null; // Not started from inside its own event.
+  const added = here.link.addBot(botName(n), level);
+  here.found = found;
+  return added;
 }
 
-/** Looks for any other player online; the game then runs in a room one of the two hosts. */
+function startHosted() {
+  if (!room?.host || !room.link.canStart || room.link.started) return;
+  audio.startAudio();
+  room.socket.status(0, true);
+  room.link.start();
+}
+
+/** Looks for other players online; the game then runs in a room one of them hosts. */
 function findPlayer() {
   if (!user) return showGate();
   room = null;
   audio.startAudio();
-  const here = search = new Search(relay, options.ranked, {
-    alone: () => { if (!room) showRoom(t.alone, t.aloneDetail, { solo: true }); },
-    host: (code) => hostRoom(code, here),
+  const { usual } = game.seats;
+  const here = search = new Search(relay, game.id, usual, options.ranked, {
+    queue: (event) => { if (!room) showQueue(event); },
+    host: (code, { humans, seats }) => hostRoom(code, Object.assign(here, { humans, seats })),
     guest: (code, reservation) => { search = null; joinRoom(code, user.name || t.player, reservation); },
-    matched: () => { // Hosting: the other player is on the way.
+    matched: () => { // Hosting: the others are on the way.
       search = null;
       const waiting = room;
-      setTimeout(() => { if (room === waiting && !waiting.table.started) failSearch(); }, FOUND_WAIT_MS);
+      setTimeout(() => { if (room === waiting && !waiting.link.started) failSearch(); }, FOUND_WAIT_MS);
     },
     failed: failSearch,
   });
   showRoom(t.searching, t.searchingDetail);
+}
+
+/** How the search goes; after 20 s the players found may start without a full table. */
+function showQueue({ humans, target, offer, agreedHumans = 0, agreed = 0, acceptedHumans, accepted, voteRemaining, restart }) {
+  const found = target > 2 ? text("match_search_detail", humans, target) : "";
+  if (!offer || (target === 2 && humans > 1)) {
+    const why = restart ? text(`match_restart_${restart}`) : found ? `${found} · ${t.searchingDetail}` : t.searchingDetail;
+    return showRoom(t.searching, why);
+  }
+  if (humans < 2) return showRoom(t.alone, t.aloneDetail, { solo: true });
+  showRoom(text("match_offer_title"), text("match_offer_detail", humans, target, target - humans) + (voteRemaining ? ` ${voteRemaining}` : ""), { vote: true });
+  const label = (name, votes, mine) => `${name} · ${text(mine ? "match_your_vote" : "match_votes", votes, humans)}`;
+  $("vote-humans").textContent = label(text("match_play_humans", humans), agreedHumans, acceptedHumans);
+  $("vote-bots").textContent = label(text("match_play_bots"), agreed, accepted);
+  $("vote-humans").setAttribute("aria-pressed", String(!!acceptedHumans));
+  $("vote-bots").setAttribute("aria-pressed", String(!!accepted));
+  $("vote-bots").hidden = options.ranked;
 }
 
 function failSearch() {
@@ -635,12 +708,14 @@ function failSearch() {
   showRoom(t.searchFailed, t.searchFailedDetail, { retry: true });
 }
 
-const roomPlayers = () => room.table.names().map((name, seat) =>
-  ({ name: seat === room.table.me ? `${name} (${t.you.toLowerCase()})` : name, avatar: room.table.avatarOf(seat), frame: room.table.frameOf(seat) }));
+const roomPlayers = () => room.link.names().map((name, seat) => ({
+  name: seat === room.link.me ? `${name} (${t.you.toLowerCase()})` : name, avatar: room.link.avatarOf(seat), frame: room.link.frameOf(seat),
+  remove: room.host && room.link.isBot(seat) ? () => room.link.removeBot(seat) : null,
+}));
 
 function showEmote(detail) {
   const [seat, id] = detail.split(":");
-  if (table) bubble($(Number(seat) === table.me ? "near-bubble" : "far-bubble"), nameOf(Number(seat)), id);
+  if (table) bubble(view.bubble(Number(seat)), nameOf(Number(seat)), id);
 }
 
 function withRoom(code) {
@@ -649,10 +724,20 @@ function withRoom(code) {
   return url;
 }
 
-function showRoom(title, detail, { players = [], retry = false, app = false, invite = false, start = false, solo = false, friends = false, signIn = false } = {}) {
+function showRoom(title, detail, { players = [], retry = false, app = false, invite = false, start = false, solo = false, friends = false, signIn = false, bots = false, vote = false } = {}) {
   $("room-title").textContent = title;
   $("room-detail").textContent = detail;
-  $("room-players").replaceChildren(...players.map(({ name, avatar, frame }) => make("li", {}, face(avatar, frame), make("span", { textContent: name }))));
+  $("room-players").replaceChildren(...players.map(({ name, avatar, frame, remove }) => {
+    const row = make("li", {}, face(avatar, frame), make("span", { textContent: name }));
+    if (remove) {
+      const button = make("button", { type: "button", className: "remove", textContent: "×", onclick: remove });
+      button.setAttribute("aria-label", t.removeBot(name));
+      row.append(button);
+    }
+    return row;
+  }));
+  $("room-bot").hidden = !bots;
+  $("vote").hidden = !vote;
   $("room-leave").textContent = !room ? (retry ? t.menu : t.cancel) : (retry || app) && user ? t.menu : t.leaveRoom;
   $("invite").hidden = !invite;
   if (invite && $("room-code").textContent !== room.code) {
@@ -661,7 +746,7 @@ function showRoom(title, detail, { players = [], retry = false, app = false, inv
   }
   $("share").textContent = t.share;
   $("room-start").hidden = !start;
-  $("room-start").disabled = !room?.table?.canStart;
+  $("room-start").disabled = !room?.link?.canStart;
   $("room-solo").hidden = !solo;
   $("room-retry").hidden = !retry;
   $("room-app").hidden = !app;
@@ -672,13 +757,17 @@ function showRoom(title, detail, { players = [], retry = false, app = false, inv
 }
 
 function onRoomEvent(type, detail) {
-  if (type === "lobby") room.ranked = room.table.ranked;
+  if (type === "lobby") {
+    room.ranked = room.link.ranked;
+    if (game.id !== room.link.game) { game = gameOf(room.link.game); buildMenu(); }
+    room.link.playing = JSON.parse(room.link.options ?? "{}") ?? {};
+  }
   saveSeat(room);
   switch (type) {
     case "lobby":
       room.lostAt = 0;
       if (room.ranked && !user) return failRoom(t.ranked, t.rankedDetail, { signIn: true });
-      return showRoom(t.inRoom, `${t.roomHost(room.code, room.table.nameOf(0))}${room.ranked ? ` · ${text("room_ranked")}` : ""} · ${t.waitStart}`,
+      return showRoom(t.inRoom, about(`${t.roomHost(room.code, room.link.nameOf(0))} · ${t.waitStart}`, room.link.playing, room.ranked),
         { players: roomPlayers() });
     case "emote": return showEmote(detail);
     case "rejected": {
@@ -704,18 +793,16 @@ function onRoomEvent(type, detail) {
 /** While the host is away: its wait, then that it is gone (the socket keeps trying). */
 function countDown() {
   if (!table) return;
-  if (room?.host && !room.lostAt) {
-    const left = room.table.waitingFor(1);
-    notice = left >= 0 ? t.waitFor(room.table.nameOf(1), left) : "";
-    if (!table.finished) status();
-    return;
+  if (!room.lostAt) {
+    const seat = link.names().findIndex((_, seat) => link.waitingFor(seat) >= 0);
+    notice = seat >= 0 ? t.waitFor(link.nameOf(seat), link.waitingFor(seat)) : "";
+    return paint(); // The link dots too.
   }
-  if (room && !room.lostAt) return status(); // The link dots.
-  if (!room?.lostAt || room.host) return;
+  if (room.host) return;
   const left = Math.ceil(HOST_WAIT_S - (performance.now() - room.lostAt) / 1000);
-  notice = left > 0 ? t.waitFor(table.nameOf(0), left) : t.lost;
+  notice = left > 0 ? t.waitFor(link.nameOf(0), left) : t.lost;
   if (table.finished && !busy) finish();
-  status();
+  paint();
 }
 
 /** The relay ended this for good. */
@@ -741,7 +828,7 @@ function failRoom(title, detail, options) {
 function shutRoom() {
   if (!room?.socket) return;
   clearInterval(room.ticker);
-  room.table.leave();
+  room.link.leave();
   room.socket.close();
   room.socket = null;
 }
@@ -750,22 +837,19 @@ function shutRoom() {
 function home() {
   search?.close();
   search = null;
-  if (room && !room.host && (!room.table.started || room.table.finished)) localStorage.removeItem(SEAT_KEY);
+  if (room && !room.host && (!room.link.started || room.link.table.finished)) localStorage.removeItem(SEAT_KEY);
   endGame();
   audio.stopAudio();
   shutRoom();
   room = null;
-  if (board) {
-    board.setSeat(0);
-    board.setSeeds(WebLocal.create(null, true, false).targets());
-  }
-  layout();
+  game = gameOf(localStorage.getItem(GAME_KEY)) ?? games[0]; // A room may have been another game's.
+  buildMenu();
+  showBackdrop();
   paintPlayer();
   if (!user) return showGate();
   history.replaceState(null, "", withRoom(null));
   $("account").textContent = user.name || t.player;
   paintFace($("account-face"), myAvatar(), stars.player()?.frame);
-  paintMenu();
   card("menu");
 }
 
@@ -823,15 +907,19 @@ function startLocal(pass = mode === "pass") {
   if (!user) return showGate();
   endGame();
   audio.startAudio();
-  const next = WebLocal.create(pass ? null : level, options.afterStore, options.storeNext);
-  next.level = level;
-  next.pass = pass;
+  const seats = options.players, names = [...Array(seats).keys()].map((i) => i + 1);
+  const people = pass ? names.map((n) => t.person(n)) : [user.name || t.player];
+  const bots = pass ? [] : seats === 2 ? [t.bot] : names.slice(1).map((n) => botName(n - 1));
+  const playing = rulesFor(seats);
+  const next = new WebLocal(game.id, JSON.stringify(playing), people, bots, level, myAvatar(), myLoadout());
+  next.level = pass ? "" : level;
+  next.playing = playing;
   begin(next);
 }
 
 /** Leaving a room this page hosts ends it for the others, so ask first. */
 function leaveTable() {
-  if (room?.host && room.socket && !room.over && room.table.names().length > 1) return $("leave").show();
+  if (room?.host && room.socket && !room.over && room.link.names().length > 1) return $("leave").show();
   home();
 }
 
@@ -850,7 +938,7 @@ function showPicker(open) {
 }
 
 $("start").onclick = () => startLocal();
-$("again").onclick = () => { if (room) room.table.restart(); else startLocal(table.pass); };
+$("again").onclick = () => { if (room) room.link.restart(); else startLocal(link.shared); };
 $("create").onclick = () => { audio.startAudio(); hostRoom(); };
 $("search").onclick = findPlayer;
 $("room-start").onclick = startHosted;
@@ -858,18 +946,20 @@ $("room-solo").onclick = () => { search?.close(); search = null; startLocal(fals
 $("share").onclick = shareRoom;
 $("leave-no").onclick = () => $("leave").close();
 $("leave-yes").onclick = home;
-$("hint").onclick = () => { hinted = table.hint(); status(); };
 $("emote").onclick = () => showPicker($("emotes").hidden);
 $("to-progress").onclick = () => panel.open("progress", () => card("panel"));
 $("to-shop").onclick = () => panel.open("shop", () => card("panel"));
 $("to-friends").onclick = () => panel.open("friends", () => card("panel"));
 $("panel-back").onclick = () => { if (!panel.back()) card("menu"); };
 $("ask").onclick = askFriends;
+$("room-bot").onclick = () => addBot(room);
+$("vote-humans").onclick = () => search?.vote("accept_humans");
+$("vote-bots").onclick = () => search?.vote("accept_bots");
 $("invited-no").onclick = () => answerInvite(false);
 $("invited-yes").onclick = () => answerInvite(true);
 $("room-account").onclick = () => showGate();
 addEventListener("beforeunload", (event) => {
-  if (room?.host && room.socket && room.table.names().length > 1) event.preventDefault();
+  if (room?.host && room.socket && room.link.names().length > 1) event.preventDefault();
 });
 $("to-join").onclick = () => openJoin();
 $("join-cancel").onclick = home;
@@ -894,7 +984,7 @@ $("gate-room").onclick = () => openJoin(invite);
 $("join-account").onclick = () => showGate();
 $("sign-out").onclick = async () => { user = null; invite = ""; stars.close(); inbox.stop(); history.replaceState(null, "", withRoom(null)); home(); await account.signOut(); };
 account.buttons($("gate"), () => invite, enter, (text) => { $("gate-error").textContent = text; });
-$("dice-throw").onclick = () => { audio.play("tap"); act(0); };
+$("dice-throw").onclick = () => { audio.play("tap"); act(() => table.roll()); };
 $("sound").onclick = () => { audio.toggleMuted(); paintSound(); };
 $("help").onclick = openRules;
 $("rules-close").onclick = () => $("rules").close();
@@ -906,6 +996,7 @@ function paintSound() {
 }
 
 paintSound();
+buildMenu();
+showBackdrop();
 layout();
-if (board) board.setSeeds(WebLocal.create(null, true, false).targets());
 enter();

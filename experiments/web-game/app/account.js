@@ -1,7 +1,7 @@
 // The site's own sign-in (web/public/krida-login.js), so one sign-in serves the whole site.
 import { t } from "./strings.js";
 import "@site/krida-login.js";
-import { WebBoard } from "@rules";
+import { WebKrida } from "@rules";
 
 const login = window.KridaLogin;
 const USER_KEY = "kridaMerchUser"; // Kept next to the session by krida-login.js.
@@ -10,7 +10,7 @@ const ROOM_KEY = "krida.invite";
 // with `?token=` an account of the local relay (vite.config.js passes `/dev-relay` on to it).
 const DEV = import.meta.env.DEV;
 const DEV_KEY = "krida.devUser", DEV_TOKEN = "krida.devToken";
-const api = DEV ? `${location.origin}/dev-relay` : WebBoard.getInstance().relayUrl.replace(/^ws/, "http");
+const api = DEV ? `${location.origin}/dev-relay` : WebKrida.getInstance().relayUrl.replace(/^ws/, "http");
 const devToken = DEV && new URLSearchParams(location.search).get("token");
 if (devToken) sessionStorage.setItem(DEV_TOKEN, devToken);
 const token = () => (DEV ? sessionStorage.getItem(DEV_TOKEN) : login.game());
@@ -76,7 +76,7 @@ export function buttons(root, room, signedIn, fail) {
 export function takeRoom() {
   const room = sessionStorage.getItem(ROOM_KEY) ?? "";
   sessionStorage.removeItem(ROOM_KEY);
-  return WebBoard.getInstance().parseRoom(room) ?? "";
+  return WebKrida.getInstance().parseRoom(room) ?? "";
 }
 
 export function signOut() {

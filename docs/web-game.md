@@ -1,25 +1,42 @@
-# Congklak in the browser (experiment)
+# Krida in the browser (experiment)
 
-Status 2026-12-30: a local prototype in 3D: against the computer, two people on one screen, and online
-as host or guest. Not deployed and not linked from the site; the apps, `shared/` and `web/` are
+Status 2026-12-30: a local prototype in 3D of Congklak and Urut Angka: against the computer, several
+people on one screen, and online as host or guest. Not deployed and not linked from the site; the apps, `shared/` and `web/` are
 unchanged by it, `relay/` has a small addition (below). Code: `experiments/web-game/`.
 
 - `shared/src/commonMain` is compiled to JavaScript as it is, so the rules, computer player, board
   and seed shapes, seed positions and camera are the apps' own.
-- `WebCongklak.kt` is the small layer JavaScript calls. `app/` is the page: Three.js draws the
-  board, HTML the rest. Sounds and the font come from `androidApp/src/main/res`.
-- Upright phones get the stage turned on its side, as in the apps.
+- `src/jsMain/kotlin/` is the small layer JavaScript calls, `app/` is the page: Three.js draws the
+  board, HTML the rest. Sounds and the font come from `androidApp/src/main/res`. How a game plugs in
+  is under "Adding a game".
+- Upright phones get Congklak turned on its side, as in the apps; Urut has an upright layout.
 - The dice-off uses the shared `DieSketch`, so the die, its throw and landing are the apps'.
-- Built size: 293 KB of gzipped JavaScript, 84 KB font, effects and voice lines, 373 KB music (loaded
-  on Start).
+- Built size: 311 KB of gzipped JavaScript, 84 KB font, effects and voice lines, and 315 to 373 KB of
+  music per game (loaded on Start).
 
 The Congklak table does what the apps' does: levels, both rule options, 15 s turns with autopilot,
 avatars, reactions, link dots, voice lines, leaving and rejoining. Differences: hints cost no ad, so
 they are off in online rooms.
 
+Urut Angka has the apps' cards, sounds, 9, 12 or 16 cards and 2 to 6 players. The page that runs the
+rules is the clock, as the native host is. Hidden numbers never reach a guest; a host's page knows
+them, as a phone host does, and shows only open cards. Differences: on one page either everyone is a
+person or one plays computers, where the apps can mix them.
+
+## Adding a game
+
+- Kotlin: a `Game` in the list in `WebLink.kt` (rules, options, bot) and its board, a `WebTable`
+  (`WebCongklak.kt`, `WebUrut.kt`). Local games, hosting and joining (`WebLocal`, `WebHost`, `WebRoom`)
+  are the same code for every game.
+- Page: a module in `app/games/`, listed in `index.js`, which describes what it has to offer: seats,
+  options, texts, the board behind the menu and the view during a game. `main.js` keeps the menu,
+  rooms, invites, dice-off, turn timer, ranked and result. All boards share one WebGL canvas (`gl.js`).
+- Also: its music and sounds in `audio.js`, its id in `PLAYABLE` in `panel.js`, its texts in `WANTED` in
+  `vite.config.js`.
+
 ## Who can play
 
-| | Computer, two players | Create, find, join by code | The room in the link |
+| | Computer, one screen | Create, find, join by code | The room in the link |
 |---|---|---|---|
 | Signed in | yes | yes | yes, with the account's name and avatar |
 | No account | no | no | yes, with a typed name |
@@ -48,9 +65,9 @@ engines, and the build takes the texts from the Android string files (`@texts` i
 - The shop sells items of every game, as they belong to the account. Plus is not sold here; its
   items work when the account has it. Missions of games the page lacks say "in the app".
 - A finished game counts once, and only if it was played on this page: a reload of the result does
-  not. Two players on one screen earn nothing, as in the apps.
-- **Ranked**: one rating per room. The page asks again for up to 20 s, until the other seat has
-  reported too. A guest without an account is asked to sign in.
+  not. People sharing one screen earn nothing, as in the apps.
+- **Ranked**: one rating per room. The page asks again for up to 20 s, until the other seats have
+  reported too. Every seat's place counts; a game with a computer in it is not rated. A guest without an account is asked to sign in.
 - Invites arrive while the page is in front, and show over the menus only.
 - Not here: cups, season history, detailed stats, editing the profile, deleting the account.
 
@@ -75,17 +92,11 @@ and is committed on its own. The line counts are the iOS screens, as a measure o
 
 | Step | Work | iOS screen |
 |---|---|---|
-| 3a | Split the shared page from the board, a game picker, rooms with more than two players; then **Urut** | 822 |
+| 3a, done | Split the shared page from the board, a game picker, rooms with more than two players; then **Urut** | 822 |
 | 3b | **Kata** | 750 |
 | 3c | **Balok** | 1,291 |
 | 3d | **Gaple** | 1,431 |
 | 3e | **Perang kapal** | 1,497 |
-
-What 3a has to take apart: `app/main.js` holds the menu, room, invite, ranked and result code together with
-Congklak's pits, stores and dice-off. In `WebCongklak.kt`, `WebTable`, `WebOnline`, `WebHost` and `WebRoom`
-are written for `CongklakState` and two seats, and a room with another game is turned away
-(`join.onGame`). Urut goes first because its screen is among the smallest. Test Congklak again after the split:
-against the computer, in a room and ranked.
 
 ## Online rooms
 
@@ -96,7 +107,10 @@ The page is an ordinary guest over the live relay ([protocol.md](protocol.md), "
 - A browser hosts with the apps' `HostSession` and relay socket. As with a phone host, one that is
   switched away stops, and guests wait 15 s; its guests keep their seats when it comes back in time.
   Reloading the host's page ends its room, so the browser asks first.
-- "Find a player" uses the apps' group search (`?flow=group&public=1&any=1`), standard rules.
+- "Find a player" uses the apps' group search (`?flow=group&public=1&any=1`), standard rules. For a table of
+  more than two, players who were found can agree after 20 s to start without a full table, alone or
+  with computers.
+- A room of three or more seats starts from two players; its host can seat computers, unless it is ranked.
 - Its `hello` says `ios` on Apple systems and `android` elsewhere. Released hosts drop a `hello`
   with a platform they don't know, so there is no `web` value.
 - The seat's token is kept for an hour, so a reload or a lost connection gets the same seat back.
@@ -123,4 +137,5 @@ to its `users` and `sessions`).
 ```sh
 npm test                                        # guest and host in memory
 node scripts/host.mjs ws://localhost:8787       # a test host on a local relay (`npm run dev` in relay/)
+node scripts/host.mjs ws://localhost:8787 ABC234 urut_angka 3   # another game, waiting for three
 ```

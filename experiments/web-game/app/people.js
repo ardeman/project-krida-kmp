@@ -1,8 +1,8 @@
 // Avatars and reactions, drawn from the shared avatar and emote sets.
-import { WebBoard } from "@rules";
+import { WebKrida } from "@rules";
 import { t } from "./strings.js";
 
-const rules = WebBoard.getInstance();
+const rules = WebKrida.getInstance();
 const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.6-4.2 3.6-6.3 7.5-6.3s6.9 2.1 7.5 6.3z"/></svg>';
 const BUBBLE_MS = 2600;
 

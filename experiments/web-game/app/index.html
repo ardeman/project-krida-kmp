@@ -4,36 +4,28 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
-    <title>Congklak · Krida</title>
+    <title>Krida</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <div id="stage">
       <canvas id="board" aria-hidden="true"></canvas>
-      <div id="pits"></div>
       <div id="hud" hidden>
         <header>
           <button class="round" id="back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg></button>
-          <div class="seat"><div class="pill" id="far"><span class="face"></span><b></b><span class="line"></span><span class="ring"></span><span class="link" hidden><u></u><u></u><u></u><u></u></span></div><p class="bubble" id="far-bubble" hidden></p></div>
-          <div class="tools">
+          <div id="head"></div>
+          <div class="tools" id="tools">
             <button class="round" id="hint" hidden><svg viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3M8.5 14.5a6 6 0 1 1 7 0c-.7.5-1 1.2-1 2h-5c0-.8-.3-1.5-1-2z" /></svg></button>
             <button class="round" id="sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" /><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /><path class="off" d="m16 9.5 5 5m0-5-5 5" /></svg></button>
             <button class="round" id="help">?</button>
           </div>
         </header>
-        <footer>
-          <p id="direction"></p>
-          <div class="seat">
-            <p class="bubble" id="near-bubble" hidden></p>
-            <div class="picker" id="emotes" hidden></div>
-            <div class="pill" id="near"><span class="face"></span><b></b><span class="line"></span><span class="ring"></span><span class="link" hidden><u></u><u></u><u></u><u></u></span></div>
-            <button class="round" id="autopilot" hidden><svg class="solid" viewBox="0 0 960 960"><path d="M380-300v-360l280 180-280 180ZM480-40q-108 0-202.5-49.5T120-228v108H40v-240h240v80h-98q51 75 129.5 117.5T480-120q115 0 208.5-66T820-361l78 18q-45 136-160 219.5T480-40ZM42-520q7-67 32-128.5T143-762l57 57q-32 41-52 87.5T123-520H42Zm214-241-57-57q53-44 114-69.5T440-918v80q-51 5-97 25t-87 52Zm449 0q-41-32-87.5-52T520-838v-80q67 6 128.5 31T762-818l-57 57Zm133 241q-5-51-25-97.5T761-705l57-57q44 52 69 113.5T918-520h-80Z" /></svg></button>
-            <button class="round" id="emote" aria-expanded="false" hidden>☺</button>
-          </div>
-        </footer>
+        <div id="table"></div>
+        <button class="round" id="autopilot" hidden><svg class="solid" viewBox="0 0 960 960"><path d="M380-300v-360l280 180-280 180ZM480-40q-108 0-202.5-49.5T120-228v108H40v-240h240v80h-98q51 75 129.5 117.5T480-120q115 0 208.5-66T820-361l78 18q-45 136-160 219.5T480-40ZM42-520q7-67 32-128.5T143-762l57 57q-32 41-52 87.5T123-520H42Zm214-241-57-57q53-44 114-69.5T440-918v80q-51 5-97 25t-87 52Zm449 0q-41-32-87.5-52T520-838v-80q67 6 128.5 31T762-818l-57 57Zm133 241q-5-51-25-97.5T761-705l57-57q44 52 69 113.5T918-520h-80Z" /></svg></button>
+        <div id="react" hidden><div class="picker" id="emotes" hidden></div><button class="round" id="emote" aria-expanded="false">☺</button></div>
       </div>
       <section class="card" id="gate" hidden>
-        <h1>Congklak</h1>
+        <h1>Krida</h1>
         <h2 id="gate-title"></h2>
         <p id="gate-detail"></p>
         <div class="providers">
@@ -44,12 +36,15 @@
         <button class="secondary" id="gate-room"></button>
       </section>
       <section class="card" id="menu" hidden>
-        <h1>Congklak</h1>
+        <h1 id="menu-title"></h1>
+        <p class="error" id="no-webgl"></p>
         <div class="chips" id="mine" hidden>
           <button type="button" id="to-progress"></button>
           <button type="button" id="to-shop"></button>
           <button type="button" id="to-friends"></button>
         </div>
+        <div class="chips scroll" id="games" role="group" aria-labelledby="game-label"></div>
+        <span id="game-label" hidden></span>
         <p id="tagline"></p>
         <fieldset>
           <legend id="mode-label"></legend>
@@ -59,6 +54,7 @@
           <legend id="level-label"></legend>
           <div class="segments" id="levels"></div>
         </fieldset>
+        <div id="choices"></div>
         <fieldset>
           <legend id="options-label"></legend>
           <div class="chips" id="options"></div>
@@ -99,8 +95,9 @@
           </div>
         </div>
         <ul id="room-players"></ul>
-        <button class="secondary" id="ask"></button>
+        <div class="row"><button class="secondary" id="room-bot"></button><button class="secondary" id="ask"></button></div>
         <ul class="list" id="room-friends"></ul>
+        <div id="vote"><button class="secondary" id="vote-humans"></button><button class="secondary" id="vote-bots"></button></div>
         <div class="row">
           <button class="secondary" id="room-leave"></button>
           <button class="primary" id="room-retry"></button>
@@ -119,6 +116,7 @@
       <section class="card" id="result" role="dialog" aria-labelledby="result-title" hidden>
         <h2 id="result-title"></h2>
         <p id="result-detail"></p>
+        <ol id="result-places"></ol>
         <p id="result-reward" role="status"></p>
         <p id="result-ranked" role="status"></p>
         <p id="result-note" role="status"></p>

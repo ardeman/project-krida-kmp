@@ -1,14 +1,14 @@
 // Plays the browser's guest against the apps' HostSession in memory. Run `npm run rules` first.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rankedReport, TestHost, WebBoard, WebHost, WebLocal, WebPlayer, WebRoom } from "../build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs";
+import { rankedReport, TestHost, WebHost, WebKrida, WebLocal, WebPlayer, WebRoom } from "../build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs";
 
 const text = (value) => new Int8Array(new TextEncoder().encode(JSON.stringify(value)));
 
 /** A host and any number of guests, wired without a relay. */
-function room() {
+function room(game = "congklak", seats = 2) {
   const guests = new Map();
-  const host = new TestHost("Ayu", "ABC234", (peer, bytes) => {
+  const host = new TestHost(game, "Ayu", seats, "ABC234", (peer, bytes) => {
     for (const [id, guest] of guests) if (peer === 0 || peer === id) guest.message(bytes);
   });
   const join = (id, name = "Budi", token = null) => {
@@ -25,19 +25,21 @@ function room() {
   return { host, join, drop };
 }
 
-/** Shows every waiting snapshot, as the page does. */
-function show(table) {
-  for (let move; (move = table.next());) {
-    for (let i = 0; i < move.steps; i++) table.step(i);
+/** Shows every waiting snapshot of [link], as the page does. */
+function show({ table }) {
+  while (table?.next()) {
+    for (let i = 0; i < (table.stepCount ?? 0); i++) table.step(i);
     table.settle();
-    assert.equal(table.counts().reduce((a, b) => a + b), 98);
+    if (table.counts) assert.equal(table.counts().reduce((a, b) => a + b), 98);
   }
 }
+
+const canAct = (link) => link.connected !== false && !!link.table?.canAct;
 
 function play(host, guest, stop = () => host.finished) {
   for (let i = 0; i < 2000 && !stop(); i++) {
     show(guest);
-    if (guest.canAct) assert.ok(guest.play(guest.opening ? 0 : guest.timeoutHole()));
+    if (canAct(guest)) assert.ok(guest.table.timeOut(true));
     else host.step();
   }
   show(guest);
@@ -64,11 +66,11 @@ test("20 whole games end the same on both sides", () => {
   host.start();
   for (let i = 0; i < 20; i++) {
     play(host, guest);
-    assert.ok(guest.finished);
-    assert.deepEqual([...guest.counts()], [...host.pits]);
+    assert.ok(guest.table.finished);
+    assert.deepEqual([...guest.table.counts()], [...host.pits]);
     host.restart();
     show(guest);
-    assert.ok(guest.opening && !guest.finished);
+    assert.ok(guest.table.opening && !guest.table.finished);
   }
 });
 
@@ -78,12 +80,12 @@ test("a dropped guest takes its seat back with the token", () => {
   host.start();
   play(host, first, () => host.seq > 6);
   drop(1);
-  assert.equal(first.canAct, false);
+  assert.equal(first.table.canAct, false);
   assert.equal(host.connected, false);
   const back = join(2, "Budi", first.token);
   show(back);
   assert.ok(host.connected && back.me === 1);
-  assert.deepEqual([...back.counts()], [...host.pits]);
+  assert.deepEqual([...back.table.counts()], [...host.pits]);
   play(host, back);
 });
 
@@ -91,14 +93,14 @@ test("a move sent into a dead socket can be played again after a rejoin", () => 
   const { host, join, drop } = room();
   const guest = join(1);
   host.start();
-  play(host, guest, () => { show(guest); return guest.canAct; });
+  play(host, guest, () => { show(guest); return canAct(guest); });
   drop(1);
   guest.hostConnected(); // The host never hears this hello, like a socket that died at once.
-  assert.ok(guest.play(guest.opening ? 0 : guest.timeoutHole()));
-  assert.equal(guest.canAct, false);
+  assert.ok(guest.table.timeOut(true));
+  assert.equal(guest.table.canAct, false);
   const seat = join(3, "Budi", guest.token);
   show(seat);
-  assert.ok(seat.canAct);
+  assert.ok(canAct(seat));
 });
 
 test("full and started rooms refuse", () => {
@@ -114,21 +116,33 @@ test("other games are sent to the app", () => {
   assert.deepEqual(told(welcome("congklak"), { type: "lobby", players, you: 1 }), ["lobby"]);
 });
 
+/** Plays a local game to its end; [each] sees the table before every move. */
+function playLocal(link, each = () => {}) {
+  for (let i = 0; i < 5000 && !link.table.finished; i++) {
+    show(link);
+    each(link.table);
+    if (link.table.canAct) assert.ok(link.table.timeOut(true)); else { assert.ok(link.table.hostWait >= 0); link.table.hostAct(); }
+    show(link);
+  }
+  assert.ok(link.table.finished);
+}
+
 test("the computer plays local games to the end", () => {
   for (const level of ["EASY", "NORMAL", "HARD"]) {
-    const table = WebLocal.create(level, true, false);
-    for (let i = 0; i < 2000 && !table.finished; i++) {
-      if (table.canAct) table.play(table.opening ? 0 : table.timeoutHole()); else table.botPlay();
-      show(table);
+    playLocal(new WebLocal("congklak", "{}", ["Ayu"], ["Bot"], level, null, null));
+    for (const cards of [9, 12, 16]) {
+      const link = new WebLocal("urut_angka", JSON.stringify({ cards }), ["Ayu"], ["B1", "B2", "B3"], level, null, null);
+      assert.equal(link.table.cards, cards);
+      playLocal(link);
+      assert.equal([...link.table.places()].filter((place) => place === 1).length, 1);
     }
-    assert.ok(table.finished);
   }
 });
 
 /** A browser hosting for another browser. */
 function webRoom(afterStore = true, storeNext = false, ranked = false, dressed = null) {
   const guests = new Map(), said = [];
-  const host = new WebHost("Ayu", true, "e9-3", "ABC234", afterStore, storeNext, ranked, dressed,
+  const host = new WebHost("congklak", JSON.stringify({ afterStore, storeNext }), 2, "Ayu", true, "e9-3", dressed, "ABC234", ranked,
     (peer, bytes) => { for (const [id, guest] of guests) if (peer === 0 || peer === id) guest.message(bytes); },
     (type, detail) => said.push(detail ? `${type}:${detail}` : type));
   const join = (id, token = null) => {
@@ -145,12 +159,12 @@ function webRoom(afterStore = true, storeNext = false, ranked = false, dressed =
   return { host, join, drop, said, guests };
 }
 
-function playBoth(host, guest, stop = () => host.finished) {
+function playBoth(host, guest, stop = () => host.table.finished) {
   for (let i = 0; i < 2000; i++) {
     show(host); show(guest);
     if (stop()) return;
-    const mover = host.canAct ? host : guest;
-    assert.ok(mover.canAct && mover.play(mover.opening ? 0 : mover.timeoutHole()));
+    const mover = canAct(host) ? host : guest;
+    assert.ok(canAct(mover) && mover.table.timeOut(true));
   }
   assert.fail("never ended");
 }
@@ -165,8 +179,8 @@ test("a browser hosts: rules, avatars, reactions and rematches reach the guest",
     host.start();
     for (let i = 0; i < 10; i++) {
       playBoth(host, guest);
-      assert.deepEqual([guest.captureAfterStore, guest.storeEndsTurn], [afterStore, storeNext]);
-      assert.deepEqual([...guest.counts()], [...host.counts()]);
+      assert.deepEqual([guest.table.captureAfterStore, guest.table.storeEndsTurn], [afterStore, storeNext]);
+      assert.deepEqual([...guest.table.counts()], [...host.table.counts()]);
       host.restart();
     }
     guest.emote("nice");
@@ -181,7 +195,7 @@ test("a browser host keeps its guests through its own dropped link", () => {
   const { host, join, guests } = webRoom();
   const guest = join(1);
   host.start();
-  playBoth(host, guest, () => !host.opening);
+  playBoth(host, guest, () => !host.table.opening);
   host.linkLost();
   guest.hostLost();
   guests.clear();
@@ -204,7 +218,7 @@ test("the computer takes over from a guest that stays away, who can come back", 
   const { host, join, drop } = webRoom();
   const guest = join(1);
   host.start();
-  playBoth(host, guest, () => !host.opening);
+  playBoth(host, guest, () => !host.table.opening);
   drop(1);
   assert.ok(host.waitingFor(1) > 0);
   host.tick();
@@ -212,9 +226,9 @@ test("the computer takes over from a guest that stays away, who can come back", 
   later = 16;
   host.tick();
   assert.equal(host.isBot(1), true);
-  for (let i = 0; i < 6 && !host.finished; i++) {
+  for (let i = 0; i < 6 && !host.table.finished; i++) {
     show(host);
-    if (host.canAct) host.play(host.timeoutHole()); else host.botPlay();
+    if (canAct(host)) host.table.timeOut(true); else host.table.hostAct();
   }
   const back = join(2, guest.token);
   assert.equal(host.isBot(1), false);
@@ -223,21 +237,76 @@ test("the computer takes over from a guest that stays away, who can come back", 
 });
 
 test("two people share one page, and hints are legal", () => {
-  const table = WebLocal.create(null, true, false);
+  const link = new WebLocal("congklak", "{}", ["A", "B"], [], "NORMAL", null, null), { table } = link;
   const seats = new Set();
+  assert.ok(link.shared);
   for (let i = 0; i < 2000 && !table.finished; i++) {
     assert.ok(table.canAct);
     if (!table.opening) seats.add(table.turn);
     const hint = table.hint();
     assert.equal(hint >= 0, !table.opening);
     assert.ok(table.play(Math.max(hint, 0)));
-    show(table);
+    show(link);
   }
   assert.ok(table.finished && seats.size === 2);
 });
 
+test("a room of four plays urut angka without telling guests the hidden numbers", () => {
+  const guests = new Map(), said = [];
+  const host = new WebHost("urut_angka", JSON.stringify({ cards: 9 }), 4, "Ayu", true, null, null, "ABC234", true,
+    (peer, bytes) => { for (const [id, guest] of guests) if (peer === 0 || peer === id) guest.message(bytes); }, (type) => said.push(type));
+  const join = (id, token = null) => {
+    const guest = new WebRoom(`G${id}`, false, token, null, null, null, (bytes) => { if (guests.has(id)) host.message(id, bytes); }, () => {});
+    guests.set(id, guest);
+    host.joined(id);
+    guest.hostConnected();
+    return guest;
+  };
+  const first = join(1);
+  assert.deepEqual([first.game, first.capacity, JSON.parse(first.options).cards, first.table], ["urut_angka", 4, 9, null]);
+  join(2);
+  assert.ok(host.ranked);
+  assert.ok(host.addBot("Bot", "HARD") && !host.addBot("Bot", "HARD"), "four seats");
+  assert.equal(host.ranked, false);
+  host.start();
+  const links = [host, first, guests.get(2)];
+  assert.deepEqual(links.map((link) => link.me), [0, 1, 2]);
+  const until = (stop) => {
+    for (let i = 0; i < 5000; i++) {
+      links.forEach(show);
+      if (stop()) return;
+      const mover = links.find(canAct);
+      if (mover) assert.ok(mover.table.timeOut(true)); else host.table.hostAct();
+    }
+    assert.fail("never ended");
+  };
+  until(() => host.table.phase === "play" && host.table.turn === 1 && first.table.found === 0);
+  assert.ok([...first.table.faces()].every((n) => n === 0));
+  assert.equal(first.table.turnSeconds, 10);
+  assert.equal(host.table.hostWait, 12000, "a silent guest's turn ends");
+  host.table.hostAct();
+  show(host); show(first);
+  assert.ok(first.table.late && [...first.table.cues].includes("TIME_UP"));
+  assert.equal(first.table.canAct, false);
+  assert.equal(host.table.hostWait, 1500);
+  // One guest leaves: the others see whom they wait for.
+  const token = first.token;
+  guests.delete(1); host.gone(1); first.hostLost();
+  assert.ok(host.waitingFor(1) > 0 && guests.get(2).waitingFor(1) > 0);
+  links[1] = join(7, token);
+  assert.equal(guests.get(2).waitingFor(1), -1);
+  until(() => host.table.finished);
+  links.forEach(show);
+  for (const link of links) assert.deepEqual([...link.table.places()], [...host.table.places()]);
+  const body = JSON.parse(rankedReport("urut_angka", "ABC234", 1, host.table.places()));
+  assert.ok(body.humans === 4 && body.places.length === 4);
+  host.restart();
+  links.forEach(show);
+  assert.ok(links.every((link) => link.table.opening));
+});
+
 test("new room codes and their share links parse", () => {
-  const rules = WebBoard.getInstance(), code = rules.newRoom();
+  const rules = WebKrida.getInstance(), code = rules.newRoom();
   assert.equal(rules.parseRoom(rules.shareUrl(code)), code);
   const { size, dark } = rules.qr(rules.shareUrl(code));
   assert.equal(dark.length, size * size);
@@ -254,9 +323,9 @@ test("a room carries frames, the invite and its rating", () => {
   assert.equal(host.frameOf(1), guest.frameOf(0));
   assert.deepEqual([...host.joinedInvites()], ["inv1"]);
   assert.ok(host.ranked && guest.ranked);
-  const body = JSON.parse(rankedReport("ABC234", 1, true, false));
+  const body = JSON.parse(rankedReport("congklak", "ABC234", 1, [2, 1]));
   assert.deepEqual(body.places, [2, 1]);
-  assert.equal(body.digest, JSON.parse(rankedReport("ABC234", 0, false, false)).digest);
+  assert.equal(body.digest, JSON.parse(rankedReport("congklak", "ABC234", 0, [2, 1])).digest);
   const casual = webRoom(true, false);
   assert.equal(casual.join(1).ranked, false);
 });
@@ -278,7 +347,7 @@ test("a new browser goes on with the phone's streak and looks", () => {
 
 test("rewards and purchases wait for the relay and survive a reload", () => {
   let player = new WebPlayer("a", progress(), null, null);
-  const won = player.finish(true, true, "2026-12-30", "u1");
+  const won = player.finish("congklak", true, true, "2026-12-30", "u1");
   assert.deepEqual([won.xp, won.stars], [25, 25], "a win and the first-win achievement");
   assert.ok(player.buy("frame_gold") && !player.buy("frame_gold") && !player.buy("frame_plus"));
   assert.deepEqual([player.stars, player.frame], [55, "rgb(242 198 71)"]);

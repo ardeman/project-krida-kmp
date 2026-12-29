@@ -6,14 +6,20 @@ import lose from "@res/raw/sfx_lose.m4a?url";
 import die from "@res/raw/sfx_die.m4a?url";
 import turn from "@res/raw/sfx_turn.m4a?url";
 import tap from "@res/raw/sfx_tap.m4a?url";
-import bgm from "@res/raw/bgm_congklak.m4a?url";
+import card from "@res/raw/sfx_card.m4a?url";
+import link from "@res/raw/sfx_link.m4a?url";
+import out from "@res/raw/sfx_out.m4a?url";
+import peek from "@res/raw/sfx_peek.m4a?url";
+import congklak from "@res/raw/bgm_congklak.m4a?url";
+import urut_angka from "@res/raw/bgm_urut_angka.m4a?url";
 
 import { lang } from "./strings.js";
 
-const files = { sow, store, capture, win, lose, die, turn, tap };
-const VOLUME = { sow: 0.45, store: 0.6, die: 0.6, tap: 0.4 };
+const files = { sow, store, capture, win, lose, die, turn, tap, card, link, out, peek };
+const songs = { congklak, urut_angka }; // By game id.
+const VOLUME = { sow: 0.45, store: 0.6, die: 0.6, tap: 0.4, card: 0.7, link: 0.8, out: 0.8, peek: 0.7 };
 // Voice lines, by name: `your_turn` or `your_turn_en`.
-const spoken = import.meta.glob("@res/raw/vo_{your_turn,their_turn,shoot,win,lose,draw,dice_off,roll_again,die_1,die_2,die_3,die_4,die_5,die_6}{,_en}.m4a", { query: "?url", import: "default", eager: true });
+const spoken = import.meta.glob("@res/raw/vo_{your_turn,their_turn,shoot,win,lose,draw,dice_off,roll_again,die_1,die_2,die_3,die_4,die_5,die_6,urut_wrong,urut_time,urut_hint}{,_en}.m4a", { query: "?url", import: "default", eager: true });
 const lines = Object.fromEntries(Object.entries(spoken).map(([path, url]) => [path.match(/vo_(\w+)\.m4a/)[1], url]));
 const buffers = {};
 let voice = null;
@@ -33,8 +39,15 @@ export function startAudio() {
     context = new AudioContext();
     for (const [name, url] of Object.entries(files)) load(name, url);
     for (const [name, url] of Object.entries(lines)) if (name.endsWith("_en") === (lang === "en")) load(`say:${name.replace(/_en$/, "")}`, url);
-    music.src = bgm;
   }
+  sync();
+}
+
+/** The song of game [id], from now on. */
+export function setMusic(id) {
+  if (music.dataset.song === id) return;
+  music.dataset.song = id;
+  music.src = songs[id];
   sync();
 }
 
@@ -50,17 +63,18 @@ function load(name, url) {
   fetch(url).then((r) => r.arrayBuffer()).then((b) => context.decodeAudioData(b)).then((b) => { buffers[name] = b; }).catch(() => {});
 }
 
-function start(name, volume) {
+function start(name, volume, rate = 1) {
   if (muted || !playing || document.hidden || !buffers[name]) return null;
   const source = context.createBufferSource(), gain = context.createGain();
   source.buffer = buffers[name];
+  source.playbackRate.value = rate;
   gain.gain.value = volume;
   source.connect(gain).connect(context.destination);
   source.start();
   return source;
 }
 
-export const play = (name) => { start(name, VOLUME[name] ?? 1); };
+export const play = (name, rate) => { start(name, VOLUME[name] ?? 1, rate); };
 
 /** Speaks a line over the music, in place of the one still speaking. */
 export function say(line) {
@@ -76,7 +90,7 @@ function sync() {
   if (!context) return;
   if (playing && !muted && !document.hidden) {
     context.resume();
-    music.play().catch(() => {});
+    if (music.src) music.play().catch(() => {});
   } else {
     music.pause();
     context.suspend();

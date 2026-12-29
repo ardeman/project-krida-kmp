@@ -67,8 +67,8 @@ export class RelaySocket {
   }
 
   /** A host tells the relay how full its room is, for the player search. */
-  status(started) {
-    this.send(new TextEncoder().encode(JSON.stringify({ bots: 0, started })), 0, STATUS);
+  status(bots, started) {
+    this.send(new TextEncoder().encode(JSON.stringify({ bots, started })), 0, STATUS);
   }
 
   end(code) {
@@ -88,13 +88,13 @@ export class RelaySocket {
 }
 
 /**
- * Looks for another Congklak player, for a rated game when [ranked] (docs/protocol.md, "Opt-in group search"). [on] has
- * alone(): nobody in 20 s, still searching; host(code): open that room, then call ready();
- * guest(code, reservation), matched() for the host, and failed().
+ * Looks for other players of [game], a table of [seats] at most, for a rated game when [ranked]
+ * (docs/protocol.md, "Opt-in group search"). [on] has queue(event): how it goes; host(code, event):
+ * open that room, then call ready(); guest(code, reservation), matched() for the host, and failed().
  */
 export class Search {
-  constructor(base, ranked, on) {
-    const ws = this.ws = new WebSocket(`${base}/v1/match/congklak/2?flow=group&public=1&any=1&ranked=${ranked ? 1 : 0}`);
+  constructor(base, game, seats, ranked, on) {
+    const ws = this.ws = new WebSocket(`${base}/v1/match/${game}/${seats}?flow=group&public=1&any=1&ranked=${ranked ? 1 : 0}`);
     const finish = (run) => { if (this.ws !== ws) return; this.ws = null; ws.close(1000); run(); };
     const hung = setTimeout(() => finish(on.failed), FIRST_MS);
     ws.onmessage = ({ data }) => {
@@ -102,13 +102,16 @@ export class Search {
       if (this.ws !== ws) return;
       let event;
       try { event = JSON.parse(data); } catch { return; }
-      if (event.type === "queue" && event.offer && event.humans < 2) on.alone();
-      if (event.type === "prepare_host") on.host(event.code);
+      if (event.type === "queue") { this.revision = event.revision; on.queue(event); }
+      if (event.type === "prepare_host") on.host(event.code, { humans: event.humans, seats: event.seats ?? event.target });
       if (event.type === "match_error") finish(on.failed);
       if (event.type === "matched") finish(() => (event.role === "guest" ? on.guest(event.code, event.reservation) : on.matched()));
     };
     ws.onclose = () => { clearTimeout(hung); finish(on.failed); };
   }
+
+  /** `accept_humans`: start with who is here; `accept_bots`: computers fill the table. */
+  vote(type) { this.ws?.send(JSON.stringify({ type, revision: this.revision })); }
 
   ready() { this.ws?.send(JSON.stringify({ type: "host_ready" })); }
 

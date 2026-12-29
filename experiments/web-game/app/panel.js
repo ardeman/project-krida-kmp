@@ -5,11 +5,11 @@ import * as friends from "./friends.js";
 import { face } from "./people.js";
 import * as stars from "./stars.js";
 import { t } from "./strings.js";
-import { WebBoard } from "@rules";
+import { WebKrida } from "@rules";
 
 const $ = (id) => document.getElementById(id);
-const rules = WebBoard.getInstance();
-const PLAYABLE = ["congklak"]; // Games this page has.
+const rules = WebKrida.getInstance();
+const PLAYABLE = ["congklak", "urut_angka"]; // Games this page has.
 const MISSION_STARS = rules.missionStars, ACHIEVEMENT_STARS = rules.achievementStars;
 const FILTERS = [["ALL", "shop_filter_all"], ["CONGKLAK", "congklak_title"], ["LUDO", "ludo_title"], ["ULAR", "ular_title"], ["GAPLE", "gaple_title"],
   ["KAPAL", "perang_kapal_title"], ["BALOK", "balok_title"], ["WEREWOLF", "werewolf_title"], ["FRAME", "shop_filter_frame"], ["TITLE", "shop_filter_title"], ["EMOTES", "shop_filter_emotes"]];
@@ -17,6 +17,8 @@ const SLOTS = { FRAME: "shop_filter_frame", TITLE: "shop_filter_title", EMOTES: 
 const FRIEND_ERRORS = { code_not_found: "not_found", bad_request: "not_found", own_code: "own", already_friends: "already", friends_full: "full", too_many_tries: "too_many" };
 
 const TITLES = { ular_tangga: "ular", kata_berantai: "kata", urut_angka: "urut" }; // Others are named after their id.
+/** Ranks open on game [id]. */
+export const setGame = (id) => { ranked = id; };
 export const gameTitle = (id) => text(`${TITLES[id] ?? id}_title`);
 const itemName = (id) => (/^dice_(ocean|orchid)$/.test(id) ? text(id) : text(`shop_item_${id.replace("werewolf_village", "werewolf")}`));
 const button = (className, label, onclick, props = {}) => make("button", { type: "button", className, textContent: label, onclick, ...props });
@@ -24,7 +26,7 @@ const note = (words) => make("p", { className: "note", textContent: words });
 
 let page = "";       // the open one, or ""
 let filter = "CONGKLAK", locker = false, asked = ""; // Shop: the item waiting for "really buy?"
-let scope = "global", period = "season";
+let scope = "global", period = "season", ranked = PLAYABLE[0]; // Ranks
 let message = "";
 let drawn = 0;       // a page that loads something draws only if it is still the newest
 
@@ -136,11 +138,12 @@ function actions(item) {
 
 async function paintRanks(put) {
   const controls = [
+    segments("ranked", PLAYABLE.map((id) => [id, `${TITLES[id] ?? id}_title`]), ranked, (next) => { ranked = next; paint(); }),
     segments("scope", [["global", "ranks_global"], ["friends", "ranks_friends"]], scope, (next) => { scope = next; paint(); }),
     segments("period", [["week", "ranks_week"], ["season", "ranks_season"]], period, (next) => { period = next; paint(); }),
   ];
   put(...controls);
-  const answer = await account.call("GET", `/v1/ranked?game=congklak&scope=${scope}&period=${period}`);
+  const answer = await account.call("GET", `/v1/ranked?game=${ranked}&scope=${scope}&period=${period}`);
   if (answer.status !== 200) return put(...controls, note(text("account_failed")));
   const board = JSON.parse(answer.body);
   const row = (entry) => make("li", { className: entry.you ? "done" : "" },

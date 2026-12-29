@@ -1,33 +1,19 @@
-import {
-  BufferAttribute, BufferGeometry, InstancedMesh, LinearSRGBColorSpace, Mesh, MeshBasicMaterial,
-  Object3D, PerspectiveCamera, Scene, Vector3, WebGLRenderer,
-} from "three";
-import { WebBoard } from "@rules";
+import { InstancedMesh, Mesh, Object3D, PerspectiveCamera, Scene, Vector3 } from "three";
+import { WebCongklakBoard } from "@rules";
+import * as gl from "../gl.js";
 
-const rules = WebBoard.getInstance?.() ?? WebBoard;
+const { geometry, paint } = gl;
+const rules = WebCongklakBoard.getInstance();
 const EASE_PER_SECOND = 14; // As in the apps' BoardRenderer.
 const MIN_VERTICAL_FOV = 31; // Very wide windows: keep both rows in view.
 
-function geometry(mesh) {
-  const g = new BufferGeometry();
-  g.setAttribute("position", new BufferAttribute(mesh.positions, 3));
-  g.setAttribute("color", new BufferAttribute(mesh.colors, 3));
-  g.setIndex(new BufferAttribute(new Uint32Array(mesh.indices), 1));
-  return g;
-}
-
 /**
- * Draws the shared Congklak board. Light is baked into the vertex colours, so everything is
- * unlit. Frames are drawn only while something moves.
+ * Draws the shared Congklak board. Frames are drawn only while something moves.
  */
 export class Board {
-  constructor(canvas) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
-    // The shared colours are sRGB and already lit: write them to the screen unchanged.
-    this.renderer.outputColorSpace = LinearSRGBColorSpace;
+  constructor() {
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(30, 1, 0.5, 100);
-    const paint = new MeshBasicMaterial({ vertexColors: true });
     this.skin = ["congklak_board_teak", "congklak_seeds_classic"];
     this.wood = new Mesh(geometry(rules.board(this.skin[0])), paint);
     this.scene.add(this.wood);
@@ -56,7 +42,6 @@ export class Board {
     this.dummy = new Object3D();
     this.frame = 0;
     this.last = 0;
-    canvas.addEventListener("webglcontextrestored", () => this.wake());
   }
 
   /** Wood and seed colors, by their cosmetics item ids. */
@@ -89,8 +74,7 @@ export class Board {
 
   /** Fits a [width] × [height] stage; returns each pit's middle in stage pixels. */
   resize(width, height) {
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    this.renderer.setSize(width, height, false);
+    gl.resize(this, width, height);
     const rad = Math.PI / 180;
     const fov = (2 * Math.atan(Math.tan((rules.cameraFov * rad) / 2) / (width / height))) / rad;
     this.camera.fov = Math.max(fov, MIN_VERTICAL_FOV);
@@ -128,7 +112,7 @@ export class Board {
       });
       mesh.instanceMatrix.needsUpdate = true;
     }
-    this.renderer.render(this.scene, this.camera);
+    gl.render(this, this.scene, this.camera);
     if (moving) this.frame = requestAnimationFrame((next) => this.draw(next));
   }
 }
