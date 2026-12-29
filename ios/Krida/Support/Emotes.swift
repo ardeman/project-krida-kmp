@@ -94,6 +94,7 @@ struct EmoteHud: View {
                             open = false
                             onSend(id)
                         }
+                        .background(OutsideTouch { open = false })
                         .transition(.opacity)
                     }
                 }

@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +46,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -79,6 +77,8 @@ import com.ardeman.krida.core.games.KataRules
 import com.ardeman.krida.core.games.KataState
 import com.ardeman.krida.core.games.KataWords
 import com.ardeman.krida.core.protocol.Krida
+import com.ardeman.krida.ui.closeOnTap
+import com.ardeman.krida.ui.keepTaps
 import com.ardeman.krida.ui.partySeatColor
 import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.CountdownNotice
@@ -643,11 +643,11 @@ private fun ResultOverlay(table: KataTable, state: KataState, onExit: () -> Unit
 @Composable
 fun KataRulesSheet(lang: String? = null, onDismiss: () -> Unit) {
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).pointerInput(Unit) { detectTapGestures { } }.padding(24.dp),
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).closeOnTap(onDismiss).padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.widthIn(max = 480.dp).fillMaxWidth().clay(RoundedCornerShape(20.dp)).padding(20.dp)
+            Modifier.widthIn(max = 480.dp).fillMaxWidth().clay(RoundedCornerShape(20.dp)).keepTaps().padding(20.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {

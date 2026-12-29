@@ -296,6 +296,7 @@ final class Sounds: ObservableObject {
 /// default: opens down and toward the leading edge so a trailing cog is not clipped.
 /// The menu is an overlay, so the row that holds this cog needs `.zIndex(1)` above whatever
 /// is laid out under it. Later siblings otherwise paint over the menu.
+/// A touch outside the menu closes it and does nothing else, like Android's popup.
 /// `lobby` adds privacy, update, and restore rows. In-game cogs stay short.
 struct SoundToggles: View {
     var opensUp = false
@@ -320,6 +321,7 @@ struct SoundToggles: View {
             if open {
                 settingsMenu
                     .fixedSize()
+                    .background(OutsideTouch { open = false })
                     .padding(opensUp ? .bottom : .top, 44 * s + 8 * s)
                     .transition(.opacity)
             }
@@ -417,6 +419,44 @@ struct SoundToggles: View {
                 ads.showPrivacyOptions()
             }
         }
+    }
+}
+
+/// Put behind a floating menu: a touch anywhere else in the window runs `action` and is
+/// swallowed, so it doesn't also press a button or play a move. A clear view over the whole
+/// window takes those touches, because an overlay can't catch them over siblings drawn later
+/// than its own row, and SwiftUI's own gestures win over a recognizer on the window.
+struct OutsideTouch: UIViewRepresentable {
+    let action: () -> Void
+
+    func makeUIView(context: Context) -> Area { Area() }
+    func updateUIView(_ view: Area, context: Context) { view.shield.action = action }
+
+    /// Marks where the menu is, and keeps the shield up while the menu is on screen.
+    final class Area: UIView {
+        let shield = Shield()
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            shield.removeFromSuperview()
+            guard let window else { return }
+            shield.menu = self
+            shield.frame = window.bounds
+            shield.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            window.addSubview(shield)
+        }
+    }
+
+    final class Shield: UIView {
+        weak var menu: UIView?
+        var action: () -> Void = {}
+
+        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+            guard let menu, menu.window != nil else { return false }
+            return !menu.bounds.contains(menu.convert(point, from: self))
+        }
+
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { action() }
     }
 }
 

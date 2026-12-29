@@ -780,7 +780,7 @@ struct BalokView: View {
 
     private var rules: some View {
         ZStack {
-            Color.black.opacity(0.4).ignoresSafeArea()
+            Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { showRules = false }
             VStack(alignment: .leading, spacing: 10 * s) {
                 HStack {
                     Text("How to play").font(Theme.font(20 * s, .black)).foregroundStyle(Theme.ink)

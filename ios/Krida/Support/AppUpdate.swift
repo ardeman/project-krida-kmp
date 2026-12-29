@@ -159,7 +159,7 @@ struct UpdateOfferCard: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.45).ignoresSafeArea().contentShape(Rectangle()).onTapGesture {}
+            Color.black.opacity(0.45).ignoresSafeArea().contentShape(Rectangle()).onTapGesture(perform: onLater)
             VStack(spacing: 12 * s) {
                 Text("New version available")
                     .font(Theme.font(22 * s, .black))

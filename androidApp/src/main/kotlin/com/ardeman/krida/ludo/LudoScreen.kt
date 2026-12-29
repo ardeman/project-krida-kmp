@@ -96,6 +96,8 @@ import com.ardeman.krida.ui.PlayerSeat
 import com.ardeman.krida.core.games.ResultFeel
 import com.ardeman.krida.ui.Haptics
 import com.ardeman.krida.ui.ResultPanel
+import com.ardeman.krida.ui.closeOnTap
+import com.ardeman.krida.ui.keepTaps
 import com.ardeman.krida.ui.rememberGameNote
 import com.ardeman.krida.ui.resultMine
 import com.ardeman.krida.ui.Theme
@@ -884,10 +886,11 @@ private fun ResultCard(table: LudoTable, state: LudoState, onExit: () -> Unit, o
 
 @Composable
 private fun RulesSheet(options: LudoOptions, onDismiss: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).closeOnTap(onDismiss).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 520.dp).fillMaxWidth()
                 .clay(RoundedCornerShape(20.dp))
+                .keepTaps()
                 .padding(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

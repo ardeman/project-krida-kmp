@@ -66,8 +66,8 @@ private struct InviteCard: View {
     var body: some View {
         let name = invite.from.isEmpty ? String(localized: "Player", bundle: .app) : invite.from
         ZStack {
-            // The scrim takes the taps, so the menu underneath can't be used by accident.
-            Color.black.opacity(0.45).ignoresSafeArea().contentShape(Rectangle()).onTapGesture {}
+            // The scrim takes the taps, so the menu underneath can't be used by accident; one outside the card is Not now.
+            Color.black.opacity(0.45).ignoresSafeArea().contentShape(Rectangle()).onTapGesture(perform: onNotNow)
             VStack(spacing: 12 * s) {
                 AvatarBadge(avatar: invite.fromAvatar, size: 48)
                     .accessibilityHidden(true)

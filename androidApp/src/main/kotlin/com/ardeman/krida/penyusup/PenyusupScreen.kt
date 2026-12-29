@@ -1,6 +1,8 @@
 package com.ardeman.krida.penyusup
 
 import com.ardeman.krida.ui.LocalSeatColors
+import com.ardeman.krida.ui.closeOnTap
+import com.ardeman.krida.ui.keepTaps
 import com.ardeman.krida.ui.partySeatColor
 import com.ardeman.krida.ui.SeatSpot
 import com.ardeman.krida.ui.atSpot
@@ -1255,11 +1257,11 @@ private fun ResultOverlay(table: PenyusupTable, state: PenyusupState, onExit: ()
 @Composable
 private fun RulesSheet(onDismiss: () -> Unit) {
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).swallowTaps().padding(24.dp),
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).closeOnTap(onDismiss).padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.widthIn(max = 480.dp).fillMaxWidth().clay(RoundedCornerShape(20.dp)).padding(20.dp)
+            Modifier.widthIn(max = 480.dp).fillMaxWidth().clay(RoundedCornerShape(20.dp)).keepTaps().padding(20.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {

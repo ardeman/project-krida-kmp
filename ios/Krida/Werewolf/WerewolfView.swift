@@ -1099,7 +1099,7 @@ private struct WerewolfBoardView: View {
 
     private var roleCard: some View {
         ZStack {
-            Color.black.opacity(0.35).ignoresSafeArea()
+            Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { model.showRole = false }
             VStack(spacing: 10 * s) {
                 Text(tr("Your role")).font(Theme.font(14 * s, .bold)).foregroundStyle(Theme.muted)
                 Image(systemName: roleIcon(model.myRole))

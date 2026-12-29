@@ -3,7 +3,6 @@ package com.ardeman.krida.account
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +17,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -30,6 +28,8 @@ import com.ardeman.krida.nearby.gameTitle
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.Theme
+import com.ardeman.krida.ui.closeOnTap
+import com.ardeman.krida.ui.keepTaps
 import kotlinx.coroutines.delay
 
 /**
@@ -45,11 +45,11 @@ fun InviteCard(invite: Invites.Invite, onNotNow: () -> Unit, onJoin: () -> Unit)
     BackHandler(onBack = onNotNow)
     Box(
         // The scrim takes the taps, so the menu underneath can't be used by accident.
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).pointerInput(Unit) { detectTapGestures { } },
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).closeOnTap(onNotNow),
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).width(420.dp).card().padding(horizontal = 24.dp, vertical = 22.dp),
+            Modifier.padding(24.dp).width(420.dp).card().keepTaps().padding(horizontal = 24.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

@@ -21,13 +21,14 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import com.ardeman.krida.core.games.PerangKapalBoard
+import com.ardeman.krida.ui.closeOnTap
+import com.ardeman.krida.ui.keepTaps
 import com.ardeman.krida.ulartangga.pawnColor
 import com.ardeman.krida.core.games.PerangKapalMove
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1127,10 +1128,11 @@ internal fun PerangKapalRulesSheet(hitPlaysAgain: Boolean, onDismiss: () -> Unit
 
 @Composable
 private fun RulesSheet(hitPlaysAgain: Boolean, onDismiss: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).closeOnTap(onDismiss).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 520.dp).fillMaxWidth()
                 .clay(RoundedCornerShape(20.dp))
+                .keepTaps()
                 .padding(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

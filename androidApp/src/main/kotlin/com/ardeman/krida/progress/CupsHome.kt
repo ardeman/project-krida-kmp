@@ -59,6 +59,8 @@ import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.Sounds
 import com.ardeman.krida.ui.Theme
+import com.ardeman.krida.ui.closeOnTap
+import com.ardeman.krida.ui.keepTaps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -310,12 +312,11 @@ fun CupsAskCard(onAllow: () -> Unit) {
     if (!CupReminders.asking) return
     val context = LocalContext.current
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
-            .clickable(remember { MutableInteractionSource() }, indication = null) {},
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).closeOnTap { CupReminders.answered(context) },
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).widthIn(max = 420.dp).card().padding(horizontal = 24.dp, vertical = 22.dp),
+            Modifier.padding(24.dp).widthIn(max = 420.dp).card().keepTaps().padding(horizontal = 24.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

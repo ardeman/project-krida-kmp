@@ -11,8 +11,8 @@ struct PushAskLayer: View {
     var body: some View {
         if push.asking {
             ZStack {
-                // The scrim takes the taps, so the screen underneath can't be used by accident.
-                Color.black.opacity(0.45).ignoresSafeArea().contentShape(Rectangle()).onTapGesture {}
+                // The scrim takes the taps, so the screen underneath can't be used by accident; one outside the card is Not now.
+                Color.black.opacity(0.45).ignoresSafeArea().contentShape(Rectangle()).onTapGesture(perform: push.later)
                 VStack(spacing: 12 * s) {
                     Image(systemName: "bell.fill")
                         .font(.system(size: 22 * s, weight: .bold))

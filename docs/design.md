@@ -192,6 +192,9 @@ button.
 - [ ] iOS sizes use `* s`; colours and fonts only from `Theme`.
 - [ ] All text in EN + ID; no raw error messages shown.
 - [ ] Back button, system back and Cancel agree; every button works.
+- [ ] A dialog or popup that can be closed also closes on a tap outside it, with the same
+      result as its Close / Not now (Android `closeOnTap` + `keepTaps`; iOS `.onTapGesture`
+      on the scrim, `OutsideTouch` for a floating menu). Results and dice-off stay.
 - [ ] A card or scrim over a game never traps the player: either its dim lets taps through
       (iOS `.allowsHitTesting(false)`, Android no `clickable` on the scrim) so the header's
       back, settings and help still work, or the card has its own way out (Menu, Close,

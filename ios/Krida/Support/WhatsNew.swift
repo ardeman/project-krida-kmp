@@ -47,9 +47,14 @@ struct WhatsNewCard: View {
     let onDismiss: () -> Void
     @Environment(\.uiScale) private var s
 
+    private func close() {
+        WhatsNew.dismiss()
+        onDismiss()
+    }
+
     var body: some View {
         ZStack {
-            Color.black.opacity(0.45).ignoresSafeArea().contentShape(Rectangle()).onTapGesture {}
+            Color.black.opacity(0.45).ignoresSafeArea().contentShape(Rectangle()).onTapGesture(perform: close)
             VStack(spacing: 12 * s) {
                 Text("What's New")
                     .font(Theme.font(22 * s, .black))
@@ -65,10 +70,7 @@ struct WhatsNewCard: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                Button(action: {
-                    WhatsNew.dismiss()
-                    onDismiss()
-                }) {
+                Button(action: close) {
                     Text("Got it").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PrimaryButtonStyle())

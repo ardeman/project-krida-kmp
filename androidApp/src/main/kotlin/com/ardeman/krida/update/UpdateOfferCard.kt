@@ -2,7 +2,6 @@ package com.ardeman.krida.update
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -26,6 +24,8 @@ import com.ardeman.krida.nearby.card
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.SecondaryButton
 import com.ardeman.krida.ui.Theme
+import com.ardeman.krida.ui.closeOnTap
+import com.ardeman.krida.ui.keepTaps
 
 /** Home-menu question when the launch check finds a newer version. Back counts as Later. */
 @Composable
@@ -35,7 +35,7 @@ fun UpdateOfferCard(onLater: () -> Unit, onUpdate: () -> Unit) {
         Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.45f))
-            .pointerInput(Unit) { detectTapGestures { } },
+            .closeOnTap(onLater),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -44,6 +44,7 @@ fun UpdateOfferCard(onLater: () -> Unit, onUpdate: () -> Unit) {
                 .widthIn(max = 420.dp)
                 .fillMaxWidth()
                 .card()
+                .keepTaps()
                 .padding(horizontal = 24.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -2,7 +2,6 @@ package com.ardeman.krida.update
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -26,21 +24,24 @@ import com.ardeman.krida.R
 import com.ardeman.krida.nearby.card
 import com.ardeman.krida.ui.PrimaryButton
 import com.ardeman.krida.ui.Theme
+import com.ardeman.krida.ui.closeOnTap
+import com.ardeman.krida.ui.keepTaps
 
 /** Home-menu status card for the current marketing version’s bullets. */
 @Composable
 fun WhatsNewCard(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val bullets = stringArrayResource(R.array.whats_new_bullets)
-    BackHandler(onBack = {
+    val close = {
         WhatsNew.dismiss(context)
         onDismiss()
-    })
+    }
+    BackHandler(onBack = close)
     Box(
         Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.45f))
-            .pointerInput(Unit) { detectTapGestures { } },
+            .closeOnTap(close),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -49,6 +50,7 @@ fun WhatsNewCard(onDismiss: () -> Unit) {
                 .widthIn(max = 420.dp)
                 .fillMaxWidth()
                 .card()
+                .keepTaps()
                 .padding(horizontal = 24.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -72,10 +74,7 @@ fun WhatsNewCard(onDismiss: () -> Unit) {
             }
             PrimaryButton(
                 stringResource(R.string.whats_new_got_it),
-                onClick = {
-                    WhatsNew.dismiss(context)
-                    onDismiss()
-                },
+                onClick = close,
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )
         }

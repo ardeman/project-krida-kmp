@@ -81,7 +81,9 @@ import androidx.compose.ui.platform.LocalView
 import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.ResultPanel
 import com.ardeman.krida.ui.clay
+import com.ardeman.krida.ui.closeOnTap
 import com.ardeman.krida.ui.countUp
+import com.ardeman.krida.ui.keepTaps
 import com.ardeman.krida.ui.rememberGameNote
 import com.ardeman.krida.ui.resultMine
 import com.ardeman.krida.ui.LoadingScreen
@@ -969,12 +971,13 @@ private fun ResultCard(table: BalokTable, state: BalokState, onExit: () -> Unit,
 @Composable
 internal fun BalokRulesSheet(clearPlaysAgain: Boolean, onDismiss: () -> Unit) {
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).padding(24.dp),
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).closeOnTap(onDismiss).padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             Modifier.widthIn(max = 520.dp).fillMaxWidth()
                 .clay(RoundedCornerShape(20.dp))
+                .keepTaps()
                 .padding(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
