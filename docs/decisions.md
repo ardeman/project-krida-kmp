@@ -587,6 +587,12 @@ in the same commit as the code.
   players get an experience like the phone's in the browser. Without an account a browser plays
   only in the room whose link a phone player shared: no computer game, no other room. A prototype
   with Congklak, Urut Angka, Kata Berantai and Balok exists; what it covers is in [web-game.md](web-game.md).
+- **The browser is for Krida Plus (owner, 2026-12-30, not built yet).** This replaces "an account opens
+  everything" above: playing in the browser needs Plus, from the free 7 days, bought in the app, or
+  bought through the Dahlunas project. A guest without an account may still play in the room whose link
+  a phone player shared, and only there.
+- **Seven free days of Krida Plus (owner, 2026-12-30, not built yet).** New players get 7 days of Plus.
+  Existing players get them too, starting with the first update after 1.0.24.
 
 ## Game lineup
 

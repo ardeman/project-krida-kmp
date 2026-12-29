@@ -47,6 +47,9 @@ Balok pieces color a player's blocks, and own lines count for the daily mission.
 
 ## Who can play
 
+**Will change:** apart from guests in a phone player's room, the browser becomes for Krida Plus only
+([decisions.md](decisions.md), "Playing in a browser"). The table shows what the prototype does now.
+
 | | Computer, one screen | Create, find, join by code | The room in the link |
 |---|---|---|---|
 | Signed in | yes | yes | yes, with the account's name and avatar |
