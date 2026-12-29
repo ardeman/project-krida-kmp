@@ -1,6 +1,7 @@
 package com.ardeman.krida.update
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.result.ActivityResultLauncher
@@ -9,21 +10,35 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ardeman.krida.core.protocol.Krida
+import com.google.android.play.core.appupdate.AppUpdateInfo
+import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.appupdate.AppUpdateOptions
 import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.UpdateAvailability
 
 /**
- * Asks Play whether a newer AAB is on this install's track. Runs once at launch ([check]
- * with `silent = true`) and from the menu button. Immediate in-app update when Play allows
- * it; otherwise opens the Play listing. Sideloaded / debug builds stay [Status.UpToDate].
+ * Asks Play whether a newer AAB is on this install's track. At launch ([checkOnLaunch]) a
+ * newer version only sets [offer], which the menu shows as [UpdateOfferCard]: Update or Later,
+ * Later being remembered for that version. The menu button ([check]) goes straight to the
+ * immediate in-app update when Play allows it, otherwise to the Play listing. Sideloaded /
+ * debug builds stay [Status.UpToDate].
  */
 object AppUpdate {
     enum class Status { Idle, Checking, UpToDate, Available, Failed }
 
     var status by mutableStateOf(Status.Idle)
         private set
+
+    /** The version code the launch check offers; null when there is nothing to ask. */
+    var offer by mutableStateOf<Int?>(null)
+        private set
+
+    private const val PREFS = "app_update"
+    private const val LATER = "later_version"
+
+    /** An invite link was opened in this process: don't put a question in the way. */
+    private var offerSkipped = false
 
     private var launcher: ActivityResultLauncher<IntentSenderRequest>? = null
     private var launchedCheck = false
@@ -33,8 +48,8 @@ object AppUpdate {
     }
 
     /**
-     * @param silent launch-time check: no button feedback unless an update starts; failures
-     * stay quiet. Menu taps use `silent = false`.
+     * @param silent launch-time check: an update is offered, not started, and there is no
+     * other feedback. Menu taps use `silent = false`.
      */
     fun check(activity: Activity, silent: Boolean = false) {
         if (status == Status.Checking) return
@@ -43,14 +58,9 @@ object AppUpdate {
         manager.appUpdateInfo
             .addOnSuccessListener { info ->
                 when {
-                    info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
-                        info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE) -> {
-                        status = Status.Available
-                        startImmediate(activity, manager, info)
-                    }
                     info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE -> {
                         status = Status.Available
-                        openStore(activity)
+                        if (silent) offerOnce(activity, info.availableVersionCode()) else start(activity, manager, info)
                     }
                     silent -> status = Status.Idle
                     else -> status = Status.UpToDate
@@ -60,6 +70,34 @@ object AppUpdate {
                 status = if (silent) Status.Idle else Status.Failed
             }
     }
+
+    private fun offerOnce(context: Context, version: Int) {
+        if (offerSkipped || version <= prefs(context).getInt(LATER, 0)) return
+        offer = version
+    }
+
+    /** Update on the card. Asks Play again, as its answer may be old by now. */
+    fun acceptOffer(activity: Activity) {
+        offer = null
+        val manager = AppUpdateManagerFactory.create(activity)
+        manager.appUpdateInfo
+            .addOnSuccessListener { info -> start(activity, manager, info) }
+            .addOnFailureListener { openStore(activity) }
+    }
+
+    /** Later on the card: this version is not offered again, the next one is. */
+    fun postponeOffer(context: Context) {
+        offer?.let { prefs(context).edit().putInt(LATER, it).apply() }
+        offer = null
+    }
+
+    /** An invite link opened the app: no offer until the next launch, and nothing remembered. */
+    fun skipOffer() {
+        offerSkipped = true
+        offer = null
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** Once per process after the activity is ready (menu / Play installs). */
     fun checkOnLaunch(activity: Activity) {
@@ -81,10 +119,20 @@ object AppUpdate {
         }
     }
 
+    private fun start(activity: Activity, manager: AppUpdateManager, info: AppUpdateInfo) {
+        if (info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
+            info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)
+        ) {
+            startImmediate(activity, manager, info)
+        } else {
+            openStore(activity)
+        }
+    }
+
     private fun startImmediate(
         activity: Activity,
-        manager: com.google.android.play.core.appupdate.AppUpdateManager,
-        info: com.google.android.play.core.appupdate.AppUpdateInfo,
+        manager: AppUpdateManager,
+        info: AppUpdateInfo,
     ) {
         val launch = launcher
         if (launch == null) {

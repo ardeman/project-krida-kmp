@@ -34,6 +34,7 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import com.ardeman.krida.update.AppUpdate
+import com.ardeman.krida.update.UpdateOfferCard
 import com.ardeman.krida.update.WhatsNew
 import com.ardeman.krida.update.WhatsNewCard
 import androidx.compose.foundation.background
@@ -385,7 +386,8 @@ class MainActivity : ComponentActivity() {
         // Language and theme changes recreate this activity with its original launch intent.
         // Apply a room link only on the initial launch so leaving it is not undone later.
         if (savedInstanceState == null) {
-            if (Account.handleLink(intent?.data) || Account.handleFriendLink(intent?.data)) showingAccount = true
+            if (Account.handleLink(intent?.data)) showingAccount = true
+            else if (Account.handleFriendLink(intent?.data)) { AppUpdate.skipOffer(); showingAccount = true }
             else intent?.data?.toString()?.let(::openRoomLink)
             intent?.getStringExtra(com.ardeman.krida.progress.CupReminders.EXTRA_CUP_ID)?.let { openCup(it, checkIn = true) }
         }
@@ -599,8 +601,16 @@ class MainActivity : ComponentActivity() {
                         )
                         else -> menuState.SaveableStateProvider("menu") { Menu() }
                     }
-                    if (onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingCups && !showingShop && showingWhatsNew) {
-                        WhatsNewCard(onDismiss = { showingWhatsNew = false })
+                    // One card at a time: the update question waits for What's New.
+                    if (onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingCups && !showingShop) {
+                        if (showingWhatsNew) {
+                            WhatsNewCard(onDismiss = { showingWhatsNew = false })
+                        } else if (AppUpdate.offer != null) {
+                            UpdateOfferCard(
+                                onLater = { AppUpdate.postponeOffer(this@MainActivity) },
+                                onUpdate = { AppUpdate.acceptOffer(this@MainActivity) },
+                            )
+                        }
                     }
                     if (onMenus) Invites.current?.let { invite ->
                         InviteCard(invite, onNotNow = { Invites.dismiss(invite.id) }, onJoin = { joinInvite(invite) })
@@ -631,7 +641,7 @@ class MainActivity : ComponentActivity() {
                 if (!playingQuickMatch) openCup(it, checkIn = true)
                 return
             }
-            if (Account.handleFriendLink(intent.data)) { joining = false; showingAccount = true; return }
+            if (Account.handleFriendLink(intent.data)) { AppUpdate.skipOffer(); joining = false; showingAccount = true; return }
             intent.data?.toString()?.let(::openRoomLink)
         }
     }
@@ -753,6 +763,7 @@ class MainActivity : ComponentActivity() {
 
     /** Opens the join screen for "krida://join?room=ABCD" or "https://krida.ardeman.com/r/ABC234". */
     private fun openRoomLink(link: String) {
+        if (RoomCode.parse(link) != null || RoomCode.parseOnline(link) != null) AppUpdate.skipOffer()
         RoomCode.parse(link)?.let { roomCode = it; joinOnline = false; joining = true; creatingOnlineRoom = false }
             ?: RoomCode.parseOnline(link)?.let { roomCode = it; joinOnline = true; joining = true; creatingOnlineRoom = false }
     }

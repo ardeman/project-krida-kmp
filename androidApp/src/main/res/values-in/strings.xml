@@ -94,6 +94,10 @@
     <string name="update_up_to_date">Sudah versi terbaru</string>
     <string name="update_available">Pembaruan tersedia</string>
     <string name="update_failed">Tidak bisa memeriksa</string>
+    <string name="update_offer_title">Versi baru tersedia</string>
+    <string name="update_offer_detail">Perbarui Krida untuk mendapat permainan dan perbaikan terbaru.</string>
+    <string name="update_offer_later">Nanti</string>
+    <string name="update_offer_accept">Perbarui</string>
     <string name="whats_new_title">Yang Baru</string>
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">

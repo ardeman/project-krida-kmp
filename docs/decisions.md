@@ -941,3 +941,11 @@ day, sends no player data, and keeps the last good copy; `MoreApps.BUNDLED` in `
 until then. Adding an app or changing a link, label or status needs no Krida release. Each app
 has a status tag per platform with fixed labels: Rilis/Released, Beta, Uji tertutup/Closed test,
 Web. With more than four apps the list scrolls inside its card and category filters show.
+
+### Update question at launch (owner, 2026-12-29)
+
+When the launch check finds a newer version, the menu asks with a card, Update / Later, instead
+of opening the store by itself. Later is remembered for that version; the next version asks
+again. Opening an invite (room link, friend link, or on iOS an invite notification) skips the
+question until the next launch, without counting as Later. It shows only on the idle menu and
+after What's New. The settings row "Check for update" still goes straight to the update.

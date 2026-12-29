@@ -63,6 +63,7 @@ struct ContentView: View {
     @State private var showingShop = false
     /// Home “What’s New” after a marketing-version bump; cleared on dismiss.
     @State private var showingWhatsNew = WhatsNew.shouldShow
+    @ObservedObject private var appUpdate = AppUpdate.shared
     @State private var playingQuickMatch = false
     @State private var quickMatchGame: String = CongklakGame.shared.id
     @State private var quickMatchRanked = false
@@ -365,6 +366,7 @@ struct ContentView: View {
         // link only applies from the menus.
         .onOpenURL { url in
             guard onMenus, Account.shared.handleFriendLink(url) else { return }
+            appUpdate.skipOffer()
             joining = false
             joinError = nil
             showingAccount = true
@@ -390,10 +392,15 @@ struct ContentView: View {
                 onClose: { scanning = false }
             )
         }
-        // What’s New once per marketing version, only on the idle home menu.
+        // What’s New once per marketing version, then the update question, only on the idle
+        // home menu and one card at a time.
         .overlay {
-            if onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingCups && !showingShop && showingWhatsNew {
-                WhatsNewCard(onDismiss: { showingWhatsNew = false })
+            if onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingCups && !showingShop {
+                if showingWhatsNew {
+                    WhatsNewCard(onDismiss: { showingWhatsNew = false })
+                } else if appUpdate.offer != nil {
+                    UpdateOfferCard(onLater: appUpdate.postponeOffer, onUpdate: appUpdate.acceptOffer)
+                }
             }
         }
         // Friend invites, over any menu screen.
@@ -404,6 +411,7 @@ struct ContentView: View {
             guard let opened else { return }
             push.opened = nil
             guard onMenus, Account.shared.sessionToken != nil, RoomCode.shared.isValidOnline(code: opened.code) else { return }
+            appUpdate.skipOffer()
             showingAccount = false
             joinInvite(opened.invite, code: opened.code)
         }

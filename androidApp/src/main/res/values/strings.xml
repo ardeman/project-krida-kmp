@@ -100,6 +100,10 @@
     <string name="update_up_to_date">You\'re up to date</string>
     <string name="update_available">Update available</string>
     <string name="update_failed">Couldn\'t check</string>
+    <string name="update_offer_title">New version available</string>
+    <string name="update_offer_detail">Update Krida to get the latest games and fixes.</string>
+    <string name="update_offer_later">Later</string>
+    <string name="update_offer_accept">Update</string>
     <string name="whats_new_title">What\'s New</string>
     <string name="whats_new_got_it">Got it</string>
     <string-array name="whats_new_bullets">

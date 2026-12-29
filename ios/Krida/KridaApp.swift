@@ -30,6 +30,7 @@ struct KridaApp: App {
                     // Friend links belong to ContentView.
                     guard Account.friendCode(in: url) == nil else { return }
                     if let code = RoomCode.shared.parse(text: url.absoluteString) ?? RoomCode.shared.parseOnline(text: url.absoluteString) {
+                        AppUpdate.shared.skipOffer()
                         roomCode = code
                     }
                 }

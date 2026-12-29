@@ -1,9 +1,11 @@
 import Foundation
 import Shared
+import SwiftUI
 import UIKit
 
-/// Compares this build to the App Store listing (iTunes lookup). Runs once at launch
-/// (`silent: true`) and from the menu button. Until Krida is public, lookup is empty.
+/// Compares this build to the App Store listing (iTunes lookup). At launch a newer version only
+/// sets `offer`, which the menu shows as `UpdateOfferCard`: Update or Later, Later being
+/// remembered for that version. The menu button goes straight to the store. Same as Android.
 @MainActor
 final class AppUpdate: ObservableObject {
     static let shared = AppUpdate()
@@ -13,6 +15,13 @@ final class AppUpdate: ObservableObject {
     }
 
     @Published private(set) var status: Status = .idle
+
+    /// The version the launch check offers; nil when there is nothing to ask.
+    @Published private(set) var offer: String?
+
+    private static let laterKey = "app_update.later_version"
+    /// An invite link was opened in this process: don't put a question in the way.
+    private var offerSkipped = false
 
     private var task: Task<Void, Never>?
     private var launchedCheck = false
@@ -27,8 +36,8 @@ final class AppUpdate: ObservableObject {
     }
 
     /**
-     - Parameter silent: launch-time check — no button feedback unless an update opens the
-       store; failures stay quiet. Menu taps use `silent: false`.
+     - Parameter silent: launch-time check — an update is offered, not opened, and there is no
+       other feedback. Menu taps use `silent: false`.
      */
     func check(silent: Bool = false) {
         guard status != .checking else { return }
@@ -51,7 +60,7 @@ final class AppUpdate: ObservableObject {
                 let local = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
                 if Self.isNewer(store, than: local) {
                     self.status = .available
-                    self.openStore()
+                    if silent { self.offerOnce(store) } else { self.openStore() }
                 } else if silent {
                     self.status = .idle
                 } else {
@@ -68,6 +77,30 @@ final class AppUpdate: ObservableObject {
                 }
             }
         }
+    }
+
+    private func offerOnce(_ version: String) {
+        let later = UserDefaults.standard.string(forKey: Self.laterKey) ?? "0"
+        guard !offerSkipped, Self.isNewer(version, than: later) else { return }
+        offer = version
+    }
+
+    /// Update on the card.
+    func acceptOffer() {
+        offer = nil
+        openStore()
+    }
+
+    /// Later on the card: this version is not offered again, the next one is.
+    func postponeOffer() {
+        if let offer { UserDefaults.standard.set(offer, forKey: Self.laterKey) }
+        offer = nil
+    }
+
+    /// An invite link opened the app: no offer until the next launch, and nothing remembered.
+    func skipOffer() {
+        offerSkipped = true
+        offer = nil
     }
 
     private func clearLater() {
@@ -115,5 +148,40 @@ final class AppUpdate: ObservableObject {
             if x != y { return x > y }
         }
         return false
+    }
+}
+
+/// Home-menu question when the launch check finds a newer version.
+struct UpdateOfferCard: View {
+    let onLater: () -> Void
+    let onUpdate: () -> Void
+    @Environment(\.uiScale) private var s
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.45).ignoresSafeArea().contentShape(Rectangle()).onTapGesture {}
+            VStack(spacing: 12 * s) {
+                Text("New version available")
+                    .font(Theme.font(22 * s, .black))
+                    .multilineTextAlignment(.center)
+                Text("Update Krida to get the latest games and fixes.")
+                    .font(Theme.font(14 * s, .bold))
+                    .foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center)
+                HStack(spacing: 10 * s) {
+                    Button(action: onLater) { Text("Later").frame(maxWidth: .infinity) }
+                        .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))
+                    Button(action: onUpdate) { Text("Update").frame(maxWidth: .infinity) }
+                        .buttonStyle(PrimaryButtonStyle())
+                }
+                .padding(.top, 6 * s)
+            }
+            .padding(.horizontal, 24 * s)
+            .padding(.vertical, 22 * s)
+            .frame(maxWidth: 420 * s)
+            .nearbyCard(s)
+            .foregroundStyle(Theme.ink)
+            .padding(24 * s)
+        }
     }
 }
