@@ -82,6 +82,8 @@ class WebPlayer(account: String, progress: String?, cosmetics: String?, outbox: 
 
     fun captured(day: String) { state = ProgressEngine.apply(state, ProgressEvent.Captured(), day).state }
 
+    fun rolledSix(day: String) { state = ProgressEngine.apply(state, ProgressEvent.RolledSix(), day).state }
+
     fun clearedLines(count: Int, day: String) {
         state = ProgressEngine.apply(state, ProgressEvent.ClearedLines(count), day).state
     }
@@ -137,6 +139,8 @@ class WebPlayer(account: String, progress: String?, cosmetics: String?, outbox: 
     val balokId: String get() = equipped(Cosmetics.Slot.BALOK_PIECES)
     val gapleId: String get() = equipped(Cosmetics.Slot.GAPLE_TILES)
     val kapalId: String get() = equipped(Cosmetics.Slot.KAPAL_SHIPS)
+    val diceId: String get() = equipped(Cosmetics.Slot.DICE)
+    val ularId: String get() = equipped(Cosmetics.Slot.ULAR_BOARD)
     val frame: String get() = css(Cosmetics.frameRgb(equipped(Cosmetics.Slot.FRAME)))
     fun emotes(): Array<String> = Emotes.forPack(equipped(Cosmetics.Slot.EMOTES)).map { it.id }.toTypedArray()
     /** For the `hello` of a room. */

@@ -1,7 +1,7 @@
 // Plays the browser's guest against the apps' HostSession in memory. Run `npm run rules` first.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rankedReport, TestHost, WebBalokBoard, WebGapleTable, WebHost, WebKapalBoard, WebKrida, WebLocal, WebPlayer, WebRoom } from "../build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs";
+import { rankedReport, TestHost, WebBalokBoard, WebGapleTable, WebHost, WebKapalBoard, WebKrida, WebLocal, WebLudoBoard, WebPlayer, WebRoom } from "../build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs";
 
 const text = (value) => new Int8Array(new TextEncoder().encode(JSON.stringify(value)));
 
@@ -112,7 +112,7 @@ test("full and started rooms refuse", () => {
 });
 
 test("other games are sent to the app", () => {
-  assert.deepEqual(told(welcome("ludo")), ["game:ludo"]);
+  assert.deepEqual(told(welcome("werewolf")), ["game:werewolf"]);
   assert.deepEqual(told(welcome("congklak"), { type: "lobby", players, you: 1 }), ["lobby"]);
 });
 
@@ -548,6 +548,81 @@ test("perang kapal: the board finds every cell again, and a bought fleet looks d
   }
   assert.equal(new WebPlayer("p", null, null, null).kapalId, "kapal_ship_classic");
   assert.notEqual(board.shipColor(0, "kapal_ship_pinisi"), board.shipColor(0, "kapal_ship_classic"));
+});
+
+const near = (a, b) => assert.ok(a.every((v, i) => Math.abs(v - b[i]) < 1e-4), `${a} is not ${b}`);
+
+test("ular tangga: local games end, and what is animated ends where the pawn stands", () => {
+  for (const options of [{}, { bounceBack: true, sixToEnter: true }, { firstFinishEnds: true, sixRollsAgain: false }]) {
+    const { table } = new WebLocal("ular_tangga", JSON.stringify(options), ["Ayu"], ["Kom 1", "Kom 2", "Kom 3"], "NORMAL", null, null);
+    let jumps = 0;
+    for (let i = 0; i < 5000 && !table.finished; i++) {
+      if (table.canAct) assert.ok(table.roll()); else table.hostAct();
+      while (table.next()) {
+        const { face } = table, steps = [...table.steps()], jump = [...table.jump()], seat = table.turn;
+        table.settle();
+        if (!face) continue;
+        if (jump.length) jumps++;
+        else if (steps.length) assert.equal(table.square(seat), steps.at(-1));
+        const [x, , z] = jump.at(-1) ?? [], [sx, , sz] = table.spot(seat, false, false);
+        if (jump.length) assert.ok(Math.hypot(x - sx, z - sz) < 1);
+      }
+    }
+    assert.ok(table.finished && jumps);
+    assert.deepEqual([...table.places()].sort(), [1, 2, 3, 4]);
+    if (options.firstFinishEnds) assert.equal(table.square(table.places().indexOf(1)), 100);
+  }
+});
+
+test("ludo: local games end, only legal pawns move, and paths and captures lead to the board after", () => {
+  for (const options of [{}, { sixToEnter: false, firstFinishEnds: true, blocksStopPassing: false }]) {
+    const { table } = new WebLocal("ludo", JSON.stringify(options), ["Ayu", "Budi"], ["Kom 1", "Kom 2"], "HARD", null, null);
+    let captured = 0, picked = 0;
+    for (let i = 0; i < 20000 && !table.finished; i++) {
+      const legal = [...table.legal()];
+      if (legal.length) {
+        const bad = [0, 1, 2, 3].find((pawn) => !legal.includes(pawn));
+        if (bad !== undefined) assert.ok(!table.move(bad));
+        assert.ok(!table.roll());
+        assert.ok(table.move(legal[i % legal.length]));
+        picked++;
+      } else if (table.canAct) assert.ok(table.timeOut(false)); else table.hostAct();
+      while (table.next()) {
+        const { pawn, turn } = table, path = [...table.path()], captures = [...table.captures()];
+        table.settle();
+        if (pawn >= 0) near(path.at(-1), table.spot(turn, pawn, false));
+        for (const [seat, other] of captures) { captured++; near(table.spot(seat, other, false), WebLudoBoard.getInstance().yard(table.color(seat), other)); }
+      }
+    }
+    assert.ok(table.finished && captured && picked);
+    assert.deepEqual([...table.places()].sort(), [1, 2, 3, 4]);
+  }
+});
+
+for (const id of ["ular_tangga", "ludo"]) test(`a room of three plays ${id}: colors are picked, and all see the same end`, () => {
+  const { host, join } = room(id, 3), guests = [join(1), join(2, "Citra")];
+  assert.deepEqual([0, 1, 2].map((seat) => guests[0].colorOf(seat)), [0, 1, 2]);
+  guests[0].pickColor(3);
+  guests[1].pickColor(3); // Taken.
+  assert.deepEqual([0, 1, 2].map((seat) => guests[1].colorOf(seat)), [0, 3, 2]);
+  host.start();
+  for (let i = 0; i < 20000 && !host.finished; i++) {
+    guests.forEach(show);
+    const next = guests.find(canAct);
+    if (next) assert.ok(next.table.timeOut(true)); else host.step();
+  }
+  guests.forEach(show);
+  assert.ok(host.finished);
+  assert.deepEqual([...guests[0].table.places()], [...guests[1].table.places()]);
+  assert.equal(guests[0].table.color(1), 3);
+});
+
+test("a six counts for its mission, and a bought pawn look reaches the board", () => {
+  const player = new WebPlayer("me", null, null, null);
+  player.rolledSix("2026-12-30");
+  assert.match(player.progressText(), /roll_six|sixes|Six/i);
+  const shapes = WebLudoBoard.getInstance();
+  assert.notDeepEqual(shapes.pawn(0, "ludo_pawn_clay").colors, shapes.pawn(0, "ludo_pawn_classic").colors);
 });
 
 test("a room of four plays urut angka without telling guests the hidden numbers", () => {

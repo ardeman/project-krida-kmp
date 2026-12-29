@@ -31,7 +31,7 @@ internal class Game<S : Any, M : Any>(
     val table: (WebLink, S) -> WebTable<S, M>,
 )
 
-private val games = listOf(congklak, urut, kata, balok, gaple, kapal).associateBy { it.guest.id }
+private val games = listOf(congklak, urut, kata, balok, gaple, kapal, ular, ludo).associateBy { it.guest.id }
 
 /** States and moves only travel between a game's own rules, session and table. */
 @Suppress("UNCHECKED_CAST")
@@ -79,6 +79,10 @@ abstract class WebLink internal constructor() {
     fun isBot(seat: Int): Boolean = playerAt(seat)?.bot == true
     /** [seat] is a computer or a player who is connected. */
     fun isHere(seat: Int): Boolean = playerAt(seat)?.connected != false
+    /** The pawn color [seat] has in a waiting room, or -1 when the game has none. */
+    fun colorOf(seat: Int): Int = playerAt(seat)?.color ?: -1
+    /** Takes another pawn color while the room waits; a computer that has it swaps. */
+    open fun pickColor(color: Int) = Unit
     /** Names by seat. */
     fun names(): Array<String> = people.map { it.name }.toTypedArray()
 
@@ -238,6 +242,7 @@ class WebHost(
     override fun waitingFor(seat: Int): Int = secondsOf(session.handOffInMs(seat))
     override fun linkBars(seat: Int): Int = session.linkBars(seat)
     override fun emote(id: String) { session.sendEmote(me, id) }
+    override fun pickColor(color: Int) { session.setColor(me, color) }
     override fun tick() {
         session.expiredSeats().forEach { session.replaceWithBot(it, kind.bot("NORMAL")) }
         session.pingLinks()
@@ -357,6 +362,7 @@ class WebRoom(
 
     override fun linkBars(seat: Int): Int = session?.linkBars(seat) ?: 0
     override fun emote(id: String) { session?.sendEmote(id) }
+    override fun pickColor(color: Int) { session?.pickColor(color) }
     override fun tick() { if (hostHere) session?.pingLinks() }
 
     override fun leave() { session?.leave() ?: join.leave() }

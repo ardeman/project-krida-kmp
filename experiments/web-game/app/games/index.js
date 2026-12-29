@@ -7,12 +7,14 @@
 //   lobby(options), rules(options)   texts from the page's options, or a room's
 //   fix?(options, seats)             the options that work with this many players
 //   unsaid?    options a room's lobby means when it leaves them out, where that is not the standard
+//   colors?    the pawn colors players pick in a waiting room
 //   backdrop(stage)                  shows the board behind the menu; returns its resize(width, height);
 //                                    an element of its own has the class "backdrop"
 //   dress(player)                    the player's cosmetics, or null
 //   open(ui)                         puts a running table on the page and returns its view:
 //     layout(width, height), paint(): what is shown now, async play(step): shows a snapshot and settles it,
 //     idle?(): the next seat may act, tick?(seconds): of the countdown, refused?(reason): the host turned a move down,
+//     throwsDie?: the dice-off is on its own board, holding?: the countdown waits,
 //     saysResult?: it tells who won itself,
 //     heading?(): the result's title or "", score?(): an element in place of its list of players,
 //     detail(): the result's line, bubble(seat): where a reaction shows, close()
@@ -21,7 +23,9 @@ import { congklak } from "./congklak.js";
 import { gaple } from "./gaple.js";
 import { kapal } from "./kapal.js";
 import { kata } from "./kata.js";
+import { ludo } from "./ludo.js";
+import { ular } from "./ular.js";
 import { urut } from "./urut.js";
 
-export const games = [congklak, urut, kata, balok, gaple, kapal];
+export const games = [congklak, urut, kata, balok, gaple, kapal, ular, ludo];
 export const gameOf = (id) => games.find((game) => game.id === id);

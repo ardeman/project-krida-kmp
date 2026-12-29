@@ -25,13 +25,15 @@ import perang_kapal from "@res/raw/bgm_perang_kapal.m4a?url";
 import congklak from "@res/raw/bgm_congklak.m4a?url";
 import urut_angka from "@res/raw/bgm_urut_angka.m4a?url";
 import kata_berantai from "@res/raw/bgm_kata_berantai.m4a?url";
+import ular_tangga from "@res/raw/bgm_ular_tangga.m4a?url";
+import ludo from "@res/raw/bgm_ludo.m4a?url";
 import { lang } from "./strings.js";
 
 const files = { sow, store, capture, win, lose, die, turn, tap, card, link, out, peek, life, miss, step, place, shatter, domino, shuffle, hit, sunk };
-const songs = { congklak, urut_angka, kata_berantai, balok, gaple, perang_kapal }; // By game id.
+const songs = { congklak, urut_angka, kata_berantai, balok, gaple, perang_kapal, ular_tangga, ludo }; // By game id.
 const VOLUME = { sow: 0.45, store: 0.6, die: 0.6, tap: 0.4, card: 0.7, link: 0.8, out: 0.8, peek: 0.7, life: 0.8, miss: 0.7, step: 0.45, place: 0.5, shatter: 0.9, domino: 0.6, shuffle: 0.7, hit: 0.85 };
 // Voice lines, by name: `your_turn` or `your_turn_en`.
-const spoken = import.meta.glob("@res/raw/vo_{your_turn,their_turn,shoot,win,lose,draw,dice_off,roll_again,die_1,die_2,die_3,die_4,die_5,die_6,urut_wrong,urut_time,urut_hint,kata_life,kata_out,kata_food,kata_animals,kata_plants,kata_places,kata_things,kata_jobs,kata_sports,kata_nature,line_clear,combo,no_room,domino,gaple_block,pass,place_ships,hit,miss,sunk}{,_en}.m4a", { query: "?url", import: "default", eager: true });
+const spoken = import.meta.glob("@res/raw/vo_{your_turn,their_turn,shoot,win,lose,draw,dice_off,roll_again,die_1,die_2,die_3,die_4,die_5,die_6,urut_wrong,urut_time,urut_hint,kata_life,kata_out,kata_food,kata_animals,kata_plants,kata_places,kata_things,kata_jobs,kata_sports,kata_nature,line_clear,combo,no_room,domino,gaple_block,pass,place_ships,hit,miss,sunk,ladder,snake,pick,home,captured}{,_en}.m4a", { query: "?url", import: "default", eager: true });
 const lines = Object.fromEntries(Object.entries(spoken).map(([path, url]) => [path.match(/vo_(\w+)\.m4a/)[1], url]));
 const buffers = {};
 let voice = null;

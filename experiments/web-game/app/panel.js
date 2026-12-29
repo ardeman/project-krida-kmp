@@ -9,7 +9,7 @@ import { WebKrida } from "@rules";
 
 const $ = (id) => document.getElementById(id);
 const rules = WebKrida.getInstance();
-const PLAYABLE = ["congklak", "urut_angka", "kata_berantai", "balok", "gaple", "perang_kapal"]; // Games this page has.
+const PLAYABLE = ["congklak", "urut_angka", "kata_berantai", "balok", "gaple", "perang_kapal", "ular_tangga", "ludo"]; // Games this page has.
 const MISSION_STARS = rules.missionStars, ACHIEVEMENT_STARS = rules.achievementStars;
 const FILTERS = [["ALL", "shop_filter_all"], ["CONGKLAK", "congklak_title"], ["LUDO", "ludo_title"], ["ULAR", "ular_title"], ["GAPLE", "gaple_title"],
   ["KAPAL", "perang_kapal_title"], ["BALOK", "balok_title"], ["WEREWOLF", "werewolf_title"], ["FRAME", "shop_filter_frame"], ["TITLE", "shop_filter_title"], ["EMOTES", "shop_filter_emotes"]];
@@ -76,7 +76,7 @@ function paintProgress(put) {
   $("panel-note").textContent = text("progress_subtitle", player.level, player.levelXp, player.levelNeeds, player.stars);
   const missions = player.missions(stars.today()).map((goal) => {
     const ready = goal.count >= goal.target && !goal.done;
-    const elsewhere = !goal.done && ((goal.gameId && !PLAYABLE.includes(goal.gameId)) || /^roll_six/.test(goal.id));
+    const elsewhere = !goal.done && goal.gameId && !PLAYABLE.includes(goal.gameId);
     const line = goal.done ? text("progress_done") : `${goal.count}/${goal.target} · +${MISSION_STARS} ★${elsewhere ? ` · ${t.inApp}` : ""}`;
     const row = make("li", {}, make("span", {}, make("b", { textContent: text(`progress_mission_${goal.id.replace(/_\d+$/, "")}`) }), make("small", { textContent: line })));
     if (ready) row.append(button("primary", text("progress_claim"), () => stars.claim(goal.id)));

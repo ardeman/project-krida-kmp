@@ -1,6 +1,6 @@
 # Krida in the browser (experiment)
 
-Status 2026-12-30: a local prototype of Congklak, Urut Angka, Balok, Gaple and Perang Kapal in 3D, and Kata Berantai: against the computer, several
+Status 2026-12-30: a local prototype of Congklak, Urut Angka, Balok, Gaple, Perang Kapal, Ular Tangga and Ludo in 3D, and Kata Berantai: against the computer, several
 people on one screen, and online as host or guest. Not deployed and not linked from the site; the apps, `shared/` and `web/` are
 unchanged by it, `relay/` has a small addition (below). Code: `experiments/web-game/`.
 
@@ -11,7 +11,7 @@ unchanged by it, `relay/` has a small addition (below). Code: `experiments/web-g
   is under "Adding a game".
 - Upright phones get Congklak turned on its side, as in the apps; Urut has an upright layout.
 - The dice-off uses the shared `DieSketch`, so the die, its throw and landing are the apps'.
-- Built size: 385 KB of gzipped JavaScript, 84 KB font, effects and voice lines, and 315 to 373 KB of
+- Built size: 415 KB of gzipped JavaScript, 84 KB font, effects and voice lines, and 315 to 373 KB of
   music per game (loaded on Start).
 
 The Congklak table does what the apps' does: levels, both rule options, 15 s turns with autopilot,
@@ -42,10 +42,18 @@ fire. Ships are dragged, or picked and tapped into place; a tap turns one. Both 
 once: a ship shows on the ocean at once and is sent when the host has answered the one before it. A guest
 only ever receives its own fleet and the ships it sank. On one screen a cover hides both boards between turns.
 
+Ular Tangga and Ludo have the apps' boards, pawns, rule options, sounds and 2 to 4 players, and share the
+die: it waits on the screen, a tap tosses it, holding it spins it and a release throws it far, where every
+player sees it land on the same spot. The dice-off is thrown on the board too. Holding the die pauses the
+countdown. Ludo rings the tokens that may move; each is also a button for the keyboard. Each player picks a
+pawn color while a room waits. Bought dice, Ular Tangga boards and Ludo pawns are shown, and own sixes and
+Ludo captures count for the missions. Difference: pawn colors can't be picked for games on one page.
+
 ## Adding a game
 
 - Kotlin: a `Game` in the list in `WebLink.kt` (rules, options, bot) and its board, a `WebTable`
-  (`WebCongklak.kt`, `WebUrut.kt`, `WebKata.kt`, `WebBalok.kt`, `WebGaple.kt`, `WebKapal.kt`). Local games, hosting and joining (`WebLocal`, `WebHost`, `WebRoom`)
+  (`WebCongklak.kt`, `WebUrut.kt`, `WebKata.kt`, `WebBalok.kt`, `WebGaple.kt`, `WebKapal.kt`,
+  `WebUlar.kt`, `WebLudo.kt`). Local games, hosting and joining (`WebLocal`, `WebHost`, `WebRoom`)
   are the same code for every game.
 - Page: a module in `app/games/`, listed in `index.js`, which describes what it has to offer: seats,
   options, texts, the board behind the menu and the view during a game. `main.js` keeps the menu,
@@ -103,7 +111,8 @@ The owner wants the browser to match the native apps (2026-12-30). The apps have
 2. **Account layer**: built, see "Account". Open: whether anything replaces ad rewards, and cups.
 3. **Games with a flat or simple board**: gaple, perang kapal, balok, urut, kata. Rules and bots come
    from `shared/`; each needs its screen. One step at a time, see "Stage 3 in steps".
-4. **Games with a 3D board**: ular tangga, ludo. Meshes come from `shared/` as Congklak's do.
+4. **Games with a 3D board**: ular tangga, ludo: built, see above. `app/games/dice-board.js` is their scene and
+   die, `dice-table.js` the players, turns and die button.
 5. **Talking games**: werewolf, penyusup.
 
 Not possible in a browser: Bluetooth and Wi-Fi rooms, and store purchases.

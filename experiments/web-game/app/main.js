@@ -345,7 +345,7 @@ async function drain() {
   stopHost();
   if (room?.host || room?.link.connected) { room.lostAt = 0; notice = ""; }
   busy = { seat: step.seat };
-  if (step.die) {
+  if (step.die && !view.throwsDie) {
     table.settle();
     paint();
     showDice(step.seat, step.die);
@@ -367,7 +367,7 @@ function idle() {
   paint();
   if (table.finished) return finish();
   unrewarded = true;
-  if (table.opening) showDice(); else view.idle?.();
+  if (table.opening && !view.throwsDie) showDice(); else view.idle?.();
   const ms = table.hostWait, key = `${table.clockKey} ${ms}`;
   if (ms < 0) return stopHost();
   if (key === hostKey) return; // Someone dropped or came back; the clock goes on.
@@ -407,6 +407,7 @@ function startTimer() {
   if (left <= 0 && !table.canAct) return; // Someone else's time is up; their page or the host says so.
   seconds = Math.max(left, 1);
   timer = setInterval(() => {
+    if (view.holding) { turnClock.end += 1000; return; }
     seconds -= 1;
     view.tick?.(seconds);
     if (seconds > 0) return paint();
@@ -766,6 +767,7 @@ function showRoom(title, detail, { players = [], retry = false, app = false, inv
     return row;
   }));
   $("room-bot").hidden = !bots;
+  paintColors(players.length > 0);
   $("vote").hidden = !vote;
   $("room-leave").textContent = !room ? (retry ? t.menu : t.cancel) : (retry || app) && user ? t.menu : t.leaveRoom;
   $("invite").hidden = !invite;
@@ -783,6 +785,21 @@ function showRoom(title, detail, { players = [], retry = false, app = false, inv
   if (!friends) { $("ask").hidden = true; $("room-friends").replaceChildren(); }
   if (app) $("room-app").href = `krida://join?room=${room.code}`;
   card("room");
+}
+
+/** The pawn colors in a waiting room; one that another person has can't be taken. */
+function paintColors(waiting) {
+  const here = room?.link, mine = waiting && game.colors ? here.colorOf(here.me) : -1;
+  $("room-colors").hidden = mine < 0;
+  if (mine < 0) return;
+  const seats = here.names().map((_, seat) => seat);
+  $("room-colors").replaceChildren(...game.colors.map((color, i) => {
+    const button = make("button", { type: "button", disabled: i !== mine && seats.some((seat) => here.colorOf(seat) === i && !here.isBot(seat)), onclick: () => here.pickColor(i) });
+    button.style.setProperty("--seat", color);
+    button.setAttribute("aria-label", text(`ular_player_${["red", "blue", "green", "yellow"][i]}`));
+    button.setAttribute("aria-pressed", String(i === mine));
+    return button;
+  }));
 }
 
 function onRoomEvent(type, detail) {

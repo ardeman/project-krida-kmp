@@ -361,6 +361,21 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
 @media (min-width: 700px) and (min-height: 700px) { .dock { --unit: 28px; } .dock button:not(.primary) { height: 44px; } .fleet { --unit: 17px; } }
 @media (prefers-color-scheme: dark) { .kapal .target .notice, .kapal .target .hit { color: #ff9d8f; } }
 
+/* —— Ular tangga and Ludo: the same columns; the board draws the die over its button —— */
+.dadu .side { justify-content: flex-start; }
+.dadu .space { pointer-events: auto; }
+.dadu .panel { gap: 8px; align-items: center; }
+.dadu .target { width: 100%; }
+.die { width: 104px; height: 104px; flex: none; padding: 0; border-radius: 26px; background: none; touch-action: none; }
+.die:disabled { cursor: default; }
+.taps > button { left: -24px; top: -36px; width: 48px; height: 48px; }
+.tall .dadu .panel { flex-direction: row; }
+.tall .dadu .target { flex: 1; min-width: 0; }
+#room-colors { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; }
+#room-colors button { width: 44px; height: 44px; border: 4px solid var(--surface); border-radius: 50%; background: var(--seat); }
+#room-colors [aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
+#room-colors button:disabled { opacity: 0.3; cursor: default; }
+
 #result-places { display: grid; gap: 4px; list-style: none; padding: 0; margin: -6px 0 14px; }
 #result-places:empty { display: none; }
 #result-places li { display: flex; align-items: center; gap: 10px; padding: 3px 12px 3px 6px; border-radius: 12px; background: var(--chip); text-align: left; }

@@ -64,6 +64,7 @@ function act(due, run) {
 
 export const finish = (game, won, online) => act("progressDue", (p) => p.finish(game, won, online, today(), crypto.randomUUID()));
 export const captured = () => act("progressDue", (p) => p.captured(today()));
+export const rolledSix = () => act("progressDue", (p) => p.rolledSix(today()));
 export const clearedLines = (count) => act("progressDue", (p) => p.clearedLines(count, today()));
 export const claim = (mission) => act("progressDue", (p) => p.claim(mission, today()));
 export const buy = (item) => act("cosmeticsDue", (p) => p.buy(item));
