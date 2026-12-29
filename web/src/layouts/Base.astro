@@ -17,8 +17,9 @@ const base = import.meta.env.BASE_URL;
 const root = base.replace(/\/$/, "");
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const abs = (path: string) => new URL(`${root}/${path}`, Astro.site);
-// Share preview: full device bezels, with margin so a chat crop does not clip them.
-const ogImage = lang === "en" ? "og-en.png" : "og.png";
+// Share preview, built by docs/brand/social/build-og.py. Raise ?v= when the picture
+// changes: chat apps cache it by URL.
+const ogImage = lang === "en" ? "og-en.png?v=2" : "og.png?v=2";
 const ogAlt = lang === "en"
   ? "Krida on a tablet and phone: congklak and the game menu."
   : "Krida di tablet dan HP: congklak dan menu permainan.";
