@@ -45,6 +45,11 @@
       </section>
       <section class="card" id="menu" hidden>
         <h1>Congklak</h1>
+        <div class="chips" id="mine" hidden>
+          <button type="button" id="to-progress"></button>
+          <button type="button" id="to-shop"></button>
+          <button type="button" id="to-friends"></button>
+        </div>
         <p id="tagline"></p>
         <fieldset>
           <legend id="mode-label"></legend>
@@ -66,6 +71,10 @@
           <button class="secondary" id="to-join"></button>
         </div>
         <p class="account"><span id="account-face" class="face"></span><span id="account"></span> <button class="link" id="sign-out"></button></p>
+      </section>
+      <section class="card" id="panel" aria-labelledby="panel-title" hidden>
+        <header><button class="round" id="panel-back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg></button><h2 id="panel-title"></h2><p id="panel-note"></p></header>
+        <div id="panel-body"></div>
       </section>
       <form class="card" id="join" novalidate hidden>
         <h2 id="join-title"></h2>
@@ -90,12 +99,15 @@
           </div>
         </div>
         <ul id="room-players"></ul>
+        <button class="secondary" id="ask"></button>
+        <ul class="list" id="room-friends"></ul>
         <div class="row">
           <button class="secondary" id="room-leave"></button>
           <button class="primary" id="room-retry"></button>
           <button class="primary" id="room-start"></button>
           <button class="primary" id="room-solo"></button>
           <a class="primary" id="room-app"></a>
+          <button class="primary" id="room-account"></button>
         </div>
       </section>
       <section class="card" id="dice" hidden>
@@ -107,6 +119,8 @@
       <section class="card" id="result" role="dialog" aria-labelledby="result-title" hidden>
         <h2 id="result-title"></h2>
         <p id="result-detail"></p>
+        <p id="result-reward" role="status"></p>
+        <p id="result-ranked" role="status"></p>
         <p id="result-note" role="status"></p>
         <div class="row">
           <button class="secondary" id="to-menu"></button>
@@ -126,6 +140,12 @@
           <button class="primary" id="leave-yes"></button>
         </div>
       </dialog>
+      <aside id="invited" role="alertdialog" aria-labelledby="invited-title" hidden>
+        <span class="face"></span>
+        <div><b id="invited-title"></b><small id="invited-detail"></small></div>
+        <button class="secondary" id="invited-no"></button>
+        <button class="primary" id="invited-yes"></button>
+      </aside>
       <p id="live" role="status"></p>
     </div>
     <script type="module" src="./main.js"></script>

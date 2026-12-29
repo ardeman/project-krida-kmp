@@ -10,12 +10,12 @@ unchanged by it, `relay/` has a small addition (below). Code: `experiments/web-g
   board, HTML the rest. Sounds and the font come from `androidApp/src/main/res`.
 - Upright phones get the stage turned on its side, as in the apps.
 - The dice-off uses the shared `DieSketch`, so the die, its throw and landing are the apps'.
-- Built size: 265 KB of gzipped JavaScript, 84 KB font, effects and voice lines, 373 KB music (loaded
+- Built size: 293 KB of gzipped JavaScript, 84 KB font, effects and voice lines, 373 KB music (loaded
   on Start).
 
 The Congklak table does what the apps' does: levels, both rule options, 15 s turns with autopilot,
 avatars, reactions, link dots, voice lines, leaving and rejoining. Differences: hints cost no ad, so
-they are off in online rooms; no cosmetics, stars, missions or ranked games yet.
+they are off in online rooms.
 
 ## Who can play
 
@@ -27,11 +27,32 @@ they are off in online rooms; no cosmetics, stars, missions or ranked games yet.
 - Sign-in is the site's (`web/public/krida-login.js`), so whoever signed in on another page of
   krida.ardeman.com is signed in here. The page has to live on that domain.
 - `relay/` sends a sign-in started with `?play=id|en` back to `/main/` or `/en/play/`, and lets the
-  site read (not change) `GET /v1/me`. Deploy it before the page.
+  site use the account routes ([protocol.md](protocol.md), "Accounts"). Deploy it before the page.
 - The page applies these rules; the relay does not. To it a browser guest is any guest with the
   room's code, as an app without an account is. Someone could edit the page to play the computer,
   which costs and reveals nothing.
 - `npm run dev` signs in a made-up player, as Google and Apple only return to the real domain.
+
+## Account
+
+Signed-in players have the apps' level, stars, missions, streak, achievements, shop, friends, room
+invites and ranked rooms. Rules, prices and texts are the apps': `WebPlayer.kt` wraps the shared
+engines, and the build takes the texts from the Android string files (`@texts` in `vite.config.js`).
+
+- **The relay first.** A browser starts empty, so it takes the relay's stars and items before it
+  opens the day. Otherwise it would restart the phone's streak and undo what is equipped. It never
+  hands over a balance of its own.
+- Rewards and purchases wait in the shared `StarOutbox`, stored per account in `localStorage`. Every
+  change reads the stored copy first and one tab at a time talks to the relay.
+- **No ad rewards**: no "watch an ad" and no "double stars". Nothing replaces them so far.
+- The shop sells items of every game, as they belong to the account. Plus is not sold here; its
+  items work when the account has it. Missions of games the page lacks say "in the app".
+- A finished game counts once, and only if it was played on this page: a reload of the result does
+  not. Two players on one screen earn nothing, as in the apps.
+- **Ranked**: one rating per room. The page asks again for up to 20 s, until the other seat has
+  reported too. A guest without an account is asked to sign in.
+- Invites arrive while the page is in front, and show over the menus only.
+- Not here: cups, season history, detailed stats, editing the profile, deleting the account.
 
 ## The way to the full app
 
@@ -39,8 +60,7 @@ The owner wants the browser to match the native apps (2026-12-30). The apps have
 34,000 lines per platform, so it goes in steps, each usable on its own:
 
 1. **Congklak table and online rooms**: built, see above.
-2. **Account layer**: stars, missions, cosmetics, friends and invites, ranked rooms. The relay has it all;
-   it needs its web access widened from reading `/v1/me`, and a decision on what replaces ad rewards.
+2. **Account layer**: built, see "Account". Open: whether anything replaces ad rewards, and cups.
 3. **Games with a flat or simple board**: gaple, perang kapal, balok, urut, kata. Rules and bots come
    from `shared/`; each needs its screen.
 4. **Games with a 3D board**: ular tangga, ludo. Meshes come from `shared/` as Congklak's do.
@@ -61,7 +81,7 @@ The page is an ordinary guest over the live relay ([protocol.md](protocol.md), "
 - Its `hello` says `ios` on Apple systems and `android` elsewhere. Released hosts drop a `hello`
   with a platform they don't know, so there is no `web` value.
 - The seat's token is kept for an hour, so a reload or a lost connection gets the same seat back.
-- Rooms with another game and ranked rooms point to the app.
+- Rooms with another game point to the app.
 - In a room the player has the apps' 15 s turn limit, then the page plays until it is touched.
 
 Before release: build the page into the site at `/main/` and `/en/play/`, and add a "play in the browser" button to the room
@@ -77,7 +97,9 @@ npm run dev -- --host
 ```
 
 `?lang=id` or `?lang=en` overrides the browser's language. In development `?relay=ws://localhost:8787`
-picks another relay.
+picks another relay. Google and Apple don't return to localhost, so the page signs in a made-up player
+without the relay; `?token=<session>` signs in as an account of the local relay on port 8787 (add rows
+to its `users` and `sessions`).
 
 ```sh
 npm test                                        # guest and host in memory

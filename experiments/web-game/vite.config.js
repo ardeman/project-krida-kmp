@@ -1,19 +1,46 @@
-import { defineConfig } from "vite";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { defineConfig } from "vite";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
+const RES = "../../androidApp/src/main/res";
+
+/** The Android app's own texts for the account screens, so the web says the same: `@texts`. */
+const WANTED = /^(progress_(?!ad_|watch_ad|sign_in|double)|shop_(?!remove_ads)|ranks_|ranked_|room_ranked|room_casual|account_friend|account_failed|invite_|dice_(ocean|orchid)$|(congklak|ludo|ular|gaple|perang_kapal|balok|werewolf|penyusup|kata|urut)_title$)/;
+const texts = {
+  name: "krida-texts",
+  resolveId: (id) => (id === "@texts" ? "\0texts" : null),
+  load(id) {
+    if (id !== "\0texts") return null;
+    const read = (folder) => {
+      const file = at(`${RES}/${folder}/strings.xml`);
+      this.addWatchFile(file);
+      const found = {};
+      for (const [, key, text] of readFileSync(file, "utf8").matchAll(/<string name="(\w+)"[^>]*>([^<]*)<\/string>/g)) {
+        if (WANTED.test(key)) found[key] = text.replace(/\\(['"@?])/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+      }
+      return found;
+    };
+    return `export default ${JSON.stringify({ en: read("values"), id: read("values-in") })}`;
+  },
+};
 
 export default defineConfig({
   root: "app",
   base: "./",
+  plugins: [texts],
   resolve: {
     alias: {
       // Kotlin output of `npm run rules`, and the Android app's own sounds and font.
       "@rules": at("./build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs"),
       "@site": at("../../web/public"),
-      "@res": at("../../androidApp/src/main/res"),
+      "@res": at(RES),
     },
   },
-  server: { fs: { allow: [at("."), at("../../androidApp/src/main/res"), at("../../web/public/krida-login.js")] } },
+  server: {
+    fs: { allow: [at("."), at(RES), at("../../web/public/krida-login.js")] },
+    // The relay's account routes only answer the real site; while developing they come from a local relay.
+    proxy: { "/dev-relay/": { target: "http://localhost:8787", ws: true, rewrite: (path) => path.replace("/dev-relay", "") } },
+  },
   build: { outDir: "../dist", emptyOutDir: true, assetsInlineLimit: 0 },
 });

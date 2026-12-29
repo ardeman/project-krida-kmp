@@ -1,7 +1,7 @@
 // Plays the browser's guest against the apps' HostSession in memory. Run `npm run rules` first.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { TestHost, WebBoard, WebHost, WebLocal, WebRoom } from "../build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs";
+import { rankedReport, TestHost, WebBoard, WebHost, WebLocal, WebPlayer, WebRoom } from "../build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs";
 
 const text = (value) => new Int8Array(new TextEncoder().encode(JSON.stringify(value)));
 
@@ -13,7 +13,7 @@ function room() {
   });
   const join = (id, name = "Budi", token = null) => {
     const events = [];
-    const guest = new WebRoom(name, false, token, null, (bytes) => { if (guests.has(id)) host.message(id, bytes); },
+    const guest = new WebRoom(name, false, token, null, null, null, (bytes) => { if (guests.has(id)) host.message(id, bytes); },
       (type, detail) => events.push(detail ? `${type}:${detail}` : type));
     guest.events = events;
     guests.set(id, guest);
@@ -47,7 +47,7 @@ function play(host, guest, stop = () => host.finished) {
 /** A guest whose host says [messages]. */
 function told(...messages) {
   const events = [];
-  const guest = new WebRoom("Budi", false, null, null, () => {}, (type, detail) => events.push(detail ? `${type}:${detail}` : type));
+  const guest = new WebRoom("Budi", false, null, null, null, null, () => {}, (type, detail) => events.push(detail ? `${type}:${detail}` : type));
   guest.hostConnected();
   for (const message of messages) guest.message(text(message));
   return events;
@@ -109,9 +109,8 @@ test("full and started rooms refuse", () => {
   assert.deepEqual(join(3).events, ["rejected:started"]);
 });
 
-test("other games and ranked rooms are sent to the app", () => {
+test("other games are sent to the app", () => {
   assert.deepEqual(told(welcome("ludo")), ["game:ludo"]);
-  assert.deepEqual(told(welcome("congklak"), { type: "lobby", players, you: 1, ranked: true }), ["ranked"]);
   assert.deepEqual(told(welcome("congklak"), { type: "lobby", players, you: 1 }), ["lobby"]);
 });
 
@@ -127,14 +126,14 @@ test("the computer plays local games to the end", () => {
 });
 
 /** A browser hosting for another browser. */
-function webRoom(afterStore = true, storeNext = false) {
+function webRoom(afterStore = true, storeNext = false, ranked = false, dressed = null) {
   const guests = new Map(), said = [];
-  const host = new WebHost("Ayu", true, "e9-3", "ABC234", afterStore, storeNext,
+  const host = new WebHost("Ayu", true, "e9-3", "ABC234", afterStore, storeNext, ranked, dressed,
     (peer, bytes) => { for (const [id, guest] of guests) if (peer === 0 || peer === id) guest.message(bytes); },
     (type, detail) => said.push(detail ? `${type}:${detail}` : type));
   const join = (id, token = null) => {
     const events = [];
-    const guest = new WebRoom("Budi", false, token, "a5-1", (bytes) => { if (guests.has(id)) host.message(id, bytes); },
+    const guest = new WebRoom("Budi", false, token, "a5-1", dressed, "inv1", (bytes) => { if (guests.has(id)) host.message(id, bytes); },
       (type, detail) => events.push(detail ? `${type}:${detail}` : type));
     guest.events = events;
     guests.set(id, guest);
@@ -243,4 +242,58 @@ test("new room codes and their share links parse", () => {
   const { size, dark } = rules.qr(rules.shareUrl(code));
   assert.equal(dark.length, size * size);
   assert.ok(rules.wireAvatar(null, "someone", null) && rules.face("e9-3").picture.endsWith(".webp"));
+});
+
+/** Owns and wears a gold frame and jade seeds. */
+const looks = JSON.stringify({ owned: ["frame_gold", "congklak_seeds_jade"], equipped: { frame: "frame_gold", congklakSeeds: "congklak_seeds_jade" } });
+
+test("a room carries frames, the invite and its rating", () => {
+  const { host, join } = webRoom(true, false, true, new WebPlayer("a", null, looks, null).loadout());
+  const guest = join(1);
+  assert.equal(guest.frameOf(0), "rgb(242 198 71)");
+  assert.equal(host.frameOf(1), guest.frameOf(0));
+  assert.deepEqual([...host.joinedInvites()], ["inv1"]);
+  assert.ok(host.ranked && guest.ranked);
+  const body = JSON.parse(rankedReport("ABC234", 1, true, false));
+  assert.deepEqual(body.places, [2, 1]);
+  assert.equal(body.digest, JSON.parse(rankedReport("ABC234", 0, false, false)).digest);
+  const casual = webRoom(true, false);
+  assert.equal(casual.join(1).ranked, false);
+});
+
+const progress = (more) => JSON.stringify({ totalXp: 200, stars: 90, streak: 5, streakDayKey: "2026-12-29", dayKey: "2026-12-29", ...more });
+
+test("a new browser goes on with the phone's streak and looks", () => {
+  const player = new WebPlayer("a", null, null, null);
+  assert.ok(player.takeProgress(progress()) && player.takeCosmetics(looks, false));
+  assert.deepEqual([player.stars, player.seedsId, player.level], [90, "congklak_seeds_jade", 2]);
+  player.openDay("2026-12-30");
+  assert.deepEqual([player.streak, player.stars], [6, 92]);
+  assert.deepEqual([player.nextPath(), player.nextBody()], ["/v1/progress/grant", '{"key":"streak:2026-12-30","xp":0,"stars":2}']);
+  player.openDay("2026-12-30");
+  assert.ok(player.answered(player.nextBody(), 200, progress({ stars: 92, streak: 6, streakDayKey: "2026-12-30", dayKey: "2026-12-30" })));
+  assert.equal(player.nextPath(), null, "opening the same day twice pays once");
+  assert.equal(JSON.parse(player.syncBody()).stars, 0);
+});
+
+test("rewards and purchases wait for the relay and survive a reload", () => {
+  let player = new WebPlayer("a", progress(), null, null);
+  const won = player.finish(true, true, "2026-12-30", "u1");
+  assert.deepEqual([won.xp, won.stars], [25, 25], "a win and the first-win achievement");
+  assert.ok(player.buy("frame_gold") && !player.buy("frame_gold") && !player.buy("frame_plus"));
+  assert.deepEqual([player.stars, player.frame], [55, "rgb(242 198 71)"]);
+  player = new WebPlayer("a", player.progressText(), player.cosmeticsText(), player.outboxText());
+  const grant = player.nextBody();
+  assert.equal(player.answered(grant, 0, ""), false, "offline: kept");
+  assert.equal(player.nextBody(), grant);
+  assert.ok(player.answered(grant, 200, progress({ stars: 115 })));
+  assert.equal(player.stars, 55, "the purchase is still on its way");
+  assert.equal(player.nextPath(), "/v1/cosmetics/buy");
+  player.takeCosmetics(JSON.stringify({ owned: [], equipped: {} }), true);
+  assert.notEqual(player.frame, "");
+  assert.ok(player.answered(player.nextBody(), 400, "{}"));
+  assert.equal(player.frame, "", "a refused purchase takes the item back");
+  player.takeProgress(progress({ stars: 115 }));
+  assert.equal(player.stars, 115);
+  assert.equal(new WebPlayer("b", null, null, player.outboxText()).nextPath(), null);
 });

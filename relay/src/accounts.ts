@@ -110,6 +110,7 @@ interface User {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const WEB_PROTOCOL = "krida";
 /** A session unused this long ends (docs/decisions.md, accounts). */
 /** A session's last use is written again only after this long. */
 const LAST_USED_STEP_MS = 10 * 60 * 1000;
@@ -222,7 +223,10 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     if (path !== "/v1/friends" && method === "DELETE") return removeFriend(db, user, id);
   }
   if (invites) {
-    const user = await authed(db, request);
+    // A browser can't set headers on a WebSocket, so it offers its token as a second protocol.
+    const [protocol, offered] = (request.headers.get("Sec-WebSocket-Protocol") ?? "").split(",").map((p) => p.trim());
+    const browser = path === "/v1/inbox" && protocol === WEB_PROTOCOL;
+    const user = await authed(db, browser ? new Request(request.url, { headers: { Authorization: `Bearer ${offered}` } }) : request);
     if (!user) return fail(401, "unauthorized");
     if (path === "/v1/invites" && method === "POST") return sendInvite(env, db, user, await body(request));
     if (path === "/v1/push-token" && method === "POST") {
@@ -231,7 +235,9 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     }
     if (path === "/v1/inbox" && method === "GET") {
       if (request.headers.get("Upgrade") !== "websocket") return fail(426, "expected_websocket");
-      return inbox(env, user.id).fetch(request);
+      const opened = await inbox(env, user.id).fetch(request);
+      // Only the name is answered, never the token.
+      return browser ? new Response(null, { status: 101, webSocket: opened.webSocket, headers: { "Sec-WebSocket-Protocol": WEB_PROTOCOL } }) : opened;
     }
   }
   if (progress) {

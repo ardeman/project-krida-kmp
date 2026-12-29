@@ -6,8 +6,9 @@ const rules = WebBoard.getInstance();
 const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.6-4.2 3.6-6.3 7.5-6.3s6.9 2.1 7.5 6.3z"/></svg>';
 const BUBBLE_MS = 2600;
 
-/** Draws [avatar] (its `hello` form) in [el]; the same one twice changes nothing. */
-export function paintFace(el, avatar) {
+/** Draws [avatar] (its `hello` form) in [el], in a ring of color [frame]; the same one twice changes nothing. */
+export function paintFace(el, avatar, frame = "") {
+  el.style.boxShadow = frame && `0 0 0 3px ${frame}`;
   const key = avatar ?? "";
   if (el.dataset.avatar === key) return;
   el.dataset.avatar = key;
@@ -20,16 +21,16 @@ export function paintFace(el, avatar) {
   el.replaceChildren(img);
 }
 
-export function face(avatar) {
+export function face(avatar, frame) {
   const el = document.createElement("span");
   el.className = "face";
-  paintFace(el, avatar);
+  paintFace(el, avatar, frame);
   return el;
 }
 
-/** The reaction buttons; [send] gets an emote id. */
-export function buildEmotes(root, send) {
-  root.replaceChildren(...rules.emotes().map((id) => {
+/** Buttons for the reactions [ids]; [send] gets the picked one. */
+export function buildEmotes(root, ids, send) {
+  root.replaceChildren(...ids.map((id) => {
     const button = Object.assign(document.createElement("button"), { textContent: rules.emoteGlyph(id), onclick: () => send(id) });
     button.setAttribute("aria-label", t.emotes[id]);
     return button;

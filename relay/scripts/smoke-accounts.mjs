@@ -264,7 +264,26 @@ async function run() {
   assert.deepEqual([seen.status, seen.headers.get("Access-Control-Allow-Origin"), (await seen.json()).user.name], [200, site, "Budi"]);
   assert.equal((await asked("GET", "https://example.org")).headers.get("Access-Control-Allow-Origin"), null);
   assert.equal((await asked("PATCH", site)).headers.get("Access-Control-Allow-Origin"), null);
+  // The browser game: stars, cosmetics, friends, invites and ranks, but no buying Plus.
+  const preflight = async (method, path) => (await fetch(`${relay}${path}`, {
+    method: "OPTIONS", headers: { Origin: site, "Access-Control-Request-Method": method },
+  })).headers.get("Access-Control-Allow-Origin");
+  for (const [method, path] of [
+    ["POST", "/v1/progress/sync"], ["POST", "/v1/progress/grant"], ["POST", "/v1/cosmetics/buy"], ["GET", "/v1/friends"],
+    ["DELETE", "/v1/friends/x"], ["POST", "/v1/invites"], ["GET", "/v1/ranked"], ["POST", "/v1/ranked/report"]
+  ]) assert.equal(await preflight(method, path), site, `${method} ${path}`);
+  for (const [method, path] of [["PATCH", "/v1/me"], ["DELETE", "/v1/me"], ["GET", "/v1/plus"], ["POST", "/v1/plus/verify"], ["POST", "/v1/push-token"], ["GET", "/v1/progressive"]]) {
+    assert.equal(await preflight(method, path), null, `${method} ${path}`);
+  }
   const webToken = webSession.data.token;
+  // A browser's inbox: the token travels as a WebSocket protocol, and is never answered back.
+  const inboxOpens = (token) => new Promise((resolve) => {
+    const socket = new WebSocket(`${relay.replace("http", "ws")}/v1/inbox`, ["krida", token]);
+    socket.onopen = () => { resolve(socket.protocol); socket.close(); };
+    socket.onerror = () => resolve(null);
+  });
+  assert.equal(await inboxOpens(webToken), "krida");
+  assert.equal(await inboxOpens("x".repeat(43)), null);
   const shop = await call("GET", "/v1/merch", { token: webToken });
   assert.deepEqual(shop.data, { enabled: true, balance: 0, prices: { stickers: 100, shirt: 500 }, orders: [] });
   assert.equal((await call("GET", "/v1/merch")).status, 401);

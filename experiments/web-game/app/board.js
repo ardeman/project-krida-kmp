@@ -28,7 +28,9 @@ export class Board {
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(30, 1, 0.5, 100);
     const paint = new MeshBasicMaterial({ vertexColors: true });
-    this.scene.add(new Mesh(geometry(rules.board()), paint));
+    this.skin = ["congklak_board_teak", "congklak_seeds_classic"];
+    this.wood = new Mesh(geometry(rules.board(this.skin[0])), paint);
+    this.scene.add(this.wood);
 
     this.count = rules.seedCount;
     this.now = new Float32Array(this.count * 3);
@@ -36,7 +38,7 @@ export class Board {
     this.placed = false;
     this.piles = [0, 1].map((variant) => {
       const seeds = [...Array(this.count).keys()].filter((i) => rules.seedVariant(i) === variant);
-      const mesh = new InstancedMesh(geometry(rules.seed(variant)), paint, seeds.length);
+      const mesh = new InstancedMesh(geometry(rules.seed(variant, this.skin[1])), paint, seeds.length);
       mesh.frustumCulled = false;
       this.scene.add(mesh);
       return { mesh, seeds };
@@ -55,6 +57,15 @@ export class Board {
     this.frame = 0;
     this.last = 0;
     canvas.addEventListener("webglcontextrestored", () => this.wake());
+  }
+
+  /** Wood and seed colors, by their cosmetics item ids. */
+  setSkin(board, seeds) {
+    const swap = (mesh, next) => { mesh.geometry.dispose(); mesh.geometry = geometry(next); };
+    if (board !== this.skin[0]) swap(this.wood, rules.board(board));
+    if (seeds !== this.skin[1]) this.piles.forEach(({ mesh }, variant) => swap(mesh, rules.seed(variant, seeds)));
+    this.skin = [board, seeds];
+    this.wake();
   }
 
   setSeeds(targets) {

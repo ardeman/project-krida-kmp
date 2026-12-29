@@ -6,37 +6,58 @@ import { WebBoard } from "@rules";
 const login = window.KridaLogin;
 const USER_KEY = "kridaMerchUser"; // Kept next to the session by krida-login.js.
 const ROOM_KEY = "krida.invite";
-// Google and Apple only return to krida.ardeman.com, so development signs in a made-up player.
-const DEV_KEY = "krida.devUser";
-const api = WebBoard.getInstance().relayUrl.replace(/^ws/, "http");
+// Google and Apple only return to krida.ardeman.com, so development signs in a made-up player, or
+// with `?token=` an account of the local relay (vite.config.js passes `/dev-relay` on to it).
+const DEV = import.meta.env.DEV;
+const DEV_KEY = "krida.devUser", DEV_TOKEN = "krida.devToken";
+const api = DEV ? `${location.origin}/dev-relay` : WebBoard.getInstance().relayUrl.replace(/^ws/, "http");
+const devToken = DEV && new URLSearchParams(location.search).get("token");
+if (devToken) sessionStorage.setItem(DEV_TOKEN, devToken);
+const token = () => (DEV ? sessionStorage.getItem(DEV_TOKEN) : login.game());
 
 const parse = (text) => { try { return JSON.parse(text); } catch { return null; } };
 
-/** The signed-in player `{name, avatar?}`, or null. Finishes a sign-in that just came back. */
-export async function load() {
-  if (import.meta.env.DEV) return parse(localStorage.getItem(DEV_KEY));
-  await login.finish();
-  const token = login.game();
-  if (!token) return null;
-  const known = parse(localStorage.getItem(USER_KEY)) ?? {};
+/** Asks the relay as the signed-in player: `{status, body}`, status 0 when it can't be reached. */
+export async function call(method, path, body) {
+  const bearer = token();
+  if (!bearer) return { status: 0, body: "" };
   try {
-    const answer = await fetch(`${api}/v1/me`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(5000) });
-    if (answer.status === 401) {
-      login.dropGame();
-      return null;
-    }
-    if (!answer.ok) return known;
-    const { user } = await answer.json();
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
-    return user;
+    const answer = await fetch(api + path, {
+      method, body, signal: AbortSignal.timeout(10_000),
+      headers: { authorization: `Bearer ${bearer}`, ...(body && { "content-type": "application/json" }) },
+    });
+    return { status: answer.status, body: await answer.text() };
   } catch {
-    return known; // Offline or slow: the session is still here.
+    return { status: 0, body: "" };
   }
+}
+
+/** A WebSocket as the signed-in player. It can't carry headers, so the token goes as a protocol. */
+export function socket(path) {
+  const bearer = token();
+  return bearer ? new WebSocket(api.replace(/^http/, "ws") + path, ["krida", bearer]) : null;
+}
+
+/** The signed-in player `{id, name, avatar?}`, or null. Finishes a sign-in that just came back. */
+export async function load() {
+  if (DEV && !token()) return parse(localStorage.getItem(DEV_KEY));
+  if (!DEV) await login.finish();
+  if (!token()) return null;
+  const known = parse(localStorage.getItem(USER_KEY));
+  const { status, body } = await call("GET", "/v1/me");
+  if (status === 401) {
+    login.dropGame();
+    return null;
+  }
+  if (status !== 200) return known ?? {}; // Offline or slow: the session is still here.
+  const { user } = parse(body);
+  if (!DEV) localStorage.setItem(USER_KEY, JSON.stringify(user));
+  return user;
 }
 
 /** Wires the Google and Apple buttons in [root]; [room] is kept for after the sign-in. */
 export function buttons(root, room, signedIn, fail) {
-  if (import.meta.env.DEV) {
+  if (DEV) {
     for (const button of root.querySelectorAll("[data-provider]")) {
       button.onclick = () => {
         localStorage.setItem(DEV_KEY, JSON.stringify({ id: "dev", name: t.player, provider: button.dataset.provider, avatar: "e12-3" }));
@@ -60,7 +81,8 @@ export function takeRoom() {
 
 export function signOut() {
   localStorage.removeItem(DEV_KEY);
-  return import.meta.env.DEV ? undefined : login.signOut();
+  sessionStorage.removeItem(DEV_TOKEN);
+  return DEV ? undefined : login.signOut();
 }
 
 export const explain = (error) => login.message(error);

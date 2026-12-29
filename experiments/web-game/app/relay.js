@@ -88,13 +88,13 @@ export class RelaySocket {
 }
 
 /**
- * Looks for another Congklak player (docs/protocol.md, "Opt-in group search"). [on] has
+ * Looks for another Congklak player, for a rated game when [ranked] (docs/protocol.md, "Opt-in group search"). [on] has
  * alone(): nobody in 20 s, still searching; host(code): open that room, then call ready();
  * guest(code, reservation), matched() for the host, and failed().
  */
 export class Search {
-  constructor(base, on) {
-    const ws = this.ws = new WebSocket(`${base}/v1/match/congklak/2?flow=group&public=1&any=1`);
+  constructor(base, ranked, on) {
+    const ws = this.ws = new WebSocket(`${base}/v1/match/congklak/2?flow=group&public=1&any=1&ranked=${ranked ? 1 : 0}`);
     const finish = (run) => { if (this.ws !== ws) return; this.ws = null; ws.close(1000); run(); };
     const hung = setTimeout(() => finish(on.failed), FIRST_MS);
     ws.onmessage = ({ data }) => {

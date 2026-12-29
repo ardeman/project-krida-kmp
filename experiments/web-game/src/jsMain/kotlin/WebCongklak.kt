@@ -10,6 +10,10 @@ import com.ardeman.krida.core.games.CongklakState
 import com.ardeman.krida.core.games.DiceOff
 import com.ardeman.krida.core.games.DieSketch
 import com.ardeman.krida.core.games.SowStep
+import com.ardeman.krida.core.progress.Cosmetics
+import com.ardeman.krida.core.progress.CosmeticsEngine
+import com.ardeman.krida.core.progress.Progression
+import com.ardeman.krida.core.protocol.CosmeticsWire
 import com.ardeman.krida.core.protocol.Emotes
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.core.protocol.Platform
@@ -53,8 +57,13 @@ object WebBoard {
     val cameraTarget: FloatArray = CongklakBoard.cameraTarget
     val cameraFov: Float = CongklakBoard.CAMERA_HORIZONTAL_FOV_DEGREES
 
-    fun board() = WebMesh(CongklakBoard.boardMesh())
-    fun seed(variant: Int) = WebMesh(CongklakBoard.seedMesh(variant))
+    /** The board in the wood of cosmetics item [boardId]. */
+    fun board(boardId: String): WebMesh {
+        val (wood, dark) = Cosmetics.congklakWood(boardId)
+        return WebMesh(CongklakBoard.boardMesh(wood, dark))
+    }
+    fun seed(variant: Int, seedsId: String) =
+        WebMesh(CongklakBoard.seedMesh(variant, Cosmetics.congklakSeeds(seedsId)[variant]))
     fun ring() = WebMesh(CongklakBoard.ringMesh())
     fun seedVariant(seed: Int): Int = CongklakBoard.seedVariant(seed)
     fun yaw(seed: Int): Float = CongklakBoard.yaw(seed)
@@ -65,11 +74,13 @@ object WebBoard {
     /** The room code in a share link or typed text, or null. */
     fun parseRoom(text: String): String? = RoomCode.parseOnline(text)
     val relayUrl: String = Krida.RELAY_URL
+    val missionStars = Progression.MISSION_STARS
+    val achievementStars = Progression.ACHIEVEMENT_STARS
     fun newRoom(): String = RoomCode.generateOnline()
     fun shareUrl(code: String): String = RoomCode.shareUrl(code)
     fun qr(text: String) = WebQr(QrCode.encode(text))
 
-    /** Ids of the reactions to pick from. */
+    /** Ids of the reactions everyone has. */
     fun emotes(): Array<String> = Emotes.CLASSIC.map { it.id }.toTypedArray()
     fun emoteGlyph(id: String): String = Emotes.glyph(id).orEmpty()
 
@@ -277,6 +288,11 @@ abstract class WebOnline internal constructor(first: CongklakState) : WebTable(f
 
     fun nameOf(seat: Int): String = playerAt(seat)?.name.orEmpty()
     fun avatarOf(seat: Int): String? = playerAt(seat)?.avatar
+    /** CSS color of [seat]'s avatar frame, or "". */
+    fun frameOf(seat: Int): String =
+        css(Cosmetics.frameRgb(CosmeticsEngine.resolvePeer(playerAt(seat)?.cosmetics).frame))
+    /** Only people, rated after the game. */
+    abstract val ranked: Boolean
     fun isBot(seat: Int): Boolean = playerAt(seat)?.bot == true
     /** Names by seat. */
     fun names(): Array<String> = people.map { it.name }.toTypedArray()
@@ -292,6 +308,9 @@ abstract class WebOnline internal constructor(first: CongklakState) : WebTable(f
     private fun playerAt(seat: Int) = people.firstOrNull { it.seat == seat }
 }
 
+/** The equipped items ([WebPlayer.loadout]) as a `hello` carries them. */
+private fun wire(loadout: String?): CosmeticsWire? = loadout?.let(CosmeticsEngine::decodeLoadout)?.forWire()
+
 /**
  * The host of an online room, with the apps' own [HostSession]: this page rolls the dice and
  * checks every move. The page owns the socket. [onEvent] reports `players` and `emote`
@@ -305,6 +324,8 @@ class WebHost(
     code: String,
     captureAfterStore: Boolean,
     storeEndsTurn: Boolean,
+    private val rankedRoom: Boolean,
+    loadout: String?,
     private val sendTo: (peer: Int, data: ByteArray) -> Unit,
     private val onEvent: (type: String, detail: String) -> Unit,
 ) : WebOnline(CongklakGame.initialState(captureAfterStore, storeEndsTurn)) {
@@ -323,7 +344,8 @@ class WebHost(
 
     init {
         session.relayed = true
-        session.addLocalPlayer(name, if (apple) Platform.IOS else Platform.ANDROID, avatar)
+        session.addLocalPlayer(name, if (apple) Platform.IOS else Platform.ANDROID, avatar, wire(loadout))
+        session.ranked = rankedRoom
         session.onPlayersChanged = { onEvent("players", "") }
         session.onEmote = { seat, id -> onEvent("emote", "$seat:$id") }
         session.onStateChanged = { state ->
@@ -339,6 +361,9 @@ class WebHost(
     override val me: Int get() = 0
     override val people: List<PlayerInfo> get() = session.players
     override val started: Boolean get() = session.started
+    override val ranked: Boolean get() = rankedRoom && people.none { it.bot }
+    /** Ids of the friend invites whose guests are in. */
+    fun joinedInvites(): Array<String> = session.joinedInvites.toTypedArray()
     val canStart: Boolean get() = session.canStart()
 
     fun start() { if (session.canStart()) session.start() }
@@ -380,7 +405,7 @@ class WebHost(
 /**
  * A guest in someone's online room, with the apps' own [GuestSession]. The page owns the
  * socket: it passes relay payloads in and sends what [send] hands out. [onEvent] reports
- * `lobby`, `players`, `emote` (`seat:id`), `lost`, `back`, `invalid`, `rejected` (with the reason), `ranked`, and
+ * `lobby`, `players`, `emote` (`seat:id`), `lost`, `back`, `invalid`, `rejected` (with the reason), and
  * `game` (with its id) when the room plays something this page does not have.
  */
 @JsExport
@@ -390,6 +415,9 @@ class WebRoom(
     token: String?,
     /** The signed-in account's avatar, or null. */
     avatar: String?,
+    loadout: String?,
+    /** The friend invite this join answers, or null. */
+    invite: String?,
     private val sendBytes: (data: ByteArray) -> Unit,
     private val onEvent: (type: String, detail: String) -> Unit,
 ) : WebOnline(CongklakGame.initialState(2, Random.Default)) {
@@ -403,7 +431,7 @@ class WebRoom(
 
     // Released hosts drop a hello with a platform they don't know, so a browser says the
     // phone system it is closest to.
-    private val join = GuestJoin(transport, name, if (apple) Platform.IOS else Platform.ANDROID, token, avatar)
+    private val join = GuestJoin(transport, name, if (apple) Platform.IOS else Platform.ANDROID, token, avatar, wire(loadout))
     private var session: GuestSession<CongklakState, CongklakMove>? = null
     private var hostHere = false
     private var wasLost = false
@@ -411,6 +439,7 @@ class WebRoom(
     private var sent = false
 
     init {
+        join.invite = invite
         join.onRejected = { onEvent("rejected", it) }
         join.onGame = { game, _ -> if (game == CongklakGame.id) take() else onEvent("game", game) }
     }
@@ -420,6 +449,8 @@ class WebRoom(
     val connected: Boolean get() = hostHere
     override val people: List<PlayerInfo> get() = session?.players.orEmpty()
     override val started: Boolean get() = session?.state != null
+    /** Told in the lobby only: a page that rejoins a running game has to remember it. */
+    override val ranked: Boolean get() = session?.lobbyRanked == true && people.none { it.bot }
     /** Keep it to take the same seat back. */
     val token: String? get() = session?.rejoinToken ?: join.rejoinToken
 
@@ -428,10 +459,7 @@ class WebRoom(
         session = guest
         guest.relayed = true
         guest.onRejected = { onEvent("rejected", it) }
-        guest.onLobby = { players ->
-            // A ranked game needs an account.
-            onEvent(if (guest.lobbyRanked && players.none { it.bot }) "ranked" else "lobby", "")
-        }
+        guest.onLobby = { onEvent("lobby", "") }
         guest.onState = { state ->
             sent = false
             deliver(state, guest.lastSeat, guest.lastMove)

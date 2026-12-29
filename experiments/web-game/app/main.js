@@ -1,17 +1,23 @@
-import { WebBoard, WebHost, WebLocal, WebRoom } from "@rules";
+import { rankedReport, WebBoard, WebHost, WebLocal, WebRoom } from "@rules";
 import { Board } from "./board.js";
 import { FULL, HOST_GONE, NO_ROOM, OFFLINE, RelaySocket, Search } from "./relay.js";
 import { Die, paintRing, THROW_MS } from "./dice.js";
 import { bubble, buildEmotes, face, paintFace, qrSvg } from "./people.js";
+import { make, text } from "./dom.js";
 import { t } from "./strings.js";
 import * as account from "./account.js";
 import * as audio from "./audio.js";
+import * as friends from "./friends.js";
+import * as panel from "./panel.js";
+import * as stars from "./stars.js";
 
 // Same timing as the apps.
 const PICKUP_MS = 260, SOW_MS = 170, SETTLE_MS = 320, REST_MS = 280, BOT_PAUSE_MS = 1200;
 const LANDED_MS = 500, FIRST_TURN_MS = 1500, TURN_S = 15, AUTO_MS = 800, HOST_WAIT_S = 15;
 // A host's guests say hello again within this after its link is back; a found player comes within the other.
 const RESUME_SETTLE_MS = 2500, FOUND_WAIT_MS = 20_000;
+// The other seat of a ranked game has 20 s to report the same result; ask again until then.
+const REPORT_MS = 3000, REPORTS = 7;
 const BOT_AVATAR = "e9-3"; // The robot.
 const APPLE = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
 const MODES = ["computer", "pass", "online"];
@@ -20,7 +26,7 @@ const LEVELS = ["EASY", "NORMAL", "HARD"];
 const SEAT_COLORS = ["#d64b3c", "#3f7fd0"];
 const LEVEL_KEY = "krida.congklak.level", NAME_KEY = "krida.name", SEAT_KEY = "krida.room";
 const SEAT_AGE_MS = 60 * 60_000; // As SavedRoom.MAX_AGE_MS in shared/.
-const CARDS = ["gate", "menu", "join", "room", "dice", "result"];
+const CARDS = ["gate", "menu", "panel", "join", "room", "dice", "result"];
 
 const rules = WebBoard.getInstance();
 const HOLES = rules.holes;
@@ -43,12 +49,13 @@ let timer = 0;       // turn countdown
 let seconds = 0;
 let notice = "";
 let pits = [];
+let unrewarded = false; // a game went on here and its end has not been counted yet
 /** The signed-in player, or null: then only the room in [invite] is open. */
 let user = null;
 /** The room whose link opened this page, or "". */
 let invite = rules.parseRoom(query.get("room") ?? "") ?? "";
 let mode = MODES.includes(localStorage.getItem(MODE_KEY)) ? localStorage.getItem(MODE_KEY) : "computer";
-const options = { afterStore: true, storeNext: false, publicRoom: false };
+const options = { afterStore: true, storeNext: false, publicRoom: false, ranked: false };
 try { Object.assign(options, JSON.parse(localStorage.getItem(OPTIONS_KEY))); } catch { /* Defaults. */ }
 let level = LEVELS.includes(localStorage.getItem(LEVEL_KEY)) ? localStorage.getItem(LEVEL_KEY) : "NORMAL";
 
@@ -61,10 +68,13 @@ const texts = {
   "join-title": t.roomTitle, "code-label": t.code, "name-label": t.name, "join-cancel": t.cancel, "join-go": t.join,
   "room-retry": t.retry, "room-app": t.openApp, 
   "gate-title": t.gate, "gate-detail": t.gateDetail, google: t.google, apple: t.apple, "sign-out": t.signOut, "join-account": t.withAccount,
+  "to-shop": text("shop_open"), "to-friends": text("account_friends"), ask: text("invite_friends"), "room-account": t.withAccount,
+  "invited-no": text("invite_not_now"), "invited-yes": t.join,
   "to-menu": t.menu, again: t.replay, "rules-title": t.rules, "rules-close": t.close,
 };
-for (const [id, text] of Object.entries(texts)) $(id).textContent = text;
-for (const [id, text] of [["back", t.back], ["help", t.rules], ["sound", t.sound], ["hint", t.hint], ["emote", t.emote], ["autopilot", t.autopilot], ["qr", t.qr]]) $(id).setAttribute("aria-label", text);
+for (const [id, words] of Object.entries(texts)) $(id).textContent = words;
+for (const [id, words] of [["back", t.back], ["panel-back", t.panelBack], ["help", t.rules], ["sound", t.sound], ["hint", t.hint], ["emote", t.emote], ["autopilot", t.autopilot], ["qr", t.qr]]) $(id).setAttribute("aria-label", words);
+const OPTION_NAMES = { afterStore: t.afterStore, storeNext: t.storeNext, publicRoom: t.publicRoom, ranked: text("room_ranked") };
 /** Radio buttons as one segmented control. */
 function segments(root, name, choices, picked, pick) {
   root.replaceChildren(...choices.map((choice) => {
@@ -75,8 +85,8 @@ function segments(root, name, choices, picked, pick) {
 }
 segments($("levels"), "level", LEVELS, level, (name) => { level = name; localStorage.setItem(LEVEL_KEY, name); });
 segments($("modes"), "mode", MODES, mode, (name) => { mode = name; localStorage.setItem(MODE_KEY, name); paintMenu(); });
-for (const key of ["afterStore", "storeNext", "publicRoom"]) {
-  const chip = make("button", { type: "button", id: `option-${key}`, textContent: t[key] });
+for (const key of Object.keys(OPTION_NAMES)) {
+  const chip = make("button", { type: "button", id: `option-${key}`, textContent: OPTION_NAMES[key] });
   chip.onclick = () => {
     options[key] = !options[key];
     localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
@@ -92,11 +102,25 @@ function paintMenu(tapped = "afterStore") {
   $("level-field").hidden = mode !== "computer";
   $("start").hidden = online;
   $("online").hidden = !online;
-  for (const key of ["afterStore", "storeNext", "publicRoom"]) $(`option-${key}`).setAttribute("aria-pressed", String(options[key]));
-  $("option-publicRoom").hidden = !online;
-  if (tapped === "publicRoom" && !online) tapped = "afterStore";
+  for (const key of Object.keys(OPTION_NAMES)) $(`option-${key}`).setAttribute("aria-pressed", String(options[key]));
+  for (const key of ["publicRoom", "ranked"]) $(`option-${key}`).hidden = !online;
+  if (["publicRoom", "ranked"].includes(tapped) && !online) tapped = "afterStore";
   const about = tapped === "publicRoom" ? "public" : tapped;
-  $("option-hint").textContent = t[about + (options[tapped] ? "On" : "Off")];
+  $("option-hint").textContent = tapped === "ranked" ? text(options.ranked ? "room_ranked_detail" : "room_casual_detail") : t[about + (options[tapped] ? "On" : "Off")];
+}
+
+/** The player's level and stars, looks on the board and reactions, after any change. */
+function paintPlayer() {
+  const player = user && stars.player();
+  $("mine").hidden = !player;
+  board?.setSkin(player?.boardId ?? "congklak_board_teak", player?.seedsId ?? "congklak_seeds_classic");
+  buildEmotes($("emotes"), player?.emotes() ?? rules.emotes(), (id) => { table?.emote(id); showPicker(false); });
+  if (!player) return;
+  $("to-progress").textContent = `${text("progress_level_short", player.level)} · ★ ${player.stars}`;
+  $("to-progress").classList.toggle("ready", player.missions(stars.today()).some((goal) => goal.count >= goal.target && !goal.done));
+  $("to-progress").setAttribute("aria-label", `${text("progress_title")} · ${$("to-progress").textContent}`);
+  paintFace($("account-face"), myAvatar(), player.frame);
+  panel.refresh();
 }
 
 function openRules() {
@@ -109,16 +133,12 @@ function openRules() {
 }
 $("name").value = localStorage.getItem(NAME_KEY) ?? "";
 
-function make(tag, props = {}, ...children) {
-  const el = Object.assign(document.createElement(tag), props);
-  el.append(...children);
-  return el;
-}
-
 /** Shows one card, or none. */
 function card(name) {
   for (const id of CARDS) $(id).hidden = id !== name;
   if (name !== "dice") { die.stop(); clearTimeout(calling); }
+  if (name !== "panel") panel.close();
+  paintInvite();
 }
 
 // —— Board ——
@@ -179,6 +199,8 @@ function draw() {
 const passing = () => !room && table.pass;
 const nameOf = (seat) => (passing() ? [t.p1, t.p2][seat] : seat === table.me ? t.you : room ? table.nameOf(seat) : t.bot);
 const avatarOf = (seat) => (room ? table.avatarOf(seat) : passing() ? null : seat === table.me ? myAvatar() : BOT_AVATAR);
+const frameOf = (seat) => (room && seat !== table.me ? table.frameOf(seat) : seat === table.me && !passing() ? stars.player()?.frame : "") || "";
+const myLoadout = () => stars.player()?.loadout() ?? null;
 const myAvatar = () => (user ? rules.wireAvatar(user.avatar ?? null, user.id ?? "", user.picture ?? null) ?? null : null);
 
 function status() {
@@ -202,7 +224,7 @@ function status() {
     const pill = $(id), part = (selector) => pill.querySelector(selector);
     pill.style.setProperty("--seat", SEAT_COLORS[seat]);
     pill.classList.toggle("active", seat === active);
-    paintFace(part(".face"), avatarOf(seat));
+    paintFace(part(".face"), avatarOf(seat), frameOf(seat));
     part("b").textContent = nameOf(seat) + (!room && !passing() && seat !== me ? ` · ${t[table.level]}` : "");
     part(".line").textContent = line(seat);
     paintRing(part(".ring"), table.isLocal(seat) && seat === table.turn && !table.opening ? seconds : 0, TURN_S);
@@ -246,6 +268,7 @@ function begin(next) {
   card(null);
   $("hud").hidden = false;
   $("stage").classList.add("playing");
+  inbox.status(true);
   layout();
   draw();
   table.onUpdate = drain;
@@ -258,6 +281,8 @@ function endGame() {
   stopTimer();
   if (table) table.onUpdate = null;
   table = null;
+  unrewarded = false;
+  inbox.status(false);
   busy = null;
   $("hud").hidden = true;
   for (const id of ["rules", "leave"]) $(id).close();
@@ -284,7 +309,11 @@ async function drain() {
     await wait(pit < 0 ? PICKUP_MS : SOW_MS);
   }
   if (move.steps) await wait(SETTLE_MS);
-  if (table.settle() && move.captured) { audio.play("capture"); audio.say("shoot"); }
+  if (table.settle() && move.captured) {
+    audio.play("capture");
+    audio.say("shoot");
+    if (move.seat === table.me && !passing()) stars.captured();
+  }
   draw();
   if (move.die) {
     showDice(move.seat, move.die);
@@ -309,6 +338,7 @@ async function drain() {
 function idle() {
   status();
   if (table.finished) return finish();
+  unrewarded = true;
   if (table.opening) showDice();
   clearTimeout(botTimer);
   if (table.isLocal(table.turn)) return startTimer();
@@ -357,13 +387,46 @@ function finish() {
   if ($("result").hidden) {
     audio.play(lead < 0 && !passing() ? "lose" : "win");
     if (!lead) audio.say("draw"); else if (!passing()) audio.say(lead > 0 ? "win" : "lose");
+    $("result-reward").textContent = $("result-ranked").textContent = "";
     card("result");
+    // Only a game played here counts, not a finished one a reload finds again.
+    if (unrewarded && !passing()) reward(lead);
+    unrewarded = false;
   }
   $("result-title").textContent = passing() && lead ? t.wins(nameOf(table.winner)) : lead > 0 ? t.win : lead < 0 ? t.wins(nameOf(1 - table.me)) : t.draw;
   $("result-detail").textContent = passing() ? `${nameOf(0)} ${mine} · ${nameOf(1)} ${theirs}` : lead > 0 ? t.ahead(mine, lead) : lead < 0 ? t.behind(mine, -lead) : t.even(mine);
   $("result-note").textContent = !room || room.host ? "" : room.over || !table.connected ? t.lost : t.waitAgain;
   $("again").hidden = !!room && !room.host;
   $("to-menu").textContent = room ? t.leaveRoom : t.menu;
+}
+
+/** Counts the finished game: XP and stars as in the apps, and the rating of a ranked room. */
+function reward(lead) {
+  const got = user && stars.finish(lead > 0, !!room);
+  if (got) {
+    $("result-reward").textContent = [`+${got.xp} XP`, got.stars && `+${got.stars} ★`, got.missionReady && text("progress_mission_chip", rules.missionStars),
+      got.level && text("progress_level_up", got.level)].filter(Boolean).join(" · ");
+  }
+  if (room?.ranked) report(room, rankedReport(room.code, table.me, lead > 0, !lead));
+}
+
+/** Tells the relay who won; it rates the game once both seats said the same. */
+async function report(here, body) {
+  // One rating per room, and none once a computer took over a seat.
+  const counts = !here.reported && ![0, 1].some((seat) => here.table.isBot(seat));
+  here.reported = true;
+  saveSeat(here);
+  const game = run;
+  const say = (words) => { if (run === game && table?.finished) $("result-ranked").textContent = words; };
+  if (counts) say(text("ranked_pending"));
+  for (let i = 0; counts && i < REPORTS; i++) {
+    if (i) await new Promise((done) => setTimeout(done, REPORT_MS));
+    const answer = await account.call("POST", "/v1/ranked/report", body);
+    const { status, tier, rating, delta } = answer.status === 200 ? JSON.parse(answer.body) : { status: "pending" };
+    if (status === "applied") return say(text("ranked_result", text(`ranked_${tier}`), rating, delta));
+    if (status !== "pending") break;
+  }
+  say(text("ranked_not_counted"));
 }
 
 // —— Dice-off ——
@@ -406,6 +469,12 @@ const savedSeat = () => {
   } catch { return null; }
 };
 
+/** Keeps a guest's seat for a reload, and what the lobby said about the room. */
+function saveSeat(here) {
+  if (here.host || !here.table?.token) return;
+  localStorage.setItem(SEAT_KEY, JSON.stringify({ code: here.code, token: here.table.token, at: Date.now(), ranked: here.ranked, reported: here.reported }));
+}
+
 /** The join form. Without an account it is for the invited room only: no code to type. */
 function openJoin(code = "") {
   $("code").value = code;
@@ -420,11 +489,11 @@ function openJoin(code = "") {
   (user ? $(code ? "join-go" : "code") : $("name")).focus();
 }
 
-function joinRoom(code, name, reservation = "") {
-  const seat = savedSeat();
-  const here = room = { code, name, socket: null, table: null, ticker: 0, lostAt: 0, over: false };
+function joinRoom(code, name, reservation = "", inviteId = null) {
+  const saved = savedSeat(), seat = saved?.code === code ? saved : null;
+  const here = room = { code, name, socket: null, table: null, ticker: 0, lostAt: 0, over: false, ranked: !!seat?.ranked, reported: !!seat?.reported };
   const mine = (run) => (...args) => { if (room === here) run(...args); };
-  here.table = new WebRoom(name, APPLE, seat?.code === code ? seat.token : null, myAvatar(),
+  here.table = new WebRoom(name, APPLE, seat?.token ?? null, myAvatar(), myLoadout(), inviteId,
     (bytes) => here.socket.send(bytes), mine(onRoomEvent));
   here.table.onUpdate = mine(() => begin(here.table)); // The first state starts the board.
   here.socket = new RelaySocket(`${relay}/v1/rooms/${code}?role=guest${reservation && `&reservation=${reservation}`}`, {
@@ -444,15 +513,15 @@ function joinRoom(code, name, reservation = "") {
 function hostRoom(code = rules.newRoom(), found = null) {
   if (!user) return showGate();
   const name = user.name || t.player;
-  const here = room = { code, name, host: true, found, socket: null, table: null, ticker: 0, lostAt: 0, over: false, open: false };
+  const here = room = { code, name, host: true, found, socket: null, table: null, ticker: 0, lostAt: 0, over: false, open: false, ranked: options.ranked, reported: false, sent: new Map() };
   const mine = (run) => (...args) => { if (room === here) run(...args); };
-  here.table = new WebHost(name, APPLE, myAvatar(), code, found ? true : options.afterStore, found ? false : options.storeNext,
+  here.table = new WebHost(name, APPLE, myAvatar(), code, found ? true : options.afterStore, found ? false : options.storeNext, here.ranked, myLoadout(),
     (peer, bytes) => here.socket?.send(bytes, peer), mine(onHostEvent));
   here.table.onUpdate = mine(() => begin(here.table));
-  const key = crypto.randomUUID().replaceAll("-", "");
+  const key = here.key = crypto.randomUUID().replaceAll("-", "");
   const isPublic = !found && options.publicRoom ? 1 : 0;
   let settle = 0;
-  here.socket = new RelaySocket(`${relay}/v1/rooms/${code}?role=host&key=${key}&game=congklak&seats=2&public=${isPublic}&ranked=0`, {
+  here.socket = new RelaySocket(`${relay}/v1/rooms/${code}?role=host&key=${key}&game=congklak&seats=2&public=${isPublic}&ranked=${here.ranked ? 1 : 0}`, {
     open: mine(() => {
       here.socket.status(here.table.started);
       if (here.open) settle = setTimeout(mine(() => { here.table.linkSettled(); here.lostAt = 0; notice = ""; onHostEvent("players"); }), RESUME_SETTLE_MS);
@@ -481,7 +550,47 @@ function showLobby() {
   if (!room?.host || table) return;
   if (!room.open || room.lostAt) return showRoom(room.open ? t.reconnecting : t.creating, `Room ${room.code}`);
   if (room.found) return showRoom(t.found, t.foundDetail);
-  showRoom(t.hosting, room.table.canStart ? t.hostFull : t.hostWait, { players: roomPlayers(), invite: true, start: true });
+  $("ask").hidden = room.table.canStart || !!room.friends;
+  showRoom(t.hosting, (room.table.canStart ? t.hostFull : t.hostWait) + (room.ranked ? ` · ${text("room_ranked")}` : ""), { players: roomPlayers(), invite: true, start: true, friends: true });
+  paintAsk();
+}
+
+/** The host's friends with an Invite button, once asked for. */
+function paintAsk() {
+  const here = room;
+  if (!here?.friends || here.table.canStart) return $("room-friends").replaceChildren();
+  const joined = here.table.joinedInvites();
+  $("room-friends").replaceChildren(...here.friends.map((friend) => {
+    const sent = here.sent.get(friend.id), name = friend.name || t.player;
+    const row = make("li", {}, face(friend.avatar), make("span", {}, make("b", { textContent: name })));
+    if (sent && (sent.id && joined.includes(sent.id) || sent.until > performance.now())) {
+      row.append(make("small", { textContent: text(joined.includes(sent.id) ? "invite_joined" : "invite_sent") }));
+      return row;
+    }
+    const button = make("button", { className: "primary", textContent: text("invite_action") });
+    button.setAttribute("aria-label", `${text("invite_action")} ${name}`);
+    button.onclick = async () => {
+      button.disabled = true;
+      const done = await friends.invite(friend.id, here.code, here.key);
+      if (room !== here || table) return;
+      if (done) here.sent.set(friend.id, done); else $("room-detail").textContent = text("invite_failed");
+      if (done) setTimeout(() => { if (room === here && !table) paintAsk(); }, done.until - performance.now());
+      paintAsk();
+    };
+    row.append(button);
+    return row;
+  }));
+}
+
+async function askFriends() {
+  const here = room;
+  $("ask").disabled = true;
+  const found = await friends.list();
+  $("ask").disabled = false;
+  if (room !== here || table) return;
+  if (!found?.friends.length) { $("room-detail").textContent = text(found ? "invite_no_friends" : "account_failed"); return; }
+  here.friends = found.friends;
+  showLobby();
 }
 
 function onHostEvent(type, detail) {
@@ -504,7 +613,7 @@ function findPlayer() {
   if (!user) return showGate();
   room = null;
   audio.startAudio();
-  const here = search = new Search(relay, {
+  const here = search = new Search(relay, options.ranked, {
     alone: () => { if (!room) showRoom(t.alone, t.aloneDetail, { solo: true }); },
     host: (code) => hostRoom(code, here),
     guest: (code, reservation) => { search = null; joinRoom(code, user.name || t.player, reservation); },
@@ -527,7 +636,7 @@ function failSearch() {
 }
 
 const roomPlayers = () => room.table.names().map((name, seat) =>
-  ({ name: seat === room.table.me ? `${name} (${t.you.toLowerCase()})` : name, avatar: room.table.avatarOf(seat) }));
+  ({ name: seat === room.table.me ? `${name} (${t.you.toLowerCase()})` : name, avatar: room.table.avatarOf(seat), frame: room.table.frameOf(seat) }));
 
 function showEmote(detail) {
   const [seat, id] = detail.split(":");
@@ -540,10 +649,10 @@ function withRoom(code) {
   return url;
 }
 
-function showRoom(title, detail, { players = [], retry = false, app = false, invite = false, start = false, solo = false } = {}) {
+function showRoom(title, detail, { players = [], retry = false, app = false, invite = false, start = false, solo = false, friends = false, signIn = false } = {}) {
   $("room-title").textContent = title;
   $("room-detail").textContent = detail;
-  $("room-players").replaceChildren(...players.map(({ name, avatar }) => make("li", {}, face(avatar), make("span", { textContent: name }))));
+  $("room-players").replaceChildren(...players.map(({ name, avatar, frame }) => make("li", {}, face(avatar, frame), make("span", { textContent: name }))));
   $("room-leave").textContent = !room ? (retry ? t.menu : t.cancel) : (retry || app) && user ? t.menu : t.leaveRoom;
   $("invite").hidden = !invite;
   if (invite && $("room-code").textContent !== room.code) {
@@ -556,16 +665,20 @@ function showRoom(title, detail, { players = [], retry = false, app = false, inv
   $("room-solo").hidden = !solo;
   $("room-retry").hidden = !retry;
   $("room-app").hidden = !app;
+  $("room-account").hidden = !signIn;
+  if (!friends) { $("ask").hidden = true; $("room-friends").replaceChildren(); }
   if (app) $("room-app").href = `krida://join?room=${room.code}`;
   card("room");
 }
 
 function onRoomEvent(type, detail) {
-  if (room.table.token) localStorage.setItem(SEAT_KEY, JSON.stringify({ code: room.code, token: room.table.token, at: Date.now() }));
+  if (type === "lobby") room.ranked = room.table.ranked;
+  saveSeat(room);
   switch (type) {
     case "lobby":
       room.lostAt = 0;
-      return showRoom(t.inRoom, `${t.roomHost(room.code, room.table.nameOf(0))} · ${t.waitStart}`,
+      if (room.ranked && !user) return failRoom(t.ranked, t.rankedDetail, { signIn: true });
+      return showRoom(t.inRoom, `${t.roomHost(room.code, room.table.nameOf(0))}${room.ranked ? ` · ${text("room_ranked")}` : ""} · ${t.waitStart}`,
         { players: roomPlayers() });
     case "emote": return showEmote(detail);
     case "rejected": {
@@ -573,7 +686,6 @@ function onRoomEvent(type, detail) {
       return failRoom(t[key], t[`${key}Detail`], { retry: true });
     }
     case "game": return failRoom(t.otherGame, t.otherGameDetail, { app: true });
-    case "ranked": return failRoom(t.ranked, t.rankedDetail, { app: true });
     case "lost":
       room.lostAt = performance.now();
       stopTimer();
@@ -648,12 +760,37 @@ function home() {
     board.setSeeds(WebLocal.create(null, true, false).targets());
   }
   layout();
+  paintPlayer();
   if (!user) return showGate();
   history.replaceState(null, "", withRoom(null));
   $("account").textContent = user.name || t.player;
-  paintFace($("account-face"), myAvatar());
+  paintFace($("account-face"), myAvatar(), stars.player()?.frame);
   paintMenu();
   card("menu");
+}
+
+// —— Invites from friends ——
+
+const inbox = new friends.Inbox((next) => { invited = next; paintInvite(); });
+let invited = null;
+
+/** Over the menus only, as in the apps. */
+function paintInvite() {
+  const menus = ["menu", "panel"].some((id) => !$(id).hidden);
+  $("invited").hidden = !invited || !menus;
+  if (!invited) return;
+  const { from, code, game, players, seats } = invited;
+  paintFace($("invited").querySelector(".face"), from.avatar);
+  $("invited-title").textContent = text("invite_card_title", from.name || t.player);
+  $("invited-detail").textContent = text("invite_card_detail", panel.gameTitle(game), code, players, seats);
+}
+
+function answerInvite(join) {
+  const { id, code } = invited;
+  inbox.dismiss(id);
+  if (!join) return;
+  audio.startAudio();
+  joinRoom(code, user.name || t.player, "", id);
 }
 
 // —— Who may play what (docs/web-game.md, "Who can play") ——
@@ -673,6 +810,8 @@ async function enter() {
   } catch (e) {
     error = account.explain(e);
   }
+  if (user) { stars.open(user, paintPlayer); inbox.listen(); }
+  paintPlayer();
   invite ||= account.takeRoom();
   if (invite) history.replaceState(null, "", withRoom(invite));
   if (error) showGate(error);
@@ -721,7 +860,14 @@ $("leave-no").onclick = () => $("leave").close();
 $("leave-yes").onclick = home;
 $("hint").onclick = () => { hinted = table.hint(); status(); };
 $("emote").onclick = () => showPicker($("emotes").hidden);
-buildEmotes($("emotes"), (id) => { table?.emote(id); showPicker(false); });
+$("to-progress").onclick = () => panel.open("progress", () => card("panel"));
+$("to-shop").onclick = () => panel.open("shop", () => card("panel"));
+$("to-friends").onclick = () => panel.open("friends", () => card("panel"));
+$("panel-back").onclick = () => { if (!panel.back()) card("menu"); };
+$("ask").onclick = askFriends;
+$("invited-no").onclick = () => answerInvite(false);
+$("invited-yes").onclick = () => answerInvite(true);
+$("room-account").onclick = () => showGate();
 addEventListener("beforeunload", (event) => {
   if (room?.host && room.socket && room.table.names().length > 1) event.preventDefault();
 });
@@ -746,7 +892,7 @@ $("room-retry").onclick = () => {
 for (const id of ["room-leave", "to-menu", "back"]) $(id).onclick = leaveTable;
 $("gate-room").onclick = () => openJoin(invite);
 $("join-account").onclick = () => showGate();
-$("sign-out").onclick = async () => { user = null; invite = ""; history.replaceState(null, "", withRoom(null)); home(); await account.signOut(); };
+$("sign-out").onclick = async () => { user = null; invite = ""; stars.close(); inbox.stop(); history.replaceState(null, "", withRoom(null)); home(); await account.signOut(); };
 account.buttons($("gate"), () => invite, enter, (text) => { $("gate-error").textContent = text; });
 $("dice-throw").onclick = () => { audio.play("tap"); act(0); };
 $("sound").onclick = () => { audio.toggleMuted(); paintSound(); };
