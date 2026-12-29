@@ -164,15 +164,17 @@ function paintMenu(tapped = game.options[0].key) {
   $("level-field").hidden = mode !== "computer";
   $("start").hidden = online;
   $("online").hidden = !online;
+  const fixed = rulesFor(options.players);
   for (const chip of $("options").children) {
     const key = chip.id.slice("option-".length);
-    chip.setAttribute("aria-pressed", String(options[key]));
+    chip.setAttribute("aria-pressed", String(fixed[key]));
+    chip.disabled = !(game.fix?.({ ...options, [key]: true }, options.players)[key] ?? true); // Not with this many players.
     chip.hidden = !online && ROOM_OPTIONS.some((option) => option.key === key);
   }
   $("options").hidden = [...$("options").children].every((chip) => chip.hidden);
   const all = [...game.options, ...(online ? ROOM_OPTIONS : [])];
   const about = all.find(({ key }) => key === tapped) ?? all[0];
-  $("option-hint").textContent = about.hint(rulesFor(options.players)[about.key]);
+  $("option-hint").textContent = about.hint(fixed[about.key]);
 }
 
 /** The player's level and stars, looks on the board and reactions, after any change. */
@@ -191,7 +193,7 @@ function paintPlayer() {
 
 function openRules() {
   // A room's rules are its host's.
-  const words = game.rules(!table ? options : { ...standard(), ...link.playing });
+  const words = game.rules(!table ? rulesFor(options.players) : { ...standard(), ...game.unsaid, ...link.playing });
   $("rules-list").replaceChildren(...words.map((rule) => make("li", { textContent: rule })));
   $("rules").show();
 }
@@ -254,6 +256,7 @@ const ui = {
   avatar: avatarOf,
   /** Plays what [move] does, if it may. */
   act,
+  leave: () => leaveTable(),
   /** The view let the next seat go on. */
   resume: () => { if (table && !busy) idle(); },
   /** Waits; never resolves once the game was left, so nothing runs after it. */
@@ -439,9 +442,10 @@ function finish() {
     if (unrewarded && !shared) reward(won, places);
     unrewarded = false;
   }
-  $("result-title").textContent = draw ? t.draw : won && !shared ? t.win : t.wins(nameOf(places.indexOf(1)));
+  $("result-title").textContent = view.heading?.() || (draw ? t.draw : won && !shared ? t.win : t.wins(nameOf(places.indexOf(1))));
   $("result-detail").textContent = view.detail();
-  $("result-places").replaceChildren(...(places.length < 3 ? [] : places.map((place, seat) => ({ place, seat })).sort((a, b) => a.place - b.place).map(({ place, seat }) =>
+  $("result-score").replaceChildren(...(view.score ? [view.score()] : []));
+  $("result-places").replaceChildren(...(view.score || places.length < 3 ? [] : places.map((place, seat) => ({ place, seat })).sort((a, b) => a.place - b.place).map(({ place, seat }) =>
     make("li", {}, make("b", { textContent: place }), face(avatarOf(seat), link.frameOf(seat)), make("span", { textContent: nameOf(seat) }), make("small", { textContent: view.best?.(seat) ?? "" })))));
   $("result-note").textContent = !room || room.host ? "" : room.over || !link.connected ? t.lost : t.waitAgain;
   $("again").hidden = !!room && !room.host;

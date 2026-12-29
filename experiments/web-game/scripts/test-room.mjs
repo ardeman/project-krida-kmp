@@ -1,7 +1,7 @@
 // Plays the browser's guest against the apps' HostSession in memory. Run `npm run rules` first.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rankedReport, TestHost, WebBalokBoard, WebHost, WebKrida, WebLocal, WebPlayer, WebRoom } from "../build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs";
+import { rankedReport, TestHost, WebBalokBoard, WebGapleTable, WebHost, WebKrida, WebLocal, WebPlayer, WebRoom } from "../build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs";
 
 const text = (value) => new Int8Array(new TextEncoder().encode(JSON.stringify(value)));
 
@@ -351,6 +351,88 @@ test("balok: own lines count for the mission, and bought pieces change the block
   const shapes = WebBalokBoard.getInstance();
   assert.equal(player.balokId, "balok_classic");
   assert.notDeepEqual([...shapes.tint(0, "balok_candy")], [...shapes.tint(0, "balok_classic")]);
+});
+
+test("gaple: local games end by the rules, one hand or a match, with drawing and partners", () => {
+  for (const [bots, options] of [[1, { draw: true }], [2, {}], [3, { partners: true }], [3, { match: true, partners: true }], [1, { match: true, draw: true }]]) {
+    const link = new WebLocal("gaple", JSON.stringify(options), ["Ayu"], ["B1", "B2", "B3"].slice(0, bots), "NORMAL", null, null), { table } = link;
+    let hands = 1;
+    for (let i = 0; i < 5000 && !table.finished; i++) {
+      show(link);
+      if (table.roundOver && !table.finished) {
+        assert.ok(table.match && !table.canAct && table.ticks);
+        assert.equal(table.hostWait, 15000);
+        hands++;
+        table.hostAct();
+      } else if (table.canAct) {
+        // Every tile offered goes down, on each end the page may ask for.
+        const tile = table.playable()[0], ends = [...table.choices(tile)];
+        assert.ok(ends.length === 0 || ends.length === 2);
+        assert.ok(table.play(tile, ends[0] ?? -1));
+      } else if (!table.finished) table.hostAct();
+      show(link);
+      for (let seat = 1; seat < table.seats; seat++) assert.equal(table.hand(seat).length, table.roundOver ? table.count(seat) : 0);
+      assert.equal(new Set([...table.line(), ...table.hand(0)]).size, table.line().length + table.hand(0).length);
+    }
+    assert.ok(table.finished && !table.canAct);
+    assert.ok(table.match ? hands > 1 && Math.max(...[...Array(table.seats).keys()].map((s) => table.score(s))) >= 250 : hands === 1);
+    const places = [...table.places()];
+    assert.equal(places.filter((place) => place === 1).length, options.partners ? 2 : 1);
+    if (options.partners) assert.deepEqual(places.slice(0, 2), places.slice(2));
+  }
+});
+
+test("gaple on one screen keeps every hand face down until the next person takes over", () => {
+  const link = new WebLocal("gaple", "{}", ["P1", "P2", "P3"], [], "EASY", null, null), { table } = link;
+  let covers = 0;
+  for (let i = 0; i < 200 && !table.finished; i++) {
+    if (table.covered) {
+      covers++;
+      assert.ok(!table.canAct && [0, 1, 2].every((seat) => table.hand(seat).length === 0));
+      table.take();
+    }
+    assert.equal(table.viewer, table.turn);
+    assert.equal(table.hand(table.turn).length, table.count(table.turn));
+    assert.ok(table.timeOut(false));
+    show(link);
+  }
+  assert.ok(table.finished && covers > 0);
+});
+
+test("a gaple match in a room: guests never get another hand, and all see the same scores", () => {
+  const guests = new Map(), seen = [];
+  const host = new WebHost("gaple", JSON.stringify({ match: true, partners: false, draw: true }), 3, "Ayu", true, null, null, "ABC234", true,
+    (peer, bytes) => {
+      seen.push([peer, JSON.parse(new TextDecoder().decode(bytes))]);
+      for (const [id, guest] of guests) if (peer === 0 || peer === id) guest.message(bytes);
+    }, () => {});
+  for (const id of [1, 2]) {
+    const guest = new WebRoom(`G${id}`, false, null, null, null, null, (bytes) => host.message(id, bytes), () => {});
+    guests.set(id, guest);
+    host.joined(id);
+    guest.hostConnected();
+  }
+  assert.deepEqual(JSON.parse(guests.get(1).options), { draw: true, match: true });
+  host.start();
+  const all = [host, ...guests.values()];
+  for (let i = 0; i < 5000 && !host.table.finished; i++) {
+    all.forEach(show);
+    if (host.table.roundOver) { if (!host.table.finished) host.table.hostAct(); continue; }
+    assert.ok(all.find(canAct).table.timeOut(true));
+  }
+  all.forEach(show);
+  const scores = ({ table }) => [0, 1, 2].map((seat) => table.score(seat));
+  for (const guest of guests.values()) {
+    assert.ok(guest.table.finished);
+    assert.deepEqual(scores(guest), scores(host));
+    assert.deepEqual([...guest.table.places()], [...host.table.places()]);
+  }
+  const states = seen.filter(([, message]) => message.state?.hands);
+  assert.ok(states.length > 20);
+  for (const [peer, { state }] of states) {
+    assert.ok(!state.aside?.length);
+    if (!state.roundOver) state.hands.forEach((hand, seat) => { if (seat !== peer) assert.equal(hand.length, 0); });
+  }
 });
 
 test("a room of four plays urut angka without telling guests the hidden numbers", () => {

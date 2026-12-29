@@ -5,6 +5,8 @@
 //   options    [{ key, label, value, standard?, hint(value), choices?: [[value, label]] }]; without choices
 //              an on/off chip; standard: what a player search uses when it is not value
 //   lobby(options), rules(options)   texts from the page's options, or a room's
+//   fix?(options, seats)             the options that work with this many players
+//   unsaid?    options a room's lobby means when it leaves them out, where that is not the standard
 //   backdrop(stage)                  shows the board behind the menu; returns its resize(width, height);
 //                                    an element of its own has the class "backdrop"
 //   dress(player)                    the player's cosmetics, or null
@@ -12,11 +14,13 @@
 //     layout(width, height), paint(): what is shown now, async play(step): shows a snapshot and settles it,
 //     idle?(): the next seat may act, tick?(seconds): of the countdown, refused?(reason): the host turned a move down,
 //     saysResult?: it tells who won itself,
+//     heading?(): the result's title or "", score?(): an element in place of its list of players,
 //     detail(): the result's line, bubble(seat): where a reaction shows, close()
 import { balok } from "./balok.js";
 import { congklak } from "./congklak.js";
+import { gaple } from "./gaple.js";
 import { kata } from "./kata.js";
 import { urut } from "./urut.js";
 
-export const games = [congklak, urut, kata, balok];
+export const games = [congklak, urut, kata, balok, gaple];
 export const gameOf = (id) => games.find((game) => game.id === id);

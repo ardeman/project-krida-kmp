@@ -135,6 +135,7 @@ class WebPlayer(account: String, progress: String?, cosmetics: String?, outbox: 
     val boardId: String get() = equipped(Cosmetics.Slot.CONGKLAK_BOARD)
     val seedsId: String get() = equipped(Cosmetics.Slot.CONGKLAK_SEEDS)
     val balokId: String get() = equipped(Cosmetics.Slot.BALOK_PIECES)
+    val gapleId: String get() = equipped(Cosmetics.Slot.GAPLE_TILES)
     val frame: String get() = css(Cosmetics.frameRgb(equipped(Cosmetics.Slot.FRAME)))
     fun emotes(): Array<String> = Emotes.forPack(equipped(Cosmetics.Slot.EMOTES)).map { it.id }.toTypedArray()
     /** For the `hello` of a room. */

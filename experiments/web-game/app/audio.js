@@ -15,17 +15,20 @@ import miss from "@res/raw/sfx_miss.m4a?url";
 import step from "@res/raw/sfx_step.m4a?url";
 import place from "@res/raw/sfx_place.m4a?url";
 import shatter from "@res/raw/sfx_shatter.m4a?url";
+import domino from "@res/raw/sfx_domino.m4a?url";
+import shuffle from "@res/raw/sfx_shuffle.m4a?url";
 import balok from "@res/raw/bgm_balok.m4a?url";
+import gaple from "@res/raw/bgm_gaple.m4a?url";
 import congklak from "@res/raw/bgm_congklak.m4a?url";
 import urut_angka from "@res/raw/bgm_urut_angka.m4a?url";
 import kata_berantai from "@res/raw/bgm_kata_berantai.m4a?url";
 import { lang } from "./strings.js";
 
-const files = { sow, store, capture, win, lose, die, turn, tap, card, link, out, peek, life, miss, step, place, shatter };
-const songs = { congklak, urut_angka, kata_berantai, balok }; // By game id.
-const VOLUME = { sow: 0.45, store: 0.6, die: 0.6, tap: 0.4, card: 0.7, link: 0.8, out: 0.8, peek: 0.7, life: 0.8, miss: 0.7, step: 0.45, place: 0.5, shatter: 0.9 };
+const files = { sow, store, capture, win, lose, die, turn, tap, card, link, out, peek, life, miss, step, place, shatter, domino, shuffle };
+const songs = { congklak, urut_angka, kata_berantai, balok, gaple }; // By game id.
+const VOLUME = { sow: 0.45, store: 0.6, die: 0.6, tap: 0.4, card: 0.7, link: 0.8, out: 0.8, peek: 0.7, life: 0.8, miss: 0.7, step: 0.45, place: 0.5, shatter: 0.9, domino: 0.6, shuffle: 0.7 };
 // Voice lines, by name: `your_turn` or `your_turn_en`.
-const spoken = import.meta.glob("@res/raw/vo_{your_turn,their_turn,shoot,win,lose,draw,dice_off,roll_again,die_1,die_2,die_3,die_4,die_5,die_6,urut_wrong,urut_time,urut_hint,kata_life,kata_out,kata_food,kata_animals,kata_plants,kata_places,kata_things,kata_jobs,kata_sports,kata_nature,line_clear,combo,no_room}{,_en}.m4a", { query: "?url", import: "default", eager: true });
+const spoken = import.meta.glob("@res/raw/vo_{your_turn,their_turn,shoot,win,lose,draw,dice_off,roll_again,die_1,die_2,die_3,die_4,die_5,die_6,urut_wrong,urut_time,urut_hint,kata_life,kata_out,kata_food,kata_animals,kata_plants,kata_places,kata_things,kata_jobs,kata_sports,kata_nature,line_clear,combo,no_room,domino,gaple_block,pass}{,_en}.m4a", { query: "?url", import: "default", eager: true });
 const lines = Object.fromEntries(Object.entries(spoken).map(([path, url]) => [path.match(/vo_(\w+)\.m4a/)[1], url]));
 const buffers = {};
 let voice = null;

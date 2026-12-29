@@ -290,6 +290,36 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
 @media (min-width: 700px) and (min-height: 700px) { .balok { --slot: 22px; } .tall .tray button { height: 120px; } }
 @media (prefers-color-scheme: dark) { .balok .target.line b { color: #f0b429; } .balok .target.notice b { color: #ff9d8f; } }
 
+/* —— Gaple: scores beside the table, buttons over the tiles the board draws —— */
+.gaple { flex: 1; min-height: 0; display: flex; padding-top: 8px; }
+.gaple .side { width: clamp(176px, 22vw, 240px); gap: 8px; justify-content: flex-start; }
+.gaple .seats { grid-template-columns: 1fr; gap: 6px; }
+.gaple .about { font-size: 12px; color: var(--muted); }
+.gaple .target { min-height: 54px; padding: 6px 12px; }
+.gaple .target div { min-height: 0; }
+.gaple .target b { font-size: 14px; }
+.gaple .target .notice { color: #b3261e; }
+.taps { position: absolute; inset: 0; }
+.taps button { position: absolute; padding: 0; background: none; border-radius: 8px; }
+.taps button:disabled { cursor: default; }
+.taps > button { border-radius: 50%; }
+.round-card { width: min(500px, calc(100% - 48px)); padding-block: 16px; }
+.cover .round-card h2 { margin-bottom: 8px; }
+.score { margin-bottom: 12px; }
+.score table { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-variant-numeric: tabular-nums; }
+.score th, .score td { padding: 5px 8px; font-size: 14px; font-weight: 800; text-align: right; }
+.score thead th { padding-block: 0; font-size: 12px; color: var(--muted); }
+.score tbody th { text-align: left; overflow-wrap: anywhere; }
+.score td:last-child { font-weight: 900; }
+.score .won > * { background: color-mix(in srgb, #f0b429 28%, transparent); }
+.score .won > :first-child { border-radius: 10px 0 0 10px; }
+.score .won > :last-child { border-radius: 0 10px 10px 0; }
+.score small { display: block; color: var(--muted); }
+.deal { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 10px; }
+.deal .ring:not(:empty) { width: 40px; height: 40px; }
+.chips button:disabled { opacity: 0.4; cursor: default; }
+@media (prefers-color-scheme: dark) { .gaple .target .notice { color: #ff9d8f; } }
+
 #result-places { display: grid; gap: 4px; list-style: none; padding: 0; margin: -6px 0 14px; }
 #result-places:empty { display: none; }
 #result-places li { display: flex; align-items: center; gap: 10px; padding: 3px 12px 3px 6px; border-radius: 12px; background: var(--chip); text-align: left; }
