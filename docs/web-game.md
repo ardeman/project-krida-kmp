@@ -62,11 +62,30 @@ The owner wants the browser to match the native apps (2026-12-30). The apps have
 1. **Congklak table and online rooms**: built, see above.
 2. **Account layer**: built, see "Account". Open: whether anything replaces ad rewards, and cups.
 3. **Games with a flat or simple board**: gaple, perang kapal, balok, urut, kata. Rules and bots come
-   from `shared/`; each needs its screen.
+   from `shared/`; each needs its screen. One step at a time, see "Stage 3 in steps".
 4. **Games with a 3D board**: ular tangga, ludo. Meshes come from `shared/` as Congklak's do.
 5. **Talking games**: werewolf, penyusup.
 
 Not possible in a browser: Bluetooth and Wi-Fi rooms, and store purchases.
+
+### Stage 3 in steps
+
+Each step ends with a game that plays against the computer and online, with stars and ranked rooms,
+and is committed on its own. The line counts are the iOS screens, as a measure of size.
+
+| Step | Work | iOS screen |
+|---|---|---|
+| 3a | Split the shared page from the board, a game picker, rooms with more than two players; then **Urut** | 822 |
+| 3b | **Kata** | 750 |
+| 3c | **Balok** | 1,291 |
+| 3d | **Gaple** | 1,431 |
+| 3e | **Perang kapal** | 1,497 |
+
+What 3a has to take apart: `app/main.js` holds the menu, room, invite, ranked and result code together with
+Congklak's pits, stores and dice-off. In `WebCongklak.kt`, `WebTable`, `WebOnline`, `WebHost` and `WebRoom`
+are written for `CongklakState` and two seats, and a room with another game is turned away
+(`join.onGame`). Urut goes first because its screen is among the smallest. Test Congklak again after the split:
+against the computer, in a room and ranked.
 
 ## Online rooms
 
