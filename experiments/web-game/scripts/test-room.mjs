@@ -1,7 +1,7 @@
 // Plays the browser's guest against the apps' HostSession in memory. Run `npm run rules` first.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rankedReport, TestHost, WebHost, WebKrida, WebLocal, WebPlayer, WebRoom } from "../build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs";
+import { rankedReport, TestHost, WebBalokBoard, WebHost, WebKrida, WebLocal, WebPlayer, WebRoom } from "../build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs";
 
 const text = (value) => new Int8Array(new TextEncoder().encode(JSON.stringify(value)));
 
@@ -303,6 +303,54 @@ test("kata berantai in a room: the host judges a guest's word and ends a silent 
   both.forEach(show);
   assert.deepEqual([host.table.lives(1), guest.table.lives(1), guest.table.ended, guest.table.endedSeat], [lives - 1, lives - 1, "miss", 1]);
   assert.ok([...guest.table.cues].some((cue) => cue.cue === "LIFE"));
+});
+
+test("balok: local games end, pieces only fit where the rules say, and a cleared line may play again", () => {
+  let cleared = 0;
+  for (const clearPlaysAgain of [false, true]) {
+    for (const level of ["EASY", "NORMAL", "HARD"]) {
+      const link = new WebLocal("balok", JSON.stringify({ clearPlaysAgain }), ["Ayu"], ["B1", "B2", "B3"], level, null, null), { table } = link;
+      assert.deepEqual([table.seats, table.clearPlaysAgain, table.opening], [4, clearPlaysAgain, true]);
+      playLocal(link, () => {
+        if (table.opening) return assert.equal(table.canPlace(0, 0, 0), false);
+        const lines = table.lastRows().length + table.lastCols().length;
+        cleared += lines;
+        if (lines && !table.finished && !table.isOut(table.lastSeat)) assert.equal(table.turn === table.lastSeat, clearPlaysAgain || table.seats - [0, 1, 2, 3].filter((s) => table.isOut(s)).length === 1);
+        if (table.canAct) assert.equal(table.place(0, -1, 0), false);
+      });
+      assert.deepEqual([...table.places()].sort(), [1, 2, 3, 4]);
+      const best = Math.max(...[0, 1, 2, 3].map((seat) => table.score(seat)));
+      assert.equal(table.score([...table.places()].indexOf(1)), best);
+    }
+  }
+  assert.ok(cleared > 0);
+});
+
+test("a room of three plays balok with the host's option, and all see the same board", () => {
+  const { host, join } = room("balok", 3);
+  const guests = [join(1), join(2, "Citra")];
+  assert.deepEqual(JSON.parse(guests[0].options), {}, "defaults are left out");
+  host.start();
+  for (let i = 0; i < 2000 && !host.finished; i++) {
+    guests.forEach(show);
+    assert.deepEqual([...guests[0].table.board()], [...guests[1].table.board()]);
+    const mover = guests.find(canAct);
+    if (mover) assert.ok(mover.table.timeOut(true)); else host.step();
+  }
+  guests.forEach(show);
+  assert.ok(host.finished && guests[0].table.finished);
+  assert.deepEqual([...guests[0].table.places()], [...guests[1].table.places()]);
+});
+
+test("balok: own lines count for the mission, and bought pieces change the blocks", () => {
+  const day = [...Array(60).keys()].map((n) => `2027-01-${String(n + 1).padStart(2, "0")}`)
+    .find((d) => new WebPlayer("p", null, null, null).missions(d).some((goal) => goal.id === "clear_line_2"));
+  const player = new WebPlayer("p", null, null, null);
+  player.clearedLines(2, day);
+  assert.equal(player.missions(day).find((goal) => goal.id === "clear_line_2").count, 2);
+  const shapes = WebBalokBoard.getInstance();
+  assert.equal(player.balokId, "balok_classic");
+  assert.notDeepEqual([...shapes.tint(0, "balok_candy")], [...shapes.tint(0, "balok_classic")]);
 });
 
 test("a room of four plays urut angka without telling guests the hidden numbers", () => {

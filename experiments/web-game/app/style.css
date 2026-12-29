@@ -257,6 +257,39 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
 .cover h2 { margin-bottom: 16px; }
 @media (prefers-color-scheme: dark) { .seats .hearts, .word .lost, .word .notice, .refusal { color: #ff9d8f; } }
 
+/* —— Balok: scores, the wood board and the tray of three pieces —— */
+.balok { --slot: 14px; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(170px, 1fr) 2fr minmax(110px, 1fr); gap: 10px 20px; padding-top: 10px; }
+.balok .seats { grid-template-columns: 1fr; }
+.balok .gone { opacity: 0.5; }
+.balok .target { min-height: 50px; padding: 5px 12px; }
+.balok .target div { min-height: 0; }
+.balok .target.line b { color: #a86a00; }
+.balok .target.notice b { color: #b3261e; }
+.tray { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; min-height: 0; }
+.tray button { display: grid; place-items: center; width: min(100%, 180px); flex: 0 1 120px; min-height: 0; padding: 0; border-radius: 12px; background: #6b3f24; border: 2px solid #8f552a; touch-action: none; cursor: grab; }
+.tray button:disabled { cursor: default; }
+.tray [aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.tray .lifted { opacity: 0.35; }
+.piece { display: grid; grid-auto-rows: var(--unit); grid-auto-columns: var(--unit); pointer-events: none; }
+.piece i { margin: 7%; border-radius: 14%; background: #c4925a; }
+.lift { position: fixed; left: 0; top: 0; z-index: 4; transform: translate(-50%, -50%); }
+.grid { position: absolute; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); }
+.wood .grid button { position: static; border-radius: 0; }
+.wood .grid .ghost { background: color-mix(in srgb, var(--seat) 55%, transparent); }
+.flash { --t: 520ms; position: absolute; display: grid; place-items: center; pointer-events: none; }
+.flash.row { inset: calc(var(--at) * 12.5%) 0 auto; height: 12.5%; }
+.flash.col { inset: 0 auto 0 calc(var(--at) * 12.5%); width: 12.5%; }
+.flash::before { content: ""; position: absolute; inset: 0; background: #f0b429; animation: flash var(--t) ease-out both; }
+.flash b { font-size: 18px; font-weight: 900; color: var(--by); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); animation: points var(--t) ease-in both; }
+@keyframes flash { from { opacity: 0.8; scale: 1.1; } to { opacity: 0; } }
+@keyframes points { 60% { opacity: 1; } to { opacity: 0; translate: 0 -30px; } }
+.tall .balok { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+.tall .balok .seats { grid-template-columns: 1fr 1fr; }
+.tall .tray { flex-direction: row; }
+.tall .tray button { flex: 1 1 0; height: 84px; }
+@media (min-width: 700px) and (min-height: 700px) { .balok { --slot: 22px; } .tall .tray button { height: 120px; } }
+@media (prefers-color-scheme: dark) { .balok .target.line b { color: #f0b429; } .balok .target.notice b { color: #ff9d8f; } }
+
 #result-places { display: grid; gap: 4px; list-style: none; padding: 0; margin: -6px 0 14px; }
 #result-places:empty { display: none; }
 #result-places li { display: flex; align-items: center; gap: 10px; padding: 3px 12px 3px 6px; border-radius: 12px; background: var(--chip); text-align: left; }

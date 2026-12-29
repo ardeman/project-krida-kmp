@@ -31,7 +31,7 @@ internal class Game<S : Any, M : Any>(
     val table: (WebLink, S) -> WebTable<S, M>,
 )
 
-private val games = listOf(congklak, urut, kata).associateBy { it.guest.id }
+private val games = listOf(congklak, urut, kata, balok).associateBy { it.guest.id }
 
 /** States and moves only travel between a game's own rules, session and table. */
 @Suppress("UNCHECKED_CAST")
@@ -82,7 +82,7 @@ abstract class WebLink internal constructor() {
     /** Names by seat. */
     fun names(): Array<String> = people.map { it.name }.toTypedArray()
 
-    private fun playerAt(seat: Int) = people.firstOrNull { it.seat == seat }
+    internal fun playerAt(seat: Int) = people.firstOrNull { it.seat == seat }
 
     /** The first state makes the [table], later ones are queued in it. */
     internal fun show(game: Game<Any, Any>, state: Any, seat: Int?, move: Any?) {

@@ -6,7 +6,7 @@ const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const RES = "../../androidApp/src/main/res";
 
 /** The Android app's own texts for the account screens, so the web says the same: `@texts`. */
-const WANTED = /^(progress_(?!ad_|watch_ad|sign_in|double)|shop_(?!remove_ads)|ranks_|ranked_|room_ranked|room_casual|account_friend|account_failed|invite_|match_|urut_|kata_|perang_kapal_continue$|play_players$|ular_computer_n$|dice_(ocean|orchid)$|(congklak|ludo|ular|gaple|perang_kapal|balok|werewolf|penyusup|kata|urut)_title$)/;
+const WANTED = /^(progress_(?!ad_|watch_ad|sign_in|double)|shop_(?!remove_ads)|ranks_|ranked_|room_ranked|room_casual|account_friend|account_failed|invite_|match_|urut_|kata_|balok_(?!card_|detail_|result)|result_balok_detail$|perang_kapal_continue$|play_players$|ular_computer_n$|dice_(ocean|orchid)$|(congklak|ludo|ular|gaple|perang_kapal|balok|werewolf|penyusup|kata|urut)_title$)/;
 const texts = {
   name: "krida-texts",
   resolveId: (id) => (id === "@texts" ? "\0texts" : null),

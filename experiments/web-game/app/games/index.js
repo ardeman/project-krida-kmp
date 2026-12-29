@@ -13,9 +13,10 @@
 //     idle?(): the next seat may act, tick?(seconds): of the countdown, refused?(reason): the host turned a move down,
 //     saysResult?: it tells who won itself,
 //     detail(): the result's line, bubble(seat): where a reaction shows, close()
+import { balok } from "./balok.js";
 import { congklak } from "./congklak.js";
 import { kata } from "./kata.js";
 import { urut } from "./urut.js";
 
-export const games = [congklak, urut, kata];
+export const games = [congklak, urut, kata, balok];
 export const gameOf = (id) => games.find((game) => game.id === id);

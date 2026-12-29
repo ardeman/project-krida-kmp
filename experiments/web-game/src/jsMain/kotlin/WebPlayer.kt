@@ -82,6 +82,10 @@ class WebPlayer(account: String, progress: String?, cosmetics: String?, outbox: 
 
     fun captured(day: String) { state = ProgressEngine.apply(state, ProgressEvent.Captured(), day).state }
 
+    fun clearedLines(count: Int, day: String) {
+        state = ProgressEngine.apply(state, ProgressEvent.ClearedLines(count), day).state
+    }
+
     fun claim(mission: String, day: String): WebReward =
         grant("claim:$mission:$day", ProgressEngine.claimMission(state, mission, day))
 
@@ -130,6 +134,7 @@ class WebPlayer(account: String, progress: String?, cosmetics: String?, outbox: 
     private fun equipped(slot: Cosmetics.Slot) = CosmeticsEngine.equippedId(looks, slot)
     val boardId: String get() = equipped(Cosmetics.Slot.CONGKLAK_BOARD)
     val seedsId: String get() = equipped(Cosmetics.Slot.CONGKLAK_SEEDS)
+    val balokId: String get() = equipped(Cosmetics.Slot.BALOK_PIECES)
     val frame: String get() = css(Cosmetics.frameRgb(equipped(Cosmetics.Slot.FRAME)))
     fun emotes(): Array<String> = Emotes.forPack(equipped(Cosmetics.Slot.EMOTES)).map { it.id }.toTypedArray()
     /** For the `hello` of a room. */
