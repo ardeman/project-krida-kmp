@@ -161,8 +161,10 @@ async function serve(request: Request, env: Env, url: URL): Promise<Response> {
   if (url.pathname === "/") return new Response("krida relay\n");
   if (url.pathname === "/v1/health" && request.method === "GET") return health(env);
 
+  // The site only reads the account; renaming and deleting stay in the apps.
   const web = request.headers.get("Origin") === "https://krida.ardeman.com" &&
-    ["/v1/merch", "/v1/auth/exchange", "/v1/auth/signout"].includes(url.pathname);
+    (["/v1/merch", "/v1/auth/exchange", "/v1/auth/signout"].includes(url.pathname) ||
+      (url.pathname === "/v1/me" && ["GET", "OPTIONS"].includes(request.method)));
   const account = web && request.method === "OPTIONS" ? new Response(null, { status: 204 })
     : await handleAccounts(request, env, url);
   if (account && web) {

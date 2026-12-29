@@ -248,6 +248,22 @@ async function run() {
   const verifier = randomBytes(32).toString("base64url");
   const webCode = await googleCode(verifier, true);
   const webSession = await call("POST", "/v1/auth/exchange", { json: { code: webCode, verifier } });
+  // The game page (`play`): sign-in comes back to it, and it may read the account but not change it.
+  const site = "https://krida.ardeman.com", challenge = createHash("sha256").update(verifier).digest("base64url");
+  for (const [lang, path] of [["id", "/main/"], ["en", "/en/play/"]]) {
+    const to = new URL((await call("GET", `/v1/auth/google/start?play=${lang}&challenge=${challenge}`)).location);
+    const back = await call("GET", `/v1/auth/google/callback?code=from-google&state=${to.searchParams.get("state")}`);
+    assert.ok(back.location.startsWith(`${site}${path}#code=`), back.location);
+  }
+  const asked = (method, origin) => fetch(`${relay}/v1/me`, {
+    method, headers: { Origin: origin, ...(method === "OPTIONS" ? {} : { Authorization: `Bearer ${webSession.data.token}` }) },
+    body: method === "PATCH" ? "{}" : undefined,
+  });
+  assert.equal((await asked("OPTIONS", site)).status, 204);
+  const seen = await asked("GET", site);
+  assert.deepEqual([seen.status, seen.headers.get("Access-Control-Allow-Origin"), (await seen.json()).user.name], [200, site, "Budi"]);
+  assert.equal((await asked("GET", "https://example.org")).headers.get("Access-Control-Allow-Origin"), null);
+  assert.equal((await asked("PATCH", site)).headers.get("Access-Control-Allow-Origin"), null);
   const webToken = webSession.data.token;
   const shop = await call("GET", "/v1/merch", { token: webToken });
   assert.deepEqual(shop.data, { enabled: true, balance: 0, prices: { stickers: 100, shirt: 500 }, orders: [] });

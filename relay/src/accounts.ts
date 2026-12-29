@@ -363,11 +363,12 @@ const SITE_PAGES: Record<string, string> = {
   "id-merch": "merch/", "en-merch": "en/merch/",
   "id-login": "masuk/", "en-login": "en/login/",
   "id-settings": "pengaturan/", "en-settings": "en/settings/",
+  "id-play": "main/", "en-play": "en/play/",
 };
 
 /** The site page a sign-in starts from (`?merch=id`, `?login=en`, …), or "" for the app. */
 function siteTarget(url: URL): string {
-  for (const page of ["merch", "login", "settings"]) {
+  for (const page of ["merch", "login", "settings", "play"]) {
     const target = `${url.searchParams.get(page)}-${page}`;
     if (Object.hasOwn(SITE_PAGES, target)) return target;
   }

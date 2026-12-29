@@ -647,6 +647,8 @@ becomes `winner_user_id`. When the field is finished, both kinds credit 50/25/10
 `title_cup` for 1st; only weekly credits 100/50/25 into `prize_points` (exposed as `prizePoints` on
 `GET /v1/me`). The web Google start route accepts optional `merch=id|en` for a fixed Krida
 merch redirect with a single-use code in the URL fragment. PKCE exchange is unchanged.
+`play=id|en` does the same for the browser game (`/main/`, `/en/play/`), and the site may read
+`GET /v1/me` from the browser.
 The Apple start route does the same for the website; Apple's user id is the app's when the
 Services ID is grouped under the app's App ID, so it is the same account.
 Bearer `GET /v1/merch` returns `{enabled,prices,balance,orders}` without shipping details.

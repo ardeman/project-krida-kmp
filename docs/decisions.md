@@ -581,6 +581,13 @@ in the same commit as the code.
   server-hosted and the app versions that host on a phone are no longer in use, delete what is
   left unused; the list is in [server-host.md](server-host.md), "Cleanup after the move".
 
+## Playing in a browser
+
+- **An account opens everything, a shared link opens one room (owner, 2026-12-30).** Signed-in
+  players get an experience like the phone's in the browser. Without an account a browser plays
+  only in the room whose link a phone player shared: no computer game, no other room. A prototype
+  with Congklak exists; what it covers is in [web-game.md](web-game.md).
+
 ## Game lineup
 
 - **Bot thinking pause (owner, 2026-12-19):** before a computer moves, the board waits
