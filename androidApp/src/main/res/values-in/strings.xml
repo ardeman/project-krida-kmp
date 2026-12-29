@@ -643,7 +643,7 @@
     <string name="gaple_doubled">Kartu terakhir cocok di kedua ujung, jadi poinnya dikali 2.</string>
     <string name="gaple_rule_match">Poin dijumlahkan. Yang sampai 250 duluan menang.</string>
     <string name="gaple_rule_partners">Berpasangan: kursi yang berhadapan satu tim dan berbagi satu skor.</string>
-    <string name="gaple_rule_timer">15 detik tiap giliran: kalau waktu habis, ponsel memainkan kartumu yang cocok dan paling berat.</string>
+    <string name="gaple_rule_timer">15 detik tiap giliran: kalau waktu habis, salah satu kartumu yang cocok dimainkan otomatis.</string>
     <string name="gaple_you_play">Kamu main %1$d|%2$d</string>
     <!-- Werewolf -->
     <string name="werewolf_title">Werewolf</string>

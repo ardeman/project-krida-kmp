@@ -9104,18 +9104,18 @@
         }
       }
     },
-    "15 seconds a turn: when time runs out the phone plays your heaviest fitting tile.": {
+    "15 seconds a turn: when time runs out, one of your fitting tiles is played for you.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "15 seconds a turn: when time runs out the phone plays your heaviest fitting tile."
+            "value": "15 seconds a turn: when time runs out, one of your fitting tiles is played for you."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "15 detik tiap giliran: kalau waktu habis, ponsel memainkan kartumu yang cocok dan paling berat."
+            "value": "15 detik tiap giliran: kalau waktu habis, salah satu kartumu yang cocok dimainkan otomatis."
           }
         }
       }

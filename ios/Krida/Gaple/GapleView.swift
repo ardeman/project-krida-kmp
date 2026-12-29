@@ -904,7 +904,7 @@ struct GapleRulesSheet: View {
         list.append("If the last tile fits both ends, those points are doubled.")
         if match { list.append("Scores add up. The first to 250 wins.") }
         if partners { list.append("Partners: seats across play as a team and share one score.") }
-        list.append("15 seconds a turn: when time runs out the phone plays your heaviest fitting tile.")
+        list.append("15 seconds a turn: when time runs out, one of your fitting tiles is played for you.")
         return list
     }
 

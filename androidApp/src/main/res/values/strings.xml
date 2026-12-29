@@ -660,7 +660,7 @@
     <string name="gaple_doubled">The last tile fit both ends, so the points are doubled.</string>
     <string name="gaple_rule_match">Scores add up. The first to 250 wins.</string>
     <string name="gaple_rule_partners">Partners: seats across play as a team and share one score.</string>
-    <string name="gaple_rule_timer">15 seconds a turn: when time runs out the phone plays your heaviest fitting tile.</string>
+    <string name="gaple_rule_timer">15 seconds a turn: when time runs out, one of your fitting tiles is played for you.</string>
     <string name="gaple_you_play">You play %1$d|%2$d</string>
     <!-- Werewolf -->
     <string name="werewolf_title">Werewolf</string>

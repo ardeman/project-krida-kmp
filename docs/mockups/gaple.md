@@ -83,7 +83,7 @@ tiles, two a row — not the congklak / perang kapal pills.
   or tap a ring to place). Rings stay hidden until a tile is picked. The opening tile of a
   round still plays on the first tap. The camera stays on the whole table.
 - **Turn timer:** 15 s (`Krida.PLAY_TURN_MS`, the same `CountdownRing` as the ludo die). At 0
-  the phone plays `GapleGame.timeoutMove`: the heaviest fitting tile on the first end it fits.
+  the phone plays `GapleGame.timeoutMove`: a random fitting tile, as the easy computer would.
   Passing needs no timer: the host skips a seat with no fitting tile by itself.
 - **Status pills** in the left column: the last event ("Bot 3: Pass", "Bot 1 plays 6|4") and
   whose turn it is when it isn't yours (including "Open with …"). A pass also gets a short
