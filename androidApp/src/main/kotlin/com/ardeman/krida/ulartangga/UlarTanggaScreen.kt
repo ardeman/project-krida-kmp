@@ -249,7 +249,7 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
                     val seconds = renderer?.throwDie(roll, toss, origin, seat) ?: 0f
                     delay((seconds * 1000).toLong() + 200)
                     Sounds.sayDie(roll)
-                    if (roll == 6) { Haptics.light(hapticView); com.ardeman.krida.progress.Progress.rolledSix() }
+                    if (roll == 6) { Haptics.light(hapticView); if (seat == table.mySeat) com.ardeman.krida.progress.Progress.rolledSix() }
                     die = roll
                     val play = UlarTanggaGame.play(state, seat, roll)
                     val r = renderer

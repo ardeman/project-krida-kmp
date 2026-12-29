@@ -219,10 +219,12 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
             return@LaunchedEffect
         }
         Sounds.play(Sounds.Effect.Shatter)
-        Haptics.medium(hapticView); com.ardeman.krida.progress.Progress.clearedLines()
+        Haptics.medium(hapticView)
         val lines = clearing.lastRows.size + clearing.lastCols.size
         Sounds.say(if (lines > 1) Sounds.Line.Combo else Sounds.Line.LineClear)
         val seat = clearing.lastSeat ?: clearing.turn
+        // Missions count this player's own lines only.
+        if (seat == table.mySeat) com.ardeman.krida.progress.Progress.clearedLines(lines)
         renderer?.playShatter(
             clearing.lastRows,
             clearing.lastCols,

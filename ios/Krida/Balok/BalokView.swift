@@ -379,6 +379,10 @@ struct BalokView: View {
         Haptics.medium()
         Sounds.shared.say(clearing.lastRows.count + clearing.lastCols.count > 1 ? .combo : .lineClear)
         let seat = clearing.lastSeat?.intValue ?? Int(clearing.turn)
+        // Missions count this player's own lines only.
+        if seat == table.mySeat {
+            ProgressStore.shared.clearedLines(Int32(clearing.lastRows.count + clearing.lastCols.count))
+        }
         scene?.playShatter(
             rows: balokInts(clearing.lastRows),
             cols: balokInts(clearing.lastCols),

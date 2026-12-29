@@ -360,7 +360,10 @@ final class LudoGameModel: ObservableObject {
                 let seconds = scene.throwDie(roll, toss: toss(for: seat), origin: origin, seat: seat)
                 try await Task.sleep(for: .seconds(Double(seconds) + 0.2))
                 sounds.sayDie(roll)
-                if roll == 6 { Haptics.light() }
+                if roll == 6 {
+                    Haptics.light()
+                    if seat == table.mySeat { ProgressStore.shared.rolledSix() }
+                }
                 placeAll(next)
                 recallDie(for: next)
                 try await Task.sleep(for: .seconds(0.18))
@@ -378,7 +381,10 @@ final class LudoGameModel: ObservableObject {
                     // Small buffer so the last throw frame can mark landed before we hop (and recall).
                     try await Task.sleep(for: .seconds(Double(seconds) + 0.2))
                     sounds.sayDie(roll)
-                    if roll == 6 { Haptics.light() }
+                    if roll == 6 {
+                        Haptics.light()
+                        if seat == table.mySeat { ProgressStore.shared.rolledSix() }
+                    }
                 } else {
                     _ = toss(for: seat)
                 }
@@ -420,6 +426,8 @@ final class LudoGameModel: ObservableObject {
                         } else {
                             Haptics.light()
                         }
+                        // Missions count this player's own captures only.
+                        if next.lastSeat?.intValue == me { ProgressStore.shared.captured() }
                         try await Task.sleep(for: .seconds(0.4))
                     }
                     // Let "Kena!" / "Masuk rumah!" finish before the turn line cuts in.

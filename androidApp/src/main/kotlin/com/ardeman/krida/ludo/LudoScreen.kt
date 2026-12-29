@@ -223,7 +223,7 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
             val flight = r.throwDie(roll, toss, origin, seat)
             delay((flight * 1000).toLong() + 200L)
             Sounds.sayDie(roll)
-            if (roll == 6) { Haptics.light(hapticView); com.ardeman.krida.progress.Progress.rolledSix() }
+            if (roll == 6) { Haptics.light(hapticView); if (seat == table.mySeat) com.ardeman.krida.progress.Progress.rolledSix() }
             placeAll(after)
             r.recallDie(if (table.isLocal(after.turn)) null else playerOrigins[after.turn])
             delay(180L)
@@ -244,7 +244,7 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
             // Small buffer so the last throw frame can mark Landed before we hop (and recall).
             delay((flight * 1000).toLong() + 200L)
             Sounds.sayDie(roll)
-            if (roll == 6) { Haptics.light(hapticView); com.ardeman.krida.progress.Progress.rolledSix() }
+            if (roll == 6) { Haptics.light(hapticView); if (seat == table.mySeat) com.ardeman.krida.progress.Progress.rolledSix() }
         }
 
         val pawn = after.lastPawn
@@ -280,7 +280,9 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
                 Sounds.say(Sounds.Line.Captured)
                 val me = table.mySeat
                 if (me != null && after.lastCaptures.any { it.seat == me }) Haptics.softDouble(hapticView)
-                else { Haptics.light(hapticView); com.ardeman.krida.progress.Progress.captured() }
+                else Haptics.light(hapticView)
+                // Missions count this player's own captures only.
+                if (seat == me) com.ardeman.krida.progress.Progress.captured()
                 delay(400L)
             }
             // Let "Kena!" / "Masuk rumah!" finish before the turn line cuts in.

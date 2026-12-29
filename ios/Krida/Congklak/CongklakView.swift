@@ -254,6 +254,8 @@ final class CongklakGameModel: ObservableObject {
                     sounds.play(.capture)
                     sounds.say(.shoot)
                     Haptics.light()
+                    // Missions count this player's own captures only.
+                    if update.seat == table.mySeat { ProgressStore.shared.captured() }
                 }
                 seeds.settle(pits: update.state.pits)
                 push()

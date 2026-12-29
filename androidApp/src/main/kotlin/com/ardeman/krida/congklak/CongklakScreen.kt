@@ -231,7 +231,9 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
                     if (shot) {
                         Sounds.play(Sounds.Effect.Capture)
                         Sounds.say(Sounds.Line.Shoot)
-                        Haptics.light(hapticView); com.ardeman.krida.progress.Progress.captured()
+                        Haptics.light(hapticView)
+                        // Missions count this player's own captures only.
+                        if (seat == table.mySeat) com.ardeman.krida.progress.Progress.captured()
                     }
                     seeds.settle(update.state.pits); push()
                 }
