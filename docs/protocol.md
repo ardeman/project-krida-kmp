@@ -816,7 +816,7 @@ request from a session with no platform yet stores just that, read from the app'
 
 ### Players without an account
 
-`POST /v1/install`, from apps after 1.0.24 while signed out: `{id, games: {ludo: 3}}` with the same
+`POST /v1/install`, from signed-out apps (written, but switched off in 1.0.25: no released app sends it yet): `{id, games: {ludo: 3}}` with the same
 `X-Krida-Device` header. `id` is a random lowercase UUID v4 the app makes for this; `games` holds the
 finished matches so far per game, as totals, so sending twice changes nothing. Unknown games and
 bad counts are left out; a bad id or phone is `bad_request` (400). The app sends it at launch, after

@@ -17,70 +17,87 @@
         }
       }
     },
-    "New game: Number Hunt, for 2–6 players. Open the cards in order, starting from 1. One wrong card and they all close, and the turn passes.": {
+    "On one phone, every player picks a colour. In Impostor, Werewolf and Word Chain, people and computers can play together.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New game: Number Hunt, for 2–6 players. Open the cards in order, starting from 1. One wrong card and they all close, and the turn passes."
+            "value": "On one phone, every player picks a colour. In Impostor, Werewolf and Word Chain, people and computers can play together."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Game baru: Urut Angka, untuk 2–6 pemain. Buka kartu berurutan mulai dari 1. Salah buka, semua kartu tertutup lagi dan giliran pindah."
+            "value": "Main di satu HP: tiap pemain memilih warnanya sendiri. Di Penyusup, Werewolf, dan Kata Berantai, orang dan komputer bisa main bersama."
           }
         }
       }
     },
-    "Pick 9, 12 or 16 cards. You get 10 seconds for each card.": {
+    "Find an online room without choosing a player count, and join a nearby room over Bluetooth or Wi‑Fi.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick 9, 12 or 16 cards. You get 10 seconds for each card."
+            "value": "Find an online room without choosing a player count, and join a nearby room over Bluetooth or Wi‑Fi."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pilih 9, 12, atau 16 kartu. Waktumu 10 detik untuk tiap kartu."
+            "value": "Cari room online tanpa memilih jumlah pemain, dan gabung room terdekat lewat Bluetooth atau Wi‑Fi."
           }
         }
       }
     },
-    "Play Number Hunt by taking turns on one phone, against computers, with friends nearby, or online. It has its own song, with the sound of the sape lute from Kalimantan.": {
+    "New emoji avatars, which move with Krida Plus. Word Chain has its own word language choice.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Play Number Hunt by taking turns on one phone, against computers, with friends nearby, or online. It has its own song, with the sound of the sape lute from Kalimantan."
+            "value": "New emoji avatars, which move with Krida Plus. Word Chain has its own word language choice."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Urut Angka bisa dimainkan bergantian di satu HP, melawan komputer, dengan teman di dekatmu, atau online, dan punya lagunya sendiri dengan bunyi sape Kalimantan."
+            "value": "Avatar emoji baru, yang bergerak dengan Krida Plus. Kata Berantai punya pilihan bahasa kata sendiri."
           }
         }
       }
     },
-    "Fixed: XP, stars and missions are now added when a game ends.": {
+    "Fixed: online Werewolf and its Hard computers, and daily mission counts.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fixed: XP, stars and missions are now added when a game ends."
+            "value": "Fixed: online Werewolf and its Hard computers, and daily mission counts."
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Perbaikan: XP, bintang, dan misi kini masuk setelah permainan selesai."
+            "value": "Perbaikan: Werewolf online dan komputer level Sulit, serta hitungan misi harian."
+          }
+        }
+      }
+    },
+    "Fixed: sound effects keep playing after an ad, and game cards on the iPad menu are no longer cut off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixed: sound effects keep playing after an ad, and game cards on the iPad menu are no longer cut off."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perbaikan: efek suara tetap bunyi setelah iklan, dan kartu game di menu iPad tidak terpotong lagi."
           }
         }
       }

@@ -905,7 +905,8 @@ model, OS and app version. It has search and filters, and the relay answers 50 p
 Dashboard itself stays totals only. The apps send the phone details only while signed in; they are
 kept with the session and deleted with it.
 Players without an account are listed too, with the games each player has played (owner, 2026-12-27;
-until then they were left out). While signed out, app versions after 1.0.24 send a random id made for
+until then they were left out). Switched off in both apps from 1.0.25 (owner, 2026-12-30) until the store data
+forms and EU/UK consent are settled. Once on, a signed-out app sends a random id made for
 this, the phone, and finished matches per game; the page tells them apart by four letters of the id.
 Signing in deletes that row, so nobody is listed twice and the id is never tied to an account; unused
 rows go after 180 days. An account's games come from the progress it already syncs. Matches played

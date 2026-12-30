@@ -8,6 +8,10 @@ import Shared
 final class InstallReport {
     static let shared = InstallReport()
 
+    /// Off (owner, 2026-12-30) until both stores' data forms and the EU/UK consent question are
+    /// settled: no id is made and nothing is sent while signed out. See docs/status.md.
+    private static let signedOutReports = false
+
     private static let idKey = "install.id"
     /// Matches from before the last sign-out; they belong to that account.
     private static let beforeKey = "install.before"
@@ -34,6 +38,7 @@ final class InstallReport {
             post(Report(id: saved, gone: true)) { [defaults] in defaults.removeObject(forKey: Self.idKey) }
             return
         }
+        guard Self.signedOutReports else { return }
         let games = matches(before: defaults.dictionary(forKey: Self.beforeKey) as? [String: Int] ?? [:])
         if saved != nil, let told, told.games == games, .now - told.at < Self.step { return }
         let id = saved ?? UUID().uuidString.lowercased()

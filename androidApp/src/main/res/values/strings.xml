@@ -107,9 +107,10 @@
     <string name="whats_new_title">What\'s New</string>
     <string name="whats_new_got_it">Got it</string>
     <string-array name="whats_new_bullets">
-        <item>New game: Number Hunt, for 2–6 players. Open the cards in order, starting from 1. One wrong card and they all close, and the turn passes.</item>
-        <item>Pick 9, 12 or 16 cards. You get 10 seconds for each card.</item>
-        <item>Play Number Hunt by taking turns on one phone, against computers, with friends nearby, or online. It has its own song, with the sound of the sape lute from Kalimantan.</item>
+        <item>On one phone, every player picks a colour. In Impostor, Werewolf and Word Chain, people and computers can play together.</item>
+        <item>Find an online room without choosing a player count, and join a nearby room over Bluetooth or Wi‑Fi.</item>
+        <item>New emoji avatars, which move with Krida Plus. Word Chain has its own word language choice.</item>
+        <item>Fixed: online Werewolf and its Hard computers, and daily mission counts.</item>
     </string-array>
     <string name="menu_more">More options below</string>
     <string name="more_apps_title">More apps from Ardeman</string>

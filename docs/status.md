@@ -1,7 +1,7 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-12-28.
+file in the same commit when an item is done or a new one comes up. Last updated 2026-12-30.
 
 ## Next
 
@@ -33,11 +33,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   the next app release) from a running app. Open before the next app release: the Play Data
   safety and App Privacy rows in [store.md](store.md).
 
-- **Two Werewolf bugs in `shared/` (fixed 2026-12-30, not released yet):** when the wolves won, a town
+- **Two Werewolf bugs in `shared/` (fixed 2026-12-30, in 1.0.25):** when the wolves won, a town
   player's device did not know the wolves still alive, so ranked reports differed and the game ended as
   disputed; now a finished game shows every role to all. On Hard, a computer wolf could copy a person's pick
   of itself, an illegal move that stops the app; it now ignores picks of itself. Found while building the
-  browser version; the released apps need the next release, and the host's version counts.
+  browser version; the host's version counts.
 - **Ludo's throw for the play order (fixed 2026-12-26, in 1.0.23):** on both platforms the die
   now flies for it, and the first player's countdown waits for the board to show.
 - **Three plain phone videos (2026-12-27):** script, shot list and captions are written for
@@ -70,7 +70,9 @@ file in the same commit when an item is done or a new one comes up. Last updated
   differ. Checked with Urut Angka and Kata Berantai on the simulator; open: one
   ranked and one cup match on iOS.
 - **Players without an account in the owner's user list (2026-12-27):** relay, web, Android and iOS
-  are written; rows appear with the first release after 1.0.24. Open: a check on real phones
+  are written, but both apps have it switched off from 1.0.25 (owner, 2026-12-30;
+  `SIGNED_OUT_REPORTS` / `signedOutReports` in `InstallReport`), and the privacy pages say nothing is sent. To
+  turn it on: flip both, and put the data back on the privacy pages. Open: a check on real phones
   (signed out, sign in, sign out), and before that release the data forms of both stores
   ([store.md](store.md), "Players without an account") and whether players in the EU and UK must
   be asked before the app makes and sends the random id (rules not checked, no consent screen yet).

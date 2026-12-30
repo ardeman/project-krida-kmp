@@ -35,10 +35,11 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "New game: Number Hunt, for 2–6 players. Open the cards in order, starting from 1. One wrong card and they all close, and the turn passes.",
-        "Pick 9, 12 or 16 cards. You get 10 seconds for each card.",
-        "Play Number Hunt by taking turns on one phone, against computers, with friends nearby, or online. It has its own song, with the sound of the sape lute from Kalimantan.",
-        "Fixed: XP, stars and missions are now added when a game ends.",
+        "On one phone, every player picks a colour. In Impostor, Werewolf and Word Chain, people and computers can play together.",
+        "Find an online room without choosing a player count, and join a nearby room over Bluetooth or Wi‑Fi.",
+        "New emoji avatars, which move with Krida Plus. Word Chain has its own word language choice.",
+        "Fixed: online Werewolf and its Hard computers, and daily mission counts.",
+        "Fixed: sound effects keep playing after an ad, and game cards on the iPad menu are no longer cut off.",
     ]
 }
 

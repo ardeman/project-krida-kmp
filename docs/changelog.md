@@ -11,6 +11,26 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.25 (Android build 29 / iOS build 30) — 2026-12-30
+
+### id
+
+- Main di satu HP: tiap pemain memilih warnanya sendiri. Di Penyusup, Werewolf, dan Kata Berantai, orang dan komputer bisa main bersama.
+- Cari room online tanpa memilih jumlah pemain, dan gabung room terdekat lewat Bluetooth atau Wi‑Fi.
+- Avatar emoji baru, yang bergerak dengan Krida Plus. Kata Berantai punya pilihan bahasa kata sendiri.
+- Perbaikan: Werewolf online dan komputer level Sulit, serta hitungan misi harian.
+- Di iPhone dan iPad: efek suara tetap bunyi setelah iklan, dan kartu game di menu iPad tidak terpotong lagi.
+
+### en-US
+
+- On one phone, every player picks a colour. In Impostor, Werewolf and Word Chain, people and computers can play together.
+- Find an online room without choosing a player count, and join a nearby room over Bluetooth or Wi‑Fi.
+- New emoji avatars, which move with Krida Plus. Word Chain has its own word language choice.
+- Fixed: online Werewolf and its Hard computers, and daily mission counts.
+- On iPhone and iPad: sound effects keep playing after an ad, and game cards on the iPad menu are no longer cut off.
+
+The iPhone and iPad line goes in the App Store notes only, with "Perbaikan" / "Fixed" instead.
+
 ## 1.0.24 (Android build 28 / iOS build 29) — 2026-12-27
 
 ### id

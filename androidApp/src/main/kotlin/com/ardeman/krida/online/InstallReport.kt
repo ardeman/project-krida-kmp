@@ -27,6 +27,12 @@ import java.util.UUID
  * game. Signing in removes it from the relay. Same as iOS (`PlayOnline/InstallReport.swift`).
  */
 object InstallReport {
+    /**
+     * Off (owner, 2026-12-30) until both stores' data forms and the EU/UK consent question are
+     * settled: no id is made and nothing is sent while signed out. See docs/status.md.
+     */
+    private const val SIGNED_OUT_REPORTS = false
+
     private const val PREFS = "install"
     private const val KEY_ID = "id"
     /** Matches from before the last sign-out; they belong to that account. */
@@ -58,6 +64,7 @@ object InstallReport {
             if (saved != null) post(buildJsonObject { put("id", saved); put("gone", true) }.toString()) { prefs.edit().remove(KEY_ID).apply() }
             return
         }
+        if (!SIGNED_OUT_REPORTS) return
         val games = ProgressEngine.matchesByGame(Progress.state, before())
         told?.let { (last, at) -> if (saved != null && last == games && SystemClock.elapsedRealtime() - at < STEP_MS) return }
         val id = saved ?: UUID.randomUUID().toString().also { prefs.edit().putString(KEY_ID, it).apply() }

@@ -193,10 +193,30 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.24`, Android `versionCode` `28` / iOS build `29` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.25`, Android `versionCode` `29` / iOS build `30` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
+
+### What’s New — 1.0.25 (id)
+
+> Main di satu HP: tiap pemain memilih warnanya sendiri. Di Penyusup, Werewolf, dan Kata Berantai, orang dan komputer bisa main bersama.
+> Cari room online tanpa memilih jumlah pemain, dan gabung room terdekat lewat Bluetooth atau Wi‑Fi.
+> Avatar emoji baru, yang bergerak dengan Krida Plus. Kata Berantai punya pilihan bahasa kata sendiri.
+> Perbaikan: Werewolf online dan komputer level Sulit, serta hitungan misi harian.
+
+App Store only, one more line:
+`Perbaikan: efek suara tetap bunyi setelah iklan, dan kartu game di menu iPad tidak terpotong lagi.`
+
+### What’s New — 1.0.25 (en-US)
+
+> On one phone, every player picks a colour. In Impostor, Werewolf and Word Chain, people and computers can play together.
+> Find an online room without choosing a player count, and join a nearby room over Bluetooth or Wi‑Fi.
+> New emoji avatars, which move with Krida Plus. Word Chain has its own word language choice.
+> Fixed: online Werewolf and its Hard computers, and daily mission counts.
+
+App Store only, one more line:
+`Fixed: sound effects keep playing after an ad, and game cards on the iPad menu are no longer cut off.`
 
 ### What’s New — 1.0.24 (id)
 
@@ -417,7 +437,7 @@ to the owner only. Before that release, check both forms: on Play, App info and 
 app performance data (optional, not shared, App functionality and Analytics); on the App Store,
 Other Data → Other Data Types under **Data Linked to You** (App Functionality, Analytics). The rows are
 the agent's reading of the forms, not checked with a store.
-Players without an account (from the first release after 1.0.24): the app sends a random id it makes
+Players without an account (written, but switched off in 1.0.25; see [status.md](status.md)): once on, the app sends a random id it makes
 itself, the phone model, OS and app version, and finished matches per game; kept until sign-in or 180
 days unused, shown to the owner only. Before that release, check both forms. On Play: Device or
 other IDs, App activity → App interactions, and App info and performance → Other app performance
