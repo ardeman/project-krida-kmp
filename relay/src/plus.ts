@@ -4,6 +4,7 @@
  * App Store Server Notifications keep the row fresh. A store receipt alone never
  * means the Shop card says "You're on Plus".
  */
+import { readTrial, startTrial } from "./trial";
 import { moneyFromApple, moneyFromPlayOrder, recordOrder, reverseOrder, type OrderMoney } from "./orders";
 import { recordSale, reverseSale, type Sale } from "./partner";
 import type { Env } from "./index";
@@ -94,13 +95,26 @@ export async function routePlus(
   }
   if (!user) return fail(401, "unauthorized");
   if (path === "/v1/plus" && method === "GET") return getPlus(db, user);
+  if (path === "/v1/plus/trial" && method === "POST") return beginTrial(db, user);
   if (path === "/v1/plus/verify" && method === "POST") return verifyPlus(env, db, user, input);
   return fail(404, "not_found");
 }
 
 async function getPlus(db: D1Database, user: User): Promise<Response> {
-  const row = await loadPlus(db, user.id);
-  return json(publicPlus(row));
+  return json(await fullPlus(db, user));
+}
+
+/** `status` is the store's alone; the free days come beside it, so an app that doesn't know them is unchanged. */
+async function fullPlus(db: D1Database, user: User) {
+  const plus = publicPlus(await loadPlus(db, user.id));
+  return plus.status === "active" || plus.status === "grace" ? plus : { ...plus, ...await readTrial(db, user.id) };
+}
+
+async function beginTrial(db: D1Database, user: User): Promise<Response> {
+  const { status } = publicPlus(await loadPlus(db, user.id));
+  if (status === "active" || status === "grace") return fail(409, "already_plus");
+  if (!await startTrial(db, user.id)) return fail(409, "trial_used");
+  return json(await fullPlus(db, user));
 }
 
 async function verifyPlus(

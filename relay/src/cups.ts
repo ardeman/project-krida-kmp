@@ -1,6 +1,7 @@
 /**
  * Cups: catalogue, entry/check-in, pairing, consensus results, next rounds, prizes.
  */
+import { hasPlus } from "./trial";
 
 export const CUPS_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS cup_entries (
@@ -1176,11 +1177,7 @@ async function loadEntry(db: D1Database, cupId: string, userId: string): Promise
 }
 
 async function hasPlusAccess(db: D1Database, userId: string): Promise<boolean> {
-  const row = await db
-    .prepare(`SELECT status FROM plus WHERE user_id = ?`)
-    .bind(userId)
-    .first<{ status: string }>();
-  return row?.status === "active" || row?.status === "grace";
+  return !!await db.prepare(`SELECT 1 AS ok WHERE ${hasPlus("?1")}`).bind(userId).first();
 }
 
 async function loadProgressSnap(db: D1Database, userId: string): Promise<Record<string, unknown>> {

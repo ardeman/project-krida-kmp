@@ -94,7 +94,7 @@ const texts = {
   "room-retry": t.retry, "room-app": t.openApp, "room-quit": text("nearby_leave_room"), "room-rules": t.rules,
   "code-title": text("nearby_code"), "share-label": text("online_share"), "host-hint": text("online_host_hint"), "colors-label": text("nearby_your_color"),
   "joined-title": text("nearby_joined_title"), "friends-title": text("invite_friends"),
-  "gate-check": t.plusCheck, "gate-out": t.signOut, google: t.google, apple: t.apple, "sign-out": t.signOut, "join-account": t.withAccount,
+  "gate-trial": t.trialStart, "gate-check": t.plusCheck, "gate-out": t.signOut, google: t.google, apple: t.apple, "sign-out": t.signOut, "join-account": t.withAccount,
   ask: text("invite_friends"), "room-account": t.withAccount,
   "invited-no": text("invite_not_now"), "invited-yes": t.join,
   "to-menu": t.menu, again: t.replay, "rules-title": t.rules, "rules-close": t.close,
@@ -1129,8 +1129,11 @@ function answerInvite(join) {
 
 /** Asks to sign in, or tells a signed-in player what Plus opens. */
 function showGate(error = "") {
-  $("gate-title").textContent = !user ? t.gate : plus === null ? t.plusUnknown : t.plusGate;
-  $("gate-detail").textContent = !user ? t.gateDetail : plus === null ? t.offlineDetail : t.plusDetail;
+  const trial = !!user && plus === false && account.trialAvailable;
+  $("gate-title").textContent = !user ? t.gate : plus === null ? t.plusUnknown : trial ? t.trialGate : t.plusGate;
+  $("gate-detail").textContent = !user ? t.gateDetail : plus === null ? t.offlineDetail : trial ? t.trialDetail : t.plusDetail;
+  $("gate-trial").hidden = !trial;
+  $("gate-check").className = trial ? "secondary" : "primary";
   $("providers").hidden = !!user;
   $("gate-check").hidden = $("gate-account").hidden = !user;
   $("gate-name").textContent = user?.name || t.player;
@@ -1264,6 +1267,16 @@ $("room-retry").onclick = () => {
 for (const id of ["room-leave", "room-back", "room-quit", "to-menu", "back"]) $(id).onclick = leaveTable;
 $("gate-room").onclick = () => openJoin(invite);
 $("join-account").onclick = () => showGate();
+$("gate-trial").onclick = async () => {
+  const buttons = [$("gate-trial"), $("gate-check"), $("gate-out")];
+  for (const button of buttons) button.disabled = true;
+  $("gate-error").textContent = "";
+  const started = await account.startTrial();
+  if (started) await enter();
+  else if (started === null) $("gate-error").textContent = t.offlineDetail;
+  else showGate();
+  for (const button of buttons) button.disabled = false;
+};
 $("gate-check").onclick = async () => {
   $("gate-check").disabled = $("gate-out").disabled = true;
   await enter();

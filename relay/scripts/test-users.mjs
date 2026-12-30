@@ -41,6 +41,7 @@ const TABLES = `CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT, provider TEX
   CREATE TABLE push_tokens (token TEXT, user_id TEXT);
   CREATE INDEX push_tokens_user ON push_tokens (user_id);
   CREATE TABLE plus (user_id TEXT PRIMARY KEY, status TEXT, period_end INTEGER, test INTEGER);
+  CREATE TABLE plus_trials (id TEXT PRIMARY KEY, user_id TEXT, started_at INTEGER, ends_at INTEGER);
   CREATE TABLE progress (user_id TEXT PRIMARY KEY, snapshot TEXT, updated_at INTEGER);`;
 
 async function database() {

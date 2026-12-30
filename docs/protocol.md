@@ -612,6 +612,12 @@ Historic `lifetimeWins` remains separate from the rate denominator.
 `POST /v1/plus/play-rtdn` and `POST /v1/plus/apple` take store notifications (no Bearer).
 A local store receipt never means the Shop card says "You're on Plus".
 
+Seven free days (`plus_trials`, `src/trial.ts`): `POST /v1/plus/trial` (Bearer, no body) starts them, once per sign-in
+identity, and answers as `GET /v1/plus`; 409 `trial_used` or `already_plus` otherwise. `GET /v1/plus` adds the optional
+`trialEnd` (ms) while they run, or `trialAvailable: true` before they are used, and neither for a subscriber. `status` stays the
+store's, so an app that doesn't know the fields sees no Plus. While they run the relay grants the Plus looks,
+the moving avatar and Plus cups, never `plus_stars`. Deleting the account keeps the identity's hash without the account id.
+
 Cups / tournaments (phase 6, [mockups/tournaments.md](mockups/tournaments.md)): browse is
 public. `GET /v1/cups` returns `{weekly, plus[]}` cup summaries. `GET /v1/cups/:id` returns
 one cup. Each cup has `id`, `kind` (`weekly`|`plus`), `game`, `title`, `checkInAt`,
@@ -648,7 +654,7 @@ becomes `winner_user_id`. When the field is finished, both kinds credit 50/25/10
 `GET /v1/me`). The web Google start route accepts optional `merch=id|en` for a fixed Krida
 merch redirect with a single-use code in the URL fragment. PKCE exchange is unchanged.
 `play=id|en` does the same for the browser game (`/main/`, `/en/play/`), and the site
-(`https://krida.ardeman.com`) may call these from the browser: `GET` and `PATCH /v1/me` (not `DELETE`), `GET /v1/plus`, `/v1/progress*`,
+(`https://krida.ardeman.com`) may call these from the browser: `GET` and `PATCH /v1/me` (not `DELETE`), `GET /v1/plus`, `POST /v1/plus/trial`, `/v1/progress*`,
 `/v1/cosmetics*`, `/v1/friends*`, `/v1/invites`, `/v1/ranked*`, `/v1/cups*`, `/v1/merch`, exchange and sign-out.
 The Apple start route does the same for the website; Apple's user id is the app's when the
 Services ID is grouped under the app's App ID, so it is the same account.

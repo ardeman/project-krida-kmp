@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import ts from "typescript";
 
 const source = await readFile(new URL("../src/cups.ts", import.meta.url), "utf8");
-const compiled = ts.transpileModule(source, {
+const compiled = ts.transpileModule(source.replace('"./trial"', JSON.stringify(new URL("../src/trial.ts", import.meta.url).href)), {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
 }).outputText;
 const cups = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);

@@ -591,8 +591,11 @@ in the same commit as the code.
   everything" above: playing in the browser needs Plus, from the free 7 days, bought in the app, or
   bought through the Dahlunas project. A guest without an account may still play in the room whose link
   a phone player shared, and only there.
-- **Seven free days of Krida Plus (owner, 2026-12-30, not built yet).** New players get 7 days of Plus.
-  Existing players get them too, starting with the first update after 1.0.24.
+- **Seven free days of Krida Plus (owner, 2026-12-30).** Every account, new or existing, gets 7 days of Plus once.
+  They start when the player taps "Start 7 free days", not at sign-in, and stop by themselves. They
+  open everything Plus does, Plus cups included, except the 100 monthly stars, which would reward making new accounts.
+  The browser has them first; the apps get them in the release after 1.0.25, because released apps would show
+  them as a paid subscription and hide the buy button.
 
 ## Game lineup
 

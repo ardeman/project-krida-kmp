@@ -77,18 +77,35 @@ export let tickets = 0;
 /** Plus is on, but its payment failed and has to be renewed. */
 export let grace = false;
 
+/** The free days of Plus: when they end while they run, and whether they can still be started. */
+export let trialEnd = 0, trialAvailable = false;
+
+function readPlus(answer) {
+  grace = answer?.status === "grace";
+  trialEnd = answer?.trialEnd ?? 0;
+  trialAvailable = !!answer?.trialAvailable;
+  return WebKrida.getInstance().hasPlus(answer?.status) || trialEnd > Date.now();
+}
+
+/** Starts the free days: true, false when they are used up, or null when the relay can't say. */
+export async function startTrial() {
+  if (DEV && !token()) return readPlus({ trialEnd: Date.now() + 7 * 86_400_000 });
+  const { status, body } = await call("POST", "/v1/plus/trial");
+  if (status === 409) return (await plus()); // Used before, or Plus came in the meantime.
+  return status === 200 ? readPlus(parse(body)) : null;
+}
+
 /** Whether the signed-in player has Krida Plus: true, false, or null when the relay can't say. */
 export async function plus() {
-  // `?plus=no` or `?plus=unknown` tries the other answers with the made-up player.
+  // `?plus=no`, `?plus=trial` or `?plus=unknown` tries the other answers with the made-up player.
   if (DEV && !token()) {
     const answer = new URLSearchParams(location.search).get("plus");
+    if (answer === "trial" && !trialEnd) return readPlus({ status: "none", trialAvailable: true });
     return answer === "unknown" ? null : answer !== "no";
   }
   const { status, body } = await call("GET", "/v1/plus");
   if (status !== 200) return null;
-  const answer = parse(body)?.status;
-  grace = answer === "grace";
-  return WebKrida.getInstance().hasPlus(answer);
+  return readPlus(parse(body));
 }
 
 /** Wires the Google and Apple buttons in [root]; [room] is kept for after the sign-in. */

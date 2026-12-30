@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ts from "typescript";
 const partnerUrl = new URL("../src/partner.ts", import.meta.url).href;
+const trialUrl = new URL("../src/trial.ts", import.meta.url).href;
 const logUrl = new URL("../src/log.ts", import.meta.url).href;
 
 async function moduleUrl(name, transform = (source) => source) {
@@ -21,7 +22,7 @@ async function moduleUrl(name, transform = (source) => source) {
 const authUrl = await moduleUrl("webhook-auth");
 const { verifyAppleJws, verifyGooglePush } = await import(authUrl);
 const ordersUrl = await moduleUrl("orders");
-const plus = await import(await moduleUrl("plus", (source) => source.replace('"./partner"', JSON.stringify(partnerUrl)).replace('"./webhook-auth"', JSON.stringify(authUrl)).replace('"./orders"', JSON.stringify(ordersUrl))));
+const plus = await import(await moduleUrl("plus", (source) => source.replace('"./trial"', JSON.stringify(trialUrl)).replace('"./partner"', JSON.stringify(partnerUrl)).replace('"./webhook-auth"', JSON.stringify(authUrl)).replace('"./orders"', JSON.stringify(ordersUrl))));
 
 test("plus constants", () => {
   assert.equal(plus.PLUS_PRODUCT_ID, "krida_plus_monthly");
@@ -207,7 +208,7 @@ test("annual progress sync catches up, preserves stats and never pays twice", as
 
 test("Partner recognizes production monthly renewals and excludes trials, tests and yearly renewals", async t => {
   const module = await import(await moduleUrl("plus", source => source
-    .replace('"./partner"', JSON.stringify(partnerUrl))
+    .replace('"./trial"', JSON.stringify(trialUrl)).replace('"./partner"', JSON.stringify(partnerUrl))
     .replace('"./webhook-auth"', JSON.stringify(authUrl))
     .replace('"./orders"', JSON.stringify(ordersUrl))
     .replace("async function verifyPlay(", "export async function verifyPlay(")

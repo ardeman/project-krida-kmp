@@ -5,6 +5,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
 
 ## Next
 
+- **Seven free days of Plus (2026-12-30):** on the relay and in the browser ([decisions.md](decisions.md)). Open: the
+  apps, in the release after 1.0.25: read `trialEnd` / `trialAvailable` from `/v1/plus`, offer the start in the
+  Shop, show the end date and keep the buy buttons. Update the terms then, which say the days work in the browser.
+
 - **Emoji avatars (2026-12-28):** built on Android, iOS, the relay and the site's user list
   ([decisions.md](decisions.md)); relay and site deploy with the push on 2026-12-28. The relay and the site must be
   live before the app release that has it. Open: a save from a signed-in phone, a moving avatar with a real

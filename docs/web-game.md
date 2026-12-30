@@ -104,7 +104,9 @@ The browser is for Krida Plus, apart from the room in a shared link ([decisions.
   site use the account routes, `GET /v1/plus` among them ([protocol.md](protocol.md), "Accounts"). Deploy it before the page.
 - The page asks `GET /v1/plus` when it opens and on "Check again"; when the relay can't answer, it says so
   and opens only the room in the link. Plus that ends while the page is open counts from the next load.
-- Open: the 7 free days, and buying Plus through the Dahlunas project. The gate only points to the app's Shop.
+- An account that never used them is offered 7 free days of Plus at the gate; the Shop then shows until when.
+  They end like Plus does: from the next load. In development `?plus=trial` shows the offer.
+- Open: buying Plus through the Dahlunas project. After the free days the gate only points to the app's Shop.
 - The page applies these rules; the relay does not. To it a browser guest is any guest with the
   room's code, as an app without an account is. Someone could edit the page to play the computer,
   which costs and reveals nothing.

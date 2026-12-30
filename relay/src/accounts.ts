@@ -21,6 +21,7 @@ import { INVITE_STARS_SCHEMA, settleFriend } from "./invite-stars";
 import { merch, MERCH_SCHEMA } from "./merch";
 import { CUPS_SCHEMA, TITLE_CUP, prizePointsBalance, routeCups, weeklyCup } from "./cups";
 import { ORDER_SCHEMA } from "./orders";
+import { hasPlus, TRIAL_SCHEMA } from "./trial";
 import { ensurePlusTest, verifyRemoveAds, PLUS_ITEMS, PLUS_SCHEMA, routePlus, syncAnnualBonus } from "./plus";
 import { RANKED_SCHEMA, routeRanked } from "./ranked";
 import { SEASON_FRAME, SEASON_TITLE } from "./season";
@@ -93,6 +94,7 @@ const SCHEMA = [
   ...RANKED_SCHEMA,
   ...PARTNER_SCHEMA,
   ...PLUS_SCHEMA,
+  ...TRIAL_SCHEMA,
   ...ORDER_SCHEMA,
   ...CUPS_SCHEMA,
   ...MERCH_SCHEMA,
@@ -260,8 +262,8 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
     return routeRanked(db, user, request, path, method, method === "POST" ? await body(request) : {});
   }
   if (plus) {
-    // Webhooks have no session; verify / GET need Bearer.
-    const needsAuth = path === "/v1/plus" || path === "/v1/plus/verify";
+    // Webhooks have no session; the rest need Bearer.
+    const needsAuth = path === "/v1/plus" || path === "/v1/plus/verify" || path === "/v1/plus/trial";
     const user = needsAuth ? await authed(db, request) : null;
     if (needsAuth && !user) return fail(401, "unauthorized");
     return routePlus(env, db, user, request, path, method, method === "POST" ? await body(request) : {});
@@ -605,6 +607,8 @@ async function deleteAccount(env: Env, db: D1Database, request: Request): Promis
     db.prepare("DELETE FROM ranked_delta WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM ranked_reward WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM plus WHERE user_id = ?").bind(user.id),
+    // The hash stays, detached, so a new account gets no second free week.
+    db.prepare("UPDATE plus_trials SET user_id = NULL WHERE user_id = ?").bind(user.id),
     db.prepare("DELETE FROM merch_orders WHERE user_id = ?").bind(user.id),
     // Contact hashes stay, detached, so a deleted account cannot free its phone or address.
     db.prepare("UPDATE merch_contacts SET user_id = 'deleted' WHERE user_id = ?").bind(user.id),
@@ -1187,7 +1191,7 @@ function isStarItem(id: string): boolean {
 async function grantedCosmetics(db: D1Database, userId: string): Promise<string[]> {
   const row = await db.prepare(
     `SELECT
-       EXISTS (SELECT 1 FROM plus WHERE user_id = ?1 AND status IN ('active', 'grace')) AS plus,
+       ${hasPlus("?1")} AS plus,
        EXISTS (SELECT 1 FROM ranked_reward WHERE user_id = ?1) AS season,
        EXISTS (SELECT 1 FROM uji_redemptions WHERE user_id = ?1 AND reward = 'frame_tester') AS tester,
        EXISTS (SELECT 1 FROM progress_grants g

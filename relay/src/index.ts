@@ -167,6 +167,7 @@ function siteMayUse(request: Request, path: string): boolean {
     ? request.headers.get("Access-Control-Request-Method") ?? "GET" : request.method;
   if (path === "/v1/me") return method === "GET" || method === "PATCH";
   if (path === "/v1/plus") return method === "GET";
+  if (path === "/v1/plus/trial") return method === "POST";
   return ["/v1/merch", "/v1/auth/exchange", "/v1/auth/signout", "/v1/invites"].includes(path) ||
     ["/v1/progress", "/v1/cosmetics", "/v1/friends", "/v1/ranked", "/v1/cups"].some((p) => path === p || path.startsWith(p + "/"));
 }

@@ -271,7 +271,7 @@ async function run() {
   })).headers.get("Access-Control-Allow-Origin");
   for (const [method, path] of [
     ["POST", "/v1/progress/sync"], ["POST", "/v1/progress/grant"], ["POST", "/v1/cosmetics/buy"], ["GET", "/v1/friends"],
-    ["DELETE", "/v1/friends/x"], ["POST", "/v1/invites"], ["GET", "/v1/ranked"], ["POST", "/v1/ranked/report"], ["GET", "/v1/plus"], ["PATCH", "/v1/me"],
+    ["DELETE", "/v1/friends/x"], ["POST", "/v1/invites"], ["GET", "/v1/ranked"], ["POST", "/v1/ranked/report"], ["GET", "/v1/plus"], ["POST", "/v1/plus/trial"], ["PATCH", "/v1/me"],
     ["GET", "/v1/cups"], ["POST", "/v1/cups/x/enter"], ["POST", "/v1/cups/matches/x/report"]
   ]) assert.equal(await preflight(method, path), site, `${method} ${path}`);
   for (const [method, path] of [["DELETE", "/v1/me"], ["POST", "/v1/plus/verify"], ["POST", "/v1/push-token"], ["GET", "/v1/progressive"]]) {

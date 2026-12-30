@@ -162,7 +162,9 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
         and amounts (price, tax and net proceeds, when available). We use this record to count sales and refunds. It
         does not hold your name or account ID, and it stays after account deletion. For Krida Plus we also keep the
         subscription status, product, transaction ID or a fingerprint of it, and end date with your account. That
-        subscription data is deleted when you delete your account.
+        subscription data is deleted when you delete your account. If you start the 7 free days of Plus, we keep
+        when they start and end with a hash of your sign-in identity. After account deletion the hash and those
+        times stay, without your account ID, so the free days can be used only once.
       </p>
       <h2>Invite Friends</h2>
       <p>

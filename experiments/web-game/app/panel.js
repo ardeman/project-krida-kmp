@@ -170,10 +170,11 @@ function paintShop(put) {
 function plusCard() {
   const link = (label, href) => make("a", { textContent: text(label), href, target: "_blank", rel: "noopener" });
   return slab("plus",
-    make("h3", {}, make("i", { innerHTML: icons.crown }), text("plus_active")),
-    make("p", { className: "benefit" }, make("i", { innerHTML: icons.star }), text("plus_monthly_stars", rules.plusStars)),
+    make("h3", {}, make("i", { innerHTML: icons.crown }), account.trialEnd ? t.trialOn : text("plus_active")),
+    ...(account.trialEnd ? [make("p", { textContent: t.trialUntil(new Date(account.trialEnd)) })]
+      : [make("p", { className: "benefit" }, make("i", { innerHTML: icons.star }), text("plus_monthly_stars", rules.plusStars))]),
     ...(account.grace ? [note(text("plus_grace"))] : []),
-    note(t.plusInApp),
+    note(account.trialEnd ? t.trialKeep : t.plusInApp),
     make("p", { className: "legal" }, link("plus_privacy", LEGAL[0]), " · ", link("plus_terms", LEGAL[1])));
 }
 

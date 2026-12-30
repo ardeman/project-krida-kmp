@@ -1,3 +1,5 @@
+import { hasPlus } from "./trial";
+
 /** Player avatars on the wire: a drawn mix, an emoji or a Google picture. Same rules as `Avatar` in shared/. */
 /** Only this host may appear as a Google picture URL returned to other phones. */
 const GOOGLE_PICTURE_HOST = "lh3.googleusercontent.com";
@@ -15,7 +17,7 @@ const AVATAR_EMOJI = 178;
  * which older apps still read as the same shape. The stored value never moves (`stillAvatar`).
  */
 export const shownAvatar = (user: string) =>
-  `CASE WHEN ${user}.avatar != 'g' AND EXISTS (SELECT 1 FROM plus ap WHERE ap.user_id = ${user}.id AND ap.status IN ('active', 'grace'))
+  `CASE WHEN ${user}.avatar != 'g' AND ${hasPlus(`${user}.id`)}
     THEN CASE WHEN ${user}.avatar LIKE 'e%' THEN 'a' || substr(${user}.avatar, 2) ELSE '0' || ${user}.avatar END
     ELSE ${user}.avatar END`;
 
