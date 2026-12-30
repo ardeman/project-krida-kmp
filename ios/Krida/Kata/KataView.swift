@@ -51,26 +51,30 @@ struct KataPreview: View {
 
     var body: some View {
         let words = ["kucing", "gajah", "harimau"]
-        // One staggered row: the Start button covers the lower part of the card.
-        HStack(alignment: .top, spacing: 6 * s) {
-            ForEach(words.indices, id: \.self) { i in
-                Text(linked(words[i], first: i > 0))
-                    .font(Theme.font(19 * s, .black))
-                    .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .padding(.horizontal, 12 * s)
-                    .padding(.vertical, 5 * s)
-                    .clay(RoundedRectangle(cornerRadius: 12 * s))
-                    .padding(.top, CGFloat(i) * 8 * s)
+        // One staggered row: the Start button covers the lower part of the card. It is an
+        // overlay, so on a narrow card it runs off the right edge instead of widening the
+        // card, which would then be cut on both sides and cover its neighbour.
+        Theme.backdropGradient
+            .overlay(alignment: .topLeading) {
+                HStack(alignment: .top, spacing: 6 * s) {
+                    ForEach(words.indices, id: \.self) { i in
+                        Text(linked(words[i], first: i > 0))
+                            .font(Theme.font(19 * s, .black))
+                            .foregroundStyle(Theme.ink)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, 12 * s)
+                            .padding(.vertical, 5 * s)
+                            .clay(RoundedRectangle(cornerRadius: 12 * s))
+                            .padding(.top, CGFloat(i) * 8 * s)
+                    }
+                }
+                .padding(.leading, 14 * s)
+                .padding(.top, 12 * s)
             }
-        }
-        .padding(.leading, 14 * s)
-        .padding(.top, 12 * s)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.backdropGradient)
-        .accessibilityHidden(true)
-        .onAppear(perform: onReady)
+            .clipped()
+            .accessibilityHidden(true)
+            .onAppear(perform: onReady)
     }
 }
 
