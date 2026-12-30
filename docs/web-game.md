@@ -195,7 +195,8 @@ The page is an ordinary guest over the live relay ([protocol.md](protocol.md), "
 - `.github/workflows/pages.yml` does this on every deploy, after the room tests. It also runs when the shared rules or
   an Android text, sound or icon the page uses changes; a new icon has to be added to its `paths`.
 - The room page behind `/r/<CODE>` (`web/src/pages/404.astro`) has "Play in the browser", in the visitor's language.
-- The pages are `noindex` and the rest of the site doesn't link to them.
+- The pages are `noindex`. The home page links to them with a "Browser" button under the store buttons, in the same
+  style, and a note beside it that says it is for Krida Plus with 7 free days (owner, 2026-12-30).
 - Open: a full sign-in with Google and Apple on the real domain, and a room with a phone.
 
 ## Run it

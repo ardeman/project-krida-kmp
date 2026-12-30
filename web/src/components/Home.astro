@@ -36,6 +36,10 @@ const copy = {
     downloadAppStore: "Unduh di App Store",
     downloadAppStoreTop: "Download di",
     downloadAppStorePlatform: "App Store",
+    playWeb: "Main di browser",
+    playWebTop: "Main di",
+    playWebNote: "Untuk Krida Plus. Coba gratis 7 hari.",
+    playWebPath: "main/",
     downloadAndroid: "Unduh di Google Play",
     downloadAndroidTop: "DAPATKAN DI",
     downloadAndroidPlatform: "Google Play",
@@ -121,6 +125,10 @@ const copy = {
     downloadAppStore: "Download on the App Store",
     downloadAppStoreTop: "Download on the",
     downloadAppStorePlatform: "App Store",
+    playWeb: "Play in the browser",
+    playWebTop: "Play in the",
+    playWebNote: "For Krida Plus. Try it free for 7 days.",
+    playWebPath: "en/play/",
     downloadAndroid: "Get it on Google Play",
     downloadAndroidTop: "GET IT ON",
     downloadAndroidPlatform: "Google Play",
@@ -240,6 +248,16 @@ const year = new Date().getFullYear();
               platform={copy.downloadAndroidPlatform}
               mark="play"
             />
+          </div>
+          <div class="store-slot store-slot--row">
+            <StoreBtn
+              href={`${root}/${copy.playWebPath}`}
+              label={copy.playWeb}
+              top={copy.playWebTop}
+              platform="Browser"
+              mark="web"
+            />
+            <p class="hero-note">{copy.playWebNote}</p>
           </div>
         </div>
         <div class="hero-ref" id="hero-ref" hidden>

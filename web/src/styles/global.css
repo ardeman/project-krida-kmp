@@ -232,6 +232,14 @@ h1 {
 .hero-ref-row .install-link { margin: 0; }
 .uji-code.hero-ref-code { margin: 0; font-size: 22px; letter-spacing: 0.08em; }
 .hero-ref-hint { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
+.hero-note {
+  min-width: 0;
+  text-wrap: balance;
+  margin: 0;
+  line-height: 1.35;
+  color: var(--muted);
+  font-size: 14px;
+}
 .hero-uji {
   display: flex;
   flex-wrap: wrap;
@@ -280,6 +288,17 @@ h1 {
   width: 100%;
 }
 /* Themed store buttons (code, not badge assets) — black in light, white in dark. */
+/* A row of its own under the store buttons, with a note beside the button. */
+.store-slot--row {
+  flex: 1 0 100%;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.store-slot--row .store-btn {
+  flex: none;
+  width: auto;
+}
 .store-btn {
   display: inline-flex;
   align-items: center;

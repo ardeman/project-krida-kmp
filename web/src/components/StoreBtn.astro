@@ -6,13 +6,16 @@ interface Props {
   label: string;
   top: string;
   platform: string;
-  mark: "apple" | "play";
+  /** "web" opens a page of this site, in the same tab. */
+  mark: "apple" | "play" | "web";
 }
 const { href, opens, label, top, platform, mark } = Astro.props;
 const Tag = opens ? "button" : "a";
 const attrs = opens
   ? { type: "button", popovertarget: opens }
-  : { href, rel: "noopener noreferrer", target: "_blank" };
+  : mark === "web"
+    ? { href }
+    : { href, rel: "noopener noreferrer", target: "_blank" };
 ---
 
 <Tag
@@ -26,6 +29,15 @@ const attrs = opens
         <path
           fill="currentColor"
           d="M16.37 12.29c.03 3.14 2.76 4.19 2.79 4.2-.02.07-.44 1.5-1.44 2.97-.87 1.27-1.77 2.53-3.19 2.56-1.4.03-1.85-.83-3.45-.83-1.6 0-2.1.8-3.42.86-1.37.05-2.42-1.37-3.3-2.63C2.5 16.5 1.2 12.1 3.1 9.1c.94-1.54 2.63-2.52 4.46-2.55 1.39-.03 2.71.94 3.45.94.74 0 2.26-1.16 3.81-.99.65.03 2.48.26 3.65 1.98-.09.06-2.18 1.27-2.1 3.81zM13.9 5.1c.72-.88 1.21-2.1 1.08-3.32-1.04.04-2.3.7-3.05 1.57-.67.77-1.26 2.01-1.1 3.19 1.17.09 2.36-.59 3.07-1.44z"
+        />
+      </svg>
+    ) : mark === "web" ? (
+      <svg class="store-btn__mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          d="M3 12h18M12 3c5 5.2 5 12.8 0 18M12 3c-5 5.2-5 12.8 0 18M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"
         />
       </svg>
     ) : (
