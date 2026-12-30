@@ -180,6 +180,8 @@ class WebLocal(
     /** The signed-in player's looks, for a single person. */
     avatar: String?,
     loadout: String?,
+    /** Which seats, in order, are computers; without it they sit after the people. */
+    computers: Array<Boolean>? = null,
 ) : WebHosting(game) {
     override val session = session(options, "LOCAL", people.size + bots.size, bots.isEmpty()) { _, _ -> }
     private val several = people.size > 1
@@ -187,10 +189,12 @@ class WebLocal(
     override fun isLocal(seat: Int): Boolean = !isBot(seat)
 
     init {
-        for (name in people) {
-            session.addLocalPlayer(name, Platform.ANDROID, avatar.takeUnless { shared }, wire(loadout).takeUnless { shared })
+        val persons = people.iterator()
+        val robots = bots.iterator()
+        for (computer in computers ?: Array(people.size + bots.size) { it >= people.size }) {
+            if (computer) session.addBot(robots.next(), Platform.ANDROID, kind.bot(level))
+            else session.addLocalPlayer(persons.next(), Platform.ANDROID, avatar.takeUnless { shared }, wire(loadout).takeUnless { shared })
         }
-        for (name in bots) session.addBot(name, Platform.ANDROID, kind.bot(level))
         session.start()
     }
 }

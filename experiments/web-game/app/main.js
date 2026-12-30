@@ -22,7 +22,7 @@ const RESUME_SETTLE_MS = 2500, FOUND_WAIT_MS = 20_000;
 const REPORT_MS = 3000, REPORTS = 7;
 const BOT_AVATAR = "e9-3"; // The robot.
 const APPLE = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
-const MODES = ["computer", "pass", "online"];
+const MODES = ["here", "online"];
 const GAME_KEY = "krida.game", MODE_KEY = "krida.mode", LEVEL_KEY = "krida.level", NAME_KEY = "krida.name", SEAT_KEY = "krida.room";
 const optionsKey = () => `krida.${game.id}.options`;
 const LEVELS = ["EASY", "NORMAL", "HARD"];
@@ -58,7 +58,7 @@ let plus = false;
 const member = () => !!user && plus === true;
 /** The room whose link opened this page, or "". */
 let invite = rules.parseRoom(query.get("room") ?? "") ?? "";
-let mode = MODES.includes(localStorage.getItem(MODE_KEY)) ? localStorage.getItem(MODE_KEY) : "computer";
+let mode = MODES.includes(localStorage.getItem(MODE_KEY)) ? localStorage.getItem(MODE_KEY) : "here";
 /** The menu's choices for [game]: its own, and for all games the players and the kind of room. */
 let options = {};
 function loadOptions() {
@@ -66,6 +66,15 @@ function loadOptions() {
   try { Object.assign(options, JSON.parse(localStorage.getItem(optionsKey()))); } catch { /* Defaults. */ }
   options.players = Math.min(Math.max(options.players, game.seats.min), game.seats.max);
 }
+/** The seats of a game on this page, up to the game's most: "P" a person (always the first), "C" a computer, "E" empty. */
+function seatsHere() {
+  const { min, max, usual } = game.seats;
+  const kinds = [...Array(max).keys()].map((i) => (i ? options.seats?.[i] ?? (i < usual ? "C" : "E") : "P"));
+  for (let i = 1; kinds.filter((kind) => kind !== "E").length < min; i++) if (kinds[i] === "E") kinds[i] = "C";
+  return game.unmixed ? kinds.map((kind, i) => (i && kind !== "E" ? options.others ?? "C" : kind)) : kinds;
+}
+/** How many play with the menu's choices. */
+const playersNow = () => (mode === "online" ? options.players : seatsHere().filter((kind) => kind !== "E").length);
 /** The rules a table of [seats] plays by. */
 const rulesFor = (seats) => game.fix?.(options, seats) ?? options;
 const standard = () => Object.fromEntries(game.options.map(({ key, value, standard = value }) => [key, standard]));
@@ -76,7 +85,7 @@ let level = LEVELS.includes(localStorage.getItem(LEVEL_KEY)) ? localStorage.getI
 const texts = {
   "mode-label": t.mode, "options-label": t.options, create: t.create, search: t.search, share: t.share, "room-start": t.start, "room-solo": t.solo,
   "leave-title": t.leaveTitle, "leave-detail": t.leaveText, "leave-no": t.stay, "leave-yes": t.leaveYes,
-  "level-label": t.level, "seat-label": text("play_players"), "room-bot": t.addBot, start: t.start, "to-join": t.roomTitle,
+  "level-label": t.level, "others-label": t.others, "seat-label": text("play_players"), "room-bot": t.addBot, start: t.start, "to-join": t.roomTitle,
   "join-title": t.roomTitle, "code-label": t.code, "name-label": t.name, "join-cancel": t.cancel, "join-go": t.join,
   "room-retry": t.retry, "room-app": t.openApp, 
   "gate-check": t.plusCheck, "gate-out": t.signOut, google: t.google, apple: t.apple, "sign-out": t.signOut, "join-account": t.withAccount,
@@ -99,8 +108,8 @@ function segments(root, name, choices, picked, pick, pictures = {}) {
 }
 const named = (keys) => keys.map((key) => [key, t[key]]);
 segments($("levels"), "level", named(LEVELS), level, (name) => { level = name; localStorage.setItem(LEVEL_KEY, name); });
-segments($("modes"), "mode", named(MODES), mode, (name) => { mode = name; localStorage.setItem(MODE_KEY, name); paintMenu(); },
-  { computer: "computer", pass: "people", online: "globe" });
+segments($("modes"), "mode", named(MODES), mode, (name) => { mode = name; localStorage.setItem(MODE_KEY, name); buildMenu(); $("modes").querySelector(":checked").focus(); },
+  { here: "people", online: "globe" });
 const ROOM_OPTIONS = [
   { key: "publicRoom", label: t.publicRoom, hint: (on) => (on ? t.publicOn : t.publicOff) },
   { key: "ranked", label: text("room_ranked"), hint: (on) => text(on ? "room_ranked_detail" : "room_casual_detail") },
@@ -124,7 +133,7 @@ function buildMenu() {
   const seats = [...Array(game.seats.max - game.seats.min + 1).keys()].map((i) => [i + game.seats.min, String(i + game.seats.min)]);
   const field = (key, label, choices) => {
     const root = make("div", { className: "segments" });
-    const picked = key === "players" ? options.players : rulesFor(options.players)[key];
+    const picked = key === "players" ? options.players : rulesFor(playersNow())[key];
     segments(root, key, choices, picked, (value) => {
       setOption(key, value);
       if (key !== "players") return;
@@ -132,7 +141,7 @@ function buildMenu() {
       $("choices").querySelector("[name=players]:checked").focus();
     });
     root.querySelectorAll("input").forEach((input, i) => { // One this many players can't have.
-      input.disabled = key !== "players" && (game.fix?.({ ...options, [key]: choices[i][0] }, options.players)[key] ?? choices[i][0]) !== choices[i][0];
+      input.disabled = key !== "players" && (game.fix?.({ ...options, [key]: choices[i][0] }, playersNow())[key] ?? choices[i][0]) !== choices[i][0];
     });
     return make("fieldset", { id: `field-${key}` }, make("legend", { textContent: label }), root);
   };
@@ -146,24 +155,36 @@ function buildMenu() {
   paintMenu();
 }
 
-/** Seats on this page as in the apps: the first is a person, a tap fills or empties another one. */
+/** The seat after a tap, as in the apps: person, computer, empty. A game that can't mix them only fills and empties. */
+function nextSeat(kinds, seat) {
+  const canEmpty = kinds.filter((kind) => kind !== "E").length > game.seats.min;
+  if (game.unmixed) return kinds[seat] === "E" ? options.others ?? "C" : canEmpty ? "E" : kinds[seat];
+  return { P: "C", C: canEmpty ? "E" : "P", E: "P" }[kinds[seat]];
+}
+
 function paintSeats() {
-  const { min, max } = game.seats, colors = game.colors ?? COLORS;
+  const { min, max } = game.seats, colors = game.colors ?? COLORS, kinds = seatsHere();
   $("seat-tiles").style.gridTemplateColumns = `repeat(${max === 6 ? 3 : Math.min(max, 4)}, minmax(0, 1fr))`;
   $("seat-tiles").replaceChildren(...[...Array(max).keys()].map((seat) => {
-    const taken = seat < options.players, computer = taken && seat > 0 && mode === "computer";
+    const taken = kinds[seat] !== "E", computer = kinds[seat] === "C";
     const kind = !taken ? "seat_empty" : computer ? "opponent_computer" : "seat_person";
-    const tile = make("button", { type: "button", className: taken ? "tile" : "tile empty", disabled: seat < min },
+    const tile = make("button", { type: "button", className: taken ? "tile" : "tile empty", disabled: !seat || nextSeat(kinds, seat) === kinds[seat] },
       make("span", { className: "icon", innerHTML: icons[!taken ? "add" : computer ? "computer" : "people"] }), make("small", { textContent: text(kind) }));
-    tile.style.setProperty("--seat", colors[seat]);
+    tile.style.setProperty("--seat", colors[kinds.slice(0, seat).filter((kind) => kind !== "E").length]); // Empty seats have no color.
     tile.setAttribute("aria-label", `${text("seat_n", seat + 1)}, ${text(kind)}`);
     tile.onclick = () => {
-      setOption("players", taken ? seat : seat + 1);
+      kinds[seat] = nextSeat(kinds, seat);
+      setOption("seats", kinds.join(""));
       buildMenu(); // Another table may rule out some choices.
       $("seat-tiles").children[seat].focus();
     };
     return tile;
   }));
+  $("others-field").hidden = !game.unmixed;
+  segments($("others"), "others", [["C", text("opponent_computer")], ["P", text("seat_person")]], options.others ?? "C", (kind) => {
+    setOption("others", kind);
+    $("others").querySelector(":checked").focus();
+  }, { C: "computer", P: "people" });
 }
 
 /** The next game of the carousel, [by] 1 or -1. */
@@ -180,29 +201,30 @@ function pickGame(next) {
   showBackdrop();
 }
 
-/** The chosen game's board: on its card in the menu, behind the other cards. */
+/** The chosen game's board on its card in the menu; the other cards have only the page behind them, as in the apps. */
 function showBackdrop() {
   if (!gl.ready()) return;
   document.querySelector(".backdrop")?.remove();
-  backdrop = game.backdrop(atMenu ? $("preview") : $("stage"));
+  backdrop = null;
+  if (atMenu) backdrop = game.backdrop($("preview")); else gl.hide();
   layout();
 }
 
 /** The play card for the chosen mode; [tapped] is the option its hint line explains. */
 function paintMenu(tapped = game.options[0]?.key) {
-  const online = mode === "online";
-  $("tagline").textContent = mode === "pass" && game.passing ? game.passing : mode === "pass" && game.seats.max > 2 ? t.passMany : t[`${mode}Detail`];
-  $("level-field").hidden = mode !== "computer";
+  const online = mode === "online", kinds = seatsHere(), alone = kinds.lastIndexOf("P") === 0;
+  $("tagline").textContent = online ? t.onlineDetail : alone ? t.computerDetail : game.passing ?? (game.seats.max > 2 ? t.passMany : t.passDetail);
+  $("level-field").hidden = online || !kinds.includes("C");
   $("start").hidden = online;
   for (const id of ["create", "to-join", "search"]) $(id).hidden = !online;
   $("seat-field").hidden = online;
   if ($("field-players")) $("field-players").hidden = !online;
   paintSeats();
-  const fixed = rulesFor(options.players);
+  const fixed = rulesFor(playersNow());
   for (const chip of $("options").children) {
     const key = chip.id.slice("option-".length);
     chip.setAttribute("aria-pressed", String(fixed[key]));
-    chip.disabled = !(game.fix?.({ ...options, [key]: true }, options.players)[key] ?? true); // Not with this many players.
+    chip.disabled = !(game.fix?.({ ...options, [key]: true }, playersNow())[key] ?? true); // Not with this many players.
     chip.hidden = !online && ROOM_OPTIONS.some((option) => option.key === key);
   }
   $("options").hidden = [...$("options").children].every((chip) => chip.hidden);
@@ -227,12 +249,13 @@ function paintPlayer() {
 
 function openRules() {
   // A room's rules are its host's.
-  const words = game.rules(!table ? rulesFor(options.players) : { ...standard(), ...game.unsaid, ...link.playing });
+  const words = game.rules(!table ? rulesFor(playersNow()) : { ...standard(), ...game.unsaid, ...link.playing });
   $("rules-list").replaceChildren(...words.map((rule) => make("li", { textContent: rule })));
   $("rules").show();
 }
 $("name").value = localStorage.getItem(NAME_KEY) ?? "";
 
+let playedSeats; // of the last game on this page
 let atMenu = false; // the game's board is on the menu's card
 
 /** Shows one card, or none. */
@@ -271,7 +294,7 @@ function layout() {
   stage.classList.toggle("tall", height > width);
   stage.style.width = `${width}px`;
   stage.style.height = `${height}px`;
-  if (view) view.layout(width, height); else if (atMenu) backdrop?.($("preview").clientWidth, $("preview").clientHeight); else backdrop?.(width, height);
+  if (view) view.layout(width, height); else backdrop?.($("preview").clientWidth, $("preview").clientHeight);
 }
 addEventListener("resize", layout);
 for (const type of ["resize", "scroll"]) visualViewport?.addEventListener(type, layout);
@@ -997,16 +1020,19 @@ async function enter() {
   else home();
 }
 
-function startLocal(pass = mode === "pass") {
+/** A game on this page; [kinds] as from [seatsHere]. */
+function startLocal(kinds = seatsHere()) {
   if (!member()) return showGate();
   endGame();
   audio.startAudio();
-  const seats = options.players, names = [...Array(seats).keys()].map((i) => i + 1);
-  const people = pass ? names.map((n) => t.person(n)) : [user.name || t.player];
-  const bots = pass ? [] : seats === 2 ? [t.bot] : names.slice(1).map((n) => botName(n - 1));
+  kinds = kinds.filter((kind) => kind !== "E");
+  playedSeats = kinds;
+  const seats = kinds.length, computers = kinds.map((kind) => kind === "C"), numbers = (kind) => kinds.filter((one) => one === kind).map((_, i) => i + 1);
+  const people = numbers("P").length > 1 ? numbers("P").map(t.person) : [user.name || t.player];
+  const bots = seats === 2 && computers[1] ? [t.bot] : numbers("C").map(botName);
   const playing = rulesFor(seats);
-  const next = new WebLocal(game.id, JSON.stringify(playing), people, bots, level, myAvatar(), myLoadout());
-  next.level = pass ? "" : level;
+  const next = new WebLocal(game.id, JSON.stringify(playing), people, bots, level, myAvatar(), myLoadout(), computers);
+  next.level = bots.length ? level : "";
   next.playing = playing;
   begin(next);
 }
@@ -1041,11 +1067,11 @@ $("game").addEventListener("pointerup", (event) => {
   if (Math.abs(by) > 50) turnGame(by < 0 ? 1 : -1);
 });
 $("start").onclick = () => startLocal();
-$("again").onclick = () => { if (room) room.link.restart(); else startLocal(link.shared); };
+$("again").onclick = () => { if (room) room.link.restart(); else startLocal(playedSeats); };
 $("create").onclick = () => { audio.startAudio(); hostRoom(); };
 $("search").onclick = findPlayer;
 $("room-start").onclick = startHosted;
-$("room-solo").onclick = () => { search?.close(); search = null; startLocal(false); };
+$("room-solo").onclick = () => { search?.close(); search = null; startLocal([..."P".padEnd(options.players, "C")]); };
 $("share").onclick = shareRoom;
 $("leave-no").onclick = () => $("leave").close();
 $("leave-yes").onclick = home;

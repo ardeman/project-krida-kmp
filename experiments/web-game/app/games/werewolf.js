@@ -36,6 +36,7 @@ export const werewolf = {
   options: [],
   about: say("hint"),
   passing: say("detail_pass"),
+  unmixed: true,
   lobby: () => "",
   rules: () => ["setup", "wolves", "town", "sheriff", "win"].map((rule) => say(`rule_${rule}`)),
   backdrop(stage) {

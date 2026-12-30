@@ -13,7 +13,8 @@ unchanged by it, `relay/` has a small addition (below) and `shared/` got two Wer
 - The menu is the apps' home: the wordmark, level, stars, shop and account on top, the game card with the
   board, arrows (or a swipe) and the buttons that start, then the play card; beside the game card when the
   screen is wide. Icons and the wordmark are the Android files (`app/icons.js`). Differences: no "Nearby", ads,
-  cup strip or player counts, and seats are all people or all computers. The room screens still have the
+  cup strip or player counts. "Play on" is this device or online; on this device a tap turns a seat into a person,
+  a computer or empty, as in the apps, except in Penyusup and Werewolf, where the others are all of one kind. The room screens still have the
   prototype's own look; they follow next.
 - Upright phones get Congklak turned on its side, as in the apps; Urut has an upright layout.
 - The dice-off uses the shared `DieSketch`, so the die, its throw and landing are the apps'.
@@ -26,8 +27,7 @@ they are off in online rooms.
 
 Urut Angka has the apps' cards, sounds, 9, 12 or 16 cards and 2 to 6 players. The page that runs the
 rules is the clock, as the native host is. Hidden numbers never reach a guest; a host's page knows
-them, as a phone host does, and shows only open cards. Differences: on one page either everyone is a
-person or one plays computers, where the apps can mix them.
+them, as a phone host does, and shows only open cards.
 
 Kata Berantai has the apps' rules, words, clocks, sounds and 2 to 8 players. There is no 3D: the page
 shows hearts, the word and a text field, and shrinks to what the phone's keyboard leaves. The host

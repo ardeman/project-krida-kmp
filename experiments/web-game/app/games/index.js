@@ -8,8 +8,9 @@
 //   about?, passing?   the menu's line of a game without options, and for one screen
 //   fix?(options, seats)             the options that work with this many players
 //   unsaid?    options a room's lobby means when it leaves them out, where that is not the standard
+//   unmixed?   on this page the others are all people or all computers
 //   colors?    the pawn colors players pick in a waiting room
-//   backdrop(stage)                  shows the board behind the menu; returns its resize(width, height);
+//   backdrop(root)                   shows the board on the menu's card; returns its resize(width, height);
 //                                    an element of its own has the class "backdrop"
 //   dress(player)                    the player's cosmetics, or null
 //   open(ui)                         puts a running table on the page and returns its view:

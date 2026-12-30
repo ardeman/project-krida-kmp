@@ -139,6 +139,20 @@ test("the computer plays local games to the end", () => {
   }
 });
 
+test("people and computers mix on one page, in the order of their seats", () => {
+  for (const id of ["urut_angka", "kata_berantai", "balok", "gaple", "ular_tangga", "ludo"]) {
+    const link = new WebLocal(id, "{}", ["A", "B"], ["Bot"], "EASY", null, null, [false, true, false]), { table } = link;
+    assert.deepEqual([...link.names()], ["A", "Bot", "B"], id);
+    assert.ok(link.shared && !link.isBot(0) && link.isBot(1) && link.isLocal(2) && !link.isBot(2), id);
+    const seats = new Set();
+    playLocal(link, () => {
+      if (table.covered) { assert.ok(!link.isBot(table.turn), id); table.take(); }
+      if (!table.finished && table.canAct && !table.opening) seats.add(table.turn);
+    });
+    assert.deepEqual([...seats].sort(), [0, 2], `${id}: both people get turns, the computer plays its own`);
+  }
+});
+
 /** A browser hosting for another browser. */
 function webRoom(afterStore = true, storeNext = false, ranked = false, dressed = null) {
   const guests = new Map(), said = [];

@@ -24,6 +24,7 @@ export const penyusup = {
   options: [],
   about: say("hint"),
   passing: say("detail_pass"),
+  unmixed: true,
   lobby: () => "",
   rules: () => ["word", "clue", "vote", "guess", "score"].map((rule) => say(`rule_${rule}`)),
   backdrop(stage) {
