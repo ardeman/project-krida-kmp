@@ -8,6 +8,8 @@ import * as account from "./account.js";
 import * as audio from "./audio.js";
 import * as gl from "./gl.js";
 import { gameOf, games } from "./games/index.js";
+import { icons } from "./icons.js";
+import { COLORS } from "./games/seats.js";
 import * as friends from "./friends.js";
 import * as panel from "./panel.js";
 import * as stars from "./stars.js";
@@ -74,28 +76,31 @@ let level = LEVELS.includes(localStorage.getItem(LEVEL_KEY)) ? localStorage.getI
 const texts = {
   "mode-label": t.mode, "options-label": t.options, create: t.create, search: t.search, share: t.share, "room-start": t.start, "room-solo": t.solo,
   "leave-title": t.leaveTitle, "leave-detail": t.leaveText, "leave-no": t.stay, "leave-yes": t.leaveYes,
-  "level-label": t.level, "game-label": t.games, "room-bot": t.addBot, start: t.start, "to-join": t.roomTitle,
+  "level-label": t.level, "seat-label": text("play_players"), "room-bot": t.addBot, start: t.start, "to-join": t.roomTitle,
   "join-title": t.roomTitle, "code-label": t.code, "name-label": t.name, "join-cancel": t.cancel, "join-go": t.join,
   "room-retry": t.retry, "room-app": t.openApp, 
   "gate-check": t.plusCheck, "gate-out": t.signOut, google: t.google, apple: t.apple, "sign-out": t.signOut, "join-account": t.withAccount,
-  "to-shop": text("shop_open"), "to-friends": text("account_friends"), ask: text("invite_friends"), "room-account": t.withAccount,
+  ask: text("invite_friends"), "room-account": t.withAccount,
   "invited-no": text("invite_not_now"), "invited-yes": t.join,
   "to-menu": t.menu, again: t.replay, "rules-title": t.rules, "rules-close": t.close,
 };
 for (const [id, words] of Object.entries(texts)) $(id).textContent = words;
-for (const [id, words] of [["back", t.back], ["panel-back", t.panelBack], ["help", t.rules], ["sound", t.sound], ["hint", t.hint], ["emote", t.emote], ["autopilot", t.autopilot], ["qr", t.qr]]) $(id).setAttribute("aria-label", words);
+for (const [id, words] of [["back", t.back], ["panel-back", t.panelBack], ["help", t.rules], ["sound", t.sound], ["hint", t.hint], ["emote", t.emote], ["autopilot", t.autopilot], ["qr", t.qr],
+  ["to-shop", text("shop_open")], ["to-account", text("account_title")], ["prev-game", text("menu_prev_game")], ["next-game", text("menu_next_game")]]) $(id).setAttribute("aria-label", words);
+for (const [id, icon] of [["wordmark", "word"], ["to-shop", "shop"], ["prev-game", "left"], ["next-game", "right"]]) $(id).innerHTML = icons[icon];
 /** Radio buttons as one segmented control; [choices] are [value, label]. */
-function segments(root, name, choices, picked, pick) {
+function segments(root, name, choices, picked, pick, pictures = {}) {
   root.style.gridTemplateColumns = `repeat(${choices.length}, 1fr)`;
   root.replaceChildren(...choices.map(([value, label]) => {
     const input = make("input", { type: "radio", name, checked: value === picked });
     input.onchange = () => pick(value);
-    return make("label", {}, input, label);
+    return make("label", {}, input, ...(pictures[value] ? [make("span", { className: "icon", innerHTML: icons[pictures[value]] })] : []), label);
   }));
 }
 const named = (keys) => keys.map((key) => [key, t[key]]);
 segments($("levels"), "level", named(LEVELS), level, (name) => { level = name; localStorage.setItem(LEVEL_KEY, name); });
-segments($("modes"), "mode", named(MODES), mode, (name) => { mode = name; localStorage.setItem(MODE_KEY, name); paintMenu(); });
+segments($("modes"), "mode", named(MODES), mode, (name) => { mode = name; localStorage.setItem(MODE_KEY, name); paintMenu(); },
+  { computer: "computer", pass: "people", online: "globe" });
 const ROOM_OPTIONS = [
   { key: "publicRoom", label: t.publicRoom, hint: (on) => (on ? t.publicOn : t.publicOff) },
   { key: "ranked", label: text("room_ranked"), hint: (on) => text(on ? "room_ranked_detail" : "room_casual_detail") },
@@ -111,14 +116,11 @@ function setOption(key, value) {
 function buildMenu() {
   loadOptions();
   $("menu-title").textContent = panel.gameTitle(game.id);
+  const app = panel.textId(game.id);
+  $("menu-players").textContent = text(`${app}_card_players`);
+  $("menu-tagline").textContent = text(`${app}_card_tagline`);
+  $("game").dataset.game = game.id;
   document.title = `${$("menu-title").textContent} · Krida`;
-  $("games").replaceChildren(...games.map((one) => {
-    const chip = make("button", { type: "button", textContent: panel.gameTitle(one.id), onclick: () => pickGame(one) });
-    chip.setAttribute("aria-pressed", String(one === game));
-    return chip;
-  }));
-  const chosen = $("games").querySelector('[aria-pressed="true"]');
-  $("games").scrollLeft = chosen.offsetLeft - $("games").offsetLeft - ($("games").clientWidth - chosen.offsetWidth) / 2;
   const seats = [...Array(game.seats.max - game.seats.min + 1).keys()].map((i) => [i + game.seats.min, String(i + game.seats.min)]);
   const field = (key, label, choices) => {
     const root = make("div", { className: "segments" });
@@ -132,7 +134,7 @@ function buildMenu() {
     root.querySelectorAll("input").forEach((input, i) => { // One this many players can't have.
       input.disabled = key !== "players" && (game.fix?.({ ...options, [key]: choices[i][0] }, options.players)[key] ?? choices[i][0]) !== choices[i][0];
     });
-    return make("fieldset", {}, make("legend", { textContent: label }), root);
+    return make("fieldset", { id: `field-${key}` }, make("legend", { textContent: label }), root);
   };
   $("choices").replaceChildren(...(seats.length > 1 ? [field("players", text("play_players"), seats)] : []),
     ...game.options.filter(({ choices }) => choices).map(({ key, label, choices }) => field(key, label, choices)));
@@ -144,19 +146,45 @@ function buildMenu() {
   paintMenu();
 }
 
+/** Seats on this page as in the apps: the first is a person, a tap fills or empties another one. */
+function paintSeats() {
+  const { min, max } = game.seats, colors = game.colors ?? COLORS;
+  $("seat-tiles").style.gridTemplateColumns = `repeat(${max === 6 ? 3 : Math.min(max, 4)}, minmax(0, 1fr))`;
+  $("seat-tiles").replaceChildren(...[...Array(max).keys()].map((seat) => {
+    const taken = seat < options.players, computer = taken && seat > 0 && mode === "computer";
+    const kind = !taken ? "seat_empty" : computer ? "opponent_computer" : "seat_person";
+    const tile = make("button", { type: "button", className: taken ? "tile" : "tile empty", disabled: seat < min },
+      make("span", { className: "icon", innerHTML: icons[!taken ? "add" : computer ? "computer" : "people"] }), make("small", { textContent: text(kind) }));
+    tile.style.setProperty("--seat", colors[seat]);
+    tile.setAttribute("aria-label", `${text("seat_n", seat + 1)}, ${text(kind)}`);
+    tile.onclick = () => {
+      setOption("players", taken ? seat : seat + 1);
+      buildMenu(); // Another table may rule out some choices.
+      $("seat-tiles").children[seat].focus();
+    };
+    return tile;
+  }));
+}
+
+/** The next game of the carousel, [by] 1 or -1. */
+function turnGame(by) {
+  pickGame(games[(games.indexOf(game) + by + games.length) % games.length]);
+  const from = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 40 * by;
+  $("game").animate([{ transform: `translateX(${from}px)`, opacity: from ? 0.5 : 1 }, { transform: "none", opacity: 1 }], { duration: 220, easing: "ease-out" });
+}
+
 function pickGame(next) {
   game = next;
   localStorage.setItem(GAME_KEY, game.id);
   buildMenu();
   showBackdrop();
-  $("games").querySelector('[aria-pressed="true"]').focus();
 }
 
-/** The chosen game's board behind the menu. */
+/** The chosen game's board: on its card in the menu, behind the other cards. */
 function showBackdrop() {
   if (!gl.ready()) return;
   document.querySelector(".backdrop")?.remove();
-  backdrop = game.backdrop($("stage"));
+  backdrop = game.backdrop(atMenu ? $("preview") : $("stage"));
   layout();
 }
 
@@ -166,7 +194,10 @@ function paintMenu(tapped = game.options[0]?.key) {
   $("tagline").textContent = mode === "pass" && game.passing ? game.passing : mode === "pass" && game.seats.max > 2 ? t.passMany : t[`${mode}Detail`];
   $("level-field").hidden = mode !== "computer";
   $("start").hidden = online;
-  $("online").hidden = !online;
+  for (const id of ["create", "to-join", "search"]) $(id).hidden = !online;
+  $("seat-field").hidden = online;
+  if ($("field-players")) $("field-players").hidden = !online;
+  paintSeats();
   const fixed = rulesFor(options.players);
   for (const chip of $("options").children) {
     const key = chip.id.slice("option-".length);
@@ -186,11 +217,11 @@ function paintPlayer() {
   $("mine").hidden = !player;
   if (gl.ready()) for (const one of games) one.dress(player);
   buildEmotes($("emotes"), player?.emotes() ?? rules.emotes(), (id) => { link?.emote(id); showPicker(false); });
+  paintFace($("account-face"), myAvatar(), player?.frame);
   if (!player) return;
-  $("to-progress").textContent = `${text("progress_level_short", player.level)} · ★ ${player.stars}`;
+  $("to-progress").replaceChildren(make("b", { textContent: text("progress_level_short", player.level) }), make("span", { className: "icon", innerHTML: icons.star }), String(player.stars));
   $("to-progress").classList.toggle("ready", player.missions(stars.today()).some((goal) => goal.count >= goal.target && !goal.done));
-  $("to-progress").setAttribute("aria-label", `${text("progress_title")} · ${$("to-progress").textContent}`);
-  paintFace($("account-face"), myAvatar(), player.frame);
+  $("to-progress").setAttribute("aria-label", `${text("progress_title")} · ${text("progress_level_short", player.level)} · ★ ${player.stars}`);
   panel.refresh();
 }
 
@@ -202,9 +233,14 @@ function openRules() {
 }
 $("name").value = localStorage.getItem(NAME_KEY) ?? "";
 
+let atMenu = false; // the game's board is on the menu's card
+
 /** Shows one card, or none. */
 function card(name) {
   for (const id of CARDS) $(id).hidden = id !== name;
+  const moved = atMenu !== (name === "menu");
+  atMenu = name === "menu";
+  if (moved && name && !view) showBackdrop();
   if (name !== "dice") { die.stop(); clearTimeout(calling); }
   if (name !== "panel") panel.close();
   paintInvite();
@@ -235,7 +271,7 @@ function layout() {
   stage.classList.toggle("tall", height > width);
   stage.style.width = `${width}px`;
   stage.style.height = `${height}px`;
-  if (view) view.layout(width, height); else backdrop?.(width, height);
+  if (view) view.layout(width, height); else if (atMenu) backdrop?.($("preview").clientWidth, $("preview").clientHeight); else backdrop?.(width, height);
 }
 addEventListener("resize", layout);
 for (const type of ["resize", "scroll"]) visualViewport?.addEventListener(type, layout);
@@ -900,7 +936,6 @@ function home() {
   if (!member()) return showGate();
   history.replaceState(null, "", withRoom(null));
   $("account").textContent = user.name || t.player;
-  paintFace($("account-face"), myAvatar(), stars.player()?.frame);
   card("menu");
 }
 
@@ -996,6 +1031,15 @@ function showPicker(open) {
   $("emote").setAttribute("aria-expanded", String(open));
 }
 
+$("prev-game").onclick = () => turnGame(-1);
+$("next-game").onclick = () => turnGame(1);
+let swipe = null; // where a finger went down on the game card
+$("game").addEventListener("pointerdown", (event) => { swipe = event.pointerType === "mouse" ? null : event.clientX; });
+$("game").addEventListener("pointerup", (event) => {
+  const by = swipe === null ? 0 : event.clientX - swipe;
+  swipe = null;
+  if (Math.abs(by) > 50) turnGame(by < 0 ? 1 : -1);
+});
 $("start").onclick = () => startLocal();
 $("again").onclick = () => { if (room) room.link.restart(); else startLocal(link.shared); };
 $("create").onclick = () => { audio.startAudio(); hostRoom(); };
@@ -1008,7 +1052,7 @@ $("leave-yes").onclick = home;
 $("emote").onclick = () => showPicker($("emotes").hidden);
 $("to-progress").onclick = () => panel.open("progress", () => card("panel"));
 $("to-shop").onclick = () => panel.open("shop", () => card("panel"));
-$("to-friends").onclick = () => panel.open("friends", () => card("panel"));
+$("to-account").onclick = () => panel.open("friends", () => card("panel"));
 $("panel-back").onclick = () => { if (!panel.back()) card("menu"); };
 $("ask").onclick = askFriends;
 $("room-bot").onclick = () => addBot(room);

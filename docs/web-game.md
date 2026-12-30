@@ -10,6 +10,11 @@ unchanged by it, `relay/` has a small addition (below) and `shared/` got two Wer
 - `src/jsMain/kotlin/` is the small layer JavaScript calls, `app/` is the page: Three.js draws the
   board, HTML the rest. Sounds and the font come from `androidApp/src/main/res`. How a game plugs in
   is under "Adding a game".
+- The menu is the apps' home: the wordmark, level, stars, shop and account on top, the game card with the
+  board, arrows (or a swipe) and the buttons that start, then the play card; beside the game card when the
+  screen is wide. Icons and the wordmark are the Android files (`app/icons.js`). Differences: no "Nearby", ads,
+  cup strip or player counts, and seats are all people or all computers. The room screens still have the
+  prototype's own look; they follow next.
 - Upright phones get Congklak turned on its side, as in the apps; Urut has an upright layout.
 - The dice-off uses the shared `DieSketch`, so the die, its throw and landing are the apps'.
 - Built size: 469 KB of gzipped JavaScript, 84 KB font, effects and voice lines, and 315 to 373 KB of

@@ -37,42 +37,60 @@
         <button class="secondary" id="gate-room"></button>
         <p class="account" id="gate-account"><span id="gate-name"></span> <button class="link" id="gate-out"></button></p>
       </section>
-      <section class="card" id="menu" hidden>
-        <h1 id="menu-title"></h1>
-        <p class="error" id="no-webgl"></p>
-        <div class="chips" id="mine" hidden>
-          <button type="button" id="to-progress"></button>
-          <button type="button" id="to-shop"></button>
-          <button type="button" id="to-friends"></button>
-        </div>
-        <div class="chips scroll" id="games" role="group" aria-labelledby="game-label"></div>
-        <span id="game-label" hidden></span>
-        <p id="tagline"></p>
-        <fieldset>
-          <legend id="mode-label"></legend>
-          <div class="segments" id="modes"></div>
-        </fieldset>
-        <fieldset id="level-field">
-          <legend id="level-label"></legend>
-          <div class="segments" id="levels"></div>
-        </fieldset>
-        <div id="choices"></div>
-        <fieldset>
-          <legend id="options-label"></legend>
-          <div class="chips" id="options"></div>
-          <p id="option-hint" role="status"></p>
-        </fieldset>
-        <button class="primary" id="start"></button>
-        <div class="online" id="online">
-          <button class="primary" id="create"></button>
+      <section id="menu" hidden>
+        <header id="bar">
+          <span id="wordmark" role="img" aria-label="Krida"></span>
+          <div id="mine" hidden>
+            <button type="button" id="to-progress"></button>
+            <button type="button" id="to-shop"></button>
+          </div>
+          <button type="button" class="round" id="to-account"><span id="account-face" class="face"></span></button>
+        </header>
+        <section id="game" aria-labelledby="menu-title">
+          <div class="front">
+            <div class="top">
+              <div aria-live="polite"><h1 id="menu-title"></h1><p id="menu-players"></p></div>
+              <button type="button" class="arrow" id="prev-game"></button>
+              <button type="button" class="arrow" id="next-game"></button>
+            </div>
+            <div id="preview">
+              <div class="actions" id="actions">
+                <button class="primary" id="start"></button>
+                <button class="secondary" id="to-join"></button>
+                <button class="primary" id="create"></button>
+              </div>
+            </div>
+            <p id="menu-tagline"></p>
+          </div>
+        </section>
+        <section id="play">
+          <p class="error" id="no-webgl"></p>
+          <fieldset>
+            <legend id="mode-label"></legend>
+            <div class="segments" id="modes"></div>
+          </fieldset>
+          <fieldset id="seat-field">
+            <legend id="seat-label"></legend>
+            <div id="seat-tiles"></div>
+          </fieldset>
+          <p id="tagline"></p>
           <button class="secondary" id="search"></button>
-          <button class="secondary" id="to-join"></button>
-        </div>
-        <p class="account"><span id="account-face" class="face"></span><span id="account"></span> <button class="link" id="sign-out"></button></p>
+          <fieldset id="level-field">
+            <legend id="level-label"></legend>
+            <div class="segments" id="levels"></div>
+          </fieldset>
+          <div id="choices"></div>
+          <fieldset>
+            <legend id="options-label"></legend>
+            <div class="chips" id="options"></div>
+            <p id="option-hint" role="status"></p>
+          </fieldset>
+        </section>
       </section>
       <section class="card" id="panel" aria-labelledby="panel-title" hidden>
         <header><button class="round" id="panel-back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg></button><h2 id="panel-title"></h2><p id="panel-note"></p></header>
         <div id="panel-body"></div>
+        <p class="account" id="panel-account" hidden><span id="account"></span> <button class="link" id="sign-out"></button></p>
       </section>
       <form class="card" id="join" novalidate hidden>
         <h2 id="join-title"></h2>

@@ -19,7 +19,9 @@ const FRIEND_ERRORS = { code_not_found: "not_found", bad_request: "not_found", o
 const TITLES = { ular_tangga: "ular", kata_berantai: "kata", urut_angka: "urut" }; // Others are named after their id.
 /** Ranks open on game [id]. */
 export const setGame = (id) => { ranked = id; };
-export const gameTitle = (id) => text(`${TITLES[id] ?? id}_title`);
+/** How the Android texts name game [id]. */
+export const textId = (id) => TITLES[id] ?? id;
+export const gameTitle = (id) => text(`${textId(id)}_title`);
 const itemName = (id) => (/^dice_(ocean|orchid)$/.test(id) ? text(id) : text(`shop_item_${id.replace("werewolf_village", "werewolf")}`));
 const button = (className, label, onclick, props = {}) => make("button", { type: "button", className, textContent: label, onclick, ...props });
 const note = (words) => make("p", { className: "note", textContent: words });
@@ -50,10 +52,11 @@ export function back() {
 }
 
 function paint() {
-  if (!stars.player()) return;
-  const title = { progress: "progress_title", ranks: "ranks_title", shop: "shop_title", friends: "account_friends" }[page];
+  $("panel-account").hidden = page !== "friends"; // As the apps' Account screen: friends and signing out.
+  const title = { progress: "progress_title", ranks: "ranks_title", shop: "shop_title", friends: "account_title" }[page];
   $("panel-title").textContent = text(title);
   $("panel-note").textContent = "";
+  if (!stars.player()) return void $("panel-body").replaceChildren();
   const mine = ++drawn;
   const put = (...children) => {
     if (drawn !== mine) return;
