@@ -1,8 +1,9 @@
 # Krida in the browser (experiment)
 
-Status 2026-12-30: a local prototype of Congklak, Urut Angka, Balok, Gaple, Perang Kapal, Ular Tangga and Ludo in 3D, and Kata Berantai: against the computer, several
-people on one screen, and online as host or guest. Not deployed and not linked from the site; the apps, `shared/` and `web/` are
-unchanged by it, `relay/` has a small addition (below). Code: `experiments/web-game/`.
+Status 2026-12-30: a local prototype of all ten games, nine of them in 3D: against the computer, several
+people on one screen, and online as host or guest. Not deployed and not linked from the site; the apps and `web/` are
+unchanged by it, `relay/` has a small addition (below) and `shared/` got two Werewolf fixes found here
+([status.md](status.md)). Code: `experiments/web-game/`.
 
 - `shared/src/commonMain` is compiled to JavaScript as it is, so the rules, computer player, board
   and seed shapes, seed positions and camera are the apps' own.
@@ -11,8 +12,8 @@ unchanged by it, `relay/` has a small addition (below). Code: `experiments/web-g
   is under "Adding a game".
 - Upright phones get Congklak turned on its side, as in the apps; Urut has an upright layout.
 - The dice-off uses the shared `DieSketch`, so the die, its throw and landing are the apps'.
-- Built size: 415 KB of gzipped JavaScript, 84 KB font, effects and voice lines, and 315 to 373 KB of
-  music per game (loaded on Start).
+- Built size: 469 KB of gzipped JavaScript, 84 KB font, effects and voice lines, and 315 to 373 KB of
+  music per game (loaded on Start; Werewolf has three such songs).
 
 The Congklak table does what the apps' does: levels, both rule options, 15 s turns with autopilot,
 avatars, reactions, link dots, voice lines, leaving and rejoining. Differences: hints cost no ad, so
@@ -49,11 +50,21 @@ countdown. Ludo rings the tokens that may move; each is also a button for the ke
 pawn color while a room waits. Bought dice, Ular Tangga boards and Ludo pawns are shown, and own sixes and
 Ludo captures count for the missions. Difference: pawn colors can't be picked for games on one page.
 
+Penyusup (3 to 8 players) and Werewolf (5 to 8) have the apps' night market and village, moved by the shared
+animators, with name plates over the players that are also the buttons to vote, pick or accuse; plates that
+would cover each other move apart. Beside the scene, or under it on an upright screen, one panel says what to
+do. Quick talk, the scenes with their "Skip", the narrator and Werewolf's three songs are the apps'. A page
+only shows what its own player may know, also when it is the host. On one screen Penyusup is spoken: each
+person holds a button to see the word, then the group talks. Werewolf goes around at night behind a cover,
+with one card of the same height for every role, and only the talk is timed. Differences: on one page either
+everyone is a person or one plays computers, and Werewolf's result lists everybody's role.
+
 ## Adding a game
 
 - Kotlin: a `Game` in the list in `WebLink.kt` (rules, options, bot) and its board, a `WebTable`
   (`WebCongklak.kt`, `WebUrut.kt`, `WebKata.kt`, `WebBalok.kt`, `WebGaple.kt`, `WebKapal.kt`,
-  `WebUlar.kt`, `WebLudo.kt`). Local games, hosting and joining (`WebLocal`, `WebHost`, `WebRoom`)
+  `WebUlar.kt`, `WebLudo.kt`, `WebPenyusup.kt`, `WebWerewolf.kt`). Games where people talk and act at the
+  same time extend `WebParty`, which has ready-made lines and more than one host clock. Local games, hosting and joining (`WebLocal`, `WebHost`, `WebRoom`)
   are the same code for every game.
 - Page: a module in `app/games/`, listed in `index.js`, which describes what it has to offer: seats,
   options, texts, the board behind the menu and the view during a game. `main.js` keeps the menu,
@@ -113,7 +124,8 @@ The owner wants the browser to match the native apps (2026-12-30). The apps have
    from `shared/`; each needs its screen. One step at a time, see "Stage 3 in steps".
 4. **Games with a 3D board**: ular tangga, ludo: built, see above. `app/games/dice-board.js` is their scene and
    die, `dice-table.js` the players, turns and die button.
-5. **Talking games**: werewolf, penyusup.
+5. **Talking games**: werewolf, penyusup: built, see above. `app/games/cast.js` draws both scenes from a
+   `WebCast` (`WebCast.kt`), `party.js` has the name plates and the panel.
 
 Not possible in a browser: Bluetooth and Wi-Fi rooms, and store purchases.
 

@@ -9,7 +9,7 @@ import { WebKrida } from "@rules";
 
 const $ = (id) => document.getElementById(id);
 const rules = WebKrida.getInstance();
-const PLAYABLE = ["congklak", "urut_angka", "kata_berantai", "balok", "gaple", "perang_kapal", "ular_tangga", "ludo"]; // Games this page has.
+const PLAYABLE = ["congklak", "urut_angka", "kata_berantai", "balok", "gaple", "perang_kapal", "ular_tangga", "ludo", "penyusup", "werewolf"]; // Games this page has.
 const MISSION_STARS = rules.missionStars, ACHIEVEMENT_STARS = rules.achievementStars;
 const FILTERS = [["ALL", "shop_filter_all"], ["CONGKLAK", "congklak_title"], ["LUDO", "ludo_title"], ["ULAR", "ular_title"], ["GAPLE", "gaple_title"],
   ["KAPAL", "perang_kapal_title"], ["BALOK", "balok_title"], ["WEREWOLF", "werewolf_title"], ["FRAME", "shop_filter_frame"], ["TITLE", "shop_filter_title"], ["EMOTES", "shop_filter_emotes"]];

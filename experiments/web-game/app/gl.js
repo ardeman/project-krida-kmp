@@ -36,6 +36,9 @@ export function resize(board, width, height) {
   renderer.setSize(width, height, false);
 }
 
+/** [board] is the one on screen. */
+export const shows = (board) => owner === board;
+
 /** Draws for the [board] that has the canvas; others keep their changes for later. */
 export function render(board, scene, camera) { if (owner === board) renderer.render(scene, camera); }
 

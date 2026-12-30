@@ -158,9 +158,9 @@ function showBackdrop() {
 }
 
 /** The play card for the chosen mode; [tapped] is the option its hint line explains. */
-function paintMenu(tapped = game.options[0].key) {
+function paintMenu(tapped = game.options[0]?.key) {
   const online = mode === "online";
-  $("tagline").textContent = mode === "pass" && game.seats.max > 2 ? t.passMany : t[`${mode}Detail`];
+  $("tagline").textContent = mode === "pass" && game.passing ? game.passing : mode === "pass" && game.seats.max > 2 ? t.passMany : t[`${mode}Detail`];
   $("level-field").hidden = mode !== "computer";
   $("start").hidden = online;
   $("online").hidden = !online;
@@ -174,7 +174,7 @@ function paintMenu(tapped = game.options[0].key) {
   $("options").hidden = [...$("options").children].every((chip) => chip.hidden);
   const all = [...game.options, ...(online ? ROOM_OPTIONS : [])];
   const about = all.find(({ key }) => key === tapped) ?? all[0];
-  $("option-hint").textContent = about.hint(fixed[about.key]);
+  $("option-hint").textContent = about ? about.hint(fixed[about.key]) : game.about;
 }
 
 /** The player's level and stars, looks on the board and reactions, after any change. */
@@ -310,6 +310,7 @@ function begin(next) {
   layout();
   paint();
   link.onUpdate = drain;
+  link.onClaim = (seat, id, target) => { if (table) view.claim?.(seat, id, target); };
   drain();
 }
 
@@ -318,7 +319,7 @@ function endGame() {
   run = null;
   stopTimer();
   stopHost();
-  if (link) link.onUpdate = null;
+  if (link) link.onUpdate = link.onClaim = null;
   for (const id of ["rules", "leave"]) $(id).close();
   showPicker(false);
   if (view) {
@@ -363,19 +364,19 @@ async function drain() {
 
 /** The board is still: whoever is next may act. */
 function idle() {
-  if (table.canAct || table.ticks) startTimer(); else stopTimer();
+  if (table.turnSeconds && (table.canAct || table.ticks)) startTimer(); else stopTimer();
   paint();
   if (table.finished) return finish();
   unrewarded = true;
   if (table.opening && !view.throwsDie) showDice(); else view.idle?.();
-  const ms = table.hostWait, key = `${table.clockKey} ${ms}`;
+  const ms = table.hostWait, key = `${table.hostKey} ${ms}`;
   if (ms < 0) return stopHost();
   if (key === hostKey) return; // Someone dropped or came back; the clock goes on.
   stopHost();
   hostKey = key;
   hostClock = countTo(hostClock, key, ms);
   const playing = table;
-  hostTimer = setTimeout(() => { hostKey = ""; if (table === playing && !busy) playing.hostAct(); }, hostClock.end - performance.now());
+  hostTimer = setTimeout(() => { hostKey = ""; if (table === playing && !busy) playing.hostAct(); if (table === playing && !busy && playing.hostGoesOn) idle(); }, hostClock.end - performance.now());
 }
 
 /** [clock] if it is for [key], or a new one of [ms]. */
@@ -433,7 +434,7 @@ addEventListener("pointerdown", () => {
 
 function finish() {
   const places = [...table.places()], { me, shared } = link;
-  const draw = places.every((place) => place === 1), won = !draw && places[me] === 1;
+  const draw = !view.sharesWin && places.every((place) => place === 1), won = !draw && places[me] === 1;
   if ($("result").hidden) {
     audio.play(won || draw || shared ? "win" : "lose");
     if (view.saysResult) { /* It did. */ } else if (draw) audio.say("draw"); else if (!shared) audio.say(won ? "win" : "lose");

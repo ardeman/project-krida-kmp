@@ -46,7 +46,7 @@ abstract class WebTable<S : Any, M : Any> internal constructor(
     /** This page may act now, for the seat in [turn]. */
     open val canAct: Boolean get() = idle && !finished && link.isLocal(turn) && link.ready
 
-    /** The countdown for a person's move. */
+    /** The countdown for a person's move; 0 for none. */
     open val turnSeconds: Int get() = 15
 
     /** The countdown is for everyone to see, also on another player's turn. */
@@ -73,6 +73,12 @@ abstract class WebTable<S : Any, M : Any> internal constructor(
         opening -> 1500
         else -> 1200
     }
+
+    /** [hostWait] starts again when this changes. */
+    open val hostKey: String get() = clockKey
+
+    /** [hostAct] may leave the board as it was, and has more to do later. */
+    open val hostGoesOn: Boolean get() = false
 
     /** What only the host's clock does: the computer's move, or a game's own timer. */
     open fun hostAct() { if (hostWait >= 0) link.botPlay() }

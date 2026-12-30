@@ -140,6 +140,7 @@ class WebPlayer(account: String, progress: String?, cosmetics: String?, outbox: 
     val gapleId: String get() = equipped(Cosmetics.Slot.GAPLE_TILES)
     val kapalId: String get() = equipped(Cosmetics.Slot.KAPAL_SHIPS)
     val diceId: String get() = equipped(Cosmetics.Slot.DICE)
+    val villageId: String get() = equipped(Cosmetics.Slot.WEREWOLF_RING)
     val ularId: String get() = equipped(Cosmetics.Slot.ULAR_BOARD)
     val frame: String get() = css(Cosmetics.frameRgb(equipped(Cosmetics.Slot.FRAME)))
     fun emotes(): Array<String> = Emotes.forPack(equipped(Cosmetics.Slot.EMOTES)).map { it.id }.toTypedArray()

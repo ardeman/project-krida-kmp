@@ -3,7 +3,7 @@ import { make } from "../dom.js";
 import { paintFace } from "../people.js";
 
 // PARTY in ui/SeatColors.kt.
-const COLORS = ["#3f76bc", "#b0473c", "#3f8a55", "#7b55b4", "#b98218", "#2e8c97", "#b85c86", "#737b86"];
+export const COLORS = ["#3f76bc", "#b0473c", "#3f8a55", "#7b55b4", "#b98218", "#2e8c97", "#b85c86", "#737b86"];
 
 export class Seats {
   /** [colorOf](seat): when the pieces on the board have the players' colors. */

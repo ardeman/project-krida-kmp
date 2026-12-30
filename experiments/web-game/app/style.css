@@ -371,6 +371,129 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
 .taps > button { left: -24px; top: -36px; width: 48px; height: 48px; }
 .tall .dadu .panel { flex-direction: row; }
 .tall .dadu .target { flex: 1; min-width: 0; }
+/* —— Penyusup and Werewolf: the scene with name plates, and one panel beside it or under it —— */
+.sky { position: absolute; inset: 0; z-index: -1; }
+#stage:has(> .sky) { isolation: isolate; }
+.sky.market, .market .scene { background: linear-gradient(#1d1536, #50386f); }
+.village .scene { background: linear-gradient(#b9d4ef, #f3e6d2); }
+.sky.night, .village .scene.night { background: linear-gradient(#1a2332, #0f1520); }
+.head { display: flex; align-items: center; gap: 12px; }
+.head .ring:not(:empty) { width: 38px; height: 38px; }
+.party { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(252px, 300px); gap: 12px; padding-top: 8px; pointer-events: auto; }
+.tall .party { grid-template: minmax(0, 1fr) minmax(290px, 44%) / minmax(0, 1fr); }
+.party > .scene { grid-area: 1 / 1; } .party > .ask { grid-area: 1 / 2; } .tall .party > .ask { grid-area: 2 / 1; }
+.party > #autopilot { grid-area: 1 / 1; place-self: end start; margin: 10px; z-index: 1; }
+.scene { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 20px; border: 1px solid var(--rim); }
+.plate { position: absolute; left: 0; top: 0; max-width: 132px; padding: 3px 7px; border-radius: 11px; border: 2px solid transparent; background: rgba(24, 18, 34, 0.78); color: #fff; font-size: 12px; line-height: 1.2; text-align: center; }
+.many .plate { font-size: 11px; padding: 2px 5px; }
+.tall .many .plate { max-width: 96px; }
+.plate:disabled { cursor: default; }
+.plate:enabled { border-color: #f0b429; min-height: 36px; }
+.plate.picked { background: #f0b429; color: #2b211a; }
+.plate.lit { background: #fff7ec; color: #2b211a; }
+.plate.out { opacity: 0.6; }
+.plate.out b { text-decoration: line-through; }
+.plate:focus-visible { outline-color: #fff; }
+.plate .who { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.plate .who span:last-child { flex: none; font-weight: 900; }
+.plate .face { width: 18px; height: 18px; background: var(--seat); color: #fff; }
+.many .plate .face { width: 14px; height: 14px; }
+.tall .many .plate .face { display: none; }
+.plate b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 900; }
+.plate small { display: block; font-size: 11px; overflow-wrap: anywhere; }
+.plate small:empty { display: none; }
+.plate .link { display: flex; justify-content: center; gap: 2px; }
+.plate .link u { background: currentColor; }
+.plate .bubble { bottom: auto; top: calc(100% + 4px); color: var(--ink); font-size: 13px; padding: 4px 10px; }
+.scene .notice { position: absolute; inset: auto 0 8px; width: fit-content; max-width: 90%; margin: auto; padding: 4px 12px; border-radius: 12px; background: var(--surface); color: #b3261e; }
+.scene .skip { position: absolute; right: 10px; bottom: 10px; width: auto; padding: 0 18px; background: var(--surface); }
+.ask { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: 12px; border: 1px solid var(--rim); border-radius: 20px; background: var(--surface); box-shadow: var(--clay); }
+.ask .top, .ask .low { display: grid; gap: 6px; }
+.ask .top:empty, .ask .low:empty { display: none; }
+.ask .mid { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 6px; align-content: start; }
+.party h3 { font-size: 17px; font-weight: 900; line-height: 1.25; }
+.ask p, .clues p { font-size: 13px; color: var(--muted); }
+.party .mine { color: var(--ink); font-weight: 900; }
+.party .bad, .secret .bad { color: #b3261e; }
+.party .primary, .party .secondary { padding: 6px 10px; font-size: 15px; line-height: 1.2; }
+.party .secondary:disabled { opacity: 0.5; }
+.secret { display: grid; gap: 4px; padding: 12px; border-radius: 14px; background: var(--chip); text-align: center; }
+.secret .secret { padding: 0; }
+.secret strong { font-size: 24px; font-weight: 900; }
+.card .secret { min-height: 132px; align-content: center; margin: 12px 0; }
+.card .secret p { margin: 0; }
+.hold { margin-bottom: 10px; touch-action: none; }
+.hold.held { background: var(--accent); color: var(--on-accent); }
+.words { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 5px; }
+.words > * { display: grid; place-items: center; min-height: 32px; padding: 3px 5px; border-radius: 9px; border: 2px solid transparent; background: var(--chip); font-size: 13px; font-weight: 800; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.words button { min-height: 40px; }
+.words .mark { border-color: var(--accent); }
+.words [aria-pressed="true"], .lines [aria-pressed="true"], .choices button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.party .lines { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.party .lines button { min-height: 36px; padding: 3px 6px; border-radius: 10px; font-size: 12px; line-height: 1.15; }
+.tally, .roles, .feed, .given { list-style: none; padding: 0; display: grid; gap: 4px; }
+.tally li { display: flex; align-items: center; gap: 8px; padding: 3px 10px 3px 5px; border-radius: 10px; background: var(--chip); }
+.card .tally { margin-bottom: 14px; text-align: left; }
+.tally .face { width: 24px; height: 24px; }
+.tally span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tally i { font-style: normal; font-weight: 900; color: #2f7344; }
+.tally b { min-width: 20px; text-align: right; font-weight: 900; }
+.choosing .scene, .choosing .ask { visibility: hidden; }
+.clues { grid-area: 1 / 1 / -1 / -1; z-index: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 1.6fr) minmax(0, 2.2fr); gap: 12px; padding: 10px 12px; border: 1px solid var(--rim); border-radius: 20px; background: var(--surface); box-shadow: var(--clay); align-content: start; }
+.given { align-content: start; }
+.given li { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0 6px; border-radius: 10px; border: 2px solid transparent; }
+.given .now { border-color: var(--accent); }
+.given span { min-width: 0; }
+.given b, .given small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+.given small { color: var(--muted); }
+.clues em { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--seat); color: #fff; font-size: 11px; font-style: normal; font-weight: 900; }
+.known { display: grid; gap: 8px; align-content: start; }
+.known .mine { font-size: 16px; }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; align-content: start; }
+.choices button { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 2px 4px; border-radius: 10px; background: var(--chip); font-size: 12px; line-height: 1.15; }
+.choices button { position: relative; }
+.choices em { position: absolute; top: 2px; right: 2px; width: 15px; height: 15px; font-size: 9px; }
+.choices button:disabled:not(.primary) { opacity: 0.45; cursor: default; }
+.choices button.primary { grid-column: 1 / -1; font-size: 15px; position: sticky; bottom: 0; background: var(--accent); }
+.choices .primary:disabled { opacity: 1; background: color-mix(in srgb, var(--accent) 50%, var(--surface)); }
+@media (min-width: 700px) and (min-height: 600px) { .choices button { font-size: 14px; } .choices { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } .given li { padding-block: 3px; } }
+.tall .clues { grid-template-columns: minmax(0, 1fr); }
+.tall .given { grid-template-columns: 1fr 1fr; }
+.ask .status { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ask .status:empty { display: none; }
+.tag { padding: 6px 10px; border-radius: 10px; background: var(--chip); }
+.role { font-weight: 900; }
+.role.werewolf { color: #b83227; } .role.seer { color: #6a4ba8; } .role.doctor { color: #2f7344; }
+.role.hunter { color: #8a5a14; } .role.witch { color: #1f6e7a; } .role.villager { color: #4a5d78; }
+.feed li { font-size: 13px; line-height: 1.3; }
+.roles { grid-template-columns: 1fr 1fr; margin-bottom: 14px; text-align: left; }
+.roles li { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 8px; border-radius: 10px; background: var(--chip); }
+.roles .face { width: 22px; height: 22px; }
+.roles b { min-width: 0; font-size: 12px; line-height: 1.2; overflow-wrap: anywhere; }
+.cover.solid { background: radial-gradient(circle at 35% 25%, var(--glow), var(--bg) 90%); }
+.cover .night-card { width: min(460px, calc(100% - 32px)); padding: 16px 18px; text-align: left; }
+.night-card h2, .cover .night-card p, .cover .night-card h3 { margin: 0 0 6px; }
+.cover .night-card p:empty { display: block; }
+.night-card .blurb { min-height: 58px; }
+.night-card .extra { min-height: 44px; display: grid; align-items: center; }
+.night-card .extra button, .picks button { min-height: 44px; padding: 0 10px; border-radius: 12px; border: 2px solid transparent; background: var(--chip); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; height: calc(var(--rows) * 52px - 8px); }
+.night-card .extra [aria-pressed="true"], .picks [aria-pressed="true"] { border-color: var(--accent); background: var(--chip); color: inherit; }
+.picks button:disabled { opacity: 1; }
+.cover .night-card .chosen { min-height: 22px; margin: 8px 0; color: var(--ink); font-weight: 900; }
+@media (max-height: 480px) and (min-width: 640px) {
+  .ask { padding: 8px 10px; gap: 5px; }
+  .party .primary, .party .secondary { min-height: 40px; }
+  .party .lines button { min-height: 32px; font-size: 11px; }
+}
+@media (prefers-color-scheme: dark) {
+  .party .bad, .secret .bad, .scene .notice { color: #ff9d8f; }
+  .plate.lit { background: #f6eadc; }
+  .tally i { color: #6dc28c; }
+  .role.werewolf { color: #e0705f; } .role.seer { color: #a98be0; } .role.doctor { color: #6dc28c; }
+  .role.hunter { color: #d9a04a; } .role.witch { color: #5fb9c6; } .role.villager { color: #9db2d0; }
+}
+
 #room-colors { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; }
 #room-colors button { width: 44px; height: 44px; border: 4px solid var(--surface); border-radius: 50%; background: var(--seat); }
 #room-colors [aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }

@@ -112,7 +112,7 @@ test("full and started rooms refuse", () => {
 });
 
 test("other games are sent to the app", () => {
-  assert.deepEqual(told(welcome("werewolf")), ["game:werewolf"]);
+  assert.deepEqual(told(welcome("halma")), ["game:halma"]);
   assert.deepEqual(told(welcome("congklak"), { type: "lobby", players, you: 1 }), ["lobby"]);
 });
 
@@ -739,4 +739,120 @@ test("rewards and purchases wait for the relay and survive a reload", () => {
   player.takeProgress(progress({ stars: 115 }));
   assert.equal(player.stars, 115);
   assert.equal(new WebPlayer("b", null, null, player.outboxText()).nextPath(), null);
+});
+
+const any = (list) => list[Math.floor(Math.random() * list.length)];
+const seatsOf = (table) => [...Array(table.seats).keys()];
+
+test("penyusup: local games end, and the page never knows more than its player", () => {
+  for (const bots of [2, 4, 7]) {
+    const link = new WebLocal("penyusup", "{}", ["Ayu"], [...Array(bots).keys()].map((i) => `B${i}`), "NORMAL", null, null);
+    const phases = new Set();
+    playLocal(link, (table) => {
+      phases.add(table.phase);
+      if (table.decided || table.finished) return;
+      assert.ok(table.word >= 0 ? table.impostor < 0 : table.impostor === 0, "the word, or that I am the impostor");
+    });
+    const { table } = link, leaders = [...table.leaders()];
+    assert.deepEqual([...table.places()], seatsOf(table).map((seat) => (leaders.includes(seat) ? 1 : 2)));
+    for (const phase of ["look", "clue", "vote", "result"]) assert.ok(phases.has(phase), phase);
+  }
+});
+
+test("penyusup on one screen: everyone looks alone, then the group talks", () => {
+  const link = new WebLocal("penyusup", "{}", ["A", "B", "C"], [], "NORMAL", null, null), { table } = link;
+  assert.ok(table.spoken);
+  assert.equal(table.turnSeconds, 0);
+  for (let round = 0; round < 3; round++) {
+    const words = seatsOf(table).map((seat) => table.peek(seat));
+    assert.equal(words.filter((word) => word < 0).length, 1, "one impostor");
+    assert.deepEqual([table.word, table.impostor], [-1, -1], "the shared board tells nothing");
+    for (const seat of seatsOf(table)) { assert.equal(table.turn, seat); assert.ok(table.done()); show(link); }
+    assert.equal(table.phase, "talk");
+    assert.ok(table.accuse(words.indexOf(-1)));
+    show(link);
+    assert.equal(table.phase, "guess");
+    assert.ok(table.guessWord(Math.max(...words)));
+    show(link);
+    if (!table.finished) { assert.equal(table.phase, "result"); assert.ok(table.advance()); show(link); }
+  }
+  assert.ok(table.finished);
+});
+
+test("werewolf: local games end, and roles stay secret", () => {
+  for (const bots of [4, 7]) for (let i = 0; i < 5; i++) {
+    const link = new WebLocal("werewolf", "{}", ["Ayu"], [...Array(bots).keys()].map((n) => `B${n}`), "HARD", null, null);
+    playLocal(link, (table) => {
+      if (table.finished) return;
+      const mine = table.role(0);
+      assert.ok(mine);
+      for (const seat of seatsOf(table).slice(1)) {
+        const role = table.role(seat);
+        if (role && table.alive(seat)) assert.ok((mine === "werewolf" && role === "werewolf") || (mine === "seer" && seat === table.peeked), `${mine} sees ${role}`);
+      }
+      if (table.night && !table.canAct) assert.deepEqual([...table.targets()], []);
+      for (let beat = table.beat(), n = 0; beat; beat = table.beat()) assert.ok(++n < 4);
+    });
+    const { table } = link, won = [...table.places()];
+    seatsOf(table).forEach((seat) => assert.equal(won[seat] === 1, (table.role(seat) !== "werewolf") === table.townWon));
+  }
+});
+
+test("werewolf on one screen: the night goes round, and the board tells no role", () => {
+  const link = new WebLocal("werewolf", "{}", ["A", "B", "C", "D", "E"], [], "NORMAL", null, null), { table } = link;
+  for (let i = 0; i < 400 && !table.finished; i++) {
+    show(link);
+    if (table.finished) break;
+    for (const seat of seatsOf(table)) if (table.alive(seat)) assert.equal(table.role(seat), "");
+    const card = table.card();
+    if (table.night) {
+      assert.ok(card, "someone has the page");
+      assert.ok(card.role && table.alive(card.seat));
+      table.finishNight(any(card.targets), false);
+    } else {
+      assert.equal(card, null);
+      assert.ok(table.discussing ? table.openVote() : table.pick(any(table.targets())));
+    }
+  }
+  show(link);
+  assert.ok(table.finished);
+});
+
+for (const [game, seats] of [["penyusup", 3], ["werewolf", 5]]) test(`${game} in a room: a browser host, its guests and their ready-made lines`, () => {
+  const guests = [], said = [];
+  const host = new WebHost(game, "{}", seats, "Ayu", true, null, null, "ABC234", true, (peer, bytes) => {
+    guests.forEach((guest, i) => { if (peer === 0 || peer === i + 1) guest.message(bytes); });
+  }, () => {});
+  for (let id = 1; id < seats; id++) {
+    const guest = new WebRoom(`G${id}`, true, null, null, null, null, (bytes) => host.message(id, bytes), () => {});
+    guests.push(guest);
+    host.joined(id);
+    guest.hostConnected();
+  }
+  host.start();
+  const links = [host, ...guests];
+  links.forEach((link, i) => { link.onClaim = (seat, id, target) => said.push([i, seat, id, target]); });
+  let asked = false;
+  for (let i = 0; i < 4000 && !links.every(({ table }) => table.finished); i++) {
+    links.forEach(show);
+    for (const { table, me } of links) {
+      if (table.finished) continue;
+      assert.equal(table.viewer, me);
+      if (game === "penyusup" && !table.decided) assert.ok(table.word >= 0 ? table.impostor < 0 : table.impostor === me);
+    }
+    const speaker = guests.find(({ table, me }) => ["vote", "discuss"].includes(table.phase) && (game === "penyusup" || table.alive(me)));
+    if (!asked && speaker) {
+      const { me, table } = speaker, target = seatsOf(table).find((seat) => seat !== me && (game === "penyusup" || table.alive(seat)));
+      const id = [...table.claimIds()].find((claim) => table.needsTarget(claim));
+      asked = true;
+      speaker.claim(id, target);
+      assert.deepEqual(said.filter(([to]) => to !== me).sort(), links.map((_, to) => [to, me, id, target]).filter(([to]) => to !== me));
+    }
+    const next = links.find(({ table }) => table.canAct);
+    if (next) assert.ok(next.table.timeOut(true)); else host.table.hostAct();
+  }
+  links.forEach(show);
+  assert.ok(asked || game === "werewolf");
+  const places = links.map(({ table }) => [...table.places()].join());
+  assert.equal(new Set(places).size, 1, `everyone reports the same ranks: ${places}`);
 });

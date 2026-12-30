@@ -14,6 +14,7 @@ import com.ardeman.krida.core.transport.TransportListener
 import kotlin.random.Random
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
@@ -31,7 +32,7 @@ internal class Game<S : Any, M : Any>(
     val table: (WebLink, S) -> WebTable<S, M>,
 )
 
-private val games = listOf(congklak, urut, kata, balok, gaple, kapal, ular, ludo).associateBy { it.guest.id }
+private val games = listOf(congklak, urut, kata, balok, gaple, kapal, ular, ludo, penyusup, werewolf).associateBy { it.guest.id }
 
 /** States and moves only travel between a game's own rules, session and table. */
 @Suppress("UNCHECKED_CAST")
@@ -105,6 +106,12 @@ abstract class WebLink internal constructor() {
     /** Seconds until the computer takes a dropped player's seat, -1 when [seat] is not awaited. */
     open fun waitingFor(seat: Int): Int = -1
     open fun emote(id: String) = Unit
+    /** A ready-made line of [seat] about [target], or -1. */
+    var onClaim: ((seat: Int, id: String, target: Int) -> Unit)? = null
+    /** Says line [id] about seat [target], or -1. */
+    open fun claim(id: String, target: Int) = Unit
+    /** One computer says what [pick] gives for its seat. */
+    internal open fun botTalk(pick: (seat: Int) -> Pair<String, Int?>?) = Unit
     /** Once a second. */
     open fun tick() = Unit
     /** Leaves on purpose; close the socket afterwards. */
@@ -123,8 +130,9 @@ abstract class WebHosting internal constructor(id: String) : WebLink() {
     internal abstract val session: HostSession<Any, Any>
     private var seq = 0
 
-    internal fun session(options: String, code: String, seats: Int, sendTo: (peer: Int, data: ByteArray) -> Unit) = HostSession(
-        kind.rules(Json.parseToJsonElement(options).jsonObject),
+    /** [shared]: only people, all on this page; some games then have rules of their own. */
+    internal fun session(options: String, code: String, seats: Int, shared: Boolean, sendTo: (peer: Int, data: ByteArray) -> Unit) = HostSession(
+        kind.rules(JsonObject(Json.parseToJsonElement(options).jsonObject + ("shared" to JsonPrimitive(shared)))),
         object : Transport {
             override fun setListener(listener: TransportListener?) = Unit
             override fun send(peer: String?, data: ByteArray) = sendTo(peer?.toInt() ?: 0, data)
@@ -135,6 +143,7 @@ abstract class WebHosting internal constructor(id: String) : WebLink() {
         random = Random.Default,
         maxSeats = seats,
     ).also { session ->
+        session.onClaim = { seat, id, target -> onClaim?.invoke(seat, id, target ?: -1) }
         session.onStateChanged = { state ->
             // The same state again (someone dropped or came back) keeps its number.
             if (session.seq != seq) {
@@ -150,6 +159,10 @@ abstract class WebHosting internal constructor(id: String) : WebLink() {
     override val people: List<PlayerInfo> get() = session.players
     override fun send(seat: Int, move: Any) { session.submitLocal(seat, move) }
     override fun botPlay() { session.stepBot() }
+    override fun claim(id: String, target: Int) { session.sendClaim(me, id, target.takeIf { it >= 0 }) }
+    override fun botTalk(pick: (seat: Int) -> Pair<String, Int?>?) {
+        people.filter { it.bot }.shuffled().any { bot -> pick(bot.seat)?.let { (id, target) -> session.sendBotClaim(bot.seat, id, target) } == true }
+    }
 
     /** The same seats again, once a game is over. */
     fun restart() { if (table?.idle == true && table?.finished == true) session.restart() }
@@ -168,7 +181,7 @@ class WebLocal(
     avatar: String?,
     loadout: String?,
 ) : WebHosting(game) {
-    override val session = session(options, "LOCAL", people.size + bots.size) { _, _ -> }
+    override val session = session(options, "LOCAL", people.size + bots.size, bots.isEmpty()) { _, _ -> }
     private val several = people.size > 1
     override val shared: Boolean get() = several
     override fun isLocal(seat: Int): Boolean = !isBot(seat)
@@ -201,7 +214,7 @@ class WebHost(
     sendTo: (peer: Int, data: ByteArray) -> Unit,
     private val onEvent: (type: String, detail: String) -> Unit,
 ) : WebHosting(game) {
-    override val session = session(options, code, seats, sendTo)
+    override val session = session(options, code, seats, false, sendTo)
     private val present = mutableSetOf<Int>()
 
     init {
@@ -325,6 +338,7 @@ class WebRoom(
         // Also the answer to a rejoin: a move sent into a dropped socket never arrived.
         guest.onPlayers = { sent = false; missed(); onEvent("players", "") }
         guest.onEmote = { seat, id -> onEvent("emote", "$seat:$id") }
+        guest.onClaim = { seat, id, target -> onClaim?.invoke(seat, id, target ?: -1) }
         guest.onInvalid = { sent = false; onEvent("invalid", it) }
         guest.replay()
     }
@@ -362,6 +376,7 @@ class WebRoom(
 
     override fun linkBars(seat: Int): Int = session?.linkBars(seat) ?: 0
     override fun emote(id: String) { session?.sendEmote(id) }
+    override fun claim(id: String, target: Int) { session?.sendClaim(id, target.takeIf { it >= 0 }) }
     override fun pickColor(color: Int) { session?.pickColor(color) }
     override fun tick() { if (hostHere) session?.pingLinks() }
 

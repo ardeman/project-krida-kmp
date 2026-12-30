@@ -6,7 +6,7 @@ const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const RES = "../../androidApp/src/main/res";
 
 /** The Android app's own texts for the account screens, so the web says the same: `@texts`. */
-const WANTED = /^(progress_(?!ad_|watch_ad|sign_in|double)|shop_(?!remove_ads)|ranks_|ranked_|room_ranked|room_casual|account_friend|account_failed|invite_|match_|urut_|kata_|balok_(?!card_|detail_|result)|gaple_(?!card_|detail_|title)|result_(balok|gaple|perang|ular|ludo)_detail$|ular_(option_|hint_|rule_|dice_off_|roll$|six_again$|player_(?!lost))|ludo_(option_|hint_|rule_|pick_|token_|burned_|capture_again$)|perang_kapal_(?!card_|detail_|title|player_)|play_players$|ular_computer_n$|dice_(ocean|orchid)$|(congklak|ludo|ular|gaple|perang_kapal|balok|werewolf|penyusup|kata|urut)_title$)/;
+const WANTED = /^(progress_(?!ad_|watch_ad|sign_in|double)|shop_(?!remove_ads)|ranks_|ranked_|room_ranked|room_casual|account_friend|account_failed|invite_|match_|urut_|kata_|balok_(?!card_|detail_|result)|gaple_(?!card_|detail_|title)|result_(balok|gaple|perang|ular|ludo)_detail$|ular_(option_|hint_|rule_|dice_off_|roll$|six_again$|player_(?!lost))|ludo_(option_|hint_|rule_|pick_|token_|burned_|capture_again$)|perang_kapal_(?!card_|detail_|title|player_)|penyusup_(?!card_|detail_(?!pass)|rules_)|werewolf_(?!card_|detail_(?!pass)|player_|rules_)|pass_|play_players$|ular_computer_n$|dice_(ocean|orchid)$|(congklak|ludo|ular|gaple|perang_kapal|balok|kata|urut)_title$)/;
 const texts = {
   name: "krida-texts",
   resolveId: (id) => (id === "@texts" ? "\0texts" : null),
