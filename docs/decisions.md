@@ -913,8 +913,8 @@ model, OS and app version. It has search and filters, and the relay answers 50 p
 Dashboard itself stays totals only. The apps send the phone details only while signed in; they are
 kept with the session and deleted with it.
 Players without an account are listed too, with the games each player has played (owner, 2026-12-27;
-until then they were left out). Switched off in both apps from 1.0.25 (owner, 2026-12-30) until the store data
-forms are settled. In the EU, EEA, UK and Switzerland the app asks the age first, then for consent, and sends nothing from
+until then they were left out). Off in 1.0.25 (owner, 2026-12-30); on for the release after it
+(owner, 2026-12-31), together with the store data forms and the privacy pages. In the EU, EEA, UK and Switzerland the app asks the age first, then for consent, and sends nothing from
 players under 16 or without a yes (owner, 2026-12-30; [signed-out-data.md](signed-out-data.md)). Once on, a signed-out app sends a random id made for
 this, the phone, and finished matches per game; the page tells them apart by four letters of the id.
 Signing in deletes that row, so nobody is listed twice and the id is never tied to an account; unused

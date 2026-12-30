@@ -76,13 +76,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   were skipped. The code is shared by every game and dates from 2026-12-12; older iOS versions may
   differ. Checked with Urut Angka and Kata Berantai on the simulator; open: one
   ranked and one cup match on iOS.
-- **Players without an account in the owner's user list (2026-12-27):** relay, web, Android and iOS
-  are written, but both apps have it switched off from 1.0.25 (owner, 2026-12-30;
-  `SIGNED_OUT_REPORTS` / `signedOutReports` in `InstallReport`), and the privacy pages say nothing is sent. The
-  privacy texts, both store forms and the release steps are ready in [signed-out-data.md](signed-out-data.md).
-  Players in the EU, EEA, UK and Switzerland are asked first (built 2026-12-30, behind the same switches;
-  seen on the simulator and emulator). Open: a check on real
-  phones (signed out, sign in, sign out, the question).
+- **Players without an account in the owner's user list (2026-12-27):** off in 1.0.25, switched on in both apps
+  for the next release (owner, 2026-12-31), with the new privacy texts. Players in the EU, EEA, UK and Switzerland are
+  asked first (seen on the simulator and emulator). Open, all in [signed-out-data.md](signed-out-data.md): a check on
+  real phones (signed out, sign in, sign out, the question), both store forms, and the release day as the date on
+  the privacy pages. The privacy pages go live with any push to `main`.
 - **Server-hosted online rooms (2026-12-27):** Congklak experiment works and was measured on
   Cloudflare; no app uses it. Results and what is missing in [server-host.md](server-host.md).
   Chosen direction for online; storage writes were cut

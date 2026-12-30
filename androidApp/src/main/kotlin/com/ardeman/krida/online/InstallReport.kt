@@ -35,11 +35,11 @@ import java.util.UUID
  */
 object InstallReport {
     /**
-     * Off (owner, 2026-12-30) until both stores' data forms and the privacy pages are updated:
-     * no id is made, nobody is asked and nothing is sent while signed out. See
-     * docs/signed-out-data.md.
+     * On for the release after 1.0.25 (owner, 2026-12-31), which goes out with both stores' data
+     * forms and the privacy pages updated (docs/signed-out-data.md). Off: no id is made, nobody is
+     * asked and nothing is sent while signed out.
      */
-    private const val SIGNED_OUT_REPORTS = false
+    private const val SIGNED_OUT_REPORTS = true
 
     private const val PREFS = "install"
     private const val KEY_ID = "id"

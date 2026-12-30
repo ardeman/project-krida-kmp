@@ -825,7 +825,7 @@ The site's account pages share that session and don't add it.
 
 ### Players without an account
 
-`POST /v1/install`, from signed-out apps (written, but switched off in 1.0.25: no released app sends it yet): `{id, games: {ludo: 3}}` with the same
+`POST /v1/install`, from signed-out apps (from versions after 1.0.25): `{id, games: {ludo: 3}}` with the same
 `X-Krida-Device` header. `id` is a random lowercase UUID v4 the app makes for this; `games` holds the
 finished matches so far per game, as totals, so sending twice changes nothing. Unknown games and
 bad counts are left out; a bad id or phone is `bad_request` (400). The app sends it at launch, after

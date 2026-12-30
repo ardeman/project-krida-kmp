@@ -9,10 +9,10 @@ import SwiftUI
 final class InstallReport: ObservableObject {
     static let shared = InstallReport()
 
-    /// Off (owner, 2026-12-30) until both stores' data forms and the privacy pages are updated:
-    /// no id is made, nobody is asked and nothing is sent while signed out. See
-    /// docs/signed-out-data.md.
-    private static let signedOutReports = false
+    /// On for the release after 1.0.25 (owner, 2026-12-31), which goes out with both stores' data
+    /// forms and the privacy pages updated (docs/signed-out-data.md). Off: no id is made, nobody is
+    /// asked and nothing is sent while signed out.
+    private static let signedOutReports = true
 
     private static let idKey = "install.id"
     /// Matches from before the last sign-out; they belong to that account.

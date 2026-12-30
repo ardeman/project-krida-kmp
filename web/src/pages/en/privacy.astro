@@ -39,6 +39,8 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
           a history of games.</li>
         <li>To show how often each game is played, the app sends the number of games it started, per game, with
           nothing that identifies you or your device.</li>
+        <li>If you play without an account, app versions after 1.0.25 send a random ID, your device model and the number of
+          matches per game, so we know how many copies of Krida are in use and what is played.</li>
         <li>Ads in Krida are provided by Google AdMob, which collects some device data as described below.</li>
         <li>Payments are processed by Google Play or the App Store; we never see your payment details.</li>
         <li>If you send a test note on the site, we store the name, email, device type, and the text of that note.</li>
@@ -117,9 +119,23 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
       <h2 id="without-account">Playing without an account</h2>
       <p>
-        While you are not signed in, the app does not send the relay a player ID, your device model, or the number of
-        matches you have finished. It sends only the game counts that identify no one and the data of online rooms, as
-        described on this page. Ads are separate, see below.
+        From versions after 1.0.25, while you are not signed in, the app sends the relay: a random ID the app makes only for
+        this, your device model, operating system version, app version, and the number of finished matches per game,
+        including ones played offline. The relay also keeps when that ID was first and last seen. We use this to know how
+        many copies of Krida are in use, which devices to support, and which games are played. Only Krida's owner can see it, one
+        row for each installed app.
+      </p>
+      <p>
+        In the European Union, the European Economic Area, the United Kingdom and Switzerland, the app asks first, and only
+        players aged 16 or over. Your age is not saved or sent. Without your
+        consent the ID is not made and this data is not sent. You can change your choice at any time in Settings → Usage data;
+        if you withdraw your consent, the data is deleted from the relay.
+      </p>
+      <p>
+        The ID is not your advertising ID or an ID built into your device, carries no name or contact, is not shared, and is not
+        used for ads. When you sign in, this data is deleted from the relay and is not linked to your account. If the
+        app is no longer used or is uninstalled, the data is deleted 90 days after it was last seen. Database backups can still
+        hold it for at most 90 days after that.
       </p>
 
       <h2>Ads (Google AdMob)</h2>
@@ -235,7 +251,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
       <p>
         Signed-in play also keeps a progress ledger on the relay (XP, stars, daily missions, login streak,
         achievement IDs and counts of games and wins by game and online or local mode) and a cosmetics locker (owned and equipped look ids) so the same balance and looks
-        show on every phone. Guests keep progress and cosmetics only on the device. Deleting the account
+        show on every phone. Guests keep progress and cosmetics only on the device, except the match counts described in <a href="#without-account">Playing without an account</a>. Deleting the account
         removes the ledger and cosmetics with it. A ranked online game also stores a per-game rating.
         Your display name and rating can appear on the in-app leaderboard (global, or friends only).
       </p>
@@ -252,7 +268,7 @@ const alternates = { id: "privasi/", en: "en/privacy/" };
 
       <h2>Deleting data</h2>
       <p>
-        Without an account, uninstalling the app deletes all Krida data on your device. An account is deleted from
+        Without an account, uninstalling the app deletes all Krida data on your device; the data on the relay described in <a href="#without-account">Playing without an account</a> is deleted 90 days after it was last seen, or at once when you sign in. An account is deleted from
         the app as described above. Data Google
         collects for ads is managed by Google; you can manage it in your device's ad settings or your Google account.
         To delete a test note, email the address in Contact.

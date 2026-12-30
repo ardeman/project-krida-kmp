@@ -1,9 +1,9 @@
 # Data of players without an account
 
 Everything to publish when the apps start reporting players without an account (`POST /v1/install`,
-[protocol.md](protocol.md)). **Nothing here is live and the reports are off** (`SIGNED_OUT_REPORTS` /
-`signedOutReports` in `InstallReport`). The privacy pages say today that nothing is sent, which is true, so
-don't change them before the release that turns it on. Written 2026-12-30 from the code as it is.
+[protocol.md](protocol.md)). **Not released yet:** the reports are on in the code for the release after 1.0.25 (`SIGNED_OUT_REPORTS` /
+`signedOutReports` in `InstallReport`). The privacy pages in the repo describe it;
+push them with that release. Written 2026-12-30 from the code as it is.
 
 ## Consent in the EU and UK
 
@@ -30,65 +30,8 @@ Rows are deleted 90 days after the app was last used (owner, 2026-12-30; `INSTAL
 
 ## Privacy pages
 
-Set the date at the top to the release day and replace `1.0.XX` with the last version that sends nothing.
-
-**"Singkatnya" / "In short"**, after the line about game counts:
-
-> Kalau kamu main tanpa akun, versi aplikasi setelah 1.0.XX mengirim ID acak, tipe perangkat, dan jumlah
-> pertandingan per permainan, supaya kami tahu berapa banyak aplikasi Krida yang dipakai dan apa yang dimainkan.
-
-> If you play without an account, app versions after 1.0.XX send a random ID, your device model and the number of
-> matches per game, so we know how many copies of Krida are in use and what is played.
-
-**"Main tanpa akun" / "Playing without an account"**, instead of the whole paragraph:
-
-> Mulai versi setelah 1.0.XX, selama kamu tidak masuk akun, aplikasi mengirim ke relay: ID acak yang dibuat aplikasi
-> khusus untuk ini, tipe perangkat, versi sistem operasi, versi aplikasi, dan jumlah pertandingan yang selesai per
-> permainan, termasuk yang dimainkan offline. Relay juga menyimpan kapan ID itu pertama dan terakhir terlihat. Kami
-> memakainya untuk mengetahui berapa banyak aplikasi Krida yang dipakai, perangkat apa yang perlu didukung, dan permainan
-> apa yang dimainkan. Hanya pemilik Krida yang bisa melihatnya, satu baris untuk tiap aplikasi yang terpasang.
->
-> Di Uni Eropa, Wilayah Ekonomi Eropa, Inggris Raya, dan Swiss, aplikasi bertanya dulu, dan
-> hanya kepada pemain berusia 16 tahun ke atas. Umurmu tidak disimpan atau dikirim. Tanpa persetujuanmu, ID itu tidak
-> dibuat dan data ini tidak dikirim. Pilihanmu bisa diubah kapan saja di Pengaturan → Data pemakaian; kalau kamu menarik
-> persetujuan, datanya dihapus dari relay.
->
-> ID ini bukan ID iklan atau ID bawaan perangkatmu, tidak memuat nama atau kontak, tidak dibagikan, dan tidak dipakai untuk
-> iklan. Saat kamu masuk akun, data ini dihapus dari relay dan tidak dihubungkan dengan akunmu. Kalau aplikasi tidak
-> dipakai lagi atau dihapus, datanya terhapus 90 hari setelah terakhir terlihat. Cadangan database bisa masih memuatnya
-> paling lama 90 hari setelah itu.
-
-> From versions after 1.0.XX, while you are not signed in, the app sends the relay: a random ID the app makes only for
-> this, your device model, operating system version, app version, and the number of finished matches per game,
-> including ones played offline. The relay also keeps when that ID was first and last seen. We use this to know how
-> many copies of Krida are in use, which devices to support, and which games are played. Only Krida's owner can see it, one
-> row for each installed app.
->
-> In the European Union, the European Economic Area, the United Kingdom and Switzerland, the app asks first, and only
-> players aged 16 or over. Your age is not saved or sent. Without your
-> consent the ID is not made and this data is not sent. You can change your choice at any time in Settings → Usage data;
-> if you withdraw your consent, the data is deleted from the relay.
->
-> The ID is not your advertising ID or an ID built into your device, carries no name or contact, is not shared, and is not
-> used for ads. When you sign in, this data is deleted from the relay and is not linked to your account. If the
-> app is no longer used or is uninstalled, the data is deleted 90 days after it was last seen. Database backups can still
-> hold it for at most 90 days after that.
-
-**"Akun" / "Account"**, the sentence about progress without an account:
-
-> Tanpa akun, progres dan kosmetik hanya di perangkat, kecuali jumlah pertandingan yang dijelaskan di Main tanpa akun.
-
-> Guests keep progress and cosmetics only on the device, except the match counts described in Playing without an account.
-
-**"Menghapus data" / "Deleting data"**, the first sentence:
-
-> Tanpa akun, menghapus aplikasi sudah menghapus semua data Krida di perangkatmu; data di relay yang dijelaskan di Main
-> tanpa akun terhapus 90 hari setelah terakhir terlihat, atau langsung kalau kamu masuk akun.
-
-> Without an account, uninstalling the app deletes all Krida data on your device; the data on the relay described in
-> Playing without an account is deleted 90 days after it was last seen, or at once when you sign in.
-
-Link the section names to `#tanpa-akun` and `#without-account`.
+The texts are in `web/src/pages/privasi.astro` and `en/privacy.astro` since 2026-12-31 and name 1.0.25 as the last
+version that sends nothing. The date at the top still has to become the release day.
 
 ## Google Play: Data safety
 
@@ -127,7 +70,7 @@ Source: [Apple's App privacy details](https://developer.apple.com/app-store/app-
 
 ## Release day
 
-1. Turn both switches on, and test on real phones: signed out, sign in, sign out, and the card with the region set to
+1. The switches are on (2026-12-31). Test on real phones: signed out, sign in, sign out, and the card with the region set to
    Germany.
 2. Send the Play form with the release; publish the App Store answers when it goes on sale.
-3. Put the texts on both privacy pages, and take "the apps do not send them yet" out of `UsersPage.astro`.
+3. Set the date on both privacy pages to the release day and push them with the release.

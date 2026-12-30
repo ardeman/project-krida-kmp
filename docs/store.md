@@ -437,8 +437,7 @@ to the owner only. Before that release, check both forms: on Play, App info and 
 app performance data (optional, not shared, App functionality and Analytics); on the App Store,
 Other Data → Other Data Types under **Data Linked to You** (App Functionality, Analytics). The rows are
 the agent's reading of the forms, not checked with a store.
-Players without an account (written, but switched off since 1.0.25): the rows for both forms, the privacy
-texts and the consent question in Europe are in [signed-out-data.md](signed-out-data.md). Not sent to a store yet.
+Players without an account (sent from the release after 1.0.25): the rows for both forms and the consent question in Europe are in [signed-out-data.md](signed-out-data.md). Not sent to a store yet.
 Email address: only when a player signs in with Google through a partner code or the site link, the
 relay reads the address to match the accounts and refuse self-referrals. It stores no address, only a
 hash for up to 15 minutes. On Play: Personal info → Email address, collected, not shared, not
