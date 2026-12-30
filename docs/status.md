@@ -92,11 +92,15 @@ file in the same commit when an item is done or a new one comes up. Last updated
 - **iPhone update check (fixed 2026-12-27, in 1.0.24):** Apple's CDN kept answering the old version
   for up to a day, so the app missed a new release; it now asks for a fresh answer every time.
 
+- **Release 1.0.25 (2026-12-30):** player colours, mixed seats, rooms of any size, nearby joining, emoji
+  avatars and fixes; reports about players without an account are switched off. Play: build 29 sent to
+  production at 100%. App Store: build 30 sent for review, released on approval. The Android
+  release build was opened on a clean emulator and started Congklak. Open: both going live, and the
+  real-phone checks listed above.
 - **Release 1.0.24 (2026-12-27):** Urut Angka with its own song, the iOS rewards fix, the iPhone
   update check, the Congklak card on tablets. Play: live since 2026-12-27 (build 28, 100%, with the
-  new listing). App Store: build 29 waiting for review, released on approval
-  (build 28 was withdrawn from review for the card fix). The Android release build was opened on a tablet
-  emulator and played Urut Angka. Open: the App Store going live, a listen to the song and voice
+  new listing). App Store: live, build 29 (build 28 was withdrawn from review for the card fix). The Android release build was opened on a tablet
+  emulator and played Urut Angka. Open: a listen to the song and voice
   lines, a match between two phones.
 - **Congklak menu card on tablets:** fixed 2026-12-27, in 1.0.24 (Play build 28, App Store
   build 29). A tall card has its own picture from higher up that fills it, on Android and
