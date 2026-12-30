@@ -7,9 +7,9 @@ export const guides = [
   { key: "gaple", name: { id: "Gaple", en: "Gaple" }, path: { id: "cara-main-gaple/", en: "en/how-to-play-gaple/" } },
   { key: "werewolf", name: { id: "Werewolf", en: "Werewolf" }, path: { id: "cara-main-werewolf/", en: "en/how-to-play-werewolf/" } },
   { key: "penyusup", name: { id: "Penyusup", en: "Impostor" }, path: { id: "cara-main-penyusup/", en: "en/how-to-play-impostor/" } },
+  { key: "balok", name: { id: "Balok", en: "Balok" }, path: { id: "cara-main-balok/", en: "en/how-to-play-balok/" } },
   { key: "kata-berantai", name: { id: "Kata Berantai", en: "Word Chain" }, path: { id: "cara-main-kata-berantai/", en: "en/how-to-play-word-chain/" } },
   { key: "urut-angka", name: { id: "Urut Angka", en: "Number Hunt" }, path: { id: "cara-main-urut-angka/", en: "en/how-to-play-number-hunt/" } },
-  { key: "balok", name: { id: "Balok", en: "Balok" }, path: { id: "cara-main-balok/", en: "en/how-to-play-balok/" } },
 ] as const;
 
 export type GuideKey = (typeof guides)[number]["key"];

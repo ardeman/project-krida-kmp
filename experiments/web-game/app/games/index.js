@@ -32,5 +32,6 @@ import { ular } from "./ular.js";
 import { urut } from "./urut.js";
 import { werewolf } from "./werewolf.js";
 
-export const games = [congklak, urut, kata, balok, gaple, kapal, ular, ludo, penyusup, werewolf];
+/** In the order of the apps' menu. */
+export const games = [congklak, ular, ludo, kapal, gaple, werewolf, penyusup, balok, kata, urut];
 export const gameOf = (id) => games.find((game) => game.id === id);
