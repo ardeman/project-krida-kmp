@@ -105,7 +105,7 @@ const texts = {
   "to-menu": t.menu, again: t.replay, "rules-title": t.rules, "rules-close": t.close,
 };
 for (const [id, words] of Object.entries(texts)) $(id).textContent = words;
-for (const [id, words] of [["back", t.back], ["panel-back", t.panelBack], ["profile-back", t.panelBack], ["cups-back", t.panelBack], ["help", t.rules], ["sound", t.sound], ["hint", t.hint], ["emote", t.emote], ["autopilot", t.autopilot], ["qr", t.qr], ["join-cancel", t.panelBack], ["friends-back", t.panelBack], ["ranks", text("room_ranked")], ["code", text("nearby_code")],
+for (const [id, words] of [["back", t.back], ["panel-back", t.panelBack], ["profile-back", t.panelBack], ["cups-back", t.panelBack], ["help", t.rules], ["sound", t.sound], ["hint", t.hint], ["emote", t.emote], ["qr", t.qr], ["join-cancel", t.panelBack], ["friends-back", t.panelBack], ["ranks", text("room_ranked")], ["code", text("nearby_code")],
   ["to-shop", text("shop_open")], ["to-account", text("account_title")], ["prev-game", text("menu_prev_game")], ["next-game", text("menu_next_game")]]) $(id).setAttribute("aria-label", words);
 for (const [id, icon] of [["wordmark", "word"], ["to-shop", "shop"], ["prev-game", "left"], ["next-game", "right"]]) $(id).innerHTML = icons[icon];
 for (const el of document.querySelectorAll(".place .globe")) el.innerHTML = icons.globe;
@@ -369,7 +369,8 @@ const ui = {
 function paint() {
   view.paint();
   $("react").hidden = !room;
-  $("autopilot").hidden = !auto.has(table.turn) || table.unhurried || table.finished;
+  // Also while the others play, as in the apps: a turn on autopilot is over before anyone could tap.
+  $("autopilot").hidden = !auto.size || table.finished;
   paintRing($("dice-timer"), table.opening ? seconds : 0, TURN_S);
 }
 
@@ -515,13 +516,20 @@ function stopTimer() {
   timer = seconds = 0;
 }
 
-addEventListener("pointerdown", () => {
+$("autopilot-on").textContent = t.autopilot;
+$("autopilot-off").textContent = t.autopilotOff;
+
+/** Any touch gives the turns back to the player; the button is there to say so, and for the keyboard. */
+function takeOver() {
   if (!auto.size) return;
   auto.clear();
+  $("autopilot").hidden = true;
   turnClock = null;
   stopTimer();
   if (table && !busy) idle();
-}, true);
+}
+addEventListener("pointerdown", takeOver, true);
+$("autopilot").addEventListener("click", takeOver);
 
 function finish() {
   const places = [...table.places()], { me, shared } = link;

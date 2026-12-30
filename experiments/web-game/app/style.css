@@ -74,6 +74,12 @@ footer { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .round { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; font-weight: 900; color: var(--accent); padding: 0; }
 .round svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .round svg.solid { fill: currentColor; stroke: none; }
+#autopilot { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px 4px 10px; border: 0; border-radius: 22px; background: var(--accent); color: var(--on-accent); box-shadow: var(--clay); text-align: start; line-height: 1.15; }
+#autopilot[hidden] { display: none; }
+.dadu #autopilot { visibility: visible; } /* Its box hides when it has nothing to say. */
+#autopilot svg { flex: none; width: 22px; height: 22px; fill: currentColor; }
+#autopilot b, #autopilot span span { display: block; font-size: 13px; font-weight: 900; white-space: nowrap; }
+#autopilot span span { font-size: 11px; font-weight: 700; }
 .off, .muted .on { display: none; }
 .muted .off { display: inline; }
 .pill { display: flex; gap: 10px; align-items: center; padding: 5px 16px 5px 6px; border-radius: 22px; white-space: nowrap; }
@@ -469,6 +475,10 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
 .gaple .target { min-height: 54px; padding: 6px 12px; }
 .gaple .target div { min-height: 0; }
 .gaple .target b { font-size: 14px; }
+/* The narrow column has no room for both; the lit seat already says whose turn it is. */
+:is(.gaple, .dadu) .target:has(#autopilot:not([hidden])) div { display: none; }
+:is(.gaple, .dadu) .target #autopilot { flex: 1; justify-content: center; }
+.gaple .target #autopilot b { font-size: 13px; }
 .gaple .target .notice { color: #b3261e; }
 .taps { position: absolute; inset: 0; }
 .taps button { position: absolute; padding: 0; background: none; border-radius: 8px; }
