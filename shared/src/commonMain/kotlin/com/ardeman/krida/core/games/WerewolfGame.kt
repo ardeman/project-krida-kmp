@@ -224,6 +224,8 @@ object WerewolfGame : GameRules<WerewolfState, WerewolfMove>, PrivateStateRules<
         state.phase == WerewolfPhase.FINISHED || state.winnerSide != null
 
     override fun viewFor(state: WerewolfState, seat: Int): WerewolfState {
+        // Over: every device needs all the roles to report the same ranks.
+        if (isFinished(state)) return state
         val wolf = state.roles.getOrNull(seat) == WerewolfRole.WEREWOLF
         val roles = state.roles.mapIndexed { i, role ->
             when {
@@ -596,7 +598,7 @@ class WerewolfBot(val level: Level = Level.NORMAL) : Bot<WerewolfState, Werewolf
                 val target = if (level == Level.HARD && prey.isNotEmpty()) {
                     // Align: pick the majority of other wolves' picks if any, else random prey.
                     val others = state.livingWolves().filter { it != seat }
-                    val voted = others.map { state.nightTarget[it] }.filter { it >= 0 }
+                    val voted = others.map { state.nightTarget[it] }.filter { it >= 0 && it != seat }
                     voted.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
                         ?: prey.random(random)
                 } else pool.random(random)
@@ -644,7 +646,7 @@ class WerewolfBot(val level: Level = Level.NORMAL) : Bot<WerewolfState, Werewolf
             val town = living.filter { state.roles[it] != WerewolfRole.WEREWOLF }
             val target = if (level == Level.HARD && town.isNotEmpty()) {
                 val allies = state.livingWolves().filter { it != seat }
-                val voted = allies.mapNotNull { state.votes[it] }.filter { it >= 0 }
+                val voted = allies.mapNotNull { state.votes[it] }.filter { it >= 0 && it != seat }
                 voted.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
                     ?: town.random(random)
             } else town.randomOrNull(random) ?: living.random(random)

@@ -33,6 +33,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   the next app release) from a running app. Open before the next app release: the Play Data
   safety and App Privacy rows in [store.md](store.md).
 
+- **Two Werewolf bugs in `shared/` (fixed 2026-12-30, not released yet):** when the wolves won, a town
+  player's device did not know the wolves still alive, so ranked reports differed and the game ended as
+  disputed; now a finished game shows every role to all. On Hard, a computer wolf could copy a person's pick
+  of itself, an illegal move that stops the app; it now ignores picks of itself. Found while building the
+  browser version; the released apps need the next release, and the host's version counts.
 - **Ludo's throw for the play order (fixed 2026-12-26, in 1.0.23):** on both platforms the die
   now flies for it, and the first player's countdown waits for the board to show.
 - **Three plain phone videos (2026-12-27):** script, shot list and captions are written for

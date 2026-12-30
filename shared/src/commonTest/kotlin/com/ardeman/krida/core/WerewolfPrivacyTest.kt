@@ -116,4 +116,14 @@ class WerewolfPrivacyTest {
             assertEquals(List(8) { it in seen }, game.viewFor(all, seat).nightDone)
         }
     }
+
+    /** Hidden wolves would give each device other ranks, and a ranked game would end in dispute. */
+    @Test
+    fun everyoneLearnsAllRolesWhenTheGameIsOver() {
+        val start = game.initialState(5, Random(3))
+        val over = start.copy(phase = WerewolfPhase.FINISHED, winnerSide = "wolves")
+        for (seat in 0 until 5) assertEquals(start.roles, game.viewFor(over, seat).roles)
+        val townie = start.roles.indexOfFirst { it != WerewolfRole.WEREWOLF }
+        assertTrue("" in game.viewFor(start, townie).roles)
+    }
 }

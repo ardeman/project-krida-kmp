@@ -215,4 +215,16 @@ class WerewolfTest {
         assertNull(game.validate(state, seat, move), "invalid $move for $seat in ${state.phase}")
         return game.apply(state, seat, move, rng)
     }
+
+    /** A person may point at a fellow wolf; the bot then must not follow them against itself. */
+    @Test
+    fun hardWolfBotNeverPicksItself() {
+        val bot = WerewolfBot(WerewolfBot.Level.HARD)
+        val start = WerewolfGame.initialState(8, Random(5))
+        val (person, computer) = start.livingWolves()
+        val night = start.copy(nightTarget = List(8) { if (it == person) computer else -1 })
+        assertNull(WerewolfGame.validate(night, computer, bot.chooseMove(night, computer, Random(1))))
+        val vote = start.copy(phase = WerewolfPhase.VOTE, votes = List(8) { if (it == person) computer else null })
+        assertNull(WerewolfGame.validate(vote, computer, bot.chooseMove(vote, computer, Random(1))))
+    }
 }
