@@ -901,6 +901,10 @@ verified store orders, and one daily total per game. Amounts stay empty when the
 without an account were not counted as people until the user list took them in (below). Admin sign-in lands on the dashboard and its tab comes
 first; admins who are not the owner go on to the tester page.
 
+Ad earnings (owner, 2026-12-31) have a section of their own, "Iklan" / "Ads": estimated earnings, impressions,
+eCPM, match rate, and earnings per day for Android and iOS. They are AdMob estimates in Los Angeles days, so they
+are never added to the store money.
+
 ### Registered users for the owner (owner, 2026-12-24)
 
 A page of its own (`/dashboard/user/`, `/en/dashboard/users/`), linked from the Dashboard, lists

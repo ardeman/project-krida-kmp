@@ -854,7 +854,7 @@ value is `bad_request` (400).
 `GET /v1/testers/usage` (owner only; other staff get `owner_required`, 403) returns the
 owner dashboard as totals, with no player data: `{today, days, accounts: {total, active7, active30,
 created: [{day, count}]}, plus: {play, apple, test}, games: {online, played, days: [{day, games}],
-since}, sales, partner}`. Daily lists cover the last `days` (30) days in Jakarta time and leave out empty
+since}, sales, partner, ads}`. Daily lists cover the last `days` (30) days in Jakarta time and leave out empty
 days; `since` is the first day with a daily game count. Active accounts are those whose
 session was used in the last 7 or 30 days. `accounts` leaves out accounts seen only on emulators,
 simulators and debug builds, like the user list below. `plus.play` and `plus.apple` count paid
@@ -864,7 +864,11 @@ subscriptions, which still get Plus in the app. A part that cannot be read is nu
 proceeds, orders, taxed, proceeded}], products: [{product, currency, gross, orders}]}`. Amounts are thousandths of the currency unit.
 `tax` or `proceeds` is null unless every counted order in that currency has that amount.
 Refunded orders stay out of the money totals. `partner` is `{pending, approved, reversed,
-commission, net, paid, held}` in whole rupiah. `POST /v1/remove-ads` takes `{store, receipt}`
+commission, net, paid, held}` in whole rupiah. `ads` is AdMob's estimate: `{connected: false}` until
+the relay has its secrets, else `{connected: true, today, currency, days: [{day, earnings: {android,
+ios}, impressions, requests, matched}], fetched}`. Its days are Los Angeles days, the only ones AdMob
+reports; earnings are thousandths of the currency unit and may have decimals. The relay asks AdMob at
+most once an hour and keeps the last answer when AdMob fails; `fetched` (ms) is its age. `POST /v1/remove-ads` takes `{store, receipt}`
 and needs no account: the relay checks the store, records the order, and ignores a test purchase.
 Lists in `GET /v1/testers/me` are capped, with what still waits first: 80 reports for staff
 (`pending` is the full count), 50 of a tester's own, and 100 `partnerOrders` and payouts.

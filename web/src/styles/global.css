@@ -1448,6 +1448,9 @@ details.uji-report > .install-link.uji-unlink { margin-top: 12px; }
 .uji-game-key { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
 .uji-game-key i { width: 8px; height: 8px; border-radius: 2px; background: var(--ink); }
 .uji-game-key i.is-week { margin-left: 6px; background: color-mix(in srgb, var(--ink) 35%, var(--surface)); }
+.uji-line-key { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; }
+.uji-line-key span { display: inline-flex; align-items: center; gap: 5px; }
+.uji-line-key i { width: 8px; height: 8px; border-radius: 2px; background: var(--game-accent, var(--accent)); }
 .uji-groups { display: flex; gap: 14px; height: 140px; border-bottom: 1px solid var(--line); }
 .uji-groups > span {
   display: flex;
@@ -1479,6 +1482,7 @@ details.uji-report > .install-link.uji-unlink { margin-top: 12px; }
 @media (prefers-color-scheme: dark) {
   /* Card accents such as Werewolf are too dark on the night stats card. */
   .uji-groups i,
+  .uji-line-key i,
   .uji-line-dots b,
   .uji-day-tip i { background: color-mix(in srgb, var(--game-accent, var(--accent)) 68%, #f6eadc); }
   .uji-lines path { stroke: color-mix(in srgb, var(--game-accent, var(--accent)) 68%, #f6eadc); }

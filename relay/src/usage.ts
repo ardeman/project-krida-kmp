@@ -2,6 +2,7 @@
  * App usage for the owner's admin page: `GET /v1/testers/usage` (docs/protocol.md). Totals
  * only, read from data the relay already keeps; no names, emails or account ids.
  */
+import { adReport, type AdmobEnv } from "./admob";
 import { logError } from "./log";
 import { partnerMoney, salesReport } from "./orders";
 import { testAccount } from "./users";
@@ -52,7 +53,7 @@ async function plusUsage(db: D1Database, now: number) {
 }
 
 /** A part that can't be read is null, so one failure doesn't hide the others. */
-export async function usageReport(db: D1Database, games: () => Promise<GameUsage>, now = Date.now()) {
+export async function usageReport(db: D1Database, games: () => Promise<GameUsage>, now = Date.now(), env: AdmobEnv = {}) {
   const part = async <T>(name: string, read: () => Promise<T>): Promise<T | null> => {
     try {
       return await read();
@@ -61,12 +62,13 @@ export async function usageReport(db: D1Database, games: () => Promise<GameUsage
       return null;
     }
   };
-  const [accounts, plus, play, sales, partner] = await Promise.all([
+  const [accounts, plus, play, sales, partner, ads] = await Promise.all([
     part("accounts", () => accountUsage(db, now)),
     part("plus", () => plusUsage(db, now)),
     part("games", games),
     part("sales", () => salesReport(db)),
     part("partner", () => partnerMoney(db)),
+    part("ads", () => adReport(db, env, now)),
   ]);
-  return { today: wibDay(now), days: USAGE_DAYS, accounts, plus, games: play, sales, partner };
+  return { today: wibDay(now), days: USAGE_DAYS, accounts, plus, games: play, sales, partner, ads };
 }

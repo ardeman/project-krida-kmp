@@ -211,6 +211,26 @@ line a minute); `where` is the route or handler, such as
 - New code: let unexpected errors throw, they are logged at the edge. Call `logError` only in a
   `catch` that carries on, and `logFailure` when another service answers badly.
 
+## AdMob on the dashboard
+
+The owner dashboard shows AdMob's estimated earnings (`relay/src/admob.ts`). AdMob needs a
+person's sign-in, so the owner connects it once:
+
+1. In Google Cloud, enable the **AdMob API** in one project.
+2. On its OAuth consent screen add the scope `admob.readonly` and set the app to **In production**.
+   Tokens made in **Testing** stop working after 7 days.
+3. Create an OAuth client of type **Desktop app** and download its JSON, outside the repo.
+4. Run `node relay/scripts/admob-connect.mjs <that file>` and sign in with the Google account that
+   owns AdMob. The script checks the account and stores three `ADMOB_*` secrets with `wrangler`.
+   Delete the JSON afterwards.
+
+Today the relay uses the login that `project-pamerstudio-node` already had (Google Cloud project
+`pamer-studio`, client "Pamer Studio AdMob"), so revoking it stops both dashboards. The steps above
+make a login of its own.
+
+If the section goes stale or stops loading, look for `usage.ads` in the relay errors;
+`invalid_grant` means the token was revoked, so run step 4 again.
+
 ## Relay watch
 
 `.github/workflows/relay-watch.yml` runs `scripts/watch-relay.sh` every 15 minutes, from

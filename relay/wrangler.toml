@@ -75,6 +75,8 @@ new_sqlite_classes = ["Stats"]
 # notifications on iPhones (src/push.ts): APPLE_TEAM_ID, APNS_KEY_ID, APNS_PRIVATE_KEY.
 # Krida Plus (src/plus.ts): PLAY_SERVICE_ACCOUNT_JSON, APPLE_IAP_ISSUER_ID,
 # APPLE_IAP_KEY_ID, APPLE_IAP_PRIVATE_KEY (see docs/store.md).
+# Ad earnings on the owner dashboard (src/admob.ts): ADMOB_CLIENT_ID, ADMOB_CLIENT_SECRET,
+# ADMOB_REFRESH_TOKEN, all set by scripts/admob-connect.mjs (see docs/online.md).
 [[d1_databases]]
 binding = "DB"
 database_name = "krida"

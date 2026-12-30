@@ -11,6 +11,7 @@ import {
 } from "./uji-redeem";
 import { backfillAppleOrders, backfillPlayOrders, backfillPlusTests, ensurePlusTest } from "./plus";
 import { ensureOrders } from "./orders";
+import type { AdmobEnv } from "./admob";
 import { usageReport, type GameUsage } from "./usage";
 import { INSTALLS_SCHEMA } from "./installs";
 import { ensureDeviceColumns, usersPage } from "./users";
@@ -28,7 +29,7 @@ import { ensureDeviceColumns, usersPage } from "./users";
  * token in the JSON body. The page keeps it and sends `Authorization: Bearer`.
  */
 
-export interface TesterEnv {
+export interface TesterEnv extends AdmobEnv {
   DB?: D1Database;
   /** Games played and players online (src/stats.ts), for the owner's usage view. */
   STATS?: DurableObjectNamespace;
@@ -1196,7 +1197,7 @@ async function getUsage(request: Request, env: TesterEnv): Promise<Response> {
     const stats = env.STATS!;
     const answer = await stats.get(stats.idFromName("global")).fetch(new Request("https://internal/usage"));
     return answer.json<GameUsage>();
-  }), 200);
+  }, Date.now(), env), 200);
 }
 
 /** The app holds its inbox open while in front. Slow or failing inboxes count as offline. */
