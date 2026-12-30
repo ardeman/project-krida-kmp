@@ -47,7 +47,10 @@ test("a subscriber has no trial, a former one may take it", async () => {
   assert.ok(data.trialEnd > Date.now());
 });
 
-test("a Plus cup takes a player on the free days", async () => {
+test("a Plus cup takes a player on the free days", async (t) => {
+  // Before the day's cup opens at 13:00 UTC; later in the day it is live or over.
+  const morning = new Date().setUTCHours(6, 0, 0, 0);
+  t.mock.method(Date, "now", () => morning);
   const { call } = await relay();
   const { id } = (await call("GET", "/v1/cups")).data.plus[0];
   assert.deepEqual(await call("POST", `/v1/cups/${id}/enter`), { status: 403, data: { error: "plus_required" } });
