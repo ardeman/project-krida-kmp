@@ -594,8 +594,9 @@ in the same commit as the code.
 - **Seven free days of Krida Plus (owner, 2026-12-30).** Every account, new or existing, gets 7 days of Plus once.
   They start when the player taps "Start 7 free days", not at sign-in, and stop by themselves. They
   open everything Plus does, Plus cups included, except the 100 monthly stars, which would reward making new accounts.
-  The browser has them first; the apps get them in the release after 1.0.25, because released apps would show
-  them as a paid subscription and hide the buy button.
+  The browser has them first; the apps get them in the release after 1.0.25, because older apps would show
+  them as a paid subscription and hide the buy button. In the Shop the start button sits above the prices, and the prices stay
+  while the days run.
 
 ## Game lineup
 

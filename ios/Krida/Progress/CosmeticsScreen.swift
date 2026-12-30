@@ -25,6 +25,7 @@ struct CosmeticsScreen: View {
     @State private var filter: Cosmetics.Filter = .all
     @State private var confirmId: String?
     @State private var restoreNote: String?
+    @State private var trialFailed = false
 
     private enum ShopTab { case shop, locker }
     /// Offer until the relay reports a verified subscription. A store receipt alone never flips this.
@@ -366,6 +367,8 @@ struct CosmeticsScreen: View {
     private func plusCard(wide: Bool) -> some View {
         let stars = Int(Plus.shared.MONTHLY_STARS)
         let subscribed = plusStatus != .offer
+        let trial = plus.onTrial
+        let adsRemoved = ads.removed && !trial
         let cardWidth: CGFloat? = wide ? 280 * s : nil
         let monthly = String(format: String(localized: "%d ★ every month", bundle: .app), stars)
         let card = VStack(alignment: .leading, spacing: 6 * s) {
@@ -378,6 +381,8 @@ struct CosmeticsScreen: View {
                 Group {
                     if subscribed {
                         Text("You're on Plus")
+                    } else if trial {
+                        Text("Krida Plus, free")
                     } else {
                         Text("Krida Plus")
                     }
@@ -400,14 +405,29 @@ struct CosmeticsScreen: View {
                     openPage("https://apps.apple.com/account/subscriptions")
                 }
             } else {
-                plusBenefit("nosign", plusLine("No ads", already: ads.removed))
-                plusBenefit("lightbulb.fill", plusLine("Free hints", already: ads.removed))
+                if trial {
+                    Text(String(format: String(localized: "Until %@, then it stops by itself. Monthly stars come with a subscription.", bundle: .app), cupDay(Double(plus.trialEnd))))
+                        .font(Theme.font(13 * s, .bold))
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                plusBenefit("nosign", plusLine("No ads", already: adsRemoved))
+                plusBenefit("lightbulb.fill", plusLine("Free hints", already: adsRemoved))
                 plusBenefit("star.fill", monthly)
                 plusBenefit("dice.fill", String(localized: "Exclusive dice, badge, emotes and game stats", bundle: .app))
                 if let onOpenCups {
                     plusBenefit("trophy.fill", String(localized: "Cups", bundle: .app), action: onOpenCups)
                 } else {
                     plusBenefit("trophy.fill", String(localized: "Plus tournaments", bundle: .app))
+                }
+                if account.user != nil, plus.trialAvailable {
+                    plusAction("Start 7 free days", enabled: !plus.startingTrial) {
+                        trialFailed = false
+                        Task { trialFailed = !(await plus.startTrial()) }
+                    }
+                    plusFine(trialFailed
+                        ? String(localized: "Check your internet connection, then try again.", bundle: .app)
+                        : String(localized: "Once per account, no payment needed. Stops by itself, without the monthly stars.", bundle: .app))
                 }
                 if account.user == nil {
                     plusAction("Sign in to subscribe", enabled: true, action: onSignIn)
@@ -427,12 +447,7 @@ struct CosmeticsScreen: View {
                 } else {
                     plusAction("Subscriptions aren't available", enabled: false) {}
                 }
-                Text("Your plan renews automatically until cancelled.")
-                    .font(Theme.font(11 * s, .bold))
-                    .foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .fixedSize(horizontal: false, vertical: true)
+                plusFine(String(localized: "Your plan renews automatically until cancelled.", bundle: .app))
             }
             HStack(spacing: 0) {
                 plusLink("Restore purchases") {
@@ -477,6 +492,15 @@ struct CosmeticsScreen: View {
                 card
             }
         }
+    }
+
+    private func plusFine(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.font(11 * s, .bold))
+            .foregroundStyle(Theme.muted)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func plusLine(_ key: String, already: Bool) -> String {

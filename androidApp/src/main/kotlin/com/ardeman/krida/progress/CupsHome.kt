@@ -100,6 +100,10 @@ fun cupClock(context: Context, ms: Long): String {
     return "${f.format(Date(ms))} ${cupZoneName()}"
 }
 
+/** "6 Jan 21.00 WIB" (Indonesian) or "6 Jan 21:00 WIB" (English). */
+fun cupDay(context: Context, ms: Long): String =
+    "${SimpleDateFormat("d MMM", cupLocale(context)).format(Date(ms))} ${cupClock(context, ms)}"
+
 /** "Sab 21.00 WIB", "Sat 21:00 WIB", or "today 20:00 WIB" / "tomorrow …". */
 fun cupWhen(context: Context, ms: Long, now: Long = System.currentTimeMillis()): String {
     if (ms <= 0L) return "—"

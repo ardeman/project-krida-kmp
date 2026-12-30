@@ -31,7 +31,58 @@ object PlusStore {
     var periodEnd by mutableStateOf<Long?>(null)
         private set
 
-    val benefits: Boolean get() = status.benefits
+    /** When the seven free days end (epoch ms), 0 when they aren't running. */
+    var trialEnd by mutableStateOf(0L)
+        private set
+
+    /** The free days were never used. */
+    var trialAvailable by mutableStateOf(false)
+        private set
+
+    var startingTrial by mutableStateOf(false)
+        private set
+
+    val onTrial: Boolean get() = !status.benefits && benefits
+
+    val benefits: Boolean get() = Plus.on(status, trialEnd, System.currentTimeMillis())
+
+    /** Ends free days that ran out while the app was away. */
+    fun checkTrial() {
+        if (trialEnd != 0L && trialEnd <= System.currentTimeMillis()) apply(status, periodEnd)
+    }
+
+    /** Starts the free days. [onDone] is false when the relay couldn't be reached. */
+    fun startTrial(onDone: (Boolean) -> Unit) {
+        val token = Account.sessionToken ?: return onDone(false)
+        if (startingTrial) return
+        startingTrial = true
+        val req = Request.Builder()
+            .url("${Account.API}/v1/plus/trial")
+            .header("Authorization", "Bearer $token")
+            .post("{}".toRequestBody(JSON))
+            .build()
+        fun finish(ok: Boolean, raw: String? = null) = main.post {
+            startingTrial = false
+            if (Account.sessionToken == token) {
+                if (raw != null) {
+                    applyJson(raw)
+                    StarSync.sync()
+                } else if (ok) {
+                    syncWithAccount()
+                }
+            }
+            onDone(ok)
+        }
+        http.newCall(req).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) { finish(false) }
+            override fun onResponse(call: Call, response: Response) {
+                val raw = response.body?.string().orEmpty()
+                response.close()
+                // 409: used on another device, or Plus came in the meantime. Ask again.
+                finish(response.isSuccessful || response.code == 409, raw.takeIf { response.isSuccessful })
+            }
+        })
+    }
 
     fun syncWithAccount() {
         val token = Account.sessionToken ?: run {
@@ -105,15 +156,19 @@ object PlusStore {
             apply(
                 Plus.Status.parse(o.optString("status")),
                 if (o.has("periodEnd") && !o.isNull("periodEnd")) o.getLong("periodEnd") else null,
+                o.optLong("trialEnd"),
+                o.optBoolean("trialAvailable"),
             )
         } catch (_: Exception) {
             /* ignore */
         }
     }
 
-    private fun apply(next: Plus.Status, end: Long?) {
+    private fun apply(next: Plus.Status, end: Long?, trial: Long = 0, available: Boolean = false) {
         status = next
         periodEnd = end
+        trialEnd = trial
+        trialAvailable = available
         com.ardeman.krida.ads.Ads.onPlusChanged(benefits)
         Account.plusChanged(benefits)
     }

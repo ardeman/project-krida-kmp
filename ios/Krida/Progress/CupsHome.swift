@@ -31,6 +31,14 @@ func cupClock(_ ms: Double) -> String {
     return "\(f.string(from: Date(timeIntervalSince1970: ms / 1000))) \(cupZoneName())"
 }
 
+/// "6 Jan 21.00 WIB" (Indonesian) or "6 Jan 21:00 WIB" (English).
+func cupDay(_ ms: Double) -> String {
+    let f = DateFormatter()
+    f.locale = cupLocale()
+    f.dateFormat = "d MMM"
+    return "\(f.string(from: Date(timeIntervalSince1970: ms / 1000))) \(cupClock(ms))"
+}
+
 /// "Sab 21.00 WIB", "Sat 21:00 WIB", or "today 20:00 WIB" / "tomorrow …".
 func cupWhen(_ ms: Double, now: Date = Date()) -> String {
     guard ms > 0 else { return "—" }

@@ -10,6 +10,12 @@ object Plus {
     const val YEARLY_PRODUCT_ID: String = "krida_plus_yearly"
     const val MONTHLY_STARS: Int = 100
 
+    /**
+     * Whether Plus is on: a subscription, or the seven free days until [trialEnd] (epoch ms from the
+     * relay, 0 without). The free days leave [status] as the store has it, so the Shop keeps selling.
+     */
+    fun on(status: Status, trialEnd: Long, now: Long): Boolean = status.benefits || trialEnd > now
+
     /** Relay `/v1/plus` status values. */
     enum class Status {
         NONE, ACTIVE, GRACE, EXPIRED, REFUNDED;

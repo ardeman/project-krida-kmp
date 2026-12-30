@@ -41,6 +41,7 @@ struct KridaApp: App {
                         Ads.shared.refresh()
                         Push.shared.clearDelivered()
                         StarSync.shared.resume()
+                        PlusStore.shared.checkTrial()
                     }
                 }
         }

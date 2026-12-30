@@ -12273,6 +12273,70 @@
         }
       }
     },
+    "Start 7 free days": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start 7 free days"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mulai 7 hari gratis"
+          }
+        }
+      }
+    },
+    "Once per account, no payment needed. Stops by itself, without the monthly stars.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once per account, no payment needed. Stops by itself, without the monthly stars."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sekali per akun, tanpa pembayaran. Berhenti sendiri, tanpa bintang bulanan."
+          }
+        }
+      }
+    },
+    "Krida Plus, free": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krida Plus, free"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krida Plus gratis"
+          }
+        }
+      }
+    },
+    "Until %@, then it stops by itself. Monthly stars come with a subscription.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until %@, then it stops by itself. Monthly stars come with a subscription."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sampai %@, lalu berhenti sendiri. Bintang bulanan ada di langganan."
+          }
+        }
+      }
+    },
     "Sign in to subscribe": {
       "localizations": {
         "en": {

@@ -37,6 +37,14 @@ class PlusTest {
     }
 
     @Test
+    fun freeDaysTurnPlusOnUntilTheyEnd() {
+        assertEquals(true, Plus.on(Plus.Status.NONE, trialEnd = 200, now = 199))
+        assertEquals(false, Plus.on(Plus.Status.NONE, trialEnd = 200, now = 200))
+        assertEquals(false, Plus.on(Plus.Status.EXPIRED, trialEnd = 0, now = 1))
+        assertEquals(true, Plus.on(Plus.Status.GRACE, trialEnd = 0, now = 1))
+    }
+
+    @Test
     fun statusParseAndBenefits() {
         assertEquals(Plus.Status.ACTIVE, Plus.Status.parse("active"))
         assertEquals(Plus.Status.GRACE, Plus.Status.parse("grace"))

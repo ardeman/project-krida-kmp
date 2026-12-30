@@ -9,7 +9,16 @@ final class PlusStore: ObservableObject {
     @Published private(set) var status: Plus.Status = .none
     @Published private(set) var periodEnd: Int64?
 
-    var benefits: Bool { status.benefits }
+    /// When the seven free days end (epoch ms), 0 when they aren't running.
+    @Published private(set) var trialEnd: Int64 = 0
+    /// The free days were never used.
+    @Published private(set) var trialAvailable = false
+    @Published private(set) var startingTrial = false
+
+    var onTrial: Bool { !status.benefits && benefits }
+    var benefits: Bool { Plus.shared.on(status: status, trialEnd: trialEnd, now: Self.now) }
+
+    private static var now: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
     private init() {}
 
@@ -25,6 +34,32 @@ final class PlusStore: ObservableObject {
                   let data, let raw = String(data: data, encoding: .utf8) else { return }
             Task { @MainActor in self.applyJson(raw) }
         }.resume()
+    }
+
+    /// Ends free days that ran out while the app was away.
+    func checkTrial() {
+        if trialEnd != 0, trialEnd <= Self.now { apply(status, periodEnd: periodEnd) }
+    }
+
+    /// Starts the free days. False when the relay couldn't be reached.
+    func startTrial() async -> Bool {
+        guard let token = Account.shared.sessionToken, !startingTrial else { return false }
+        startingTrial = true
+        defer { startingTrial = false }
+        var req = URLRequest(url: URL(string: "\(Account.api)/v1/plus/trial")!)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        guard let (data, response) = try? await URLSession.shared.data(for: req),
+              let code = (response as? HTTPURLResponse)?.statusCode else { return false }
+        guard Account.shared.sessionToken == token else { return true }
+        if code == 200, let raw = String(data: data, encoding: .utf8) {
+            applyJson(raw)
+            StarSync.shared.sync()
+            return true
+        }
+        // 409: used on another device, or Plus came in the meantime. Ask again.
+        if code == 409 { syncWithAccount() }
+        return code == 409
     }
 
     func verifyPlay(purchaseToken: String, done: ((Bool) -> Void)? = nil) {
@@ -67,12 +102,15 @@ final class PlusStore: ObservableObject {
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
         let status = Plus.Status.companion.parse(raw: obj["status"] as? String)
         let end = obj["periodEnd"] as? Int64 ?? (obj["periodEnd"] as? Int).map { Int64($0) }
-        apply(status, periodEnd: end)
+        apply(status, periodEnd: end, trialEnd: (obj["trialEnd"] as? NSNumber)?.int64Value ?? 0,
+              trialAvailable: obj["trialAvailable"] as? Bool ?? false)
     }
 
-    private func apply(_ next: Plus.Status, periodEnd: Int64?) {
+    private func apply(_ next: Plus.Status, periodEnd: Int64?, trialEnd: Int64 = 0, trialAvailable: Bool = false) {
         status = next
         self.periodEnd = periodEnd
+        self.trialEnd = trialEnd
+        self.trialAvailable = trialAvailable
         Ads.shared.onPlusChanged(benefits: benefits)
         Account.shared.plusChanged(benefits: benefits)
     }

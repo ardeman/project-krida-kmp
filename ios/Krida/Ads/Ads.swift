@@ -107,7 +107,7 @@ final class Ads: NSObject, ObservableObject {
     /// Syncs purchases and reports whether Plus is owned. Relay verify runs when found.
     func restorePlus() async -> Bool {
         let found = await store.restore()
-        return found || PlusStore.shared.benefits
+        return found || PlusStore.shared.status.benefits
     }
 
     func restorePurchases() { Task { await store.restore() } }

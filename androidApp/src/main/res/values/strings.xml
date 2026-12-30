@@ -850,6 +850,10 @@
     <string name="plus_already">already yours</string>
     <string name="plus_sign_in">Sign in to subscribe</string>
     <string name="plus_subscribe">Monthly · %1$s</string>
+    <string name="plus_trial_start">Start 7 free days</string>
+    <string name="plus_trial_note">Once per account, no payment needed. Stops by itself, without the monthly stars.</string>
+    <string name="plus_trial_on">Krida Plus, free</string>
+    <string name="plus_trial_until">Until %1$s, then it stops by itself. Monthly stars come with a subscription.</string>
     <string name="plus_unavailable">Subscriptions aren\'t available</string>
     <string name="plus_fine">Your plan renews automatically until cancelled.</string>
     <string name="plus_active">You\'re on Plus</string>

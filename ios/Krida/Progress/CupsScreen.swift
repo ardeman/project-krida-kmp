@@ -542,7 +542,7 @@ private struct CupDetailScreen: View {
         let entered = me?["entered"] as? Bool == true
         let checkedIn = me?["checkedIn"] as? Bool == true
         let stars = Int(progress.state.stars)
-        let plusOk = plusStore.status == .active || plusStore.status == .grace
+        let plusOk = plusStore.benefits
         if cup["calledOff"] as? Bool == true {
             return Action(label: String(localized: "Cup called off", bundle: .app), enabled: false, kind: .muted)
         }

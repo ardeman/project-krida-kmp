@@ -832,6 +832,10 @@
     <string name="plus_already">sudah kamu punya</string>
     <string name="plus_sign_in">Masuk untuk berlangganan</string>
     <string name="plus_subscribe">Bulanan · %1$s</string>
+    <string name="plus_trial_start">Mulai 7 hari gratis</string>
+    <string name="plus_trial_note">Sekali per akun, tanpa pembayaran. Berhenti sendiri, tanpa bintang bulanan.</string>
+    <string name="plus_trial_on">Krida Plus gratis</string>
+    <string name="plus_trial_until">Sampai %1$s, lalu berhenti sendiri. Bintang bulanan ada di langganan.</string>
     <string name="plus_unavailable">Langganan belum tersedia</string>
     <string name="plus_fine">Paket diperpanjang otomatis sampai dibatalkan.</string>
     <string name="plus_active">Kamu berlangganan Plus</string>

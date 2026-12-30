@@ -531,7 +531,7 @@ private fun ShortOfStars(need: Int, modifier: Modifier) {
 private fun detailAction(cup: JSONObject): DetailAction {
     val signedIn = Account.user != null
     val stars = Progress.state.stars
-    val plusOk = PlusStore.status == Plus.Status.ACTIVE || PlusStore.status == Plus.Status.GRACE
+    val plusOk = PlusStore.benefits
     val kind = cup.optString("kind")
     val need = cup.optInt("entryStars")
     val status = cup.optString("status")

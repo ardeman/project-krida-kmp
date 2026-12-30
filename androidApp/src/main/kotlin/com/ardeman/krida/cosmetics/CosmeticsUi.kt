@@ -443,17 +443,20 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Uni
     val context = LocalContext.current
     val activity = LocalActivity.current
     val signedIn = Account.user != null
-    val adsRemoved = Ads.removed
+    val store = com.ardeman.krida.progress.PlusStore
+    val trial = store.onTrial
+    val adsRemoved = Ads.removed && !trial
     val plusPrice = Ads.plusPrice
     val yearlyPrice = Ads.yearlyPrice
     val stars = Plus.MONTHLY_STARS
     // Offer / Active / Grace come from the relay — never from a store receipt alone.
-    val status = when (com.ardeman.krida.progress.PlusStore.status) {
+    val status = when (store.status) {
         Plus.Status.ACTIVE -> PlusCardStatus.Active
         Plus.Status.GRACE -> PlusCardStatus.Grace
         else -> PlusCardStatus.Offer
     }
     var restoreNote by remember { mutableStateOf<String?>(null) }
+    var trialFailed by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
     val subscribed = status != PlusCardStatus.Offer
     Column(
@@ -472,7 +475,7 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Uni
                 Icon(painterResource(R.drawable.ic_crown), contentDescription = null, tint = Theme.inkOnLight, modifier = Modifier.size(20.dp))
             }
             Text(
-                stringResource(if (subscribed) R.string.plus_active else R.string.plus_title),
+                stringResource(if (subscribed) R.string.plus_active else if (trial) R.string.plus_trial_on else R.string.plus_title),
                 style = Theme.font(18, FontWeight.ExtraBold, Theme.ink),
             )
         }
@@ -488,6 +491,12 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Uni
             Spacer(Modifier.height(4.dp))
             PlusAction(stringResource(R.string.plus_manage), enabled = true) { openPage(context, plusManageUrl()) }
         } else {
+            if (trial) {
+                Text(
+                    stringResource(R.string.plus_trial_until, com.ardeman.krida.progress.cupDay(context, store.trialEnd)),
+                    style = Theme.font(13, FontWeight.Bold, Theme.muted),
+                )
+            }
             PlusBenefit(R.drawable.ic_block, plusLine(stringResource(R.string.plus_no_ads), adsRemoved))
             PlusBenefit(R.drawable.ic_hint, plusLine(stringResource(R.string.plus_hints), adsRemoved))
             PlusBenefit(R.drawable.ic_star, stringResource(R.string.plus_monthly_stars, stars))
@@ -498,6 +507,13 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Uni
                 PlusBenefit(R.drawable.ic_trophy, stringResource(R.string.plus_tournaments))
             }
             Spacer(Modifier.height(4.dp))
+            if (signedIn && store.trialAvailable) {
+                PlusAction(stringResource(R.string.plus_trial_start), enabled = !store.startingTrial) {
+                    trialFailed = false
+                    store.startTrial { ok -> trialFailed = !ok }
+                }
+                PlusFine(stringResource(if (trialFailed) R.string.match_error_detail else R.string.plus_trial_note))
+            }
             when {
                 !signedIn -> PlusAction(stringResource(R.string.plus_sign_in), enabled = true, onClick = onSignIn)
                 activity != null && (plusPrice != null || yearlyPrice != null) -> {
@@ -513,12 +529,7 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Uni
                 }
                 else -> PlusAction(stringResource(R.string.plus_unavailable), enabled = false) {}
             }
-            Text(
-                stringResource(R.string.plus_fine),
-                style = Theme.font(11, FontWeight.Bold, Theme.muted),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            PlusFine(stringResource(R.string.plus_fine))
         }
         val id = Language.current(context) == Language.Lang.ID
         Row(
@@ -531,7 +542,7 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Uni
                     // checkPlus refreshes SUBS; Billing invokes PlusStore.verifyPlay on a token.
                     if (found) Ads.refresh()
                     restoreNote = context.getString(
-                        restoreMessage(found || com.ardeman.krida.progress.PlusStore.benefits),
+                        restoreMessage(found || store.status.benefits),
                     )
                 }
             }
@@ -544,15 +555,18 @@ private fun PlusCard(wide: Boolean, onSignIn: () -> Unit, onOpenCups: (() -> Uni
                 openPage(context, if (id) Krida.TERMS_URL_ID else Krida.TERMS_URL_EN)
             }
         }
-        restoreNote?.let {
-            Text(
-                it,
-                style = Theme.font(11, FontWeight.Bold, Theme.muted),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        restoreNote?.let { PlusFine(it) }
     }
+}
+
+@Composable
+private fun PlusFine(text: String) {
+    Text(
+        text,
+        style = Theme.font(11, FontWeight.Bold, Theme.muted),
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 private fun restoreMessage(found: Boolean): Int =

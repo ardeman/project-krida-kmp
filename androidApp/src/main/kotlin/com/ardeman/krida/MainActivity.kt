@@ -771,6 +771,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         com.ardeman.krida.progress.StarSync.resume()
+        com.ardeman.krida.progress.PlusStore.checkTrial()
         foreground = true
         Sounds.setActive(true)
         Ads.refresh()
