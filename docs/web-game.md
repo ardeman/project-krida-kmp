@@ -1,8 +1,8 @@
 # Krida in the browser (experiment)
 
 Status 2026-12-30: a local prototype of all ten games, nine of them in 3D: against the computer, several
-people on one screen, and online as host or guest. Not deployed yet: the site's deploy builds it in ("On the site"
-below), so the next push to `main` publishes it. The apps are unchanged by it, `relay/` has a small addition (below) and `shared/` got two Werewolf fixes found here
+people on one screen, and online as host or guest. Live since 2026-12-30 at `krida.ardeman.com/main/` and
+`/en/play/`, built in by the site's deploy ("On the site" below). The apps are unchanged by it, `relay/` has a small addition (below) and `shared/` got two Werewolf fixes found here
 ([status.md](status.md)). Code: `experiments/web-game/`.
 
 - `shared/src/commonMain` is compiled to JavaScript as it is, so the rules, computer player, board
@@ -187,8 +187,7 @@ The page is an ordinary guest over the live relay ([protocol.md](protocol.md), "
   an Android text, sound or icon the page uses changes; a new icon has to be added to its `paths`.
 - The room page behind `/r/<CODE>` (`web/src/pages/404.astro`) has "Play in the browser", in the visitor's language.
 - The pages are `noindex` and the rest of the site doesn't link to them.
-- Open: a sign-in with Google and Apple on the real domain, which needs the relay change live first, and a room with
-  a phone.
+- Open: a full sign-in with Google and Apple on the real domain, and a room with a phone.
 
 ## Run it
 
