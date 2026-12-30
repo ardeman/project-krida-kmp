@@ -211,7 +211,7 @@ file in the same commit when an item is done or a new one comes up. Last updated
   Not yet played on a phone.
 
 - **AdMob on the dashboard (2026-12-31):** the "Iklan" section is live and connected with the AdMob login shared
-  with `project-pamerstudio-node`; revoking it stops both. Open: compare the first numbers with the AdMob site.
+  with `project-pamerstudio-node`; revoking it stops both. December earnings per platform match the AdMob site (checked 2026-12-31).
 
 - **Owner dashboard (2026-12-20):** `/dashboard/` is the owner dashboard: usage, verified store orders, tax and proceeds when the store sends them, and Partner share. `/statistik/` redirects there. Remove ads is counted after the app reports the receipt. Partner waiting, net, held, and paid-out now sit in tiles instead of one leftover line. Signed-in look done 2026-12-21: Plus subscribers now leave out Sandbox, TestFlight and Play tester purchases (shown as "uji"), the games chart says since when it counts, and today's bar is lighter. Section titles got real spacing, an idle Partner section is one line, and the product split shows only from two products on. Games per day is one line per game in game colours, from the first counted day, with today dashed; hovering or tapping a day shows its games beside it. The game list is one column chart: per game a Total bar and a 7-day bar side by side, details on hover. Open, one chat each: change since the previous 7 days and buyer conversion in the tiles; money over time; Android vs iOS and play mode per game (needs new app data). Balok and Congklak share a brown on the homepage and the dashboard; a separate Balok colour is the owner's call.
 
@@ -583,19 +583,14 @@ Real users will try online play first; don't push for these, ask whether feedbac
 - Store listing copy in `docs/store.md` updated for all five games (2026-11-13). Graphics:
   editor + decks in `../project-pamerstudio-node/store-screenshots/` (phone, 7″/10″,
   iPhone/iPad, FG, App Store header/search creatives); older refs under `docs/brand/store/`.
-- **Link the AdMob apps to the store listings.** iOS (`~9588102946`): verification failed
-  2026-11-16 on a missing `app-ads.txt`; the file is live at
-  `https://krida.ardeman.com/app-ads.txt` (checked 2026-12-15), so run **Check for updates**.
-  Android: see the next item.
+- **AdMob apps linked to the stores:** done. Both Krida apps show **Ready**, "Ad serving enabled",
+  with their store pages linked (checked 2026-12-31).
 - **Android release ads (2026-11-14):** packaging OK (`scripts/verify-android-release-ads.sh`;
   real ids, `AD_ID`, R8). AdMob UMP **Krida EU consent** published (both Krida apps,
   privacy URL `https://krida.ardeman.com/privasi/`). Closed testing – Alpha **1.0.2 /
   versionCode 3** published. Debug build: Google test banner OK on Pixel XL. Release /
   closed install: production banner can fill on Pixel (TikTok Shop seen 2026-11-14) after
-  an initial `Ad failed to load : 3` (NO_FILL). AdMob **Apps to confirm** showed
-  `com.ardeman.krida` as **Setup incomplete** because closed tracks aren't searchable. The
-  Play page is public since 2026-12-14, so retry **Finish setup** → add to existing Krida
-  Android (`~5902194713`); do **not** create a second AdMob app.
+  an initial `Ad failed to load : 3` (NO_FILL).
   Interstitial when leaving a game (HUD back or result Menu) and on Play again /
   next Gaple round against computers, when ready (Android + iOS, 2026-11-14).
   Interstitial plays immediately (no confirm gate); rewarded still uses a
