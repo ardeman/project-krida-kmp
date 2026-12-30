@@ -88,6 +88,15 @@
     <string name="ads_gate_stars_title">Bintang</string>
     <string name="ads_gate_stars_body">Tonton iklan untuk mendapat bintang.</string>
     <string name="ads_privacy">Privasi iklan</string>
+    <string name="usage_age_title">Berapa umurmu?</string>
+    <string name="usage_age_detail">Umurmu tidak disimpan atau dikirim.</string>
+    <string name="usage_age_under">Di bawah 16</string>
+    <string name="usage_age_over">16 ke atas</string>
+    <string name="usage_consent_title">Bagikan data pemakaian?</string>
+    <string name="usage_consent_detail">Kalau kamu setuju, Krida mengirim ID acak, tipe perangkat, versi sistem dan aplikasi, serta jumlah pertandingan yang selesai per permainan ke kami. Dari situ kami tahu apa yang perlu didukung dan diperbaiki. Data ini tidak dipakai untuk iklan. Pilihanmu bisa diubah di Pengaturan.</string>
+    <string name="usage_consent_no">Tidak</string>
+    <string name="usage_consent_yes">Setuju</string>
+    <string name="usage_consent_setting">Data pemakaian</string>
     <string name="privacy_policy">Kebijakan privasi</string>
     <string name="update_check">Cek pembaruan</string>
     <string name="update_checking">Memeriksa…</string>

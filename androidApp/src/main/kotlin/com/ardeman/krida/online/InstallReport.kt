@@ -2,10 +2,16 @@ package com.ardeman.krida.online
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Resources
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.telephony.TelephonyManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.ardeman.krida.account.Account
+import com.ardeman.krida.core.account.UsageConsent
 import com.ardeman.krida.core.progress.ProgressEngine
 import com.ardeman.krida.progress.Progress
 import kotlinx.serialization.json.Json
@@ -19,6 +25,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
+import java.util.TimeZone
 import java.util.UUID
 
 /**
@@ -28,8 +35,9 @@ import java.util.UUID
  */
 object InstallReport {
     /**
-     * Off (owner, 2026-12-30) until both stores' data forms and the EU/UK consent question are
-     * settled: no id is made and nothing is sent while signed out. See docs/status.md.
+     * Off (owner, 2026-12-30) until both stores' data forms and the privacy pages are updated:
+     * no id is made, nobody is asked and nothing is sent while signed out. See
+     * docs/signed-out-data.md.
      */
     private const val SIGNED_OUT_REPORTS = false
 
@@ -37,6 +45,8 @@ object InstallReport {
     private const val KEY_ID = "id"
     /** Matches from before the last sign-out; they belong to that account. */
     private const val KEY_BEFORE = "before"
+    /** The answer where the player must be asked first; not set until then. */
+    private const val KEY_CONSENT = "consent"
     /** With nothing new, the relay hears again only after this long. */
     private const val STEP_MS = 10 * 60_000L
 
@@ -47,8 +57,38 @@ object InstallReport {
     private var again = false
     private var told: Pair<Map<String, Int>, Long>? = null
 
+    /** The phone is somewhere the player must agree first (EU, EEA, UK, Switzerland). */
+    private var mustAsk = false
+    /** null: not answered yet. */
+    private var consent by mutableStateOf<Boolean?>(null)
+    private var reopened by mutableStateOf(false)
+
+    /** Settings offers a way to change the answer. */
+    val canChange: Boolean get() = SIGNED_OUT_REPORTS && mustAsk && Account.user == null
+    /** The question belongs on screen: unanswered, or opened again from Settings. */
+    val asking: Boolean get() = canChange && (consent == null || reopened)
+
     fun init(context: Context) {
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        consent = if (prefs.contains(KEY_CONSENT)) prefs.getBoolean(KEY_CONSENT, false) else null
+        val phone = context.getSystemService(TelephonyManager::class.java)
+        // The phone's own region, not the language picked in the app.
+        val region = Resources.getSystem().configuration.locales[0].country
+        mustAsk = UsageConsent.needed(
+            listOf(region, phone?.networkCountryIso.orEmpty(), phone?.simCountryIso.orEmpty()),
+            TimeZone.getDefault().id,
+        )
+        sync()
+    }
+
+    fun reopen() { reopened = true }
+
+    /** Closing the question without choosing counts as no. */
+    fun answer(yes: Boolean) {
+        prefs.edit().putBoolean(KEY_CONSENT, yes).apply()
+        consent = yes
+        reopened = false
+        told = null
         sync()
     }
 
@@ -60,11 +100,12 @@ object InstallReport {
             return
         }
         val saved = prefs.getString(KEY_ID, null)
-        if (Account.sessionToken != null) {
+        // Signed in, or the player said no: the relay forgets this phone.
+        if (Account.sessionToken != null || (mustAsk && consent == false)) {
             if (saved != null) post(buildJsonObject { put("id", saved); put("gone", true) }.toString()) { prefs.edit().remove(KEY_ID).apply() }
             return
         }
-        if (!SIGNED_OUT_REPORTS) return
+        if (!SIGNED_OUT_REPORTS || (mustAsk && consent != true)) return
         val games = ProgressEngine.matchesByGame(Progress.state, before())
         told?.let { (last, at) -> if (saved != null && last == games && SystemClock.elapsedRealtime() - at < STEP_MS) return }
         val id = saved ?: UUID.randomUUID().toString().also { prefs.edit().putString(KEY_ID, it).apply() }

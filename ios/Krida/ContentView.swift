@@ -63,6 +63,8 @@ struct ContentView: View {
     @State private var showingShop = false
     /// Home “What’s New” after a marketing-version bump; cleared on dismiss.
     @State private var showingWhatsNew = WhatsNew.shouldShow
+    @ObservedObject private var installReport = InstallReport.shared
+    @Environment(\.openURL) private var openURL
     @ObservedObject private var appUpdate = AppUpdate.shared
     @State private var playingQuickMatch = false
     @State private var quickMatchGame: String = CongklakGame.shared.id
@@ -398,6 +400,8 @@ struct ContentView: View {
             if onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingCups && !showingShop {
                 if showingWhatsNew {
                     WhatsNewCard(onDismiss: { showingWhatsNew = false })
+                } else if installReport.asking {
+                    UsageConsentCard(onAnswer: installReport.answer, onPolicy: { openURL(Krida.privacyPolicy) })
                 } else if appUpdate.offer != nil {
                     UpdateOfferCard(onLater: appUpdate.postponeOffer, onUpdate: appUpdate.acceptOffer)
                 }

@@ -251,6 +251,8 @@ import com.ardeman.krida.ui.Theme
 import kotlinx.coroutines.delay
 import com.ardeman.krida.online.GamesPlayedSender
 import com.ardeman.krida.online.InstallReport
+import com.ardeman.krida.online.UsageConsentCard
+import com.ardeman.krida.ui.openPrivacyPolicy
 import com.ardeman.krida.core.session.GamesPlayed
 import com.ardeman.krida.online.PlayersOnline
 
@@ -605,6 +607,8 @@ class MainActivity : ComponentActivity() {
                     if (onMenus && !joining && !showingAccount && !showingProgress && !showingRanks && !showingCups && !showingShop) {
                         if (showingWhatsNew) {
                             WhatsNewCard(onDismiss = { showingWhatsNew = false })
+                        } else if (InstallReport.asking) {
+                            UsageConsentCard(onAnswer = InstallReport::answer, onPolicy = { openPrivacyPolicy(this@MainActivity) })
                         } else if (AppUpdate.offer != null) {
                             UpdateOfferCard(
                                 onLater = { AppUpdate.postponeOffer(this@MainActivity) },

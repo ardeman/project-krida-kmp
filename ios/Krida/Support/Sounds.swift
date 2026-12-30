@@ -305,6 +305,7 @@ struct SoundToggles: View {
     @ObservedObject private var sounds = Sounds.shared
     @ObservedObject private var orientation = OrientationGate.shared
     @ObservedObject private var ads = Ads.shared
+    @ObservedObject private var installReport = InstallReport.shared
     @ObservedObject private var language = Language.shared
     @ObservedObject private var appUpdate = AppUpdate.shared
     @Environment(\.uiScale) private var s
@@ -393,8 +394,7 @@ struct SoundToggles: View {
         Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 4 * s)
         SettingsMenuRow(systemImage: "hand.raised.fill", label: "Privacy policy") {
             open = false
-            let url = language.code == .id ? Krida.shared.PRIVACY_URL_ID : Krida.shared.PRIVACY_URL_EN
-            if let link = URL(string: url) { openURL(link) }
+            openURL(Krida.privacyPolicy)
         }
         SettingsMenuRow(systemImage: updateSymbol, label: updateLabel) {
             switch appUpdate.status {
@@ -413,12 +413,25 @@ struct SoundToggles: View {
                 ads.restorePurchases()
             }
         }
+        if installReport.canChange {
+            SettingsMenuRow(systemImage: "chart.bar.fill", label: "Usage data") {
+                open = false
+                installReport.reopen()
+            }
+        }
         if ads.privacyOptionsRequired {
             SettingsMenuRow(systemImage: "checkmark.shield", label: "Ad privacy") {
                 open = false
                 ads.showPrivacyOptions()
             }
         }
+    }
+}
+
+extension Krida {
+    /// The policy page in the app's language.
+    @MainActor static var privacyPolicy: URL {
+        URL(string: Language.shared.code == .id ? shared.PRIVACY_URL_ID : shared.PRIVACY_URL_EN)!
     }
 }
 

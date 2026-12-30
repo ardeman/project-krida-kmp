@@ -6,8 +6,8 @@
 import { GAMES } from "./stats";
 import { isTestApp, parseDevice } from "./users";
 
-/** Unused this long, a row is deleted; the same as a session (src/accounts.ts). */
-export const INSTALL_TTL_MS = 180 * 24 * 60 * 60 * 1000;
+/** Unused this long, a row is deleted (owner, 2026-12-30: 90 days, half of a session's time). */
+export const INSTALL_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 /** With nothing new, the time of last use is written again only after this long. */
 const SEEN_STEP_MS = 10 * 60 * 1000;
 const MAX_GAMES = 1_000_000;

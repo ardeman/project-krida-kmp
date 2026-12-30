@@ -827,7 +827,7 @@ request from a session with no platform yet stores just that, read from the app'
 finished matches so far per game, as totals, so sending twice changes nothing. Unknown games and
 bad counts are left out; a bad id or phone is `bad_request` (400). The app sends it at launch, after
 each finished match, and at most every 10 minutes on the menu. Once signed in it sends `{id, gone: true}`, which
-deletes the row, and forgets the id. Rows unused for 180 days are deleted. An
+deletes the row, and forgets the id; the same when a player in Europe, who is asked first, says no. Rows unused for 90 days are deleted. An
 emulator, simulator or debug build (app version ending in `-debug`; on iOS after 1.0.24) gets the same
 200, but no row is kept.
 

@@ -50,6 +50,7 @@ import androidx.compose.ui.window.PopupProperties
 import com.ardeman.krida.R
 import com.ardeman.krida.ads.Ads
 import com.ardeman.krida.core.protocol.Krida
+import com.ardeman.krida.online.InstallReport
 import com.ardeman.krida.update.AppUpdate
 
 /**
@@ -498,12 +499,7 @@ fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false, lobby:
                         Box(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(1.dp).background(Theme.line))
                         SettingsMenuRow(R.drawable.ic_policy, stringResource(R.string.privacy_policy), onClick = {
                             open = false
-                            val url = if (Language.current(context) == Language.Lang.ID) {
-                                Krida.PRIVACY_URL_ID
-                            } else {
-                                Krida.PRIVACY_URL_EN
-                            }
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            openPrivacyPolicy(context)
                         })
                         SettingsMenuRow(lobbyUpdateIcon(), lobbyUpdateLabel(), onClick = {
                             val activity = context as? Activity ?: return@SettingsMenuRow
@@ -516,6 +512,12 @@ fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false, lobby:
                                 else -> AppUpdate.check(activity)
                             }
                         })
+                        if (InstallReport.canChange) {
+                            SettingsMenuRow(R.drawable.ic_policy, stringResource(R.string.usage_consent_setting), onClick = {
+                                open = false
+                                InstallReport.reopen()
+                            })
+                        }
                         if (Ads.privacyOptionsRequired) {
                             SettingsMenuRow(R.drawable.ic_policy, stringResource(R.string.ads_privacy), onClick = {
                                 open = false
@@ -527,6 +529,11 @@ fun SoundToggles(modifier: Modifier = Modifier, opensUp: Boolean = false, lobby:
             }
         }
     }
+}
+
+fun openPrivacyPolicy(context: Context) {
+    val url = if (Language.current(context) == Language.Lang.ID) Krida.PRIVACY_URL_ID else Krida.PRIVACY_URL_EN
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 }
 
 @Composable

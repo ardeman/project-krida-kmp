@@ -1690,6 +1690,150 @@
         }
       }
     },
+    "Share how you play?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share how you play?"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bagikan data pemakaian?"
+          }
+        }
+      }
+    },
+    "If you agree, Krida sends us a random ID, your device model, system and app version, and how many matches you finish per game. It shows us what to support and improve. It isn't used for ads. You can change this in Settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you agree, Krida sends us a random ID, your device model, system and app version, and how many matches you finish per game. It shows us what to support and improve. It isn't used for ads. You can change this in Settings."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalau kamu setuju, Krida mengirim ID acak, tipe perangkat, versi sistem dan aplikasi, serta jumlah pertandingan yang selesai per permainan ke kami. Dari situ kami tahu apa yang perlu didukung dan diperbaiki. Data ini tidak dipakai untuk iklan. Pilihanmu bisa diubah di Pengaturan."
+          }
+        }
+      }
+    },
+    "No thanks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No thanks"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidak"
+          }
+        }
+      }
+    },
+    "I agree": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I agree"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setuju"
+          }
+        }
+      }
+    },
+    "Usage data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usage data"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data pemakaian"
+          }
+        }
+      }
+    },
+    "How old are you?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How old are you?"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berapa umurmu?"
+          }
+        }
+      }
+    },
+    "Your age isn't saved or sent.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your age isn't saved or sent."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umurmu tidak disimpan atau dikirim."
+          }
+        }
+      }
+    },
+    "Under 16": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under 16"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di bawah 16"
+          }
+        }
+      }
+    },
+    "16 or over": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "16 or over"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "16 ke atas"
+          }
+        }
+      }
+    },
     "Ad privacy": {
       "extractionState": "stale",
       "localizations": {

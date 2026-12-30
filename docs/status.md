@@ -78,11 +78,11 @@ file in the same commit when an item is done or a new one comes up. Last updated
   ranked and one cup match on iOS.
 - **Players without an account in the owner's user list (2026-12-27):** relay, web, Android and iOS
   are written, but both apps have it switched off from 1.0.25 (owner, 2026-12-30;
-  `SIGNED_OUT_REPORTS` / `signedOutReports` in `InstallReport`), and the privacy pages say nothing is sent. To
-  turn it on: flip both, and put the data back on the privacy pages. Open: a check on real phones
-  (signed out, sign in, sign out), and before that release the data forms of both stores
-  ([store.md](store.md), "Players without an account") and whether players in the EU and UK must
-  be asked before the app makes and sends the random id (rules not checked, no consent screen yet).
+  `SIGNED_OUT_REPORTS` / `signedOutReports` in `InstallReport`), and the privacy pages say nothing is sent. The
+  privacy texts, both store forms and the release steps are ready in [signed-out-data.md](signed-out-data.md).
+  Players in the EU, EEA, UK and Switzerland are asked first (built 2026-12-30, behind the same switches;
+  seen on the simulator and emulator). Open: a check on real
+  phones (signed out, sign in, sign out, the question).
 - **Server-hosted online rooms (2026-12-27):** Congklak experiment works and was measured on
   Cloudflare; no app uses it. Results and what is missing in [server-host.md](server-host.md).
   Chosen direction for online; storage writes were cut

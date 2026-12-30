@@ -94,6 +94,15 @@
     <string name="ads_gate_stars_title">Stars</string>
     <string name="ads_gate_stars_body">Watch an ad for stars.</string>
     <string name="ads_privacy">Ad privacy</string>
+    <string name="usage_age_title">How old are you?</string>
+    <string name="usage_age_detail">Your age isn\'t saved or sent.</string>
+    <string name="usage_age_under">Under 16</string>
+    <string name="usage_age_over">16 or over</string>
+    <string name="usage_consent_title">Share how you play?</string>
+    <string name="usage_consent_detail">If you agree, Krida sends us a random ID, your device model, system and app version, and how many matches you finish per game. It shows us what to support and improve. It isn\'t used for ads. You can change this in Settings.</string>
+    <string name="usage_consent_no">No thanks</string>
+    <string name="usage_consent_yes">I agree</string>
+    <string name="usage_consent_setting">Usage data</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="update_check">Check for update</string>
     <string name="update_checking">Checking…</string>

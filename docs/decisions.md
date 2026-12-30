@@ -910,10 +910,11 @@ Dashboard itself stays totals only. The apps send the phone details only while s
 kept with the session and deleted with it.
 Players without an account are listed too, with the games each player has played (owner, 2026-12-27;
 until then they were left out). Switched off in both apps from 1.0.25 (owner, 2026-12-30) until the store data
-forms and EU/UK consent are settled. Once on, a signed-out app sends a random id made for
+forms are settled. In the EU, EEA, UK and Switzerland the app asks the age first, then for consent, and sends nothing from
+players under 16 or without a yes (owner, 2026-12-30; [signed-out-data.md](signed-out-data.md)). Once on, a signed-out app sends a random id made for
 this, the phone, and finished matches per game; the page tells them apart by four letters of the id.
 Signing in deletes that row, so nobody is listed twice and the id is never tied to an account; unused
-rows go after 180 days. An account's games come from the progress it already syncs. Matches played
+rows go after 90 days (owner, 2026-12-30; it was 180). An account's games come from the progress it already syncs. Matches played
 before a sign-out stay with the account.
 Since 2026-12-27 the list shows the time of last access, and a session without phone details gets its
 platform (Android or iOS) from the app's own HTTP client name, so older app versions fill in too.
