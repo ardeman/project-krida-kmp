@@ -14,8 +14,11 @@ unchanged by it, `relay/` has a small addition (below) and `shared/` got two Wer
   board, arrows (or a swipe) and the buttons that start, then the play card; beside the game card when the
   screen is wide. Icons and the wordmark are the Android files (`app/icons.js`). Differences: no "Nearby", ads,
   cup strip or player counts. "Play on" is this device or online; on this device a tap turns a seat into a person,
-  a computer or empty, as in the apps, except in Penyusup and Werewolf, where the others are all of one kind. The room screens still have the
-  prototype's own look; they follow next.
+  a computer or empty, as in the apps, except in Penyusup and Werewolf, where the others are all of one kind.
+- The room screens are the apps' too: finding a player or typing a code side by side, the waiting room with the
+  code beside the seats (pawn colors, computers, friends to invite), and one card with the turning die for
+  everything in between (`app/loading.js`). An upright screen stacks the cards. Differences: no QR scanner, a
+  pasted invite link becomes its code, and "Create room" takes its choices from the play card in the menu.
 - Upright phones get Congklak turned on its side, as in the apps; Urut has an upright layout.
 - The dice-off uses the shared `DieSketch`, so the die, its throw and landing are the apps'.
 - Built size: 469 KB of gzipped JavaScript, 84 KB font, effects and voice lines, and 315 to 373 KB of

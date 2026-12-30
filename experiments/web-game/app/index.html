@@ -78,7 +78,6 @@
             <div class="segments" id="others"></div>
           </fieldset>
           <p id="tagline"></p>
-          <button class="secondary" id="search"></button>
           <fieldset id="level-field">
             <legend id="level-label"></legend>
             <div class="segments" id="levels"></div>
@@ -96,41 +95,83 @@
         <div id="panel-body"></div>
         <p class="account" id="panel-account" hidden><span id="account"></span> <button class="link" id="sign-out"></button></p>
       </section>
-      <form class="card" id="join" novalidate hidden>
-        <h2 id="join-title"></h2>
-        <p id="join-detail"></p>
-        <label><span id="code-label"></span><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
-        <label><span id="name-label"></span><input id="name" autocomplete="nickname" maxlength="24" /></label>
-        <p class="error" id="join-error" role="alert"></p>
-        <div class="row">
-          <button class="secondary" type="button" id="join-cancel"></button>
-          <button class="primary" id="join-go"></button>
+      <form class="frame" id="join" novalidate hidden>
+        <header class="place">
+          <button type="button" class="round" id="join-cancel"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg></button>
+          <div><h2 id="join-place"></h2><p><span class="icon globe"></span><span class="online"></span></p></div>
+        </header>
+        <div class="cards" id="join-cards">
+          <section class="slab" id="find">
+            <h3 id="find-title"></h3>
+            <p id="find-detail"></p>
+            <div class="segments" id="ranks" role="radiogroup"></div>
+            <p id="rank-hint" role="status"></p>
+            <button type="button" class="primary last" id="search"></button>
+          </section>
+          <section class="slab">
+            <h3 id="join-title"></h3>
+            <p id="join-detail"></p>
+            <div id="code-field"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" /><div class="letters" id="code-boxes" aria-hidden="true"></div></div>
+            <label id="name-field"><span id="name-label"></span><input id="name" autocomplete="nickname" maxlength="24" /></label>
+            <p class="error" id="join-error" role="alert"></p>
+            <p id="join-hint"></p>
+            <button class="primary last" id="join-go"></button>
+            <button class="link" type="button" id="join-account"></button>
+          </section>
         </div>
-        <button class="link" type="button" id="join-account"></button>
       </form>
-      <section class="card" id="room" role="status" hidden>
-        <h2 id="room-title"></h2>
-        <p id="room-detail"></p>
-        <div class="invite" id="invite" hidden>
-          <div id="qr" role="img"></div>
-          <div>
-            <b id="room-code"></b>
-            <button class="secondary" id="share"></button>
+      <section class="frame" id="room" hidden>
+        <header class="place">
+          <button type="button" class="round" id="room-back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg></button>
+          <div><h2 id="room-place"></h2><p><span class="icon globe"></span><span class="online"></span></p></div>
+        </header>
+        <div class="cards" id="lobby">
+          <section class="slab" id="invite">
+            <p id="room-kind"></p>
+            <div class="code-head"><span id="code-title"></span><button type="button" id="share"><span class="icon"></span><span id="share-label"></span></button></div>
+            <div class="letters" id="room-code" role="img"></div>
+            <div id="qr" role="img"></div>
+            <p id="host-hint"></p>
+          </section>
+          <section class="slab" id="joined">
+            <span class="mark"></span>
+            <h3 id="joined-title"></h3>
+            <p id="joined-detail"></p>
+            <button type="button" class="secondary" id="room-rules"></button>
+          </section>
+          <section class="slab" id="people">
+            <div class="top" id="people-head">
+              <div><h3 id="room-count" role="status"></h3><b id="room-playing"></b><p id="room-hint"></p></div>
+              <button type="button" class="secondary" id="ask"></button>
+              <button type="button" class="primary" id="room-start"></button>
+              <button type="button" class="secondary" id="room-quit"></button>
+            </div>
+            <div class="top" id="friends-head">
+              <button type="button" class="round" id="friends-back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg></button>
+              <h3 id="friends-title"></h3>
+              <p id="friends-open"></p>
+            </div>
+            <p class="error" id="room-note" role="alert"></p>
+            <div id="room-colors"><span id="colors-label"></span><div role="group" aria-labelledby="colors-label"></div></div>
+            <ul id="room-players"></ul>
+            <p id="room-invited"></p>
+            <ul class="list" id="room-friends"></ul>
+          </section>
+        </div>
+        <section class="slab" id="status">
+          <canvas id="loading" aria-hidden="true"></canvas>
+          <span class="mark failed"></span>
+          <div role="status"><h3 id="room-title"></h3><p id="room-detail"></p></div>
+          <p id="status-code"><span></span> <b></b></p>
+          <div id="vote"><button type="button" class="secondary" id="vote-humans"></button><button type="button" class="secondary" id="vote-bots"></button></div>
+          <div class="row">
+            <button type="button" class="secondary" id="room-leave"></button>
+            <button type="button" class="primary" id="room-retry"></button>
+            <button type="button" class="primary" id="room-solo"></button>
+            <a class="primary" id="room-app"></a>
+            <button type="button" class="primary" id="room-account"></button>
           </div>
-        </div>
-        <ul id="room-players"></ul>
-        <div id="room-colors" hidden></div>
-        <div class="row"><button class="secondary" id="room-bot"></button><button class="secondary" id="ask"></button></div>
-        <ul class="list" id="room-friends"></ul>
-        <div id="vote"><button class="secondary" id="vote-humans"></button><button class="secondary" id="vote-bots"></button></div>
-        <div class="row">
-          <button class="secondary" id="room-leave"></button>
-          <button class="primary" id="room-retry"></button>
-          <button class="primary" id="room-start"></button>
-          <button class="primary" id="room-solo"></button>
-          <a class="primary" id="room-app"></a>
-          <button class="primary" id="room-account"></button>
-        </div>
+        </section>
       </section>
       <section class="card" id="dice" hidden>
         <p id="dice-rolled" role="status"></p>

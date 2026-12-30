@@ -3,6 +3,7 @@ import { FULL, HOST_GONE, NO_ROOM, OFFLINE, RelaySocket, Search } from "./relay.
 import { Die, paintRing, THROW_MS } from "./dice.js";
 import { bubble, buildEmotes, face, paintFace, qrSvg } from "./people.js";
 import { make, text } from "./dom.js";
+import { Loading } from "./loading.js";
 import { t } from "./strings.js";
 import * as account from "./account.js";
 import * as audio from "./audio.js";
@@ -83,20 +84,27 @@ let level = LEVELS.includes(localStorage.getItem(LEVEL_KEY)) ? localStorage.getI
 // —— Texts and controls ——
 
 const texts = {
-  "mode-label": t.mode, "options-label": t.options, create: t.create, search: t.search, share: t.share, "room-start": t.start, "room-solo": t.solo,
+  "mode-label": t.mode, "options-label": t.options, create: t.create, search: t.search, "room-start": text("nearby_start"), "room-solo": t.solo,
   "leave-title": t.leaveTitle, "leave-detail": t.leaveText, "leave-no": t.stay, "leave-yes": t.leaveYes,
-  "level-label": t.level, "others-label": t.others, "seat-label": text("play_players"), "room-bot": t.addBot, start: t.start, "to-join": t.roomTitle,
-  "join-title": t.roomTitle, "code-label": t.code, "name-label": t.name, "join-cancel": t.cancel, "join-go": t.join,
-  "room-retry": t.retry, "room-app": t.openApp, 
+  "level-label": t.level, "others-label": t.others, "seat-label": text("play_players"), start: t.start, "to-join": t.roomTitle,
+  "name-label": t.name, "join-go": t.join, "find-title": text("room_find"), "find-detail": text("room_find_detail"),
+  "room-retry": t.retry, "room-app": t.openApp, "room-quit": text("nearby_leave_room"), "room-rules": t.rules,
+  "code-title": text("nearby_code"), "share-label": text("online_share"), "host-hint": text("online_host_hint"), "colors-label": text("nearby_your_color"),
+  "joined-title": text("nearby_joined_title"), "friends-title": text("invite_friends"),
   "gate-check": t.plusCheck, "gate-out": t.signOut, google: t.google, apple: t.apple, "sign-out": t.signOut, "join-account": t.withAccount,
   ask: text("invite_friends"), "room-account": t.withAccount,
   "invited-no": text("invite_not_now"), "invited-yes": t.join,
   "to-menu": t.menu, again: t.replay, "rules-title": t.rules, "rules-close": t.close,
 };
 for (const [id, words] of Object.entries(texts)) $(id).textContent = words;
-for (const [id, words] of [["back", t.back], ["panel-back", t.panelBack], ["help", t.rules], ["sound", t.sound], ["hint", t.hint], ["emote", t.emote], ["autopilot", t.autopilot], ["qr", t.qr],
+for (const [id, words] of [["back", t.back], ["panel-back", t.panelBack], ["help", t.rules], ["sound", t.sound], ["hint", t.hint], ["emote", t.emote], ["autopilot", t.autopilot], ["qr", t.qr], ["join-cancel", t.panelBack], ["friends-back", t.panelBack], ["ranks", text("room_ranked")], ["code", text("nearby_code")],
   ["to-shop", text("shop_open")], ["to-account", text("account_title")], ["prev-game", text("menu_prev_game")], ["next-game", text("menu_next_game")]]) $(id).setAttribute("aria-label", words);
 for (const [id, icon] of [["wordmark", "word"], ["to-shop", "shop"], ["prev-game", "left"], ["next-game", "right"]]) $(id).innerHTML = icons[icon];
+for (const el of document.querySelectorAll(".place .globe")) el.innerHTML = icons.globe;
+for (const el of document.querySelectorAll(".place .online")) el.textContent = text("online_subtitle");
+for (const el of document.querySelectorAll(".mark")) el.innerHTML = icons[el.classList.contains("failed") ? "error" : "check"];
+$("share").firstChild.innerHTML = icons.share;
+const loading = new Loading($("loading"));
 /** Radio buttons as one segmented control; [choices] are [value, label]. */
 function segments(root, name, choices, picked, pick, pictures = {}) {
   root.style.gridTemplateColumns = `repeat(${choices.length}, 1fr)`;
@@ -216,7 +224,7 @@ function paintMenu(tapped = game.options[0]?.key) {
   $("tagline").textContent = online ? t.onlineDetail : alone ? t.computerDetail : game.passing ?? (game.seats.max > 2 ? t.passMany : t.passDetail);
   $("level-field").hidden = online || !kinds.includes("C");
   $("start").hidden = online;
-  for (const id of ["create", "to-join", "search"]) $(id).hidden = !online;
+  for (const id of ["create", "to-join"]) $(id).hidden = !online;
   $("seat-field").hidden = online;
   if ($("field-players")) $("field-players").hidden = !online;
   paintSeats();
@@ -249,7 +257,8 @@ function paintPlayer() {
 
 function openRules() {
   // A room's rules are its host's.
-  const words = game.rules(!table ? rulesFor(playersNow()) : { ...standard(), ...game.unsaid, ...link.playing });
+  const playing = (table ? link : room?.link)?.playing;
+  const words = game.rules(playing ? { ...standard(), ...game.unsaid, ...playing } : rulesFor(playersNow()));
   $("rules-list").replaceChildren(...words.map((rule) => make("li", { textContent: rule })));
   $("rules").show();
 }
@@ -266,6 +275,7 @@ function card(name) {
   if (moved && name && !view) showBackdrop();
   if (name !== "dice") { die.stop(); clearTimeout(calling); }
   if (name !== "panel") panel.close();
+  if (name !== "room") loading.stop();
   paintInvite();
 }
 
@@ -591,18 +601,47 @@ function saveSeat(here) {
   localStorage.setItem(SEAT_KEY, JSON.stringify({ code: here.code, token: here.link.token, at: Date.now(), ranked: here.ranked, reported: here.reported }));
 }
 
-/** The join form. Without Plus it is for the invited room only: no code to type. */
+const CODE_LETTERS = 6;
+
+/** Finding a room or typing a code, as in the apps. Without Plus it is for the invited room only: nothing to find or type. */
 function openJoin(code = "") {
+  const free = member();
+  $("join").classList.toggle("single", !free);
+  $("find").hidden = $("code-field").hidden = $("join-cancel").hidden = !free;
+  $("name-field").hidden = $("join-account").hidden = !!user;
+  $("join-place").textContent = free ? panel.gameTitle(game.id) : t.roomTitle;
+  $("join-title").textContent = free ? text("room_have_code") : t.invited(code);
+  $("join-detail").textContent = free ? text("room_join_code_detail") : user ? t.invitedPlayer : t.invitedDetail;
   $("code").value = code;
-  $("code").parentElement.hidden = !member();
-  $("name").parentElement.hidden = !!user;
-  $("join-title").textContent = member() ? t.roomTitle : t.invited(code);
-  $("join-detail").textContent = member() ? "" : user ? t.invitedPlayer : t.invitedDetail;
-  $("join-cancel").hidden = !member();
-  $("join-account").hidden = !!user;
   if (gl.ready()) $("join-error").textContent = "";
+  paintRanks();
+  paintCode();
   card("join");
-  (member() && !code ? $("code") : user ? $("join-go") : $("name")).focus();
+  (free && !code ? $("code") : user ? $("join-go") : $("name")).focus();
+}
+
+/** Casual or ranked, for the player search. */
+function paintRanks() {
+  segments($("ranks"), "rank", [[false, text("room_casual")], [true, text("room_ranked")]], !!options.ranked, (ranked) => {
+    setOption("ranked", ranked);
+    paintRanks();
+    $("ranks").querySelector(":checked").focus();
+  });
+  $("rank-hint").textContent = text(options.ranked ? "room_ranked_detail" : "match_fallback_hint");
+}
+
+/** [code] as one box per letter. */
+const letters = (code) => [...code.padEnd(CODE_LETTERS)].map((letter) => make("span", { textContent: letter.trim() }));
+
+/** The typed code; a pasted invite link becomes its code. */
+function paintCode() {
+  const typed = $("code").value;
+  const code = $("code").value = rules.parseRoom(typed) ?? typed.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, CODE_LETTERS);
+  const valid = !member() || !!rules.parseRoom(code);
+  $("code-boxes").replaceChildren(...letters(code));
+  $("code-boxes").children[Math.min(code.length, CODE_LETTERS - 1)].className = "next";
+  $("join-go").disabled = !valid || !gl.ready();
+  $("join-hint").textContent = valid ? "" : code.length < CODE_LETTERS ? text("online_join_needs_code") : t.badCode;
 }
 
 function joinRoom(code, name, reservation = "", inviteId = null) {
@@ -622,7 +661,7 @@ function joinRoom(code, name, reservation = "", inviteId = null) {
   });
   here.ticker = setInterval(() => { here.link.tick(); countDown(); }, 1000);
   history.replaceState(null, "", withRoom(code));
-  showRoom(t.connecting, `Room ${code}`);
+  showStatus(t.connecting, "");
 }
 
 /** Opens a room with this page as its host. [found]: a room the player search asked for. */
@@ -668,44 +707,114 @@ function tellSeats(here) {
   here.socket?.status(here.link.names().filter((_, seat) => here.link.isBot(seat)).length, here.link.started);
 }
 
-/** The host's waiting card: invite, who is in, Start. */
+/** The waiting room of a host or a guest: the code or "you're in" beside the seats. */
 function showLobby() {
-  if (!room?.host || table) return;
-  if (!room.open || room.lostAt) return showRoom(room.open ? t.reconnecting : t.creating, `Room ${room.code}`);
-  if (room.found) return showRoom(t.found, t.foundDetail);
-  const { link: host, seats } = room, count = host.names().length, full = count >= seats;
-  $("ask").hidden = full || !!room.friends;
-  const state = full ? t.hostFull : !host.canStart ? t.hostWait : t.hostSome(count, seats);
-  showRoom(t.hosting, about(state, room.playing, room.ranked), { players: roomPlayers(), invite: true, start: true, friends: true, bots: seats > 2 && !full && !room.ranked });
+  if (!room || table) return;
+  const { link: here, host } = room;
+  if (host && (!room.open || room.lostAt)) return showStatus(room.open ? t.reconnecting : t.creating, "");
+  if (room.found) return showStatus(t.found, t.foundDetail);
+  const focused = document.activeElement?.id;
+  const count = here.names().length, seats = Math.max(host ? room.seats : here.capacity, count), full = count >= seats;
+  const bots = !!host && seats > 2 && !room.ranked;
+  if (full) room.friends = null; // Nobody left to invite.
+  const asking = !!room.friends;
+  $("room").classList.remove("single");
+  $("lobby").hidden = false;
+  $("status").hidden = true;
+  loading.stop();
+  $("room-place").textContent = panel.gameTitle(game.id);
+  $("room").querySelector(".online").textContent = host ? text("online_subtitle") : text("nearby_room_host", room.code, here.nameOf(0));
+  $("room-back").setAttribute("aria-label", text("nearby_leave_room"));
+  $("invite").hidden = !host;
+  $("joined").hidden = !!host;
+  if (host) {
+    $("room-kind").textContent = [text(options.publicRoom ? "room_public" : "room_private"), room.ranked && text("room_ranked")].filter(Boolean).join(" · ");
+    if ($("room-code").dataset.code !== room.code) {
+      $("room-code").dataset.code = room.code;
+      $("room-code").replaceChildren(...letters(room.code));
+      $("room-code").setAttribute("aria-label", [...room.code].join(" "));
+      $("qr").innerHTML = qrSvg(rules.shareUrl(room.code));
+    }
+  } else {
+    const color = game.colors ? here.colorOf(here.me) : -1;
+    $("joined-detail").textContent = `${text("nearby_joined_waiting")}\n${color < 0 ? text("nearby_joined_seat", here.me + 1) : text("nearby_joined_seat_pawn", here.me + 1, colorName(color).toLowerCase())}`;
+  }
+  $("people-head").hidden = asking;
+  $("friends-head").hidden = !asking;
+  $("room-count").textContent = text("nearby_players_title", count, seats);
+  $("room-playing").textContent = [game.lobby(here.playing ?? {}), !host && room.ranked && text("room_ranked")].filter(Boolean).join(" · ");
+  $("room-hint").textContent = text(!host ? "nearby_hint_guest" : full ? "nearby_hint_full" : here.canStart ? "nearby_hint_empty_seats" : bots ? "nearby_hint_wait_or_computer" : "nearby_hint_wait");
+  $("ask").hidden = !host || full;
+  $("room-start").hidden = !host;
+  $("room-start").disabled = !here.canStart;
+  $("room-quit").hidden = !!host;
+  $("friends-open").textContent = t.openSeats(seats - count);
+  $("room-players").hidden = asking;
+  $("room-players").replaceChildren(...[...Array(seats).keys()].map((seat) => (seat < count ? takenSeat(seat, bots) : emptySeat(seat, bots))));
+  paintColors(!asking);
   paintAsk();
+  card("room");
+  if (focused && document.activeElement?.id !== focused) $(focused)?.focus(); // The seats were drawn anew.
 }
 
-/** A room's line: its game when there is a choice, its rules, and whether it is rated. */
-const about = (state, playing, ranked) => [state, panel.gameTitle(game.id), game.lobby(playing), ranked && text("room_ranked")].filter(Boolean).join(" · ");
+const colorName = (color) => text(`ular_player_${["red", "blue", "green", "yellow"][color]}`);
+
+/** A player's seat; the host can send a computer away. */
+function takenSeat(seat, bots) {
+  const { link: here, host } = room, me = seat === here.me, bot = here.isBot(seat), color = game.colors ? here.colorOf(seat) : -1;
+  const pawn = color < 0 ? "" : text("nearby_seat_pawn", colorName(color).toLowerCase());
+  const about = [!seat && text("nearby_seat_host"), me ? t.here : bot && !pawn ? t.bot : pawn].filter(Boolean).join(" · ");
+  const name = here.nameOf(seat);
+  const row = make("li", { className: me ? "me" : "" }, face(here.avatarOf(seat), here.frameOf(seat)),
+    make("span", {}, make("b", { textContent: me ? text("nearby_you", name) : name }), make("small", { textContent: about || text("nearby_seat_joined") })));
+  if (bot && host && bots) {
+    const button = make("button", { type: "button", id: `seat-${seat}`, className: "remove", innerHTML: icons.close, onclick: () => here.removeBot(seat) });
+    button.setAttribute("aria-label", text("nearby_remove_computer", seat + 1));
+    row.append(button);
+  }
+  return row;
+}
+
+/** A free seat, which the host can give to a computer. */
+function emptySeat(seat, bots) {
+  const row = make("li", { className: "empty" }, make("i", { textContent: seat + 1 }));
+  if (!bots) row.append(make("small", { textContent: text("nearby_waiting_friend") }));
+  else {
+    const button = make("button", { type: "button", id: `seat-${seat}`, className: "add", onclick: () => addBot(room) }, make("span", { className: "icon", innerHTML: icons.add }), text("nearby_add_computer"));
+    button.setAttribute("aria-label", text("nearby_add_computer_label", seat + 1));
+    row.append(button);
+  }
+  return row;
+}
 
 /** Computers in a room are named like the apps' ones. */
 const botName = (n) => text("ular_computer_n", n);
 
-/** The host's friends with an Invite button, once asked for. */
+/** The host's friends with an Invite button in place of the seats, or who has yet to answer under them. */
 function paintAsk() {
-  const here = room;
-  if (!here?.friends || here.link.names().length >= here.seats) return $("room-friends").replaceChildren();
-  const joined = here.link.joinedInvites();
-  $("room-friends").replaceChildren(...here.friends.map((friend) => {
+  const here = room, now = performance.now();
+  const joined = here.host ? here.link.joinedInvites() : [];
+  const waits = (sent) => sent && sent.until > now && !joined.includes(sent.id);
+  const waiting = here.friends ? [] : [...here.sent?.values() ?? []].filter(waits).map(({ name }) => name);
+  $("room-invited").textContent = waiting.length ? text("invite_waiting", waiting.join(", ")) : "";
+  $("room-friends").replaceChildren(...(here.friends ?? []).map((friend) => {
     const sent = here.sent.get(friend.id), name = friend.name || t.player;
     const row = make("li", {}, face(friend.avatar), make("span", {}, make("b", { textContent: name })));
-    if (sent && (sent.id && joined.includes(sent.id) || sent.until > performance.now())) {
+    if (sent && joined.includes(sent.id) || waits(sent)) {
       row.append(make("small", { textContent: text(joined.includes(sent.id) ? "invite_joined" : "invite_sent") }));
       return row;
     }
-    const button = make("button", { className: "primary", textContent: text("invite_action") });
+    const button = make("button", { type: "button", className: "primary", textContent: text("invite_action") });
     button.setAttribute("aria-label", `${text("invite_action")} ${name}`);
     button.onclick = async () => {
       button.disabled = true;
+      $("room-note").textContent = "";
       const done = await friends.invite(friend.id, here.code, here.key);
       if (room !== here || table) return;
-      if (done) here.sent.set(friend.id, done); else $("room-detail").textContent = text("invite_failed");
-      if (done) setTimeout(() => { if (room === here && !table) paintAsk(); }, done.until - performance.now());
+      if (done) {
+        here.sent.set(friend.id, { ...done, name });
+        setTimeout(() => { if (room === here && !table) paintAsk(); }, done.until - performance.now());
+      } else $("room-note").textContent = text("invite_failed");
       paintAsk();
     };
     row.append(button);
@@ -716,12 +825,14 @@ function paintAsk() {
 async function askFriends() {
   const here = room;
   $("ask").disabled = true;
+  $("room-note").textContent = "";
   const found = await friends.list();
   $("ask").disabled = false;
   if (room !== here || table) return;
-  if (!found?.friends.length) { $("room-detail").textContent = text(found ? "invite_no_friends" : "account_failed"); return; }
+  if (!found?.friends.length) { $("room-note").textContent = text(found ? "invite_no_friends" : "account_failed"); return; }
   here.friends = found.friends;
   showLobby();
+  if (here.friends) $("friends-back").focus();
 }
 
 function onHostEvent(type, detail) {
@@ -770,10 +881,10 @@ function findPlayer() {
       setTimeout(() => { if (room === waiting && !waiting.link.started) failSearch(); }, FOUND_WAIT_MS);
     },
     // A ranked search ends by itself: computers do not play for rank.
-    nobody: () => { search = null; showRoom(t.alone, t.nobodyDetail, { retry: true, solo: true }); },
+    nobody: () => { search = null; showStatus(t.alone, t.nobodyDetail, { retry: true, solo: true }); },
     failed: failSearch,
   });
-  showRoom(t.searching, t.searchingDetail);
+  showStatus(t.searching, t.searchingDetail);
 }
 
 /** How the search goes; after 20 s the players found may start without a full table. */
@@ -781,10 +892,10 @@ function showQueue({ humans, target, offer, agreedHumans = 0, agreed = 0, accept
   const found = target > 2 ? text("match_search_detail", humans, target) : "";
   if (!offer || (target === 2 && humans > 1)) {
     const why = restart ? text(`match_restart_${restart}`) : found ? `${found} · ${t.searchingDetail}` : t.searchingDetail;
-    return showRoom(t.searching, why);
+    return showStatus(t.searching, why);
   }
-  if (humans < 2) return showRoom(t.alone, t.aloneDetail, { solo: true });
-  showRoom(text("match_offer_title"), text("match_offer_detail", humans, target, target - humans) + (voteRemaining ? ` ${voteRemaining}` : ""), { vote: true });
+  if (humans < 2) return showStatus(t.alone, t.aloneDetail, { solo: true });
+  showStatus(text("match_offer_title"), text("match_offer_detail", humans, target, target - humans) + (voteRemaining ? ` ${voteRemaining}` : ""), { vote: true });
   const label = (name, votes, mine) => `${name} · ${text(mine ? "match_your_vote" : "match_votes", votes, humans)}`;
   $("vote-humans").textContent = label(text("match_play_humans", humans), agreedHumans, acceptedHumans);
   $("vote-bots").textContent = label(text("match_play_bots"), agreed, accepted);
@@ -798,13 +909,8 @@ function failSearch() {
   search = null;
   shutRoom();
   room = null;
-  showRoom(t.searchFailed, t.searchFailedDetail, { retry: true });
+  showStatus(t.searchFailed, t.searchFailedDetail, { retry: true });
 }
-
-const roomPlayers = () => room.link.names().map((name, seat) => ({
-  name: seat === room.link.me ? `${name} (${t.you.toLowerCase()})` : name, avatar: room.link.avatarOf(seat), frame: room.link.frameOf(seat),
-  remove: room.host && room.link.isBot(seat) ? () => room.link.removeBot(seat) : null,
-}));
 
 function showEmote(detail) {
   const [seat, id] = detail.split(":");
@@ -817,49 +923,45 @@ function withRoom(code) {
   return url;
 }
 
-function showRoom(title, detail, { players = [], retry = false, app = false, invite = false, start = false, solo = false, friends = false, signIn = false, bots = false, vote = false } = {}) {
+/** One card on what is going on, or why it stopped ([retry], [app], [signIn]), with the ways on. */
+function showStatus(title, detail, { retry = false, app = false, solo = false, signIn = false, vote = false } = {}) {
+  const failed = retry || app || signIn;
+  $("room").classList.add("single");
+  $("lobby").hidden = true;
+  $("status").hidden = false;
+  $("room-note").textContent = "";
+  $("room-place").textContent = panel.gameTitle(game.id);
+  $("room").querySelector(".online").textContent = text("online_subtitle");
   $("room-title").textContent = title;
   $("room-detail").textContent = detail;
-  $("room-players").replaceChildren(...players.map(({ name, avatar, frame, remove }) => {
-    const row = make("li", {}, face(avatar, frame), make("span", { textContent: name }));
-    if (remove) {
-      const button = make("button", { type: "button", className: "remove", textContent: "×", onclick: remove });
-      button.setAttribute("aria-label", t.removeBot(name));
-      row.append(button);
-    }
-    return row;
-  }));
-  $("room-bot").hidden = !bots;
-  paintColors(players.length > 0);
+  $("loading").hidden = failed;
+  $("status").querySelector(".mark").hidden = !failed;
+  $("status-code").hidden = !room || !!room.found;
+  $("status-code").firstChild.textContent = text("nearby_code");
+  $("status-code").lastChild.textContent = room?.code ?? "";
   $("vote").hidden = !vote;
-  $("room-leave").textContent = !room ? (retry ? t.menu : t.cancel) : (retry || app) && member() ? t.menu : t.leaveRoom;
-  $("invite").hidden = !invite;
-  if (invite && $("room-code").textContent !== room.code) {
-    $("room-code").textContent = room.code;
-    $("qr").innerHTML = qrSvg(rules.shareUrl(room.code));
-  }
-  $("share").textContent = t.share;
-  $("room-start").hidden = !start;
-  $("room-start").disabled = !room?.link?.canStart;
+  $("room-leave").textContent = failed ? t.panelBack : t.cancel;
+  $("room-back").setAttribute("aria-label", $("room-leave").textContent);
   $("room-solo").hidden = !solo;
   $("room-retry").hidden = !retry;
   $("room-app").hidden = !app;
   $("room-account").hidden = !signIn;
-  if (!friends) { $("ask").hidden = true; $("room-friends").replaceChildren(); }
   if (app) $("room-app").href = `krida://join?room=${room.code}`;
   card("room");
+  if (failed) loading.stop(); else loading.start();
 }
 
-/** The pawn colors in a waiting room; one that another person has can't be taken. */
-function paintColors(waiting) {
-  const here = room?.link, mine = waiting && game.colors ? here.colorOf(here.me) : -1;
+/** The pawn colors in a waiting room; one that another person has can't be taken, a computer gives its own. */
+function paintColors(shown) {
+  const here = room.link, mine = shown && game.colors ? here.colorOf(here.me) : -1;
   $("room-colors").hidden = mine < 0;
   if (mine < 0) return;
-  const seats = here.names().map((_, seat) => seat);
-  $("room-colors").replaceChildren(...game.colors.map((color, i) => {
-    const button = make("button", { type: "button", disabled: i !== mine && seats.some((seat) => here.colorOf(seat) === i && !here.isBot(seat)), onclick: () => here.pickColor(i) });
+  $("room-colors").lastChild.replaceChildren(...game.colors.map((color, i) => {
+    const seat = here.names().findIndex((_, seat) => seat !== here.me && here.colorOf(seat) === i), bot = seat >= 0 && here.isBot(seat);
+    const button = make("button", { type: "button", id: `color-${i}`, disabled: seat >= 0 && !bot, onclick: () => { if (i !== mine) here.pickColor(i); } });
+    if (i === mine) button.innerHTML = icons.check; else if (bot) button.innerHTML = icons.computer; else if (seat >= 0) button.textContent = seat + 1;
     button.style.setProperty("--seat", color);
-    button.setAttribute("aria-label", text(`ular_player_${["red", "blue", "green", "yellow"][i]}`));
+    button.setAttribute("aria-label", i === mine ? colorName(i) : bot ? text("nearby_color_switch_computer", colorName(i)) : seat >= 0 ? text("nearby_color_taken", colorName(i), seat + 1) : colorName(i));
     button.setAttribute("aria-pressed", String(i === mine));
     return button;
   }));
@@ -876,8 +978,7 @@ function onRoomEvent(type, detail) {
     case "lobby":
       room.lostAt = 0;
       if (room.ranked && !user) return failRoom(t.ranked, t.rankedDetail, { signIn: true });
-      return showRoom(t.inRoom, about(`${t.roomHost(room.code, room.link.nameOf(0))} · ${t.waitStart}`, room.link.playing, room.ranked),
-        { players: roomPlayers() });
+      return showLobby();
     case "emote": return showEmote(detail);
     case "rejected": {
       const key = ["full", "started", "version"].includes(detail) ? detail : "rejected";
@@ -887,7 +988,7 @@ function onRoomEvent(type, detail) {
     case "lost":
       room.lostAt = performance.now();
       stopTimer();
-      if (!table) showRoom(t.connecting, `Room ${room.code}`);
+      if (!table) showStatus(t.connecting, "");
       return countDown();
     case "invalid":
       if (view?.refused?.(detail)) return table && !busy && idle();
@@ -932,7 +1033,7 @@ function failRoom(title, detail, options) {
   endGame();
   audio.stopAudio();
   shutRoom();
-  showRoom(title, detail, options);
+  showStatus(title, detail, options);
 }
 
 function shutRoom() {
@@ -1048,7 +1149,8 @@ async function shareRoom() {
   try {
     if (navigator.share) return await navigator.share({ text: `${t.shareText} ${url}` });
     await navigator.clipboard.writeText(url);
-    $("share").textContent = t.copied;
+    $("share-label").textContent = t.copied;
+    setTimeout(() => { $("share-label").textContent = text("online_share"); }, 2000);
   } catch { /* Closed the share sheet; the code and QR are on screen. */ }
 }
 
@@ -1081,7 +1183,8 @@ $("to-shop").onclick = () => panel.open("shop", () => card("panel"));
 $("to-account").onclick = () => panel.open("friends", () => card("panel"));
 $("panel-back").onclick = () => { if (!panel.back()) card("menu"); };
 $("ask").onclick = askFriends;
-$("room-bot").onclick = () => addBot(room);
+$("friends-back").onclick = () => { room.friends = null; $("room-note").textContent = ""; showLobby(); $("ask").focus(); };
+$("room-rules").onclick = openRules;
 $("vote-humans").onclick = () => search?.vote("accept_humans");
 $("vote-bots").onclick = () => search?.vote("accept_bots");
 $("invited-no").onclick = () => answerInvite(false);
@@ -1092,10 +1195,11 @@ addEventListener("beforeunload", (event) => {
 });
 $("to-join").onclick = () => openJoin();
 $("join-cancel").onclick = home;
+$("code").oninput = paintCode;
 $("join").onsubmit = (event) => {
   event.preventDefault();
   const code = member() ? rules.parseRoom($("code").value) : invite;
-  if (!code) { $("join-error").textContent = t.badCode; $("code").focus(); return; }
+  if (!code) return;
   const typed = $("name").value.trim();
   if (!user) localStorage.setItem(NAME_KEY, typed);
   const name = user ? user.name || t.player : typed || t.guest;
@@ -1108,7 +1212,7 @@ $("room-retry").onclick = () => {
   if (!room) return findPlayer();
   if (room.host) hostRoom(); else joinRoom(room.code, room.name);
 };
-for (const id of ["room-leave", "to-menu", "back"]) $(id).onclick = leaveTable;
+for (const id of ["room-leave", "room-back", "room-quit", "to-menu", "back"]) $(id).onclick = leaveTable;
 $("gate-room").onclick = () => openJoin(invite);
 $("join-account").onclick = () => showGate();
 $("gate-check").onclick = async () => {
