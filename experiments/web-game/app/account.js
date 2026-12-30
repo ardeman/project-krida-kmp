@@ -55,6 +55,17 @@ export async function load() {
   return user;
 }
 
+/** Whether the signed-in player has Krida Plus: true, false, or null when the relay can't say. */
+export async function plus() {
+  // `?plus=no` or `?plus=unknown` tries the other answers with the made-up player.
+  if (DEV && !token()) {
+    const answer = new URLSearchParams(location.search).get("plus");
+    return answer === "unknown" ? null : answer !== "no";
+  }
+  const { status, body } = await call("GET", "/v1/plus");
+  return status === 200 ? WebKrida.getInstance().hasPlus(parse(body)?.status) : null;
+}
+
 /** Wires the Google and Apple buttons in [root]; [room] is kept for after the sign-in. */
 export function buttons(root, room, signedIn, fail) {
   if (DEV) {

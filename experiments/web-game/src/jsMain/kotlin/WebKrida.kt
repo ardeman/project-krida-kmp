@@ -1,5 +1,6 @@
 import com.ardeman.krida.core.account.Avatar
 import com.ardeman.krida.core.games.DieSketch
+import com.ardeman.krida.core.progress.Plus
 import com.ardeman.krida.core.progress.Progression
 import com.ardeman.krida.core.protocol.Emotes
 import com.ardeman.krida.core.protocol.Krida
@@ -32,6 +33,8 @@ object WebKrida {
     /** The room code in a share link or typed text, or null. */
     fun parseRoom(text: String): String? = RoomCode.parseOnline(text)
     val relayUrl: String = Krida.RELAY_URL
+    /** Whether a `/v1/plus` status has the benefits of Krida Plus. */
+    fun hasPlus(status: String?): Boolean = Plus.Status.parse(status).benefits
     val missionStars = Progression.MISSION_STARS
     val achievementStars = Progression.ACHIEVEMENT_STARS
     fun newRoom(): String = RoomCode.generateOnline()

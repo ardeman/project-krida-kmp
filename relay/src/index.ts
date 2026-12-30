@@ -159,12 +159,12 @@ async function health(env: Env): Promise<Response> {
 
 /**
  * Account routes the site and the browser game may call. They may read
- * the account; renaming, deleting and buying Plus stay in the apps.
+ * the account and its Plus status; renaming, deleting and buying Plus stay in the apps.
  */
 function siteMayUse(request: Request, path: string): boolean {
   const method = request.method === "OPTIONS"
     ? request.headers.get("Access-Control-Request-Method") ?? "GET" : request.method;
-  if (path === "/v1/me") return method === "GET";
+  if (path === "/v1/me" || path === "/v1/plus") return method === "GET";
   return ["/v1/merch", "/v1/auth/exchange", "/v1/auth/signout", "/v1/invites"].includes(path) ||
     ["/v1/progress", "/v1/cosmetics", "/v1/friends", "/v1/ranked"].some((p) => path === p || path.startsWith(p + "/"));
 }

@@ -75,22 +75,27 @@ everyone is a person or one plays computers, and Werewolf's result lists everybo
 
 ## Who can play
 
-**Will change:** apart from guests in a phone player's room, the browser becomes for Krida Plus only
-([decisions.md](decisions.md), "Playing in a browser"). The table shows what the prototype does now.
+The browser is for Krida Plus, apart from the room in a shared link ([decisions.md](decisions.md),
+"Playing in a browser").
 
 | | Computer, one screen | Create, find, join by code | The room in the link |
 |---|---|---|---|
-| Signed in | yes | yes | yes, with the account's name and avatar |
+| Krida Plus (`active` or `grace`) | yes | yes | yes, with the account's name and avatar |
+| Signed in without Plus | no | no | yes, with the account's name and avatar |
 | No account | no | no | yes, with a typed name |
 
 - Sign-in is the site's (`web/public/krida-login.js`), so whoever signed in on another page of
   krida.ardeman.com is signed in here. The page has to live on that domain.
 - `relay/` sends a sign-in started with `?play=id|en` back to `/main/` or `/en/play/`, and lets the
-  site use the account routes ([protocol.md](protocol.md), "Accounts"). Deploy it before the page.
+  site use the account routes, `GET /v1/plus` among them ([protocol.md](protocol.md), "Accounts"). Deploy it before the page.
+- The page asks `GET /v1/plus` when it opens and on "Check again"; when the relay can't answer, it says so
+  and opens only the room in the link. Plus that ends while the page is open counts from the next load.
+- Open: the 7 free days, and buying Plus through the Dahlunas project. The gate only points to the app's Shop.
 - The page applies these rules; the relay does not. To it a browser guest is any guest with the
   room's code, as an app without an account is. Someone could edit the page to play the computer,
   which costs and reveals nothing.
-- `npm run dev` signs in a made-up player, as Google and Apple only return to the real domain.
+- `npm run dev` signs in a made-up player with Plus, as Google and Apple only return to the real domain.
+  `?plus=no` and `?plus=unknown` show the page without it.
 
 ## Account
 

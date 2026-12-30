@@ -49,8 +49,11 @@ let timer = 0, timerKey = ""; // turn countdown, and what it is for
 let seconds = 0;
 let notice = "";
 let unrewarded = false; // a game went on here and its end has not been counted yet
-/** The signed-in player, or null: then only the room in [invite] is open. */
+/** The signed-in player, or null. */
 let user = null;
+/** Whether [user] has Krida Plus, null while unknown. Without it only the room in [invite] is open. */
+let plus = false;
+const member = () => !!user && plus === true;
 /** The room whose link opened this page, or "". */
 let invite = rules.parseRoom(query.get("room") ?? "") ?? "";
 let mode = MODES.includes(localStorage.getItem(MODE_KEY)) ? localStorage.getItem(MODE_KEY) : "computer";
@@ -74,7 +77,7 @@ const texts = {
   "level-label": t.level, "game-label": t.games, "room-bot": t.addBot, start: t.start, "to-join": t.roomTitle,
   "join-title": t.roomTitle, "code-label": t.code, "name-label": t.name, "join-cancel": t.cancel, "join-go": t.join,
   "room-retry": t.retry, "room-app": t.openApp, 
-  "gate-title": t.gate, "gate-detail": t.gateDetail, google: t.google, apple: t.apple, "sign-out": t.signOut, "join-account": t.withAccount,
+  "gate-check": t.plusCheck, "gate-out": t.signOut, google: t.google, apple: t.apple, "sign-out": t.signOut, "join-account": t.withAccount,
   "to-shop": text("shop_open"), "to-friends": text("account_friends"), ask: text("invite_friends"), "room-account": t.withAccount,
   "invited-no": text("invite_not_now"), "invited-yes": t.join,
   "to-menu": t.menu, again: t.replay, "rules-title": t.rules, "rules-close": t.close,
@@ -529,18 +532,18 @@ function saveSeat(here) {
   localStorage.setItem(SEAT_KEY, JSON.stringify({ code: here.code, token: here.link.token, at: Date.now(), ranked: here.ranked, reported: here.reported }));
 }
 
-/** The join form. Without an account it is for the invited room only: no code to type. */
+/** The join form. Without Plus it is for the invited room only: no code to type. */
 function openJoin(code = "") {
   $("code").value = code;
-  $("code").parentElement.hidden = !user;
+  $("code").parentElement.hidden = !member();
   $("name").parentElement.hidden = !!user;
-  $("join-title").textContent = user ? t.roomTitle : t.invited(code);
-  $("join-detail").textContent = user ? "" : t.invitedDetail;
-  $("join-cancel").hidden = !user;
+  $("join-title").textContent = member() ? t.roomTitle : t.invited(code);
+  $("join-detail").textContent = member() ? "" : user ? t.invitedPlayer : t.invitedDetail;
+  $("join-cancel").hidden = !member();
   $("join-account").hidden = !!user;
   if (gl.ready()) $("join-error").textContent = "";
   card("join");
-  (user ? $(code ? "join-go" : "code") : $("name")).focus();
+  (member() && !code ? $("code") : user ? $("join-go") : $("name")).focus();
 }
 
 function joinRoom(code, name, reservation = "", inviteId = null) {
@@ -565,7 +568,7 @@ function joinRoom(code, name, reservation = "", inviteId = null) {
 
 /** Opens a room with this page as its host. [found]: a room the player search asked for. */
 function hostRoom(code = rules.newRoom(), found = null) {
-  if (!user) return showGate();
+  if (!member()) return showGate();
   const name = user.name || t.player, seats = found?.seats ?? options.players;
   const here = room = { code, name, host: true, found, seats, socket: null, link: null, ticker: 0, lostAt: 0, over: false, open: false, ranked: options.ranked, reported: false, sent: new Map() };
   const mine = (run) => (...args) => { if (room === here) run(...args); };
@@ -694,7 +697,7 @@ function startHosted() {
 
 /** Looks for other players online; the game then runs in a room one of them hosts. */
 function findPlayer() {
-  if (!user) return showGate();
+  if (!member()) return showGate();
   room = null;
   audio.startAudio();
   const { usual } = game.seats;
@@ -770,7 +773,7 @@ function showRoom(title, detail, { players = [], retry = false, app = false, inv
   $("room-bot").hidden = !bots;
   paintColors(players.length > 0);
   $("vote").hidden = !vote;
-  $("room-leave").textContent = !room ? (retry ? t.menu : t.cancel) : (retry || app) && user ? t.menu : t.leaveRoom;
+  $("room-leave").textContent = !room ? (retry ? t.menu : t.cancel) : (retry || app) && member() ? t.menu : t.leaveRoom;
   $("invite").hidden = !invite;
   if (invite && $("room-code").textContent !== room.code) {
     $("room-code").textContent = room.code;
@@ -894,7 +897,7 @@ function home() {
   buildMenu();
   showBackdrop();
   paintPlayer();
-  if (!user) return showGate();
+  if (!member()) return showGate();
   history.replaceState(null, "", withRoom(null));
   $("account").textContent = user.name || t.player;
   paintFace($("account-face"), myAvatar(), stars.player()?.frame);
@@ -927,14 +930,20 @@ function answerInvite(join) {
 
 // —— Who may play what (docs/web-game.md, "Who can play") ——
 
+/** Asks to sign in, or tells a signed-in player what Plus opens. */
 function showGate(error = "") {
+  $("gate-title").textContent = !user ? t.gate : plus === null ? t.plusUnknown : t.plusGate;
+  $("gate-detail").textContent = !user ? t.gateDetail : plus === null ? t.offlineDetail : t.plusDetail;
+  $("providers").hidden = !!user;
+  $("gate-check").hidden = $("gate-account").hidden = !user;
+  $("gate-name").textContent = user?.name || t.player;
   $("gate-error").textContent = error;
   $("gate-room").textContent = t.backTo(invite);
   $("gate-room").hidden = !invite;
   card("gate");
 }
 
-/** An account opens everything; a link opens its room; anything else asks to sign in. */
+/** Krida Plus opens everything; a link opens its room; anything else stops at the gate. */
 async function enter() {
   let error = "";
   try {
@@ -942,7 +951,9 @@ async function enter() {
   } catch (e) {
     error = account.explain(e);
   }
-  if (user) { stars.open(user, paintPlayer); inbox.listen(); }
+  plus = !!user && await account.plus();
+  if (user) stars.open(user, paintPlayer);
+  if (member()) inbox.listen();
   paintPlayer();
   invite ||= account.takeRoom();
   if (invite) history.replaceState(null, "", withRoom(invite));
@@ -952,7 +963,7 @@ async function enter() {
 }
 
 function startLocal(pass = mode === "pass") {
-  if (!user) return showGate();
+  if (!member()) return showGate();
   endGame();
   audio.startAudio();
   const seats = options.players, names = [...Array(seats).keys()].map((i) => i + 1);
@@ -1013,7 +1024,7 @@ $("to-join").onclick = () => openJoin();
 $("join-cancel").onclick = home;
 $("join").onsubmit = (event) => {
   event.preventDefault();
-  const code = user ? rules.parseRoom($("code").value) : invite;
+  const code = member() ? rules.parseRoom($("code").value) : invite;
   if (!code) { $("join-error").textContent = t.badCode; $("code").focus(); return; }
   const typed = $("name").value.trim();
   if (!user) localStorage.setItem(NAME_KEY, typed);
@@ -1030,7 +1041,12 @@ $("room-retry").onclick = () => {
 for (const id of ["room-leave", "to-menu", "back"]) $(id).onclick = leaveTable;
 $("gate-room").onclick = () => openJoin(invite);
 $("join-account").onclick = () => showGate();
-$("sign-out").onclick = async () => { user = null; invite = ""; stars.close(); inbox.stop(); history.replaceState(null, "", withRoom(null)); home(); await account.signOut(); };
+$("gate-check").onclick = async () => {
+  $("gate-check").disabled = $("gate-out").disabled = true;
+  await enter();
+  $("gate-check").disabled = $("gate-out").disabled = false;
+};
+$("sign-out").onclick = $("gate-out").onclick = async () => { user = null; plus = false; invite = ""; stars.close(); inbox.stop(); history.replaceState(null, "", withRoom(null)); home(); await account.signOut(); };
 account.buttons($("gate"), () => invite, enter, (text) => { $("gate-error").textContent = text; });
 $("dice-throw").onclick = () => { audio.play("tap"); act(() => table.roll()); };
 $("sound").onclick = () => { audio.toggleMuted(); paintSound(); };
