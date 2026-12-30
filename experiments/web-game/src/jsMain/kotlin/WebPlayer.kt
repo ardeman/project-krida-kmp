@@ -33,6 +33,18 @@ class WebItem internal constructor(
     val color: String,
 )
 
+/** Finished matches of one game, for the Plus statistics. [wins] counts every win, the rest only since matches are counted. */
+@JsExport
+class WebStats internal constructor(val wins: Int, counted: ProgressEngine.MatchStats) {
+    val played: Int = counted.played
+    val won: Int = counted.wins
+    val rate: Int = counted.winRate
+    val online: Int = counted.online
+    val onlineWon: Int = counted.onlineWins
+    val local: Int = counted.local
+    val localWon: Int = counted.localWins
+}
+
 /** What a finished game or a claim gave. */
 @JsExport
 class WebReward internal constructor(delta: ProgressDelta) {
@@ -112,6 +124,8 @@ class WebPlayer(account: String, progress: String?, cosmetics: String?, outbox: 
         }
         WebGoal(it.id, it.gameId, count.coerceAtMost(it.target), it.target, it.id in state.achievements)
     }.toTypedArray()
+
+    fun stats(game: String) = WebStats(ProgressEngine.lifetimeWin(state, game), ProgressEngine.matchStats(state, game))
 
     // Cosmetics
 

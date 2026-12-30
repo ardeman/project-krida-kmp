@@ -35,6 +35,7 @@ object WebKrida {
     val relayUrl: String = Krida.RELAY_URL
     /** Whether a `/v1/plus` status has the benefits of Krida Plus. */
     fun hasPlus(status: String?): Boolean = Plus.Status.parse(status).benefits
+    val plusStars = Plus.MONTHLY_STARS
     val missionStars = Progression.MISSION_STARS
     val achievementStars = Progression.ACHIEVEMENT_STARS
     fun newRoom(): String = RoomCode.generateOnline()

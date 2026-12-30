@@ -1179,7 +1179,7 @@ $("share").onclick = shareRoom;
 $("leave-no").onclick = () => $("leave").close();
 $("leave-yes").onclick = home;
 $("emote").onclick = () => showPicker($("emotes").hidden);
-$("to-progress").onclick = () => panel.open("progress", () => card("panel"));
+$("to-progress").onclick = () => { panel.setGame(game.id); panel.open("progress", () => card("panel")); };
 $("to-shop").onclick = () => panel.open("shop", () => card("panel"));
 $("to-account").onclick = () => { card("profile"); profile.open(user, myAvatar(), stars.player()?.frame); };
 $("profile-back").onclick = () => card("menu");

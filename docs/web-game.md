@@ -20,7 +20,10 @@ unchanged by it, `relay/` has a small addition (below) and `shared/` got two Wer
   everything in between (`app/loading.js`). An upright screen stacks the cards. Differences: no QR scanner, a
   pasted invite link becomes its code, and "Create room" takes its choices from the play card in the menu.
 - The account screen is the apps' too (`app/profile.js`): the player, friend code and "Sign out" beside the friends.
-  Progress, Ranks and Shop still have the prototype's own look, in one card (`app/panel.js`).
+- Progress, Ranks and Shop are the apps' too (`app/panel.js`): today beside the badges (`app/badges.js`) and the Plus
+  statistics, and Krida Plus beside the items. Differences: Ranks has the ten games to pick from, beside the
+  standings when the screen is wide, and shows avatars and tiers; no cups, partner code or restore, and the Plus card says the
+  subscription is managed in the app.
 - Upright phones get Congklak turned on its side, as in the apps; Urut has an upright layout.
 - The dice-off uses the shared `DieSketch`, so the die, its throw and landing are the apps'.
 - Built size: 469 KB of gzipped JavaScript, 84 KB font, effects and voice lines, and 315 to 373 KB of
@@ -126,7 +129,7 @@ engines, and the build takes the texts from the Android string files (`@texts` i
 - **Ranked**: one rating per room. The page asks again for up to 20 s, until the other seats have
   reported too. Every seat's place counts; a game with a computer in it is not rated. A guest without an account is asked to sign in.
 - Invites arrive while the page is in front, and show over the menus only.
-- Not here: cups, season history, detailed stats, editing the profile, deleting the account.
+- Not here: cups, season history, editing the profile, deleting the account.
 
 ## The way to the full app
 

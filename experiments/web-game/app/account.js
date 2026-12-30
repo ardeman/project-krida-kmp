@@ -55,6 +55,9 @@ export async function load() {
   return user;
 }
 
+/** Plus is on, but its payment failed and has to be renewed. */
+export let grace = false;
+
 /** Whether the signed-in player has Krida Plus: true, false, or null when the relay can't say. */
 export async function plus() {
   // `?plus=no` or `?plus=unknown` tries the other answers with the made-up player.
@@ -63,7 +66,10 @@ export async function plus() {
     return answer === "unknown" ? null : answer !== "no";
   }
   const { status, body } = await call("GET", "/v1/plus");
-  return status === 200 ? WebKrida.getInstance().hasPlus(parse(body)?.status) : null;
+  if (status !== 200) return null;
+  const answer = parse(body)?.status;
+  grace = answer === "grace";
+  return WebKrida.getInstance().hasPlus(answer);
 }
 
 /** Wires the Google and Apple buttons in [root]; [room] is kept for after the sign-in. */
