@@ -19,6 +19,8 @@ unchanged by it, `relay/` has a small addition (below) and `shared/` got two Wer
   code beside the seats (pawn colors, computers, friends to invite), and one card with the turning die for
   everything in between (`app/loading.js`). An upright screen stacks the cards. Differences: no QR scanner, a
   pasted invite link becomes its code, and "Create room" takes its choices from the play card in the menu.
+- The account screen is the apps' too (`app/profile.js`): the player, friend code and "Sign out" beside the friends.
+  Progress, Ranks and Shop still have the prototype's own look, in one card (`app/panel.js`).
 - Upright phones get Congklak turned on its side, as in the apps; Urut has an upright layout.
 - The dice-off uses the shared `DieSketch`, so the die, its throw and landing are the apps'.
 - Built size: 469 KB of gzipped JavaScript, 84 KB font, effects and voice lines, and 315 to 373 KB of

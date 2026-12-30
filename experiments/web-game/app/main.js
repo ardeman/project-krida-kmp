@@ -13,6 +13,7 @@ import { icons } from "./icons.js";
 import { COLORS } from "./games/seats.js";
 import * as friends from "./friends.js";
 import * as panel from "./panel.js";
+import * as profile from "./profile.js";
 import * as stars from "./stars.js";
 
 // Same timing as the apps.
@@ -28,7 +29,7 @@ const GAME_KEY = "krida.game", MODE_KEY = "krida.mode", LEVEL_KEY = "krida.level
 const optionsKey = () => `krida.${game.id}.options`;
 const LEVELS = ["EASY", "NORMAL", "HARD"];
 const SEAT_AGE_MS = 60 * 60_000; // As SavedRoom.MAX_AGE_MS in shared/.
-const CARDS = ["gate", "menu", "panel", "join", "room", "dice", "result"];
+const CARDS = ["gate", "menu", "panel", "profile", "join", "room", "dice", "result"];
 
 const rules = WebKrida.getInstance();
 const $ = (id) => document.getElementById(id);
@@ -97,7 +98,7 @@ const texts = {
   "to-menu": t.menu, again: t.replay, "rules-title": t.rules, "rules-close": t.close,
 };
 for (const [id, words] of Object.entries(texts)) $(id).textContent = words;
-for (const [id, words] of [["back", t.back], ["panel-back", t.panelBack], ["help", t.rules], ["sound", t.sound], ["hint", t.hint], ["emote", t.emote], ["autopilot", t.autopilot], ["qr", t.qr], ["join-cancel", t.panelBack], ["friends-back", t.panelBack], ["ranks", text("room_ranked")], ["code", text("nearby_code")],
+for (const [id, words] of [["back", t.back], ["panel-back", t.panelBack], ["profile-back", t.panelBack], ["help", t.rules], ["sound", t.sound], ["hint", t.hint], ["emote", t.emote], ["autopilot", t.autopilot], ["qr", t.qr], ["join-cancel", t.panelBack], ["friends-back", t.panelBack], ["ranks", text("room_ranked")], ["code", text("nearby_code")],
   ["to-shop", text("shop_open")], ["to-account", text("account_title")], ["prev-game", text("menu_prev_game")], ["next-game", text("menu_next_game")]]) $(id).setAttribute("aria-label", words);
 for (const [id, icon] of [["wordmark", "word"], ["to-shop", "shop"], ["prev-game", "left"], ["next-game", "right"]]) $(id).innerHTML = icons[icon];
 for (const el of document.querySelectorAll(".place .globe")) el.innerHTML = icons.globe;
@@ -275,6 +276,7 @@ function card(name) {
   if (moved && name && !view) showBackdrop();
   if (name !== "dice") { die.stop(); clearTimeout(calling); }
   if (name !== "panel") panel.close();
+  if (name !== "profile") profile.close();
   if (name !== "room") loading.stop();
   paintInvite();
 }
@@ -1059,7 +1061,6 @@ function home() {
   paintPlayer();
   if (!member()) return showGate();
   history.replaceState(null, "", withRoom(null));
-  $("account").textContent = user.name || t.player;
   card("menu");
 }
 
@@ -1070,7 +1071,7 @@ let invited = null;
 
 /** Over the menus only, as in the apps. */
 function paintInvite() {
-  const menus = ["menu", "panel"].some((id) => !$(id).hidden);
+  const menus = ["menu", "panel", "profile"].some((id) => !$(id).hidden);
   $("invited").hidden = !invited || !menus;
   if (!invited) return;
   const { from, code, game, players, seats } = invited;
@@ -1180,7 +1181,8 @@ $("leave-yes").onclick = home;
 $("emote").onclick = () => showPicker($("emotes").hidden);
 $("to-progress").onclick = () => panel.open("progress", () => card("panel"));
 $("to-shop").onclick = () => panel.open("shop", () => card("panel"));
-$("to-account").onclick = () => panel.open("friends", () => card("panel"));
+$("to-account").onclick = () => { card("profile"); profile.open(user, myAvatar(), stars.player()?.frame); };
+$("profile-back").onclick = () => card("menu");
 $("panel-back").onclick = () => { if (!panel.back()) card("menu"); };
 $("ask").onclick = askFriends;
 $("friends-back").onclick = () => { room.friends = null; $("room-note").textContent = ""; showLobby(); $("ask").focus(); };

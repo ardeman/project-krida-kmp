@@ -93,7 +93,29 @@
       <section class="card" id="panel" aria-labelledby="panel-title" hidden>
         <header><button class="round" id="panel-back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg></button><h2 id="panel-title"></h2><p id="panel-note"></p></header>
         <div id="panel-body"></div>
-        <p class="account" id="panel-account" hidden><span id="account"></span> <button class="link" id="sign-out"></button></p>
+      </section>
+      <section class="frame" id="profile" aria-labelledby="profile-title" hidden>
+        <header class="place">
+          <button type="button" class="round" id="profile-back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg></button>
+          <div><h2 id="profile-title"></h2><p><span class="icon globe"></span><span class="online"></span></p></div>
+        </header>
+        <div class="cards">
+          <section class="slab" id="profile-me">
+            <span id="profile-face" class="face"></span>
+            <h3 id="account"></h3>
+            <p id="profile-provider"></p>
+            <span id="friend-code-label"></span>
+            <div class="own-code"><b id="friend-code"></b><button type="button" class="pill" id="friend-share"><span class="icon"></span><span id="friend-share-label"></span></button></div>
+            <button type="button" class="secondary" id="sign-out"></button>
+          </section>
+          <section class="slab" id="profile-friends">
+            <h3 id="friends-heading"></h3>
+            <form class="row" id="friend-form" novalidate><input id="friend-input" autocomplete="off" autocapitalize="characters" spellcheck="false" /><button class="primary" id="friend-add"></button></form>
+            <p class="error" id="friend-error" role="alert"></p>
+            <div id="friend-none" hidden><b id="friend-none-title"></b><p id="friend-none-detail"></p></div>
+            <ul id="friend-list"></ul>
+          </section>
+        </div>
       </section>
       <form class="frame" id="join" novalidate hidden>
         <header class="place">
@@ -128,7 +150,7 @@
         <div class="cards" id="lobby">
           <section class="slab" id="invite">
             <p id="room-kind"></p>
-            <div class="code-head"><span id="code-title"></span><button type="button" id="share"><span class="icon"></span><span id="share-label"></span></button></div>
+            <div class="code-head"><span id="code-title"></span><button type="button" class="pill" id="share"><span class="icon"></span><span id="share-label"></span></button></div>
             <div class="letters" id="room-code" role="img"></div>
             <div id="qr" role="img"></div>
             <p id="host-hint"></p>

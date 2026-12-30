@@ -1,7 +1,6 @@
-// The account screens in one card: Progress, Ranks, Shop and Friends, with the apps' texts.
+// The account screens in one card: Progress, Ranks and Shop, with the apps' texts.
 import * as account from "./account.js";
 import { make, text } from "./dom.js";
-import * as friends from "./friends.js";
 import { face } from "./people.js";
 import * as stars from "./stars.js";
 import { t } from "./strings.js";
@@ -14,7 +13,6 @@ const MISSION_STARS = rules.missionStars, ACHIEVEMENT_STARS = rules.achievementS
 const FILTERS = [["ALL", "shop_filter_all"], ["CONGKLAK", "congklak_title"], ["LUDO", "ludo_title"], ["ULAR", "ular_title"], ["GAPLE", "gaple_title"],
   ["KAPAL", "perang_kapal_title"], ["BALOK", "balok_title"], ["WEREWOLF", "werewolf_title"], ["FRAME", "shop_filter_frame"], ["TITLE", "shop_filter_title"], ["EMOTES", "shop_filter_emotes"]];
 const SLOTS = { FRAME: "shop_filter_frame", TITLE: "shop_filter_title", EMOTES: "shop_filter_emotes" };
-const FRIEND_ERRORS = { code_not_found: "not_found", bad_request: "not_found", own_code: "own", already_friends: "already", friends_full: "full", too_many_tries: "too_many" };
 
 const TITLES = { ular_tangga: "ular", kata_berantai: "kata", urut_angka: "urut" }; // Others are named after their id.
 /** Ranks open on game [id]. */
@@ -29,13 +27,12 @@ const note = (words) => make("p", { className: "note", textContent: words });
 let page = "";       // the open one, or ""
 let filter = "CONGKLAK", locker = false, asked = ""; // Shop: the item waiting for "really buy?"
 let scope = "global", period = "season", ranked = PLAYABLE[0]; // Ranks
-let message = "";
 let drawn = 0;       // a page that loads something draws only if it is still the newest
 
 /** Opens page [name]. [show] puts the card up. */
 export function open(name, show) {
   page = name;
-  asked = message = "";
+  asked = "";
   show();
   paint();
   $("panel-body").scrollTop = 0;
@@ -52,8 +49,7 @@ export function back() {
 }
 
 function paint() {
-  $("panel-account").hidden = page !== "friends"; // As the apps' Account screen: friends and signing out.
-  const title = { progress: "progress_title", ranks: "ranks_title", shop: "shop_title", friends: "account_title" }[page];
+  const title = { progress: "progress_title", ranks: "ranks_title", shop: "shop_title" }[page];
   $("panel-title").textContent = text(title);
   $("panel-note").textContent = "";
   if (!stars.player()) return void $("panel-body").replaceChildren();
@@ -64,7 +60,7 @@ function paint() {
     $("panel-body").replaceChildren(...children);
     if (at) $("panel-body").querySelector(`[data-key="${at}"]`)?.focus();
   };
-  ({ progress: paintProgress, ranks: paintRanks, shop: paintShop, friends: paintFriends })[page](put);
+  ({ progress: paintProgress, ranks: paintRanks, shop: paintShop })[page](put);
 }
 
 function segments(name, choices, picked, pick) {
@@ -158,52 +154,4 @@ async function paintRanks(put) {
   if (page === "ranks") $("panel-note").textContent = text("ranks_season_note", board.daysLeft);
   put(...controls, ...(board.rows.length ? [] : [note(text(scope === "friends" ? "ranks_add_friends" : "ranks_empty"))]),
     make("ol", { className: "list" }, ...board.rows.map(row), ...(seen ? [] : [row(board.you)])));
-}
-
-async function paintFriends(put) {
-  const found = await friends.list();
-  if (!found) return put(note(text("account_failed")));
-  const code = `${found.code.slice(0, 4)} ${found.code.slice(4)}`;
-  const share = button("secondary", t.share, async () => {
-    const url = `https://krida.ardeman.com/f/${found.code}`;
-    try {
-      if (navigator.share) return await navigator.share({ text: text("account_friend_share_text", url) });
-      await navigator.clipboard.writeText(url);
-      share.textContent = t.copied;
-    } catch { /* Closed the share sheet; the code is on screen. */ }
-  });
-  const input = make("input", { autocomplete: "off", spellcheck: false, maxLength: 12, placeholder: text("account_friend_hint") });
-  input.setAttribute("aria-label", text("account_friend_hint"));
-  input.autocapitalize = "characters";
-  const form = make("form", { className: "row", noValidate: true }, input, make("button", { className: "primary", textContent: text("account_friend_add") }));
-  form.onsubmit = async (event) => {
-    event.preventDefault();
-    if (!input.value.trim()) return input.focus();
-    const error = await friends.add(input.value);
-    message = error ? text(FRIEND_ERRORS[error] ? `account_friend_${FRIEND_ERRORS[error]}` : "account_failed") : "";
-    if (page !== "friends") return;
-    if (!error) return paint();
-    problem.textContent = message;
-    input.select();
-  };
-  const problem = make("p", { className: "error", textContent: message });
-  problem.setAttribute("role", "alert");
-  put(
-    make("div", { className: "code" }, make("span", {}, make("small", { textContent: text("account_friend_code") }), make("b", { textContent: code })), share),
-    form, problem,
-    ...(found.friends.length ? [] : [make("h3", {}, text("account_friends_empty_title")), note(text("account_friends_empty_detail"))]),
-    make("ul", { className: "list" }, ...found.friends.map((friend) => {
-      const name = friend.name || t.player;
-      const row = make("li", {}, face(friend.avatar), make("span", {}, make("b", { textContent: name })));
-      const remove = button("secondary", text("account_friend_remove"), () => {
-        const yes = button("primary", text("account_friend_remove"), async () => { message = await friends.remove(friend.id) ? "" : text("account_failed"); if (page === "friends") paint(); });
-        row.replaceChildren(make("span", {}, make("b", { textContent: text("account_friend_remove_title", name) })),
-          button("secondary", t.cancel, paint), yes);
-        yes.focus();
-      });
-      remove.setAttribute("aria-label", text("account_friend_remove_named", name));
-      row.append(remove);
-      return row;
-    })),
-  );
 }
