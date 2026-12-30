@@ -31,7 +31,7 @@ import {
 import { TESTER_FRAME, UJI_REDEEM_SCHEMA, issueLinkCode, noteGoogleEmail, testerGameUser } from "./uji-redeem";
 import { tellOwner } from "./testers";
 import { INSTALL_TTL_MS, INSTALLS_SCHEMA, saveInstall } from "./installs";
-import { appPlatform, ensureDeviceColumns, parseDevice, saveDevice } from "./users";
+import { appPlatform, browserDevice, ensureDeviceColumns, parseDevice, saveDevice } from "./users";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const STATE_MS = 10 * 60_000;
@@ -157,8 +157,10 @@ export async function handleAccounts(request: Request, env: Env, url: URL): Prom
   if (path === "/v1/me" && method === "GET") {
     const user = await authed(db, request);
     if (!user) return fail(401, "unauthorized");
-    // The apps name their phone here, at launch and after sign-in (src/users.ts).
-    const device = parseDevice(request.headers.get("X-Krida-Device"));
+    // The apps name their phone here, at launch and after sign-in; the browser game says it is
+    // one, unlike the account pages, which use the same session (src/users.ts).
+    const device = parseDevice(request.headers.get("X-Krida-Device"))
+      ?? (url.searchParams.get("from") === "play" ? browserDevice(request.headers.get("User-Agent")) : null);
     if (device) {
       try {
         await saveDevice(db, await sha256(bearer(request)!), device);

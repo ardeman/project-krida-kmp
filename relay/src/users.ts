@@ -15,7 +15,7 @@ export const USERS_PAGE = 50;
 export const USERS_COUNT_MAX = 1000;
 
 export interface Device {
-  platform: "android" | "ios";
+  platform: "android" | "ios" | "web";
   model: string;
   os: string;
   app: string;
@@ -58,6 +58,26 @@ export function appPlatform(userAgent: string | null): Device["platform"] | null
   return /^Krida\S*\/\S+ CFNetwork\//i.test(userAgent) ? "ios" : null;
 }
 
+const SYSTEMS: [RegExp, string][] = [
+  [/iPhone|iPod/, "iOS"], [/iPad/, "iPadOS"], [/Android/, "Android"], [/CrOS/, "ChromeOS"],
+  [/Windows/, "Windows"], [/Macintosh/, "macOS"], [/Linux/, "Linux"],
+];
+/** In this order: most browsers also name Chrome or Safari. */
+const BROWSERS: [RegExp, string][] = [
+  [/\bEdg(e|A|iOS)?\//, "Edge"], [/\bOP(R|T|iOS)\//, "Opera"], [/\bSamsungBrowser\//, "Samsung Internet"],
+  [/\b(Firefox|FxiOS)\//, "Firefox"], [/\b(Chrome|CriOS)\//, "Chrome"], [/\bSafari\//, "Safari"],
+];
+
+/**
+ * The browser a player uses for the browser game, by name only, without versions; null when it
+ * isn't a browser. An iPad often calls itself a Mac.
+ */
+export function browserDevice(userAgent: string | null): Device | null {
+  if (!userAgent?.startsWith("Mozilla/")) return null;
+  const name = (list: [RegExp, string][]) => list.find(([pattern]) => pattern.test(userAgent))?.[1] ?? "";
+  return { platform: "web", model: name(BROWSERS) || "Browser", os: name(SYSTEMS), app: "" };
+}
+
 /** Columns of a session's phone. They go with the session: sign-out, expiry or account deletion. */
 export async function ensureDeviceColumns(db: D1Database): Promise<void> {
   const info = await db.prepare("PRAGMA table_info(sessions)").all<{ name: string }>();
@@ -82,7 +102,7 @@ const PLAYERS = `(
   UNION ALL
   SELECT id, '', 'none', '', NULL, created_at, seen, platform, model, os, app, games FROM installs) u`;
 const USED = "COALESCE(s.last_used, s.created_at)";
-/** The phone used last, among the sessions that named one. */
+/** The phone or browser used last, among the sessions that named one. */
 const PHONE = `LEFT JOIN sessions d ON d.token_hash = (
   SELECT s.token_hash FROM sessions s WHERE s.user_id = u.id AND s.platform IS NOT NULL
   ORDER BY ${USED} DESC LIMIT 1)`;
@@ -161,7 +181,7 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
   // Emulators, simulators and debug builds are tests, so they show only when asked for.
   where.push(`${TEST_ONLY} = ${platform === "test" ? 1 : 0}`);
   if (platform && platform !== "test") {
-    if (!["android", "ios", "unknown"].includes(platform)) return null;
+    if (!["android", "ios", "web", "unknown"].includes(platform)) return null;
     phone = true;
     if (platform === "unknown") where.push(`${PLATFORM} IS NULL`);
     else {

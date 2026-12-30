@@ -44,7 +44,7 @@ export async function load() {
   if (!DEV) await login.finish();
   if (!token()) return null;
   const known = parse(localStorage.getItem(USER_KEY));
-  const { status, body } = await call("GET", "/v1/me");
+  const { status, body } = await call("GET", "/v1/me?from=play"); // For the browser in the owner's user list.
   if (status === 401) {
     login.dropGame();
     return null;

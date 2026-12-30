@@ -12,7 +12,7 @@ async function load(name) {
   })).outputFiles[0].text;
   return import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 }
-const { appPlatform, parseDevice, ensureDeviceColumns, saveDevice, usersPage, USERS_PAGE, USERS_COUNT_MAX } = await load("users");
+const { appPlatform, browserDevice, parseDevice, ensureDeviceColumns, saveDevice, usersPage, USERS_PAGE, USERS_COUNT_MAX } = await load("users");
 const { INSTALLS_SCHEMA, INSTALL_TTL_MS, saveInstall } = await load("installs");
 const { handleTesters } = await load("testers");
 const { cleanUpAccounts, handleAccounts } = await load("accounts");
@@ -113,7 +113,7 @@ test("search, filters and the newest phone", async () => {
   assert.deepEqual(await names({ sort: "active_asc" }), ["Dewi", "Citra", "Budi 100%", "Ayu"]);
   assert.deepEqual(await names({ sort: "name" }), ["Ayu", "Budi 100%", "Citra", "Dewi"]);
   assert.deepEqual(await names({ sort: "name_desc", provider: "google" }), ["Dewi", "Budi 100%", "Ayu"]);
-  for (const bad of [{ sort: "id" }, { sort: "constructor" }, { sort: "active", cursor: "x.a" }, { platform: "web" }, { provider: "x" }, { activity: "9" }, { cursor: "1' OR 1" }]) {
+  for (const bad of [{ sort: "id" }, { sort: "constructor" }, { sort: "active", cursor: "x.a" }, { platform: "desktop" }, { provider: "x" }, { activity: "9" }, { cursor: "1' OR 1" }]) {
     assert.equal(await usersPage(db, bad, NOW), null);
   }
 });
@@ -231,7 +231,7 @@ test("only the owner reads the list", async () => {
   assert.deepEqual(await answer.json(), { users: [], next: null, total: 0, more: false });
 });
 
-// The accounts module creates its tables once, so these two tests share a database.
+// The accounts module creates its tables once, so these tests share a database.
 const raw = new DatabaseSync(":memory:");
 const env = { DB: d1(raw) };
 test("GET /v1/me saves the phone with the session, and works without the header", async () => {
@@ -251,6 +251,40 @@ test("GET /v1/me saves the phone with the session, and works without the header"
   assert.deepEqual(phone(), [{ model: "iPhone 17", os: "27.2" }]);
   assert.equal((await me()).status, 200); // An older app does not erase it.
   assert.deepEqual(phone(), [{ model: "iPhone 17", os: "27.2" }]);
+});
+
+test("the browser game names its browser, the account pages don't", async () => {
+  const token = "W".repeat(43);
+  const agent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+  raw.prepare("INSERT INTO users (id,provider,sub,name,created_at) VALUES ('w','google','sw','Wulan',?)").run(NOW);
+  const hash = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
+  for (const form of [hash.toString("hex"), hash.toString("base64url"), hash.toString("base64")]) {
+    raw.prepare("INSERT OR IGNORE INTO sessions (token_hash,user_id,created_at,last_used) VALUES (?,'w',?,?)").run(form, Date.now(), Date.now());
+  }
+  const me = async (query) => (await handleAccounts(new Request(`https://example.org/v1/me${query}`, {
+    headers: { Authorization: `Bearer ${token}`, "User-Agent": agent },
+  }), env, new URL(`https://example.org/v1/me${query}`))).status;
+  const listed = async (filter) => (await usersPage(env.DB, filter, NOW)).users.filter((u) => u.name === "Wulan").map((u) => [u.platform, u.model, u.os]);
+  assert.equal(await me(""), 200);
+  assert.deepEqual(await listed({}), [[null, null, null]]);
+  assert.equal(await me("?from=play"), 200);
+  assert.deepEqual(await listed({}), [["web", "Chrome", "macOS"]]);
+  assert.equal((await listed({ platform: "web" })).length, 1);
+  assert.equal((await listed({ platform: "unknown" })).length, 0);
+  raw.exec("DELETE FROM sessions WHERE user_id = 'w'; DELETE FROM users WHERE id = 'w'");
+});
+
+test("the browser game's browser is read by name", () => {
+  const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+  const read = (agent) => { const d = browserDevice(agent); return d && [d.platform, d.model, d.os, d.app].join("|"); };
+  assert.equal(read(mac), "web|Chrome|macOS|");
+  assert.equal(read(mac + " Edg/143.0.0.0"), "web|Edge|macOS|");
+  assert.equal(read("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"), "web|Safari|macOS|");
+  assert.equal(read("Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0 Mobile/15E148 Safari/604.1"), "web|Chrome|iOS|");
+  assert.equal(read("Mozilla/5.0 (Linux; Android 16; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/29.0 Chrome/136.0 Mobile Safari/537.36"), "web|Samsung Internet|Android|");
+  assert.equal(read("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0"), "web|Firefox|Windows|");
+  assert.equal(read("Mozilla/5.0 something"), "web|Browser||");
+  for (const other of [null, "", "okhttp/4.12.0", "Krida/125 CFNetwork/1568 Darwin/24.0.0", "node"]) assert.equal(browserDevice(other), null);
 });
 
 test("any signed-in request notes the access and an older app's platform", async () => {

@@ -818,7 +818,9 @@ session (Apple identifiers as shop names, `relay/src/apple-models.ts`; Android e
 as "Android Emulator"; an Apple identifier ending in " Simulator" as "iPhone Simulator" or "iPad
 Simulator"), so it goes with sign-out, expiry and account deletion. A missing or malformed header changes nothing. Any signed-in
 request from a session with no platform yet stores just that, read from the app's `User-Agent` (`okhttp/…` or
-`Krida/… CFNetwork/…`).
+`Krida/… CFNetwork/…`). The browser game asks `GET /v1/me?from=play` instead: the relay then stores platform
+`web`, the browser's name as the model and the system's name, both read from `User-Agent`, without versions.
+The site's account pages share that session and don't add it.
 
 ### Players without an account
 
@@ -833,7 +835,7 @@ emulator, simulator or debug build (app version ending in `-debug`; on iOS after
 
 `POST /v1/testers/users` (owner only; other staff get `owner_required`, 403) lists players, with an
 account or without one, 50 at a time. Body, all optional: `q` (part of a name or phone model),
-`platform` (`android`, `ios`, `unknown`, or `test`: players seen only on emulators, simulators and debug builds, left
+`platform` (`android`, `ios`, `web`, `unknown`, or `test`: players seen only on emulators, simulators and debug builds, left
 out of every other answer), `provider` (`google`, `apple`, `none` without an account, `account` for either sign-in), `activity` (`7`, `30` days,
 or `idle` for none in 30 days), `plus: true`, `sort`
 (`joined`, the default, `active`, both newest first, `name`, or `joined_asc`, `active_asc`,
