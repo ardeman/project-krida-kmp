@@ -23,6 +23,7 @@ const home = import.meta.env.BASE_URL;
     <p class="lead">Buka Krida › Online › Gabung, lalu ketik kode ini.</p>
     <p class="lead" lang="en">Open Krida › Online › Join and type this code.</p>
     <a class="store" id="room-open" href="#">Buka di Krida · Open in Krida</a>
+    <a class="store" id="room-play" href="#">Main di browser · Play in the browser</a>
     <a class="store" href={home}>Belum punya Krida? · Get Krida</a>
   </main>
   <!-- Friend links (/f/K7M2XQ4D), same idea. -->
@@ -36,7 +37,7 @@ const home = import.meta.env.BASE_URL;
     <a class="store" id="friend-open" href="#">Buka di Krida · Open in Krida</a>
     <a class="store" href={home}>Belum punya Krida? · Get Krida</a>
   </main>
-  <script is:inline>
+  <script is:inline define:vars={{ home: `${home.replace(/\/$/, "")}/` }}>
     // Same rule as RoomCode.parseOnline in shared/: six letters from the room alphabet.
     const match = location.pathname.match(/\/r\/([A-Za-z0-9]{6})\/?$/);
     if (match) {
@@ -45,6 +46,9 @@ const home = import.meta.env.BASE_URL;
       document.getElementById("room").hidden = false;
       document.getElementById("room-code").textContent = code;
       document.getElementById("room-open").href = `krida://join?room=${code}`;
+      // The browser game (experiments/web-game), in the visitor's language.
+      const play = /^(id|in)\b/i.test(navigator.language) ? "main/" : "en/play/";
+      document.getElementById("room-play").href = `${home}${play}?room=${code}`;
       document.title = `Room ${code} — Krida`;
     }
     // Friend codes are eight letters from the same alphabet.
@@ -62,6 +66,21 @@ const home = import.meta.env.BASE_URL;
 
 <style>
   .notfound[hidden] { display: none; }
+  .store {
+    display: block;
+    width: min(100%, 320px);
+    margin: 12px auto 0;
+    padding: 13px 18px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--clay-shadow);
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+  }
+  #room-open, #friend-open { background: var(--accent); color: var(--surface); }
+  .store:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .room-code {
     font: 900 clamp(36px, 9vw, 56px) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
     letter-spacing: 0.18em;

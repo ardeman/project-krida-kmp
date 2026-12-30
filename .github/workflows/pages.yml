@@ -1,4 +1,5 @@
-# Deploys web/ to GitHub Pages on every push to main that touches it.
+# Deploys web/ and the browser game in it (experiments/web-game, at /main/ and /en/play/) to
+# GitHub Pages on every push to main that touches them.
 # One-time setup: repo Settings → Pages → Source: "GitHub Actions".
 name: Deploy landing page
 
@@ -13,6 +14,34 @@ on:
       - "web/package.json"
       - "web/package-lock.json"
       - "web/tsconfig.json"
+      # The browser game: its page, the shared rules, and the Android texts, sounds and pictures it uses.
+      - "experiments/web-game/app/**"
+      - "experiments/web-game/src/**"
+      - "experiments/web-game/scripts/install-site.mjs"
+      - "experiments/web-game/*.kts"
+      - "experiments/web-game/vite.config.js"
+      - "experiments/web-game/package.json"
+      - "experiments/web-game/package-lock.json"
+      - "shared/src/commonMain/**"
+      - "androidApp/src/main/res/values/strings.xml"
+      - "androidApp/src/main/res/values-in/strings.xml"
+      - "androidApp/src/main/res/raw/*.m4a"
+      - "androidApp/src/main/res/font/nunito.ttf"
+      - "androidApp/src/main/res/drawable/krida_wordmark.xml"
+      - "androidApp/src/main/res/drawable/ic_add.xml"
+      - "androidApp/src/main/res/drawable/ic_check.xml"
+      - "androidApp/src/main/res/drawable/ic_chevron_left.xml"
+      - "androidApp/src/main/res/drawable/ic_chevron_right.xml"
+      - "androidApp/src/main/res/drawable/ic_close.xml"
+      - "androidApp/src/main/res/drawable/ic_computer.xml"
+      - "androidApp/src/main/res/drawable/ic_crown.xml"
+      - "androidApp/src/main/res/drawable/ic_error.xml"
+      - "androidApp/src/main/res/drawable/ic_globe.xml"
+      - "androidApp/src/main/res/drawable/ic_people.xml"
+      - "androidApp/src/main/res/drawable/ic_person.xml"
+      - "androidApp/src/main/res/drawable/ic_share.xml"
+      - "androidApp/src/main/res/drawable/ic_shopping_bag.xml"
+      - "androidApp/src/main/res/drawable/ic_star.xml"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -37,12 +66,27 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            experiments/web-game/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
       - run: npm ci
       # Custom domain → empty base path (served at /). Without one, set BASE_PATH: /${{ github.event.repository.name }}
       - run: npm run build
         env:
           BASE_PATH: ""
+      - name: Browser game
+        working-directory: experiments/web-game
+        run: |
+          npm ci
+          npm run rules
+          npm test
+          npm run build
+          npm run site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist

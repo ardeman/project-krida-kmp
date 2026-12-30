@@ -1,8 +1,8 @@
 # Krida in the browser (experiment)
 
 Status 2026-12-30: a local prototype of all ten games, nine of them in 3D: against the computer, several
-people on one screen, and online as host or guest. Not deployed and not linked from the site; the apps and `web/` are
-unchanged by it, `relay/` has a small addition (below) and `shared/` got two Werewolf fixes found here
+people on one screen, and online as host or guest. Not deployed yet: the site's deploy builds it in ("On the site"
+below), so the next push to `main` publishes it. The apps are unchanged by it, `relay/` has a small addition (below) and `shared/` got two Werewolf fixes found here
 ([status.md](status.md)). Code: `experiments/web-game/`.
 
 - `shared/src/commonMain` is compiled to JavaScript as it is, so the rules, computer player, board
@@ -179,8 +179,16 @@ The page is an ordinary guest over the live relay ([protocol.md](protocol.md), "
 - Rooms with another game point to the app.
 - In a room the player has the apps' 15 s turn limit, then the page plays until it is touched.
 
-Before release: build the page into the site at `/main/` and `/en/play/`, and add a "play in the browser" button to the room
-page behind `/r/<CODE>` (`web/src/pages/404.astro`).
+## On the site
+
+- `/main/` is Indonesian and `/en/play/` English (`?lang=` still overrides); both use the assets in `/main/assets/`.
+  `scripts/install-site.mjs` puts the built page into `web/dist`, which `npm run build` in `web/` empties, so it runs last.
+- `.github/workflows/pages.yml` does this on every deploy, after the room tests. It also runs when the shared rules or
+  an Android text, sound or icon the page uses changes; a new icon has to be added to its `paths`.
+- The room page behind `/r/<CODE>` (`web/src/pages/404.astro`) has "Play in the browser", in the visitor's language.
+- The pages are `noindex` and the rest of the site doesn't link to them.
+- Open: a sign-in with Google and Apple on the real domain, which needs the relay change live first, and a room with
+  a phone.
 
 ## Run it
 
@@ -195,6 +203,13 @@ npm run dev -- --host
 picks another relay. Google and Apple don't return to localhost, so the page signs in a made-up player
 without the relay; `?token=<session>` signs in as an account of the local relay on port 8787 (add rows
 to its `users` and `sessions`).
+
+The page inside the site, as it is deployed (after `npm install` in `web/`):
+
+```sh
+(cd ../../web && npm run build) && npm run build && npm run site
+npm --prefix ../../web run preview              # /main/, /en/play/ and /r/ABC234
+```
 
 ```sh
 npm test                                        # guest and host in memory

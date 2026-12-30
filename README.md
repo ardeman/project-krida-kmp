@@ -72,7 +72,8 @@ signs and deploys nothing.
 
 ## Landing page hosting (GitHub Pages)
 
-`.github/workflows/pages.yml` builds `web/` and deploys it on every push to `main`.
+`.github/workflows/pages.yml` builds `web/`, with the browser game in it
+([docs/web-game.md](docs/web-game.md)), and deploys it when a push to `main` changes either.
 
 1. Push this repo to GitHub (or mirror it from Bitbucket).
 2. Repo **Settings → Pages → Source: GitHub Actions**.

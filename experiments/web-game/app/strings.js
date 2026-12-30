@@ -131,7 +131,9 @@ const en = {
     "If all your holes are empty on your turn, the game ends. Most seeds in the store wins.",
   ],
 };
-const wanted = new URLSearchParams(location.search).get("lang") ?? navigator.language;
+// On the site the address says which language: /main/ is Indonesian, /en/play/ English.
+const byPath = /\/en\/play\//.test(location.pathname) ? "en" : /\/main\//.test(location.pathname) ? "id" : null;
+const wanted = new URLSearchParams(location.search).get("lang") ?? byPath ?? navigator.language;
 export const lang = /^(id|in)\b/i.test(wanted) ? "id" : "en";
 export const t = lang === "id" ? id : en;
 // Here, before krida-login.js loads: it reads the page language once.

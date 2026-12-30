@@ -87,8 +87,8 @@ and the Pixel on different networks (one on mobile data).
    connecting to /v1/match/{game}/{playerCount}, timeout fallback to computer. Device tests pending.
 7. [ ] **Share links.** Code done 2026-11-10: `web/public/.well-known/` has
    `assetlinks.json` (upload and debug keys) and `apple-app-site-association` (`/r/*`); GitHub
-   Pages serves `/r/CODE` through `404.astro`, which shows the code, a `krida://join` button
-   and a link to the site. Android has an `autoVerify` filter for `https://krida.ardeman.com/r/`,
+   Pages serves `/r/CODE` through `404.astro`, which shows the code, a `krida://join` button,
+   one to play in the browser ([web-game.md](web-game.md)) and a link to the site. Android has an `autoVerify` filter for `https://krida.ardeman.com/r/`,
    `singleTask` and `onNewIntent` (a link only applies from the menus, never over a game or
    lobby); iOS has `applinks:krida.ardeman.com` in `Krida.entitlements` and the existing
    `onOpenURL`. A "Share" pill beside the room code in the online host lobby opens the share
