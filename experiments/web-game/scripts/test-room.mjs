@@ -1,7 +1,7 @@
 // Plays the browser's guest against the apps' HostSession in memory. Run `npm run rules` first.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rankedReport, TestHost, WebBalokBoard, WebGapleTable, WebHost, WebKapalBoard, WebKrida, WebLocal, WebLudoBoard, WebPlayer, WebRoom } from "../build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs";
+import { rankedReport, TestHost, WebFinale, WebFinaleScene, WebBalokBoard, WebGapleTable, WebHost, WebKapalBoard, WebKrida, WebLocal, WebLudoBoard, WebPlayer, WebRoom } from "../build/compileSync/js/main/productionExecutable/kotlin/krida-web-game.mjs";
 
 const text = (value) => new Int8Array(new TextEncoder().encode(JSON.stringify(value)));
 
@@ -693,8 +693,35 @@ test("a room of four plays urut angka without telling guests the hidden numbers"
   assert.ok(links.every((link) => link.table.opening));
 });
 
+test("a page counts the games it starts or restarts, not the ones it joins", () => {
+  const started = [];
+  WebKrida.getInstance().onGameStarted((game) => started.push(game));
+  const { host, join } = webRoom(), guest = join(1);
+  host.start();
+  show(host); show(guest);
+  assert.deepEqual(started, ["congklak"]);
+  playBoth(host, guest);
+  host.restart();
+  assert.equal(started.length, 2);
+  WebKrida.getInstance().onGameStarted(() => {});
+});
+
+test("the finale builds a trophy for two and a podium for three", () => {
+  const scene = WebFinaleScene.getInstance();
+  for (const [places, podium] of [[2, false], [3, true]]) {
+    const finale = new WebFinale(places);
+    assert.equal(finale.podium, podium);
+    finale.seek(scene.duration);
+    assert.equal(finale.matrices.length, finale.slots * 16);
+    assert.ok(finale.matrices.some((n) => n) && finale.paints.every((paint) => paint < scene.paints.length + 4));
+    assert.ok(finale.label(0).length === 3 && !!finale.label(2) === podium);
+  }
+});
+
 test("new room codes and their share links parse", () => {
   const rules = WebKrida.getInstance(), code = rules.newRoom();
+  const bots = rules.botNames(40, ["Ayu", "Budi"]);
+  assert.equal(new Set([...bots, "Ayu", "Budi"]).size, 42, "every computer has a name of its own");
   assert.equal(rules.parseRoom(rules.shareUrl(code)), code);
   const { size, dark } = rules.qr(rules.shareUrl(code));
   assert.equal(dark.length, size * size);

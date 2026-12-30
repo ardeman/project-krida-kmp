@@ -143,6 +143,14 @@ const en = {
 const byPath = /\/en\/play\//.test(location.pathname) ? "en" : /\/main\//.test(location.pathname) ? "id" : null;
 const wanted = new URLSearchParams(location.search).get("lang") ?? byPath ?? navigator.language;
 export const lang = /^(id|in)\b/i.test(wanted) ? "id" : "en";
+/** Shows this page in [next], keeping the room in the address. */
+export function changeLanguage(next) {
+  const url = new URL(location.href);
+  url.searchParams.delete("lang");
+  if (byPath) url.pathname = url.pathname.replace(byPath === "en" ? /\/en\/play\/.*/ : /\/main\/.*/, next === "en" ? "/en/play/" : "/main/");
+  else url.searchParams.set("lang", next);
+  location.assign(url);
+}
 export const t = lang === "id" ? id : en;
 // Here, before krida-login.js loads: it reads the page language once.
 document.documentElement.lang = lang;

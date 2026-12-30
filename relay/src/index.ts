@@ -158,7 +158,7 @@ async function health(env: Env): Promise<Response> {
 }
 
 /**
- * Account routes the site and the browser game may call. They may read
+ * Account routes the site and the browser game may call, and the count of games played. They may read
  * the account and its Plus status, and change its name and avatar; deleting it and buying Plus
  * stay in the apps.
  */
@@ -167,7 +167,7 @@ function siteMayUse(request: Request, path: string): boolean {
     ? request.headers.get("Access-Control-Request-Method") ?? "GET" : request.method;
   if (path === "/v1/me") return method === "GET" || method === "PATCH";
   if (path === "/v1/plus") return method === "GET";
-  if (path === "/v1/plus/trial") return method === "POST";
+  if (path === "/v1/plus/trial" || path === "/v1/played") return method === "POST";
   return ["/v1/merch", "/v1/auth/exchange", "/v1/auth/signout", "/v1/invites"].includes(path) ||
     ["/v1/progress", "/v1/cosmetics", "/v1/friends", "/v1/ranked", "/v1/cups"].some((p) => path === p || path.startsWith(p + "/"));
 }
@@ -177,15 +177,17 @@ async function serve(request: Request, env: Env, url: URL): Promise<Response> {
   if (url.pathname === "/v1/health" && request.method === "GET") return health(env);
 
   const web = request.headers.get("Origin") === "https://krida.ardeman.com" && siteMayUse(request, url.pathname);
+  const forSite = (response: Response) => {
+    if (!web) return response;
+    response.headers.set("Access-Control-Allow-Origin", "https://krida.ardeman.com");
+    response.headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+    response.headers.set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE");
+    response.headers.set("Vary", "Origin");
+    return response;
+  };
   const account = web && request.method === "OPTIONS" ? new Response(null, { status: 204 })
     : await handleAccounts(request, env, url);
-  if (account && web) {
-    account.headers.set("Access-Control-Allow-Origin", "https://krida.ardeman.com");
-    account.headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
-    account.headers.set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE");
-    account.headers.set("Vary", "Origin");
-  }
-  if (account) return account;
+  if (account) return forSite(account);
   const tester = await handleTesters(request, env, url);
   if (tester) return tester;
 
@@ -198,9 +200,10 @@ async function serve(request: Request, env: Env, url: URL): Promise<Response> {
   if (url.pathname === "/v1/played" && request.method === "POST") {
     const body = await request.text();
     if (body.length > 1024) return new Response("too large\n", { status: 413 });
-    return env.STATS.get(env.STATS.idFromName("global")).fetch(new Request("https://internal/played", {
+    const counted = await env.STATS.get(env.STATS.idFromName("global")).fetch(new Request("https://internal/played", {
       method: "POST", body, headers: { "CF-Connecting-IP": request.headers.get("CF-Connecting-IP") ?? "" },
     }));
+    return forSite(new Response(counted.body, counted)); // A copy, as a fetched answer's headers can't be changed.
   }
 
   const matchRoomsMatch = url.pathname.match(/^\/v1\/match\/([^/]+)\/(\d+)$/);

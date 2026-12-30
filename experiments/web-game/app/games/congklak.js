@@ -162,6 +162,8 @@ class Congklak {
     await ui.wait(REST_MS);
   }
 
+  colorOf(seat) { return SEAT_COLORS[seat]; }
+  record(seat) { return { score: this.ui.table.score(seat) }; }
   detail() {
     const { link, table, name } = this.ui;
     const mine = table.score(link.me), theirs = table.score(1 - link.me), lead = mine - theirs;

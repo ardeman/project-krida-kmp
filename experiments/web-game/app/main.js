@@ -4,13 +4,16 @@ import { Die, paintRing, THROW_MS } from "./dice.js";
 import { bubble, buildEmotes, face, paintFace, qrSvg } from "./people.js";
 import { make, text } from "./dom.js";
 import { Loading } from "./loading.js";
-import { t } from "./strings.js";
+import { changeLanguage, lang, t } from "./strings.js";
 import * as account from "./account.js";
 import * as cups from "./cups.js";
 import * as audio from "./audio.js";
 import * as gl from "./gl.js";
 import { gameOf, games } from "./games/index.js";
 import { icons } from "./icons.js";
+import { Finale } from "./finale.js";
+import { countGames } from "./played.js";
+import * as records from "./records.js";
 import { COLORS } from "./games/seats.js";
 import * as friends from "./friends.js";
 import * as panel from "./panel.js";
@@ -54,6 +57,8 @@ let search = null;
 let timer = 0, timerKey = ""; // turn countdown, and what it is for
 let seconds = 0;
 let notice = "";
+let ended = null;    // { note } once the end of the game on the board was counted
+let finale = null;   // plays before the result card
 let unrewarded = false; // a game went on here and its end has not been counted yet
 /** The signed-in player, or null. */
 let user = null;
@@ -267,6 +272,7 @@ function openRules() {
 $("name").value = localStorage.getItem(NAME_KEY) ?? "";
 
 let playedSeats; // of the last game on this page
+let playedBots = []; // Its computers' names, kept when it is played again.
 let atMenu = false; // the game's board is on the menu's card
 
 /** Shows one card, or none. */
@@ -274,6 +280,7 @@ function card(name) {
   for (const id of CARDS) $(id).hidden = id !== name;
   const moved = atMenu !== (name === "menu");
   atMenu = name === "menu";
+  if (name !== "result") $("confetti").hidden = true;
   if (moved && name && !view) showBackdrop();
   if (name !== "dice") { die.stop(); clearTimeout(calling); }
   if (name !== "panel") panel.close();
@@ -400,6 +407,7 @@ function endGame() {
   if (link) link.onUpdate = link.onClaim = null;
   for (const id of ["rules", "leave"]) $(id).close();
   showPicker(false);
+  showSounds(false);
   if (view) {
     // The shared controls outlive the game's part of the page.
     $("hud").append($("react"), $("autopilot"));
@@ -407,6 +415,7 @@ function endGame() {
     view.close();
     for (const id of ["head", "table"]) $(id).replaceChildren();
   }
+  forgetEnd();
   view = link = table = busy = null;
   unrewarded = false;
   inbox.status(false);
@@ -436,7 +445,10 @@ async function drain() {
     await ui.wait(table.opening ? 0 : LANDED_MS);
   } else await view.play(step);
   if (!table.opening && !$("dice").hidden) card(null);
-  if (!table.finished && !$("result").hidden) card(null); // The host started again.
+  if (!table.finished && ended) { // The host started again.
+    forgetEnd();
+    card(null);
+  }
   busy = null;
   drain();
 }
@@ -514,23 +526,55 @@ addEventListener("pointerdown", () => {
 function finish() {
   const places = [...table.places()], { me, shared } = link;
   const draw = !view.sharesWin && places.every((place) => place === 1), won = !draw && places[me] === 1;
-  if ($("result").hidden) {
+  if (!ended) {
+    // Only a game played here counts, not a finished one a reload finds again.
+    const fresh = unrewarded, mine = fresh && !shared;
+    unrewarded = false;
+    ended = { note: mine ? records.finish(game.id, { place: draw ? null : places[me], won, ...view.record?.(me) }) : null };
     audio.play(won || draw || shared ? "win" : "lose");
     if (view.saysResult) { /* It did. */ } else if (draw) audio.say("draw"); else if (!shared) audio.say(won ? "win" : "lose");
     $("result-reward").textContent = $("result-ranked").textContent = "";
-    card("result");
-    // Only a game played here counts, not a finished one a reload finds again.
-    if (unrewarded && !shared) reward(won, places);
-    unrewarded = false;
+    if (mine) reward(won, places);
+    if (fresh && !draw) playFinale(places);
   }
+  if (finale) return;
+  if ($("result").hidden) card("result");
+  const { note } = ended;
+  $("result").classList.toggle("won", won);
+  $("confetti").hidden = !won;
+  $("result-mark").innerHTML = draw ? "=" : icons.trophy;
   $("result-title").textContent = view.heading?.() || (draw ? t.draw : won && !shared ? t.win : t.wins(nameOf(places.indexOf(1))));
-  $("result-detail").textContent = view.detail();
+  $("result-detail").textContent = [view.detail(), note?.best && text("result_new_best")].filter(Boolean).join(" · ");
+  $("result-record").textContent = !note ? "" : !won && note.place > 1 ? text("result_best_place", note.place < 4 ? text(`result_place_${note.place}`) : text("result_place_n", note.place))
+    : note.wins ? text("result_wins_so_far", note.wins) : "";
   $("result-score").replaceChildren(...(view.score ? [view.score()] : []));
   $("result-places").replaceChildren(...(view.score || places.length < 3 ? [] : places.map((place, seat) => ({ place, seat })).sort((a, b) => a.place - b.place).map(({ place, seat }) =>
     make("li", {}, make("b", { textContent: place }), face(avatarOf(seat), link.frameOf(seat)), make("span", { textContent: nameOf(seat) }), make("small", { textContent: view.best?.(seat) ?? "" })))));
   $("result-note").textContent = !room || room.host ? "" : room.over || !link.connected ? t.lost : room.cup ? "" : t.waitAgain;
   $("again").hidden = !!room && (!room.host || !!room.cup); // A cup table is played once.
   $("to-menu").textContent = room ? t.leaveRoom : t.menu;
+}
+
+/** The best three or four of the game, in the apps' finale; the result card follows. */
+function playFinale(places) {
+  try {
+    const { me, shared } = link;
+    const mine = (seat) => !shared && seat === me;
+    const order = places.map((_, seat) => seat).sort((a, b) => places[a] - places[b] || (view.record?.(b).score ?? 0) - (view.record?.(a).score ?? 0) || mine(b) - mine(a));
+    const winners = places.filter((place) => place === 1).length;
+    const { banner, entries } = view.champions?.() ?? {
+      banner: winners > 1 ? text("penyusup_shared_win") : mine(order[0]) ? text("finale_you_win") : text("finale_wins", link.nameOf(order[0])),
+      entries: order.slice(0, game.seats.max > 4 ? 3 : 4).map((seat) => ({ name: link.nameOf(seat), color: view.colorOf?.(seat) ?? COLORS[seat], mine: mine(seat) })),
+    };
+    const hud = $("hud"), canvas = document.querySelector("#stage > #board");
+    finale = new Finale($("stage"), canvas ? [hud, canvas] : [hud], entries, banner, () => { finale = null; if (table?.finished) finish(); });
+    ui.say(banner);
+  } catch { finale = null; } // No second WebGL canvas, say: straight to the result.
+}
+
+function forgetEnd() {
+  finale?.close();
+  finale = ended = null;
 }
 
 /** Counts the finished game: XP and stars as in the apps, and the rating of a ranked room. */
@@ -821,9 +865,6 @@ function emptySeat(seat, bots) {
   return row;
 }
 
-/** Computers in a room are named like the apps' ones. */
-const botName = (n) => text("ular_computer_n", n);
-
 /** The host's friends with an Invite button in place of the seats, or who has yet to answer under them. */
 function paintAsk() {
   const here = room, now = performance.now();
@@ -883,11 +924,9 @@ function onHostEvent(type, detail) {
 }
 
 function addBot(here) {
-  let n = 1;
-  const { found } = here, names = here.link.names();
-  while (names.includes(botName(n))) n++;
+  const { found } = here;
   here.found = null; // Not started from inside its own event.
-  const added = here.link.addBot(botName(n), level);
+  const added = here.link.addBot(rules.botNames(1, here.link.names())[0], level);
   here.found = found;
   return added;
 }
@@ -1168,11 +1207,12 @@ function startLocal(kinds = seatsHere()) {
   if (!member()) return showGate();
   endGame();
   audio.startAudio();
+  const again = kinds === playedSeats;
   kinds = kinds.filter((kind) => kind !== "E");
   playedSeats = kinds;
   const seats = kinds.length, computers = kinds.map((kind) => kind === "C"), numbers = (kind) => kinds.filter((one) => one === kind).map((_, i) => i + 1);
   const people = numbers("P").length > 1 ? numbers("P").map(t.person) : [user.name || t.player];
-  const bots = seats === 2 && computers[1] ? [t.bot] : numbers("C").map(botName);
+  const bots = playedBots = again ? playedBots : rules.botNames(numbers("C").length, people);
   const playing = rulesFor(seats);
   const next = new WebLocal(game.id, JSON.stringify(playing), people, bots, level, myAvatar(), myLoadout(), computers);
   next.level = bots.length ? level : "";
@@ -1286,15 +1326,40 @@ $("gate-check").onclick = async () => {
 $("sign-out").onclick = $("gate-out").onclick = async () => { user = null; plus = false; invite = ""; cups.hideStrip(); stars.close(); inbox.stop(); history.replaceState(null, "", withRoom(null)); home(); await account.signOut(); };
 account.buttons($("gate"), () => invite, enter, (text) => { $("gate-error").textContent = text; });
 $("dice-throw").onclick = () => { audio.play("tap"); act(() => table.roll()); };
-$("sound").onclick = () => { audio.toggleMuted(); paintSound(); };
+$("sound").onclick = () => showSounds($("sound-menu").hidden);
+for (const kind of ["sound", "music"]) $(kind === "sound" ? "sound-effects" : "sound-music").onclick = () => { audio.toggle(kind); paintSound(); };
+addEventListener("pointerdown", (event) => { if (!event.target.closest?.("#sound, #sound-menu")) showSounds(false); });
 $("help").onclick = openRules;
 $("rules-close").onclick = () => $("rules").close();
-addEventListener("keydown", (e) => { if (e.key === "Escape") { $("rules").close(); $("leave").close(); showPicker(false); } });
+addEventListener("keydown", (e) => { if (e.key === "Escape") { $("rules").close(); $("leave").close(); showPicker(false); showSounds(false); } });
 
 function paintSound() {
-  $("sound").classList.toggle("muted", audio.muted);
-  $("sound").setAttribute("aria-pressed", String(!audio.muted));
+  $("sound").classList.toggle("muted", !audio.isOn("sound") && !audio.isOn("music"));
+  for (const [id, kind] of [["sound-effects", "sound"], ["sound-music", "music"]]) {
+    const on = audio.isOn(kind);
+    $(id).innerHTML = icons[kind + (on ? "On" : "Off")];
+    $(id).append(text(`${kind}_${on ? "off" : "on"}`));
+    $(id).classList.toggle("quiet", !on);
+  }
 }
+
+function showSounds(open) {
+  $("sound-menu").hidden = !open;
+  $("sound").setAttribute("aria-expanded", String(open));
+}
+
+/** ID | EN, on the menu and where players sign in. */
+document.querySelectorAll(".language").forEach((el, i) => {
+  el.setAttribute("aria-label", text("language"));
+  segments(el, `language-${i}`, ["id", "en"].map((one) => [one, text(`language_${one}_short`)]), lang, changeLanguage);
+  el.querySelectorAll("input").forEach((input, at) => input.setAttribute("aria-label", text(`language_${["id", "en"][at]}_name`)));
+});
+$("confetti").append(...[...Array(28)].map((_, i) => {
+  const bit = make("i"), size = 8 + (i * 7) % 10;
+  Object.assign(bit.style, { left: `${(i * 37) % 100}%`, width: `${size}px`, background: ["#f2b84b", "#e85d4c", "#4a90d9", "#fff"][i % 4], animationDelay: `${-((i * 13) % 28) / 4}s`, animationDuration: `${6 + i % 5}s` });
+  return bit;
+}));
+countGames();
 
 paintSound();
 buildMenu();

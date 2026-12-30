@@ -21,6 +21,7 @@
             <button class="round" id="hint" hidden><svg viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3M8.5 14.5a6 6 0 1 1 7 0c-.7.5-1 1.2-1 2h-5c0-.8-.3-1.5-1-2z" /></svg></button>
             <button class="round" id="sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" /><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /><path class="off" d="m16 9.5 5 5m0-5-5 5" /></svg></button>
             <button class="round" id="help">?</button>
+            <div class="picker switches" id="sound-menu" hidden><button type="button" id="sound-effects"></button><button type="button" id="sound-music"></button></div>
           </div>
         </header>
         <div id="table"></div>
@@ -40,6 +41,7 @@
         <button class="primary" id="gate-check"></button>
         <button class="secondary" id="gate-room"></button>
         <p class="account" id="gate-account"><span id="gate-name"></span> <button class="link" id="gate-out"></button></p>
+        <div class="segments language" role="radiogroup"></div>
       </section>
       <section id="menu" hidden>
         <header id="bar">
@@ -69,6 +71,7 @@
           </div>
         </section>
         <section id="play">
+          <div class="segments language" role="radiogroup"></div>
           <p class="error" id="no-webgl"></p>
           <fieldset>
             <legend id="mode-label"></legend>
@@ -228,13 +231,16 @@
         <button id="dice-throw"><canvas id="die"></canvas></button>
         <span class="ring" id="dice-timer"></span>
       </section>
+      <div id="confetti" aria-hidden="true" hidden></div>
       <section class="card" id="result" role="dialog" aria-labelledby="result-title" hidden>
+        <span id="result-mark" aria-hidden="true"></span>
         <h2 id="result-title"></h2>
         <p id="result-detail"></p>
         <div id="result-score"></div>
         <ol id="result-places"></ol>
         <p id="result-reward" role="status"></p>
         <p id="result-ranked" role="status"></p>
+        <p id="result-record"></p>
         <p id="result-note" role="status"></p>
         <div class="row">
           <button class="secondary" id="to-menu"></button>

@@ -492,7 +492,8 @@ with several phones counts once. Counts wait on the phone until the relay answer
 offline games are sent later. Each count must be a whole number from 1 to 50 and each id a
 known game; anything else gets 400 and the phone drops that batch. One address may add 200
 games an hour (429 after that; the phone keeps the counts). The body carries nothing else:
-no account, device or seat. After 1.0.24, debug builds, emulators and simulators send nothing. The relay also adds each batch to a total per game for the day it
+no account, device or seat. The browser game counts the games it hosts the same way, sent as JSON so the
+browser asks the relay first. After 1.0.24, debug builds, emulators and simulators send nothing. The relay also adds each batch to a total per game for the day it
 arrives (Jakarta time); only the owner's usage view reads those.
 
 For the online counts, each room counts its open host and guest sockets (computer seats are

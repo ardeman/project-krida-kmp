@@ -73,6 +73,11 @@ person holds a button to see the word, then the group talks. Werewolf goes aroun
 with one card of the same height for every role, and only the talk is timed. Differences: on one page either
 everyone is a person or one plays computers, and Werewolf's result lists everybody's role.
 
+The rest is the apps' too: the winner finale (`app/finale.js` draws the shared `WinFinale` on a canvas of its own),
+then the result card with personal bests and wins (`app/records.js`, on this device only); sound and music apart in
+the sound menu; ID | EN on the play card and at sign-in, which goes to the other address and keeps `?room=`. Games the
+page starts are counted by the relay (`app/played.js`), also for the "played" numbers in the apps.
+
 ## Adding a game
 
 - Kotlin: a `Game` in the list in `WebLink.kt` (rules, options, bot) and its board, a `WebTable`
@@ -155,6 +160,14 @@ The owner wants the browser to match the native apps (2026-12-30). The apps have
    `WebCast` (`WebCast.kt`), `party.js` has the name plates and the panel.
 
 Not possible in a browser: Bluetooth and Wi-Fi rooms, and store purchases.
+
+Compared with the apps on 2026-12-30, by reading the code. Missing, besides what is named above:
+
+- No players-online and games-played numbers on the game card.
+- No vibration.
+- No pawn color choice for games on one page, no QR scanner.
+- No cup reminders, no invites while the page is closed.
+- No What's New card, no list of the owner's other apps.
 
 ### Stage 3 in steps
 

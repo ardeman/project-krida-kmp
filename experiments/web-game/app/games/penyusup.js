@@ -280,6 +280,11 @@ class Penyusup extends Party {
     if (leaders.length < 2) return "";
     return !link.shared && leaders.includes(link.me) ? say("shared_win") : say("shared_names", leaders.map((seat) => link.nameOf(seat)).join(", "));
   }
+  /** By points; the places only tell the leaders from the rest. */
+  record(seat) {
+    const { table } = this.ui, points = table.score(seat);
+    return { score: points || undefined, place: 1 + [...Array(table.seats).keys()].filter((other) => table.score(other) > points).length };
+  }
   detail() { return this.ui.link.shared ? "" : say("result_detail", this.ui.table.score(this.ui.link.me)); }
   score() { return this.scores(); }
 

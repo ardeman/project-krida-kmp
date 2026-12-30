@@ -865,3 +865,45 @@ form.row input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1
 #invited b, #invited small { display: block; }
 #invited small { color: var(--muted); }
 #invited button { width: auto; padding: 0 16px; font-size: 14px; }
+
+/* —— Sound menu, language —— */
+.tools { position: relative; }
+.switches { flex-direction: column; min-width: 200px; }
+.switches button { display: flex; align-items: center; gap: 10px; width: auto; padding: 0 12px; background: none; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.switches button:hover { background: var(--chip); }
+.switches svg { width: 22px; color: var(--accent); }
+.switches .quiet { color: var(--muted); }
+.switches .quiet svg { color: inherit; }
+.segments.language { width: 108px; padding: 3px; }
+.segments.language label { height: 32px; font-size: 13px; }
+#gate .language { margin: 16px auto 0; }
+#play { position: relative; }
+#play .language { position: absolute; top: 8px; right: 16px; }
+#play .language ~ fieldset:first-of-type legend { line-height: 32px; }
+
+/* —— The end of a game —— */
+#finale { --gold: #f2b84b; position: absolute; inset: 0; z-index: 3; overflow: hidden; cursor: pointer; }
+#finale > * { position: absolute; }
+#finale .cover-all, #finale .flash, #finale canvas { inset: 0; width: 100%; height: 100%; }
+#finale .cover-all { background: radial-gradient(circle at 35% 25%, var(--glow), var(--bg) 90%); }
+#finale .rays { left: 50%; top: 45%; width: 250vmax; height: 250vmax; margin: -125vmax; background: repeating-conic-gradient(rgba(242, 184, 75, 0.14) 0 7.5deg, transparent 7.5deg 30deg); }
+#finale .flash { background: #fff; }
+#finale .wave { left: 50%; top: 50%; aspect-ratio: 1; translate: -50% -50%; border: 4px solid var(--gold); border-radius: 50%; }
+#finale .bar { left: 0; right: 0; background: rgba(0, 0, 0, 0.92); }
+#finale .top { top: 0; border-bottom: 2px solid var(--gold); }
+#finale .bottom { bottom: 0; border-top: 2px solid var(--gold); }
+#finale .banner { left: 50%; width: max-content; max-width: 92%; translate: -50% -50%; padding: 12px 34px; border: 2px solid var(--gold); border-radius: 34px; background: var(--surface); box-shadow: 0 0 0 6px rgba(242, 184, 75, 0.45); font-size: 30px; font-weight: 900; line-height: 1.2; text-align: center; }
+#finale .who { display: flex; align-items: center; gap: 8px; translate: -50% 0; padding: 8px 14px; border: 1px solid var(--rim); border-radius: 20px; background: var(--surface); box-shadow: var(--clay); font-size: 14px; font-weight: 900; white-space: nowrap; }
+#finale .who.above { translate: -50% -100%; }
+#finale .who.first { border: 2px solid var(--gold); font-size: 16px; }
+#finale .who i { width: 14px; height: 14px; border-radius: 50%; }
+#confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+#confetti i { position: absolute; top: -20px; aspect-ratio: 1; border-radius: 50%; opacity: 0.55; animation: confetti linear infinite; }
+@keyframes confetti { 50% { translate: 16px 50vmax; } to { translate: 0 100vmax; } }
+@media (prefers-reduced-motion: reduce) { #confetti { display: none; } }
+#result-mark { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 8px; border-radius: 50%; background: var(--chip); color: #c98a1b; font-size: 28px; font-weight: 900; }
+#result-mark svg { width: 28px; }
+#result.won { border: 2.5px solid #f2b84b; }
+#result.won #result-mark { border: 2px solid #f2b84b; background: rgba(242, 184, 75, 0.35); }
+.card #result-record { width: fit-content; margin: -6px auto 14px; padding: 6px 12px; border-radius: 12px; background: var(--chip); font-size: 13px; font-weight: 800; color: var(--ink); }
+.card :is(#result-reward, #result-ranked, #result-record):empty { display: none; }

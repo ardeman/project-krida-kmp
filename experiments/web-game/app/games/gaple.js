@@ -7,7 +7,7 @@ import { paintRing } from "../dice.js";
 import { make, text } from "../dom.js";
 import * as gl from "../gl.js";
 import { t } from "../strings.js";
-import { Seats } from "./seats.js";
+import { COLORS, Seats } from "./seats.js";
 
 const shapes = WebGapleTable.getInstance();
 const TILES = [...Array(shapes.tiles).keys()];
@@ -404,6 +404,19 @@ class Gaple {
     return !link.shared && table.team(roundWinner) === table.team(link.me) ? text("gaple_your_team_wins") : text("gaple_team_wins", "AB"[table.team(roundWinner)]);
   }
 
+  record(seat) { return { score: this.ui.table.score(seat) }; }
+  /** Partners stand on the podium together. */
+  champions() {
+    const { table, link } = this.ui;
+    if (!table.partners) return null;
+    const won = table.team(table.roundWinner), seats = [...Array(table.seats).keys()];
+    return {
+      banner: this.heading(),
+      entries: [won, 1 - won].map((team) => seats.filter((seat) => table.team(seat) === team)).map((pair) => ({
+        name: pair.map((seat) => link.nameOf(seat)).join(" & "), color: COLORS[pair[0]], mine: !link.shared && pair.includes(link.me),
+      })),
+    };
+  }
   detail() { return this.reason(); }
   bubble(seat) { return this.seats.bubble(seat); }
 

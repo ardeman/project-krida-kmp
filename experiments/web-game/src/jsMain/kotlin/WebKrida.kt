@@ -5,6 +5,8 @@ import com.ardeman.krida.core.progress.Progression
 import com.ardeman.krida.core.protocol.Emotes
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.core.qr.QrCode
+import com.ardeman.krida.core.session.BotNames
+import com.ardeman.krida.core.session.GamesPlayed
 import com.ardeman.krida.core.session.RoomCode
 import com.ardeman.krida.core.voxel.VoxelMesh
 
@@ -52,6 +54,12 @@ object WebKrida {
     fun newRoom(): String = RoomCode.generateOnline()
     fun shareUrl(code: String): String = RoomCode.shareUrl(code)
     fun qr(text: String) = WebQr(QrCode.encode(text))
+
+    /** Names for [count] computers, as the apps give them; none is in [taken]. */
+    fun botNames(count: Int, taken: Array<String>): Array<String> = BotNames.pick(count, taken.toList()).toTypedArray()
+
+    /** [heard] gets the id of every game this page's own sessions start or restart, not those it joined. */
+    fun onGameStarted(heard: (String) -> Unit) { GamesPlayed.onStarted = heard }
 
     /** Ids of the reactions everyone has. */
     fun emotes(): Array<String> = Emotes.CLASSIC.map { it.id }.toTypedArray()

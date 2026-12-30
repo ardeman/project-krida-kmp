@@ -10,7 +10,7 @@ const ROOM_KEY = "krida.invite";
 // with `?token=` an account of the local relay (vite.config.js passes `/dev-relay` on to it).
 const DEV = import.meta.env.DEV;
 const DEV_KEY = "krida.devUser", DEV_TOKEN = "krida.devToken";
-const api = DEV ? `${location.origin}/dev-relay` : WebKrida.getInstance().relayUrl.replace(/^ws/, "http");
+export const api = DEV ? `${location.origin}/dev-relay` : WebKrida.getInstance().relayUrl.replace(/^ws/, "http");
 const devToken = DEV && new URLSearchParams(location.search).get("token");
 if (devToken) sessionStorage.setItem(DEV_TOKEN, devToken);
 const token = () => (DEV ? sessionStorage.getItem(DEV_TOKEN) : login.game());

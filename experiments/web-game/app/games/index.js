@@ -21,6 +21,8 @@
 //     throwsDie?: the dice-off is on its own board, holding?: the countdown waits,
 //     saysResult?: it tells who won itself,
 //     heading?(): the result's title or "", score?(): an element in place of its list of players,
+//     colorOf?(seat): the seat's color in the finale, champions?(): { banner, entries } in place of its first three or four,
+//     record?(seat): { score, place } for the personal best,
 //     detail(): the result's line, bubble(seat): where a reaction shows, close()
 import { balok } from "./balok.js";
 import { congklak } from "./congklak.js";

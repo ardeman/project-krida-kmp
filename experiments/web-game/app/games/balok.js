@@ -351,6 +351,8 @@ class Balok {
 
   best(seat) { return text("result_balok_detail", this.ui.table.score(seat)); }
 
+  colorOf(seat) { return shapes.seatColor(seat); }
+  record(seat) { return { score: this.ui.table.score(seat) }; }
   detail() {
     const { link, table } = this.ui;
     return this.best(link.shared ? table.places().indexOf(1) : link.me);

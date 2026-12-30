@@ -526,6 +526,7 @@ class Kapal {
   }
 
   best(seat) { return text("result_perang_detail", this.ui.table.shipsLeft(seat), this.ui.table.hitRate(seat)); }
+  record(seat) { return { score: this.ui.table.hitRate(seat) }; }
   detail() {
     const { link, table } = this.ui;
     return this.best(link.shared ? table.places().indexOf(1) : link.me);

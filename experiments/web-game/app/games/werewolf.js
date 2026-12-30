@@ -329,6 +329,14 @@ class Werewolf extends Party {
   }
 
   heading() { return say(this.ui.table.townWon ? "town_wins" : "wolves_win"); }
+  /** A side wins, not a player. */
+  champions() {
+    const { table, link } = this.ui, side = table.townWon ? "town" : "wolves", mine = !link.shared && [...table.places()][link.me] === 1;
+    return {
+      banner: mine ? say(table.townWon ? "town_wins_you" : "wolves_win_you") : this.heading(),
+      entries: [{ name: text(`finale_team_${side}`), color: table.townWon ? "#3e9b4f" : "#c0392b", mine }],
+    };
+  }
   detail() { return say("day_n", this.ui.table.day); }
   /** Everyone's role, open now. */
   score() {

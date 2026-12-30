@@ -28,6 +28,9 @@ import shot from "@res/raw/sfx_shot.m4a?url";
 import bell from "@res/raw/sfx_bell.m4a?url";
 import fire from "@res/raw/sfx_fire.m4a?url";
 import fall from "@res/raw/sfx_fall.m4a?url";
+import gong from "@res/raw/sfx_gong.m4a?url";
+import kendang from "@res/raw/sfx_kendang.m4a?url";
+import flourish from "@res/raw/sfx_flourish.m4a?url";
 import balok from "@res/raw/bgm_balok.m4a?url";
 import gaple from "@res/raw/bgm_gaple.m4a?url";
 import perang_kapal from "@res/raw/bgm_perang_kapal.m4a?url";
@@ -42,9 +45,9 @@ import werewolf_day from "@res/raw/bgm_werewolf_day.m4a?url";
 import werewolf_vote from "@res/raw/bgm_werewolf_vote.m4a?url";
 import { lang } from "./strings.js";
 
-const files = { sow, store, capture, win, lose, die, turn, tap, card, link, out, peek, life, miss, step, place, shatter, domino, shuffle, hit, sunk, vote, unmask, escape, night, dawn, shot, bell, fire, fall };
+const files = { sow, store, capture, win, lose, die, turn, tap, card, link, out, peek, life, miss, step, place, shatter, domino, shuffle, hit, sunk, vote, unmask, escape, night, dawn, shot, bell, fire, fall, gong, kendang, flourish };
 const songs = { congklak, urut_angka, kata_berantai, balok, gaple, perang_kapal, ular_tangga, ludo, penyusup, werewolf, werewolf_day, werewolf_vote }; // By game id; werewolf's own is for the night.
-const VOLUME = { sow: 0.45, store: 0.6, die: 0.6, tap: 0.4, card: 0.7, link: 0.8, out: 0.8, peek: 0.7, life: 0.8, miss: 0.7, step: 0.45, place: 0.5, shatter: 0.9, domino: 0.6, shuffle: 0.7, hit: 0.85, vote: 0.6, unmask: 0.9, escape: 0.9, night: 0.75, dawn: 0.7, shot: 0.85, bell: 0.8, fire: 0.8, fall: 0.8 };
+const VOLUME = { sow: 0.45, store: 0.6, die: 0.6, tap: 0.4, card: 0.7, link: 0.8, out: 0.8, peek: 0.7, life: 0.8, miss: 0.7, step: 0.45, place: 0.5, shatter: 0.9, domino: 0.6, shuffle: 0.7, hit: 0.85, vote: 0.6, unmask: 0.9, escape: 0.9, night: 0.75, dawn: 0.7, shot: 0.85, bell: 0.8, fire: 0.8, fall: 0.8, kendang: 0.9, flourish: 0.9 };
 // Voice lines, by name: `your_turn` or `your_turn_en`.
 const spoken = import.meta.glob("@res/raw/vo_{your_turn,their_turn,shoot,win,lose,draw,dice_off,roll_again,die_1,die_2,die_3,die_4,die_5,die_6,urut_wrong,urut_time,urut_hint,kata_life,kata_out,kata_food,kata_animals,kata_plants,kata_places,kata_things,kata_jobs,kata_sports,kata_nature,line_clear,combo,no_room,domino,gaple_block,pass,place_ships,hit,miss,sunk,ladder,snake,pick,home,captured,look,clue,who,revote,caught,escaped,guess,intro,night,wolves_wake,seer_wake,doctor_wake,witch_wake,dawn,peaceful,you_died,hunter_shot,successor,election,day,new_head,vote,lynched,no_lynch,town_win,wolves_win}{,_en}.m4a", { query: "?url", import: "default", eager: true });
 const lines = Object.fromEntries(Object.entries(spoken).map(([path, url]) => [path.match(/vo_(\w+)\.m4a/)[1], url]));
@@ -57,7 +60,12 @@ music.volume = MUSIC;
 music.preload = "none";
 let context;
 let playing = false;
-export let muted = localStorage.getItem("krida.muted") === "1";
+/** Two switches, as in the apps: effects with the voice, and music. Before, one button turned off both. */
+const MUTED = { sound: "krida.soundOff", music: "krida.musicOff" };
+if (localStorage.getItem("krida.muted") === "1") for (const key of Object.values(MUTED)) localStorage.setItem(key, "1");
+localStorage.removeItem("krida.muted");
+/** Whether `sound` or `music` is on. */
+export const isOn = (kind) => localStorage.getItem(MUTED[kind]) !== "1";
 
 /** Call from a tap: browsers allow sound only after one. */
 export function startAudio() {
@@ -80,9 +88,9 @@ export function setMusic(id) {
 
 export function stopAudio() { playing = false; sync(); }
 
-export function toggleMuted() {
-  muted = !muted;
-  localStorage.setItem("krida.muted", muted ? "1" : "0");
+export function toggle(kind) {
+  localStorage.setItem(MUTED[kind], isOn(kind) ? "1" : "0");
+  if (!isOn("sound")) voice?.stop();
   sync();
 }
 
@@ -91,7 +99,7 @@ function load(name, url) {
 }
 
 function start(name, volume, rate = 1) {
-  if (muted || !playing || document.hidden || !buffers[name]) return null;
+  if (!isOn("sound") || !playing || document.hidden || !buffers[name]) return null;
   const source = context.createBufferSource(), gain = context.createGain();
   source.buffer = buffers[name];
   source.playbackRate.value = rate;
@@ -115,12 +123,8 @@ export function say(line) {
 
 function sync() {
   if (!context) return;
-  if (playing && !muted && !document.hidden) {
-    context.resume();
-    if (music.src) music.play().catch(() => {});
-  } else {
-    music.pause();
-    context.suspend();
-  }
+  const heard = playing && !document.hidden;
+  if (heard) context.resume(); else context.suspend();
+  if (heard && isOn("music") && music.src) music.play().catch(() => {}); else music.pause();
 }
 document.addEventListener("visibilitychange", sync);
