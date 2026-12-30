@@ -263,16 +263,17 @@ async function run() {
   const seen = await asked("GET", site);
   assert.deepEqual([seen.status, seen.headers.get("Access-Control-Allow-Origin"), (await seen.json()).user.name], [200, site, "Budi"]);
   assert.equal((await asked("GET", "https://example.org")).headers.get("Access-Control-Allow-Origin"), null);
-  assert.equal((await asked("PATCH", site)).headers.get("Access-Control-Allow-Origin"), null);
+  assert.equal((await asked("PATCH", site)).headers.get("Access-Control-Allow-Origin"), site);
+  assert.equal((await asked("PATCH", "https://example.org")).headers.get("Access-Control-Allow-Origin"), null);
   // The browser game: stars, cosmetics, friends, invites and ranks, but no buying Plus.
   const preflight = async (method, path) => (await fetch(`${relay}${path}`, {
     method: "OPTIONS", headers: { Origin: site, "Access-Control-Request-Method": method },
   })).headers.get("Access-Control-Allow-Origin");
   for (const [method, path] of [
     ["POST", "/v1/progress/sync"], ["POST", "/v1/progress/grant"], ["POST", "/v1/cosmetics/buy"], ["GET", "/v1/friends"],
-    ["DELETE", "/v1/friends/x"], ["POST", "/v1/invites"], ["GET", "/v1/ranked"], ["POST", "/v1/ranked/report"], ["GET", "/v1/plus"]
+    ["DELETE", "/v1/friends/x"], ["POST", "/v1/invites"], ["GET", "/v1/ranked"], ["POST", "/v1/ranked/report"], ["GET", "/v1/plus"], ["PATCH", "/v1/me"]
   ]) assert.equal(await preflight(method, path), site, `${method} ${path}`);
-  for (const [method, path] of [["PATCH", "/v1/me"], ["DELETE", "/v1/me"], ["POST", "/v1/plus/verify"], ["POST", "/v1/push-token"], ["GET", "/v1/progressive"]]) {
+  for (const [method, path] of [["DELETE", "/v1/me"], ["POST", "/v1/plus/verify"], ["POST", "/v1/push-token"], ["GET", "/v1/progressive"]]) {
     assert.equal(await preflight(method, path), null, `${method} ${path}`);
   }
   const webToken = webSession.data.token;

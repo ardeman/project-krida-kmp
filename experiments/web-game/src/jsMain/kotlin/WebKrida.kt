@@ -20,6 +20,17 @@ class WebMesh internal constructor(mesh: VoxelMesh) {
 @JsExport
 class WebFace internal constructor(val picture: String, val color: String)
 
+/** One theme of the avatar picker: indices for [WebKrida.avatar] and their characters. */
+@JsExport
+class WebAvatarTheme internal constructor(theme: Avatar.Theme) {
+    val id: String = theme.name.lowercase()
+    val emoji: IntArray = theme.emoji.toIntArray()
+    val glyphs: Array<String> = theme.emoji.map { glyph(Avatar.EMOJI[it].toInt(16)) }.toTypedArray()
+
+    private fun glyph(code: Int) = if (code < 0x10000) code.toChar().toString()
+        else charArrayOf((0xd7c0 + (code shr 10)).toChar(), (0xdc00 + (code and 0x3ff)).toChar()).concatToString()
+}
+
 /** A QR code's modules, row by row. */
 @JsExport
 class WebQr internal constructor(code: QrCode) {
@@ -54,10 +65,25 @@ object WebKrida {
             Avatar.Resolved.Neutral -> null
         }
 
+    fun avatarThemes(): Array<WebAvatarTheme> = Avatar.Theme.entries.map { WebAvatarTheme(it) }.toTypedArray()
+    fun avatarColors(): Array<String> = Avatar.COLOURS.map(::css).toTypedArray()
+
+    /** The wire form of emoji [emoji] on color [background]. */
+    fun avatar(emoji: Int, background: Int, moves: Boolean): String = Avatar.Emoji(emoji, background, moves).encode()
+
+    /** `[emoji, background]` the picker starts with; an account with a picture starts with its default. */
+    fun avatarPick(avatar: String?, accountId: String): IntArray {
+        val shown = Avatar.resolve(avatar, accountId) as? Avatar.Resolved.Picture
+        return (shown?.emoji ?: Avatar.defaultMix(accountId).emoji).let { intArrayOf(it.emoji, it.background) }
+    }
+    fun isGooglePicture(url: String?): Boolean = Avatar.isGooglePictureUrl(url)
+
+    private fun css(argb: Int) = "#" + (argb and 0xffffff).toString(16).padStart(6, '0')
+
     fun face(avatar: String?): WebFace = when (val shown = Avatar.resolve(avatar)) {
         is Avatar.Resolved.Picture -> WebFace(
             Avatar.MOTION_URL + shown.emoji.stillFile + (if (shown.emoji.animated) "-anim" else "") + ".webp",
-            "#" + (shown.emoji.backgroundArgb and 0xffffff).toString(16).padStart(6, '0'),
+            css(shown.emoji.backgroundArgb),
         )
         is Avatar.Resolved.Google -> WebFace(shown.url, "")
         Avatar.Resolved.Neutral -> WebFace("", "")

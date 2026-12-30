@@ -55,6 +55,21 @@ export async function load() {
   return user;
 }
 
+/** Saves the player's name, and [avatar] unless null: `{user}`, or `{error}` with the relay's code. */
+export async function save(name, avatar) {
+  const change = { name, ...(avatar && { avatar }) };
+  if (DEV && !token()) {
+    const user = { ...parse(localStorage.getItem(DEV_KEY)), ...change };
+    localStorage.setItem(DEV_KEY, JSON.stringify(user));
+    return { user };
+  }
+  const { status, body } = await call("PATCH", "/v1/me", JSON.stringify(change));
+  const answer = parse(body);
+  if (status !== 200 || !answer?.user) return { error: answer?.error ?? "failed" };
+  if (!DEV) localStorage.setItem(USER_KEY, JSON.stringify(answer.user));
+  return { user: answer.user };
+}
+
 /** Plus is on, but its payment failed and has to be renewed. */
 export let grace = false;
 

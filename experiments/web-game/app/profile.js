@@ -1,9 +1,11 @@
 // The apps' Account screen: who is signed in with their friend code, beside the friends card.
+import * as editor from "./profile-edit.js";
 import { make, text } from "./dom.js";
 import * as friends from "./friends.js";
 import { icons } from "./icons.js";
 import { face, paintFace } from "./people.js";
 import { t } from "./strings.js";
+import { WebKrida } from "@rules";
 
 const $ = (id) => document.getElementById(id);
 const CODE_LETTERS = 8; // Krida.FRIEND_CODE_LENGTH in shared/.
@@ -17,13 +19,42 @@ let adding = false;
 /** What was typed or pasted as a friend code; a friend link becomes its code. */
 const clean = (typed) => typed.toUpperCase().replace(/^.*\/F\//, "").replace(/[^A-Z0-9]/g, "").slice(0, CODE_LETTERS);
 
-/** Fills the screen for [user], drawn with [avatar] in a ring of color [frame]. */
-export function open(user, avatar, frame) {
+/** Shows who is signed in, drawn in a ring of color [frame]. */
+function paintMe(user, frame) {
+  paintFace($("profile-face"), WebKrida.getInstance().wireAvatar(user.avatar ?? null, user.id ?? "", user.picture ?? null) ?? null, frame);
+  $("account").textContent = user.name || t.player;
+}
+
+function editing(on) {
+  for (const id of ["profile-me", "profile-friends"]) $(id).hidden = on;
+  for (const id of ["edit-me", "edit-avatar"]) $(id).hidden = !on;
+  $("profile").scrollTop = 0;
+}
+/** Back while editing drops the changes. False: to the menu. */
+export function back() {
+  if ($("edit-me").hidden) return false;
+  editor.close();
+  editing(false);
+  $("edit").focus();
+  return true;
+}
+
+/** Fills the screen for [user], in a ring of color [frame]; [onSaved] gets the player after an edit. */
+export function open(user, frame, onSaved) {
   visit++;
+  editing(false);
+  paintMe(user, frame);
+  $("edit").onclick = () => {
+    editing(true);
+    editor.open(user, frame, (saved) => {
+      user = saved;
+      onSaved(saved);
+      paintMe(saved, frame);
+      back();
+    });
+  };
   code = "";
   adding = false;
-  paintFace($("profile-face"), avatar, frame);
-  $("account").textContent = user.name || t.player;
   $("profile-provider").textContent = user.provider ? text(user.provider === "apple" ? "account_with_apple" : "account_with_google") : "";
   $("friend-code").textContent = "…";
   $("friend-share").hidden = true;
@@ -34,7 +65,7 @@ export function open(user, avatar, frame) {
   paintAdd();
   load();
 }
-export const close = () => { visit++; };
+export const close = () => { visit++; editor.close(); };
 
 const paintAdd = () => { $("friend-add").disabled = adding || $("friend-input").value.length !== CODE_LETTERS; };
 
@@ -75,7 +106,7 @@ function row(friend) {
   return item;
 }
 
-for (const [id, name] of [["profile-title", "account_title"], ["friend-code-label", "account_friend_code"], ["friends-heading", "account_friends"],
+for (const [id, name] of [["profile-title", "account_title"], ["edit", "account_edit"], ["friend-code-label", "account_friend_code"], ["friends-heading", "account_friends"],
   ["friend-add", "account_friend_add"], ["friend-none-title", "account_friends_empty_title"], ["friend-none-detail", "account_friends_empty_detail"]]) $(id).textContent = text(name);
 $("friend-share").firstElementChild.innerHTML = icons.share;
 $("friend-input").placeholder = text("account_friend_hint");

@@ -109,7 +109,7 @@
             <p id="profile-provider"></p>
             <span id="friend-code-label"></span>
             <div class="own-code"><b id="friend-code"></b><button type="button" class="pill" id="friend-share"><span class="icon"></span><span id="friend-share-label"></span></button></div>
-            <button type="button" class="secondary" id="sign-out"></button>
+            <div class="row" id="profile-actions"><button type="button" class="secondary" id="edit"></button><button type="button" class="secondary" id="sign-out"></button></div>
           </section>
           <section class="slab" id="profile-friends">
             <h3 id="friends-heading"></h3>
@@ -117,6 +117,18 @@
             <p class="error" id="friend-error" role="alert"></p>
             <div id="friend-none" hidden><b id="friend-none-title"></b><p id="friend-none-detail"></p></div>
             <ul id="friend-list"></ul>
+          </section>
+          <form class="slab" id="edit-me" novalidate hidden>
+            <span id="edit-face" class="face"></span>
+            <label id="edit-name-field"><input id="edit-name" maxlength="24" autocomplete="off" spellcheck="false" /><span id="edit-count" aria-hidden="true"></span></label>
+            <p id="edit-hint"></p>
+            <p class="error" id="edit-error" role="alert"></p>
+            <div class="row"><button type="button" class="secondary" id="edit-cancel"></button><button class="primary" id="edit-save"></button></div>
+          </form>
+          <section class="slab" id="edit-avatar" aria-labelledby="edit-avatar-title" hidden>
+            <h3 id="edit-avatar-title"></h3>
+            <div id="edit-picker"></div>
+            <button type="button" id="edit-google"><span class="face"></span><span></span></button>
           </section>
         </div>
       </section>

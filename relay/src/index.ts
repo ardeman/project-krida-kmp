@@ -159,12 +159,14 @@ async function health(env: Env): Promise<Response> {
 
 /**
  * Account routes the site and the browser game may call. They may read
- * the account and its Plus status; renaming, deleting and buying Plus stay in the apps.
+ * the account and its Plus status, and change its name and avatar; deleting it and buying Plus
+ * stay in the apps.
  */
 function siteMayUse(request: Request, path: string): boolean {
   const method = request.method === "OPTIONS"
     ? request.headers.get("Access-Control-Request-Method") ?? "GET" : request.method;
-  if (path === "/v1/me" || path === "/v1/plus") return method === "GET";
+  if (path === "/v1/me") return method === "GET" || method === "PATCH";
+  if (path === "/v1/plus") return method === "GET";
   return ["/v1/merch", "/v1/auth/exchange", "/v1/auth/signout", "/v1/invites"].includes(path) ||
     ["/v1/progress", "/v1/cosmetics", "/v1/friends", "/v1/ranked"].some((p) => path === p || path.startsWith(p + "/"));
 }
@@ -179,7 +181,7 @@ async function serve(request: Request, env: Env, url: URL): Promise<Response> {
   if (account && web) {
     account.headers.set("Access-Control-Allow-Origin", "https://krida.ardeman.com");
     account.headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
-    account.headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE");
+    account.headers.set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE");
     account.headers.set("Vary", "Origin");
   }
   if (account) return account;

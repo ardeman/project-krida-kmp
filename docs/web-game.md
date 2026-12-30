@@ -19,7 +19,8 @@ people on one screen, and online as host or guest. Live since 2026-12-30 at `kri
   code beside the seats (pawn colors, computers, friends to invite), and one card with the turning die for
   everything in between (`app/loading.js`). An upright screen stacks the cards. Differences: no QR scanner, a
   pasted invite link becomes its code, and "Create room" takes its choices from the play card in the menu.
-- The account screen is the apps' too (`app/profile.js`): the player, friend code and "Sign out" beside the friends.
+- The account screen is the apps' too (`app/profile.js`): the player, friend code, "Edit" and "Sign out" beside the friends.
+  Editing (`app/profile-edit.js`) has the apps' name field and avatar picker; its small pictures stand still.
 - Progress, Ranks and Shop are the apps' too (`app/panel.js`): today beside the badges (`app/badges.js`) and the Plus
   statistics, and Krida Plus beside the items. Differences: Ranks has the ten games to pick from, beside the
   standings when the screen is wide, and shows avatars and tiers; no cups, partner code or restore, and the Plus card says the
@@ -129,7 +130,8 @@ engines, and the build takes the texts from the Android string files (`@texts` i
 - **Ranked**: one rating per room. The page asks again for up to 20 s, until the other seats have
   reported too. Every seat's place counts; a game with a computer in it is not rated. A guest without an account is asked to sign in.
 - Invites arrive while the page is in front, and show over the menus only.
-- Not here: cups, season history, editing the profile, deleting the account.
+- The name and avatar can be changed here. The relay has to allow it for the site, so deploy it before the page.
+- Not here: cups, season history, and deleting the account, which stays in the apps because it can't be undone.
 
 ## The way to the full app
 

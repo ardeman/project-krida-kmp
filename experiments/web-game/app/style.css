@@ -262,7 +262,8 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
 #friend-code-label { margin-top: 6px; font-size: 13px; font-weight: 800; color: var(--muted); }
 .own-code { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
 #friend-code { min-width: 150px; padding: 0 14px; border: 1px solid var(--rim); border-radius: 12px; background: var(--chip); font: 900 18px/42px ui-monospace, Menlo, monospace; user-select: text; -webkit-user-select: text; }
-#sign-out { width: auto; min-width: 140px; margin-top: 8px; padding: 0 18px; }
+#profile-actions { justify-content: center; margin-top: 8px; }
+#profile-actions > * { width: auto; min-width: 120px; padding: 0 18px; }
 #profile-friends { gap: 10px; }
 #friend-input { font-family: ui-monospace, Menlo, monospace; font-weight: 900; }
 #friend-input::placeholder { font: 700 16px Nunito, sans-serif; color: var(--muted); }
@@ -276,7 +277,31 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
 #friend-list .link { min-height: 44px; text-decoration: none; font-weight: 800; }
 #friend-list .quiet { color: var(--muted); }
 #friend-list .danger { color: #b3261e; }
-@media (max-height: 480px) { #profile-face { width: 48px; height: 48px; } #profile-me { gap: 4px; } }
+/* Editing: the name beside the avatar picker. */
+#edit-me { align-items: center; text-align: center; gap: 8px; }
+#edit-me::before, #edit-me::after { content: ""; flex: 1; margin-block: -4px; }
+#edit-face { width: 64px; height: 64px; }
+#edit-name-field { display: flex; align-items: center; gap: 8px; width: 100%; height: 44px; padding: 0 14px; border: 2px solid var(--accent); border-radius: 12px; background: var(--chip); }
+#edit-name-field:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+#edit-name { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: 700 16px Nunito, sans-serif; user-select: text; -webkit-user-select: text; }
+#edit-count, #edit-hint, #edit-error { font-size: 13px; font-weight: 700; }
+#edit-count { color: var(--muted); }
+#edit-me .row { width: 100%; margin-top: 4px; }
+#edit-avatar { gap: 10px; }
+#edit-picker { flex: 1 1 0; min-height: 150px; display: flex; flex-direction: column; gap: 10px; }
+#edit-picker > * { flex: none; }
+#edit-picker .avatars { flex: 1 1 0; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: start; justify-items: center; gap: 8px 0; padding: 4px 0; }
+#edit-picker .avatars.colors { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.avatars button { display: grid; place-items: center; width: 100%; max-width: 48px; aspect-ratio: 1; padding: 0; background: none; border-radius: 50%; }
+.avatars .face, .avatars i { width: 88%; height: auto; aspect-ratio: 1; border-radius: 50%; }
+.avatars i { border: 1.5px solid var(--rim); }
+.avatars [aria-pressed="true"] > * { width: 76%; box-shadow: 0 0 0 3px var(--accent); }
+#edit-google { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border: 1.5px solid var(--rim); border-radius: 14px; background: var(--surface); color: var(--muted); font-size: 15px; font-weight: 800; }
+#edit-google[aria-pressed="true"] { border-color: var(--accent); }
+#edit-google .face { width: 28px; height: 28px; }
+.tall #edit-picker { flex: none; }
+.tall #edit-picker .avatars { flex: none; overflow: visible; }
+@media (max-height: 480px) { #profile-face, #edit-face { width: 48px; height: 48px; } #profile-me, #edit-me { gap: 4px; } #edit-avatar { gap: 8px; } #edit-avatar-title { display: none; } #edit-picker { gap: 8px; } }
 @media (prefers-color-scheme: dark) { #friend-list .danger { color: #ff9d8f; } }
 
 #vote { display: grid; gap: 10px; width: 100%; }

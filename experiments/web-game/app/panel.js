@@ -75,7 +75,7 @@ function paint() {
   ({ progress: paintProgress, ranks: paintRanks, shop: paintShop })[page](put);
 }
 
-function segments(name, choices, picked, pick) {
+export function segments(name, choices, picked, pick) {
   return make("div", { className: "segments two" }, ...choices.map(([value, label]) => {
     const input = make("input", { type: "radio", name, checked: value === picked, onchange: () => pick(value) });
     input.dataset.key = `${name}-${value}`;
@@ -84,7 +84,7 @@ function segments(name, choices, picked, pick) {
 }
 
 /** One of several, as chips in a row that scrolls. */
-function chips(name, choices, picked, pick) {
+export function chips(name, choices, picked, pick) {
   const row = make("div", { className: "chips scroll" }, ...choices.map(([value, label]) => {
     const chip = button("", text(label), () => pick(value));
     chip.dataset.key = `${name}-${value}`;
