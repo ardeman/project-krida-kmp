@@ -140,7 +140,6 @@ function buildMenu() {
   $("menu-players").textContent = text(`${app}_card_players`);
   $("menu-tagline").textContent = text(`${app}_card_tagline`);
   $("game").dataset.game = game.id;
-  document.title = `${$("menu-title").textContent} · Krida`;
   const seats = [...Array(game.seats.max - game.seats.min + 1).keys()].map((i) => [i + game.seats.min, String(i + game.seats.min)]);
   const field = (key, label, choices) => {
     const root = make("div", { className: "segments" });
@@ -381,6 +380,7 @@ function begin(next) {
   notice = "";
   card(null);
   $("hud").hidden = false;
+  document.title = `${panel.gameTitle(game.id)} · Krida`; // Only while a table is open.
   $("stage").classList.add("playing");
   inbox.status(true);
   audio.setMusic(game.id);
@@ -411,6 +411,7 @@ function endGame() {
   unrewarded = false;
   inbox.status(false);
   $("hud").hidden = true;
+  document.title = "Krida";
   $("stage").classList.remove("playing");
   layout();
 }
