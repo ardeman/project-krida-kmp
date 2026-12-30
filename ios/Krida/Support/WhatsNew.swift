@@ -35,11 +35,8 @@ enum WhatsNew {
     /// Bullets for the current shipping notes (keep in sync with `docs/changelog.md`).
     /// English source strings are also the catalog keys.
     static let bulletKeys: [String] = [
-        "On one phone, every player picks a colour. In Impostor, Werewolf and Word Chain, people and computers can play together.",
-        "Find an online room without choosing a player count, and join a nearby room over Bluetooth or Wi‑Fi.",
-        "New emoji avatars, which move with Krida Plus. Word Chain has its own word language choice.",
-        "Fixed: online Werewolf and its Hard computers, and daily mission counts.",
-        "Fixed: sound effects keep playing after an ad, and game cards on the iPad menu are no longer cut off.",
+        "New: try Krida Plus free for 7 days. Sign in, open the Shop and tap Start 7 free days.",
+        "No payment, and it stops by itself. Once per account.",
     ]
 }
 

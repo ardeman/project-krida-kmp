@@ -163,7 +163,8 @@ Use (EULA) link (guideline 3.1.2; 1.0.14 was rejected for this on 2026-12-15).
 Verified 2026-12-14 for Indonesia; on sale in every country since 2026-12-14 (store-equalized prices). Play subscription `krida_plus_monthly` has active
 base plans `monthly` (Rp19.000) and `yearly` (Rp149.000). Apple group `22698828`
 contains `krida_plus_monthly` (6846652589) and `krida_plus_yearly` (6846863349)
-at the same prices. Both renew automatically without a trial. Both give 100 stars
+at the same prices. Both renew automatically, with no store trial: the 7 free days (from 1.0.26) are ours, take
+no payment and never become a subscription. Both give 100 stars
 each month. Shop shows the localized store price
 and uses the relay's verified Plus status.
 
@@ -193,10 +194,20 @@ category Family is not used (the app is not in Families / Kids).
 
 **First publish path (owner, 2026-11-13):** App Store production submit; Play closed testing first.
 
-**Version:** marketing `1.0.25`, Android `versionCode` `29` / iOS build `30` (see [changelog.md](changelog.md)).
+**Version:** marketing `1.0.26`, Android `versionCode` `30` / iOS build `31` (see [changelog.md](changelog.md)).
 Paste the matching language block into Play “Release notes” (≤ 500) and App Store
 “What’s New” (≤ 4000). Keep history in `changelog.md`; only the current version’s
 notes go on the store form.
+
+### What’s New — 1.0.26 (id)
+
+> Baru: coba Krida Plus gratis 7 hari. Masuk akun, buka Toko, lalu ketuk Mulai 7 hari gratis.
+> Tanpa pembayaran dan berhenti sendiri. Sekali untuk tiap akun.
+
+### What’s New — 1.0.26 (en-US)
+
+> New: try Krida Plus free for 7 days. Sign in, open the Shop and tap Start 7 free days.
+> No payment, and it stops by itself. Once per account.
 
 ### What’s New — 1.0.25 (id)
 

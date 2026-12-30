@@ -11,6 +11,18 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
+## 1.0.26 (Android build 30 / iOS build 31) — 2026-12-31
+
+### id
+
+- Baru: coba Krida Plus gratis 7 hari. Masuk akun, buka Toko, lalu ketuk Mulai 7 hari gratis.
+- Tanpa pembayaran dan berhenti sendiri. Sekali untuk tiap akun.
+
+### en-US
+
+- New: try Krida Plus free for 7 days. Sign in, open the Shop and tap Start 7 free days.
+- No payment, and it stops by itself. Once per account.
+
 ## 1.0.25 (Android build 29 / iOS build 30) — 2026-12-30
 
 ### id

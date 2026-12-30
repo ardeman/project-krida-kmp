@@ -110,10 +110,8 @@
     <string name="whats_new_title">Yang Baru</string>
     <string name="whats_new_got_it">Mengerti</string>
     <string-array name="whats_new_bullets">
-        <item>Main di satu HP: tiap pemain memilih warnanya sendiri. Di Penyusup, Werewolf, dan Kata Berantai, orang dan komputer bisa main bersama.</item>
-        <item>Cari room online tanpa memilih jumlah pemain, dan gabung room terdekat lewat Bluetooth atau Wi‑Fi.</item>
-        <item>Avatar emoji baru, yang bergerak dengan Krida Plus. Kata Berantai punya pilihan bahasa kata sendiri.</item>
-        <item>Perbaikan: Werewolf online dan komputer level Sulit, serta hitungan misi harian.</item>
+        <item>Baru: coba Krida Plus gratis 7 hari. Masuk akun, buka Toko, lalu ketuk Mulai 7 hari gratis.</item>
+        <item>Tanpa pembayaran dan berhenti sendiri. Sekali untuk tiap akun.</item>
     </string-array>
     <string name="menu_more">Pilihan lain di bawah</string>
     <string name="more_apps_title">Aplikasi lain dari Ardeman</string>
