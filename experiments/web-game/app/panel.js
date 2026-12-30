@@ -32,6 +32,10 @@ let filter = "ALL", locker = false, asked = ""; // Shop: the item waiting for "r
 let scope = "global", period = "season", ranked = PLAYABLE[0]; // Ranks
 let drawn = 0;       // a page that loads something draws only if it is still the newest
 
+let onCups = () => {};
+/** What the Cups button on Progress does. */
+export const setCups = (open) => { onCups = open; };
+
 /** Opens page [name]. [show] puts the card up. */
 export function open(name, show) {
   page = name;
@@ -133,8 +137,9 @@ function paintProgress(put) {
   put(cards(
     slab("today",
       make("h3", {}, text("progress_today"), make("span", { textContent: text("progress_streak_day", player.streak) })),
-      make("div", { className: "row" }, button("secondary", text("ranks_open"), go("ranks")), button("secondary", text("shop_open"), go("shop"))),
+      make("div", { className: "row" }, button("secondary", text("ranks_open"), go("ranks")), button("secondary", text("cups_open"), () => onCups()), button("secondary", text("shop_open"), go("shop"))),
       make("ul", { className: "list" }, ...missions),
+      ...(account.tickets ? [note(text("cups_prize_points", account.tickets))] : []),
       note(text("progress_resets"))),
     // Only Krida Plus gets to these screens, so its statistics always show.
     slab("awards",

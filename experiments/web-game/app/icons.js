@@ -13,6 +13,7 @@ import right from "@res/drawable/ic_chevron_right.xml?raw";
 import share from "@res/drawable/ic_share.xml?raw";
 import shop from "@res/drawable/ic_shopping_bag.xml?raw";
 import star from "@res/drawable/ic_star.xml?raw";
+import trophy from "@res/drawable/ic_trophy.xml?raw";
 import word from "@res/drawable/krida_wordmark.xml?raw";
 
 const read = (tag, name) => tag.match(new RegExp(`android:${name}="([^"]*)"`))?.[1];
@@ -26,4 +27,4 @@ function svg(xml) {
   return `<svg viewBox="0 0 ${read(xml, "viewportWidth")} ${read(xml, "viewportHeight")}" aria-hidden="true">${paths.join("")}</svg>`;
 }
 
-export const icons = Object.fromEntries(Object.entries({ add, check, close, computer, crown, error, globe, left, people, person, right, share, shop, star, word }).map(([name, xml]) => [name, svg(xml)]));
+export const icons = Object.fromEntries(Object.entries({ add, check, close, computer, crown, error, globe, left, people, person, right, share, shop, star, trophy, word }).map(([name, xml]) => [name, svg(xml)]));

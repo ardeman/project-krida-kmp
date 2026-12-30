@@ -168,7 +168,7 @@ function siteMayUse(request: Request, path: string): boolean {
   if (path === "/v1/me") return method === "GET" || method === "PATCH";
   if (path === "/v1/plus") return method === "GET";
   return ["/v1/merch", "/v1/auth/exchange", "/v1/auth/signout", "/v1/invites"].includes(path) ||
-    ["/v1/progress", "/v1/cosmetics", "/v1/friends", "/v1/ranked"].some((p) => path === p || path.startsWith(p + "/"));
+    ["/v1/progress", "/v1/cosmetics", "/v1/friends", "/v1/ranked", "/v1/cups"].some((p) => path === p || path.startsWith(p + "/"));
 }
 
 async function serve(request: Request, env: Env, url: URL): Promise<Response> {

@@ -649,7 +649,7 @@ becomes `winner_user_id`. When the field is finished, both kinds credit 50/25/10
 merch redirect with a single-use code in the URL fragment. PKCE exchange is unchanged.
 `play=id|en` does the same for the browser game (`/main/`, `/en/play/`), and the site
 (`https://krida.ardeman.com`) may call these from the browser: `GET` and `PATCH /v1/me` (not `DELETE`), `GET /v1/plus`, `/v1/progress*`,
-`/v1/cosmetics*`, `/v1/friends*`, `/v1/invites`, `/v1/ranked*`, `/v1/merch`, exchange and sign-out.
+`/v1/cosmetics*`, `/v1/friends*`, `/v1/invites`, `/v1/ranked*`, `/v1/cups*`, `/v1/merch`, exchange and sign-out.
 The Apple start route does the same for the website; Apple's user id is the app's when the
 Services ID is grouped under the app's App ID, so it is the same account.
 Bearer `GET /v1/merch` returns `{enabled,prices,balance,orders}` without shipping details.

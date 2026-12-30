@@ -50,7 +50,8 @@ export async function load() {
     return null;
   }
   if (status !== 200) return known ?? {}; // Offline or slow: the session is still here.
-  const { user } = parse(body);
+  const { user, prizePoints } = parse(body);
+  tickets = prizePoints ?? 0;
   if (!DEV) localStorage.setItem(USER_KEY, JSON.stringify(user));
   return user;
 }
@@ -69,6 +70,9 @@ export async function save(name, avatar) {
   if (!DEV) localStorage.setItem(USER_KEY, JSON.stringify(answer.user));
   return { user: answer.user };
 }
+
+/** Prize tickets from weekly cups. */
+export let tickets = 0;
 
 /** Plus is on, but its payment failed and has to be renewed. */
 export let grace = false;

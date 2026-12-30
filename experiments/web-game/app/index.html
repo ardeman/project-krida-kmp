@@ -46,6 +46,7 @@
           </div>
           <button type="button" class="round" id="to-account"><span id="account-face" class="face"></span></button>
         </header>
+        <button type="button" id="cup-strip" hidden></button>
         <section id="game" aria-labelledby="menu-title">
           <div class="front">
             <div class="top">
@@ -96,6 +97,13 @@
           <div><h2 id="panel-title"></h2><p><span class="icon globe"></span><span id="panel-note"></span></p></div>
         </header>
         <div id="panel-body"></div>
+      </section>
+      <section class="frame" id="cups" aria-labelledby="cups-title" hidden>
+        <header class="place">
+          <button type="button" class="round" id="cups-back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg></button>
+          <div><h2 id="cups-title"></h2><p><span class="icon globe"></span><span id="cups-note"></span></p></div>
+        </header>
+        <div class="cards" id="cups-body"></div>
       </section>
       <section class="frame" id="profile" aria-labelledby="profile-title" hidden>
         <header class="place">

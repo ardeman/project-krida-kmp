@@ -70,6 +70,13 @@ export const claim = (mission) => act("progressDue", (p) => p.claim(mission, tod
 export const buy = (item) => act("cosmeticsDue", (p) => p.buy(item));
 export const equip = (item) => act("cosmeticsDue", (p) => p.equip(item));
 
+/** The relay changed the balance by itself: fetches it. */
+export function pull() {
+  if (!id) return;
+  change((_, saved) => { saved.progressDue = true; });
+  sync();
+}
+
 /** Fetches, sends what waits, then syncs. One tab at a time; a failure waits for the next call. */
 export async function sync() {
   if (!id) return;

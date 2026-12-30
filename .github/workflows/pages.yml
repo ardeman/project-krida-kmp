@@ -42,6 +42,7 @@ on:
       - "androidApp/src/main/res/drawable/ic_share.xml"
       - "androidApp/src/main/res/drawable/ic_shopping_bag.xml"
       - "androidApp/src/main/res/drawable/ic_star.xml"
+      - "androidApp/src/main/res/drawable/ic_trophy.xml"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

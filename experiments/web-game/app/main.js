@@ -1,4 +1,4 @@
-import { rankedReport, WebHost, WebKrida, WebLocal, WebRoom } from "@rules";
+import { cupReport, rankedReport, WebHost, WebKrida, WebLocal, WebRoom } from "@rules";
 import { FULL, HOST_GONE, NO_ROOM, OFFLINE, RelaySocket, Search } from "./relay.js";
 import { Die, paintRing, THROW_MS } from "./dice.js";
 import { bubble, buildEmotes, face, paintFace, qrSvg } from "./people.js";
@@ -6,6 +6,7 @@ import { make, text } from "./dom.js";
 import { Loading } from "./loading.js";
 import { t } from "./strings.js";
 import * as account from "./account.js";
+import * as cups from "./cups.js";
 import * as audio from "./audio.js";
 import * as gl from "./gl.js";
 import { gameOf, games } from "./games/index.js";
@@ -29,7 +30,8 @@ const GAME_KEY = "krida.game", MODE_KEY = "krida.mode", LEVEL_KEY = "krida.level
 const optionsKey = () => `krida.${game.id}.options`;
 const LEVELS = ["EASY", "NORMAL", "HARD"];
 const SEAT_AGE_MS = 60 * 60_000; // As SavedRoom.MAX_AGE_MS in shared/.
-const CARDS = ["gate", "menu", "panel", "profile", "join", "room", "dice", "result"];
+const CUP_WAIT_MS = 3000;
+const CARDS = ["gate", "menu", "panel", "cups", "profile", "join", "room", "dice", "result"];
 
 const rules = WebKrida.getInstance();
 const $ = (id) => document.getElementById(id);
@@ -98,7 +100,7 @@ const texts = {
   "to-menu": t.menu, again: t.replay, "rules-title": t.rules, "rules-close": t.close,
 };
 for (const [id, words] of Object.entries(texts)) $(id).textContent = words;
-for (const [id, words] of [["back", t.back], ["panel-back", t.panelBack], ["profile-back", t.panelBack], ["help", t.rules], ["sound", t.sound], ["hint", t.hint], ["emote", t.emote], ["autopilot", t.autopilot], ["qr", t.qr], ["join-cancel", t.panelBack], ["friends-back", t.panelBack], ["ranks", text("room_ranked")], ["code", text("nearby_code")],
+for (const [id, words] of [["back", t.back], ["panel-back", t.panelBack], ["profile-back", t.panelBack], ["cups-back", t.panelBack], ["help", t.rules], ["sound", t.sound], ["hint", t.hint], ["emote", t.emote], ["autopilot", t.autopilot], ["qr", t.qr], ["join-cancel", t.panelBack], ["friends-back", t.panelBack], ["ranks", text("room_ranked")], ["code", text("nearby_code")],
   ["to-shop", text("shop_open")], ["to-account", text("account_title")], ["prev-game", text("menu_prev_game")], ["next-game", text("menu_next_game")]]) $(id).setAttribute("aria-label", words);
 for (const [id, icon] of [["wordmark", "word"], ["to-shop", "shop"], ["prev-game", "left"], ["next-game", "right"]]) $(id).innerHTML = icons[icon];
 for (const el of document.querySelectorAll(".place .globe")) el.innerHTML = icons.globe;
@@ -277,6 +279,8 @@ function card(name) {
   if (name !== "dice") { die.stop(); clearTimeout(calling); }
   if (name !== "panel") panel.close();
   if (name !== "profile") profile.close();
+  if (name !== "cups") cups.close();
+  cups.strip(name === "menu" && member(), openCups);
   if (name !== "room") loading.stop();
   paintInvite();
 }
@@ -523,8 +527,8 @@ function finish() {
   $("result-score").replaceChildren(...(view.score ? [view.score()] : []));
   $("result-places").replaceChildren(...(view.score || places.length < 3 ? [] : places.map((place, seat) => ({ place, seat })).sort((a, b) => a.place - b.place).map(({ place, seat }) =>
     make("li", {}, make("b", { textContent: place }), face(avatarOf(seat), link.frameOf(seat)), make("span", { textContent: nameOf(seat) }), make("small", { textContent: view.best?.(seat) ?? "" })))));
-  $("result-note").textContent = !room || room.host ? "" : room.over || !link.connected ? t.lost : t.waitAgain;
-  $("again").hidden = !!room && !room.host;
+  $("result-note").textContent = !room || room.host ? "" : room.over || !link.connected ? t.lost : room.cup ? "" : t.waitAgain;
+  $("again").hidden = !!room && (!room.host || !!room.cup); // A cup table is played once.
   $("to-menu").textContent = room ? t.leaveRoom : t.menu;
 }
 
@@ -535,6 +539,7 @@ function reward(won, places) {
     $("result-reward").textContent = [`+${got.xp} XP`, got.stars && `+${got.stars} ★`, got.missionReady && text("progress_mission_chip", rules.missionStars),
       got.level && text("progress_level_up", got.level)].filter(Boolean).join(" · ");
   }
+  if (room?.cup) reportCup(room, cupReport(game.id, link.me, places));
   if (room?.ranked) report(room, rankedReport(game.id, room.code, link.me, places));
 }
 
@@ -555,6 +560,23 @@ async function report(here, body) {
     if (status !== "pending") break;
   }
   say(text("ranked_not_counted"));
+}
+
+/** Tells the relay who won a cup table, until every seat has said the same. */
+async function reportCup(here, body) {
+  if (here.reported) return;
+  here.reported = true;
+  saveSeat(here);
+  const game = run;
+  const say = (words) => { if (run === game && table?.finished) $("result-ranked").textContent = words; };
+  say(text("cups_match_pending"));
+  for (let i = 0; i < REPORTS; i++) {
+    if (i) await new Promise((done) => setTimeout(done, REPORT_MS));
+    const answer = await account.call("POST", `/v1/cups/matches/${encodeURIComponent(here.cup.matchId)}/report`, body);
+    const { status, winnerId } = answer.status === 200 ? JSON.parse(answer.body) : { status: "pending" };
+    if (status === "void") return say(text("cups_match_void"));
+    if (status === "done") return say(text(winnerId === user?.id ? "cups_match_win" : "cups_match_loss"));
+  }
 }
 
 // —— Dice-off ——
@@ -600,7 +622,7 @@ const savedSeat = () => {
 /** Keeps a guest's seat for a reload, and what the lobby said about the room. */
 function saveSeat(here) {
   if (here.host || !here.link?.token) return;
-  localStorage.setItem(SEAT_KEY, JSON.stringify({ code: here.code, token: here.link.token, at: Date.now(), ranked: here.ranked, reported: here.reported }));
+  localStorage.setItem(SEAT_KEY, JSON.stringify({ code: here.code, token: here.link.token, at: Date.now(), ranked: here.ranked, reported: here.reported, cup: here.cup }));
 }
 
 const CODE_LETTERS = 6;
@@ -646,9 +668,9 @@ function paintCode() {
   $("join-hint").textContent = valid ? "" : code.length < CODE_LETTERS ? text("online_join_needs_code") : t.badCode;
 }
 
-function joinRoom(code, name, reservation = "", inviteId = null) {
+function joinRoom(code, name, reservation = "", inviteId = null, cup = null) {
   const saved = savedSeat(), seat = saved?.code === code ? saved : null;
-  const here = room = { code, name, socket: null, link: null, ticker: 0, lostAt: 0, over: false, ranked: !!seat?.ranked, reported: !!seat?.reported };
+  const here = room = { code, name, socket: null, link: null, ticker: 0, lostAt: 0, over: false, ranked: !!seat?.ranked, reported: !!seat?.reported, cup: cup ?? seat?.cup };
   const mine = (run) => (...args) => { if (room === here) run(...args); };
   here.link = new WebRoom(name, APPLE, seat?.token ?? null, myAvatar(), myLoadout(), inviteId,
     (bytes) => here.socket.send(bytes), mine(onRoomEvent));
@@ -666,19 +688,28 @@ function joinRoom(code, name, reservation = "", inviteId = null) {
   showStatus(t.connecting, "");
 }
 
-/** Opens a room with this page as its host. [found]: a room the player search asked for. */
-function hostRoom(code = rules.newRoom(), found = null) {
+/** Sits down at a cup's table: a private room with the standard rules, for the players the relay drew. */
+function playCup(cup) {
+  audio.startAudio();
+  if (game.id !== cup.game) { game = gameOf(cup.game); buildMenu(); }
+  if (cup.role === "host") hostRoom(cup.code, null, cup); else joinRoom(cup.code, user.name || t.player, "", null, cup);
+}
+
+/** Opens a room with this page as its host. [found]: a room the player search asked for; [cup]: a cup's table. */
+function hostRoom(code = rules.newRoom(), found = null, cup = null) {
   if (!member()) return showGate();
-  const name = user.name || t.player, seats = found?.seats ?? options.players;
-  const here = room = { code, name, host: true, found, seats, socket: null, link: null, ticker: 0, lostAt: 0, over: false, open: false, ranked: options.ranked, reported: false, sent: new Map() };
+  const name = user.name || t.player, seats = cup?.seats ?? found?.seats ?? options.players;
+  const here = room = { code, name, host: true, found, seats, socket: null, link: null, ticker: 0, lostAt: 0, over: false, open: false, ranked: !cup && options.ranked, reported: false, cup, sent: new Map() };
   const mine = (run) => (...args) => { if (room === here) run(...args); };
-  here.playing = found ? standard() : rulesFor(seats);
+  here.playing = found || cup ? standard() : rulesFor(seats);
   here.link = new WebHost(game.id, JSON.stringify(here.playing), seats, name, APPLE, myAvatar(), myLoadout(), code, here.ranked,
     (peer, bytes) => here.socket?.send(bytes, peer), mine(onHostEvent));
   here.link.playing = here.playing;
   here.link.onUpdate = mine(() => begin(here.link));
-  const key = here.key = crypto.randomUUID().replaceAll("-", "");
-  const isPublic = !found && options.publicRoom ? 1 : 0;
+  const kept = cup && `krida.table.${code}`; // A cup's code can't change, and the relay holds it for the key that opened it.
+  const key = here.key = kept && sessionStorage.getItem(kept) || crypto.randomUUID().replaceAll("-", "");
+  if (kept) sessionStorage.setItem(kept, key);
+  const isPublic = !found && !cup && options.publicRoom ? 1 : 0;
   let settle = 0;
   here.socket = new RelaySocket(`${relay}/v1/rooms/${code}?role=host&key=${key}&game=${game.id}&seats=${seats}&public=${isPublic}&ranked=${here.ranked ? 1 : 0}`, {
     open: mine(() => {
@@ -717,7 +748,7 @@ function showLobby() {
   if (room.found) return showStatus(t.found, t.foundDetail);
   const focused = document.activeElement?.id;
   const count = here.names().length, seats = Math.max(host ? room.seats : here.capacity, count), full = count >= seats;
-  const bots = !!host && seats > 2 && !room.ranked;
+  const bots = !!host && seats > 2 && !room.ranked && !room.cup;
   if (full) room.friends = null; // Nobody left to invite.
   const asking = !!room.friends;
   $("room").classList.remove("single");
@@ -730,7 +761,7 @@ function showLobby() {
   $("invite").hidden = !host;
   $("joined").hidden = !!host;
   if (host) {
-    $("room-kind").textContent = [text(options.publicRoom ? "room_public" : "room_private"), room.ranked && text("room_ranked")].filter(Boolean).join(" · ");
+    $("room-kind").textContent = [text(room.cup ? "cups_title" : options.publicRoom ? "room_public" : "room_private"), room.ranked && text("room_ranked")].filter(Boolean).join(" · ");
     if ($("room-code").dataset.code !== room.code) {
       $("room-code").dataset.code = room.code;
       $("room-code").replaceChildren(...letters(room.code));
@@ -746,7 +777,7 @@ function showLobby() {
   $("room-count").textContent = text("nearby_players_title", count, seats);
   $("room-playing").textContent = [game.lobby(here.playing ?? {}), !host && room.ranked && text("room_ranked")].filter(Boolean).join(" · ");
   $("room-hint").textContent = text(!host ? "nearby_hint_guest" : full ? "nearby_hint_full" : here.canStart ? "nearby_hint_empty_seats" : bots ? "nearby_hint_wait_or_computer" : "nearby_hint_wait");
-  $("ask").hidden = !host || full;
+  $("ask").hidden = !host || full || !!room.cup;
   $("room-start").hidden = !host;
   $("room-start").disabled = !here.canStart;
   $("room-quit").hidden = !!host;
@@ -1024,6 +1055,12 @@ function onRoomClosed(code) {
     room.over = true;
     return finish();
   }
+  if (code === NO_ROOM && room.cup && !table) { // Its host has yet to sit down.
+    const here = room;
+    shutRoom();
+    setTimeout(() => { if (room === here) joinRoom(here.code, here.name, "", null, here.cup); }, CUP_WAIT_MS);
+    return showStatus(t.connecting, text("cups_finding_table"));
+  }
   if (code === NO_ROOM) return failRoom(t.noRoom, t.noRoomDetail, { retry: true });
   if (code === FULL) return failRoom(t.full, t.fullDetail, { retry: true });
   if (code === OFFLINE) return failRoom(t.offline, t.offlineDetail, { retry: true });
@@ -1071,7 +1108,7 @@ let invited = null;
 
 /** Over the menus only, as in the apps. */
 function paintInvite() {
-  const menus = ["menu", "panel", "profile"].some((id) => !$(id).hidden);
+  const menus = ["menu", "panel", "cups", "profile"].some((id) => !$(id).hidden);
   $("invited").hidden = !invited || !menus;
   if (!invited) return;
   const { from, code, game, players, seats } = invited;
@@ -1182,6 +1219,16 @@ $("emote").onclick = () => showPicker($("emotes").hidden);
 $("to-progress").onclick = () => { panel.setGame(game.id); panel.open("progress", () => card("panel")); };
 $("to-shop").onclick = () => panel.open("shop", () => card("panel"));
 $("to-account").onclick = () => { card("profile"); profile.open(user, stars.player()?.frame, (saved) => { user = saved; paintPlayer(); }); };
+/** The cups, or cup [id] straight from the menu. */
+function openCups(id = "", checkIn = false) {
+  card("cups");
+  cups.open(playCup, id, checkIn);
+}
+panel.setCups(() => openCups());
+$("cups-back").onclick = () => {
+  if (cups.back()) return;
+  if (cups.fromStrip()) card("menu"); else panel.open("progress", () => card("panel"));
+};
 $("profile-back").onclick = () => { if (!profile.back()) card("menu"); };
 $("panel-back").onclick = () => { if (!panel.back()) card("menu"); };
 $("ask").onclick = askFriends;
@@ -1212,7 +1259,7 @@ $("join").onsubmit = (event) => {
 $("room-retry").onclick = () => {
   audio.startAudio();
   if (!room) return findPlayer();
-  if (room.host) hostRoom(); else joinRoom(room.code, room.name);
+  if (room.cup) playCup(room.cup); else if (room.host) hostRoom(); else joinRoom(room.code, room.name);
 };
 for (const id of ["room-leave", "room-back", "room-quit", "to-menu", "back"]) $(id).onclick = leaveTable;
 $("gate-room").onclick = () => openJoin(invite);
@@ -1222,7 +1269,7 @@ $("gate-check").onclick = async () => {
   await enter();
   $("gate-check").disabled = $("gate-out").disabled = false;
 };
-$("sign-out").onclick = $("gate-out").onclick = async () => { user = null; plus = false; invite = ""; stars.close(); inbox.stop(); history.replaceState(null, "", withRoom(null)); home(); await account.signOut(); };
+$("sign-out").onclick = $("gate-out").onclick = async () => { user = null; plus = false; invite = ""; cups.hideStrip(); stars.close(); inbox.stop(); history.replaceState(null, "", withRoom(null)); home(); await account.signOut(); };
 account.buttons($("gate"), () => invite, enter, (text) => { $("gate-error").textContent = text; });
 $("dice-throw").onclick = () => { audio.play("tap"); act(() => table.roll()); };
 $("sound").onclick = () => { audio.toggleMuted(); paintSound(); };

@@ -212,6 +212,13 @@ class WebPlayer(account: String, progress: String?, cosmetics: String?, outbox: 
     }
 }
 
+/** The report of a finished cup table (docs/protocol.md, "Cups"), as its JSON body. */
+@JsExport
+fun cupReport(game: String, mySeat: Int, places: IntArray): String {
+    val list = places.toList()
+    return """{"digest":"${Ranked.digest(game, list)}","mySeat":$mySeat,"humans":${list.size},"places":$list}"""
+}
+
 /** The ranked report of a finished game (docs/protocol.md, "Ranked rooms"), as its JSON body. */
 @JsExport
 fun rankedReport(game: String, room: String, mySeat: Int, places: IntArray): String {

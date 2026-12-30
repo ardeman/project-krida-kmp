@@ -12,8 +12,8 @@ people on one screen, and online as host or guest. Live since 2026-12-30 at `kri
   is under "Adding a game".
 - The menu is the apps' home: the wordmark, level, stars, shop and account on top, the game card with the
   board, arrows (or a swipe) and the buttons that start, then the play card; beside the game card when the
-  screen is wide. Icons and the wordmark are the Android files (`app/icons.js`). Differences: no "Nearby", ads,
-  cup strip or player counts. "Play on" is this device or online; on this device a tap turns a seat into a person,
+  screen is wide. Icons and the wordmark are the Android files (`app/icons.js`). Differences: no "Nearby", ads
+  or player counts. "Play on" is this device or online; on this device a tap turns a seat into a person,
   a computer or empty, as in the apps, except in Penyusup and Werewolf, where the others are all of one kind.
 - The room screens are the apps' too: finding a player or typing a code side by side, the waiting room with the
   code beside the seats (pawn colors, computers, friends to invite), and one card with the turning die for
@@ -23,7 +23,7 @@ people on one screen, and online as host or guest. Live since 2026-12-30 at `kri
   Editing (`app/profile-edit.js`) has the apps' name field and avatar picker; its small pictures stand still.
 - Progress, Ranks and Shop are the apps' too (`app/panel.js`): today beside the badges (`app/badges.js`) and the Plus
   statistics, and Krida Plus beside the items. Differences: Ranks has the ten games to pick from, beside the
-  standings when the screen is wide, and shows avatars and tiers; no cups, partner code or restore, and the Plus card says the
+  standings when the screen is wide, and shows avatars and tiers; no partner code or restore, and the Plus card says the
   subscription is managed in the app.
 - Upright phones get Congklak turned on its side, as in the apps; Urut has an upright layout.
 - The dice-off uses the shared `DieSketch`, so the die, its throw and landing are the apps'.
@@ -131,7 +131,12 @@ engines, and the build takes the texts from the Android string files (`@texts` i
   reported too. Every seat's place counts; a game with a computer in it is not rated. A guest without an account is asked to sign in.
 - Invites arrive while the page is in front, and show over the menus only.
 - The name and avatar can be changed here. The relay has to allow it for the site, so deploy it before the page.
-- Not here: cups, season history, and deleting the account, which stays in the apps because it can't be undone.
+- **Cups** (`app/cups.js`) are the apps': the strip in the menu, the list, one cup with its steps, prizes and
+  standings, and its tables. A drawn table opens by itself while the cup is on screen: the relay's host opens the
+  room with the given code, the guest keeps trying until it is there. It is a private room with standard rules and
+  no computers or rematch, and its result goes to the relay once. Differences: a browser sends no reminders, and
+  the Plus card in the list is the cup the player entered, if any.
+- Not here: deleting the account, which stays in the apps because it can't be undone.
 
 ## The way to the full app
 
@@ -139,7 +144,7 @@ The owner wants the browser to match the native apps (2026-12-30). The apps have
 34,000 lines per platform, so it goes in steps, each usable on its own:
 
 1. **Congklak table and online rooms**: built, see above.
-2. **Account layer**: built, see "Account". Open: whether anything replaces ad rewards, and cups.
+2. **Account layer**: built, see "Account". Open: whether anything replaces ad rewards.
 3. **Games with a flat or simple board**: gaple, perang kapal, balok, urut, kata. Rules and bots come
    from `shared/`; each needs its screen. One step at a time, see "Stage 3 in steps".
 4. **Games with a 3D board**: ular tangga, ludo: built, see above. `app/games/dice-board.js` is their scene and

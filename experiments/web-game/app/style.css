@@ -277,6 +277,34 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
 #friend-list .link { min-height: 44px; text-decoration: none; font-weight: 800; }
 #friend-list .quiet { color: var(--muted); }
 #friend-list .danger { color: #b3261e; }
+/* —— Cups —— */
+#cups .cards { max-height: none; grid-template-rows: minmax(0, 1fr); }
+#stage.tall #cups .cards { grid-template-rows: none; }
+.cup, .wait { align-self: start; max-height: 100%; gap: 8px; }
+.tall .cup { max-height: none; align-self: stretch; }
+.cup h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: 13px; font-weight: 800; color: var(--muted); }
+.cup h3:first-child { margin-top: 0; }
+.cup h3 span { padding: 4px 10px; border-radius: 12px; background: var(--chip); color: var(--accent); font-size: 12px; }
+.cup .name { font-size: 18px; font-weight: 900; line-height: 1.2; }
+.cup p { font-size: 14px; line-height: 1.35; }
+.cup p.ink { color: var(--ink); font-weight: 800; }
+.cup p.gold { color: var(--accent); font-weight: 800; }
+.cup p.small { font-size: 12px; }
+.cup a.secondary { display: grid; place-items: center; color: inherit; text-decoration: none; }
+.cup .row { margin-top: 6px; }
+.prizes { padding-left: 20px; }
+.prizes li { font-weight: 800; line-height: 1.6; }
+.cup .list .you { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.cup .list li { min-height: 44px; }
+.steps { display: flex; gap: 10px; list-style: none; padding: 0 0 8px; border-bottom: 1px solid var(--rim); color: var(--muted); }
+.steps li { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
+.steps i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--chip); font: 800 13px/1 Nunito, sans-serif; }
+.steps i svg { width: 16px; }
+.steps .done i, .steps [aria-current] i { background: var(--accent); color: var(--on-accent); }
+.steps [aria-current] b { color: var(--ink); }
+.steps b, .steps small { display: block; font-size: 13px; line-height: 1.3; }
+.steps small { font-size: 12px; }
+
 /* Editing: the name beside the avatar picker. */
 #edit-me { align-items: center; text-align: center; gap: 8px; }
 #edit-me::before, #edit-me::after { content: ""; flex: 1; margin-block: -4px; }
@@ -664,6 +692,20 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
 #to-account .face { width: 34px; height: 34px; background: none; color: inherit; }
 #to-account .face svg { fill: currentColor; stroke: none; }
 
+/* The cup to enter or play next. Wide, it is over the play card. */
+#cup-strip { display: flex; align-items: center; gap: 10px; min-width: 0; height: 50px; padding: 0 10px; border: 1px solid var(--rim); border-radius: 16px; background: var(--surface); box-shadow: var(--clay); text-align: left; }
+#cup-strip i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #f2b84b; color: #2b1d14; }
+#cup-strip i svg { width: 16px; }
+#cup-strip > span:not(.icon) { flex: 1; min-width: 0; }
+#cup-strip b, #cup-strip small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+#cup-strip b { font-size: 14px; font-weight: 800; }
+#cup-strip small { font-size: 12px; color: var(--muted); }
+#cup-strip em { flex: none; padding: 0 14px; border-radius: 15px; background: var(--accent); color: var(--on-accent); font: 800 13px/30px Nunito, sans-serif; }
+#cup-strip.hot { background: var(--accent); color: var(--on-accent); }
+#cup-strip.hot small { color: inherit; opacity: 0.85; }
+#cup-strip.hot em { background: var(--surface); color: var(--accent); }
+#stage.tall #menu:has(#cup-strip:not([hidden])) { grid-template-rows: auto auto auto minmax(0, max-content); }
+
 #game { --face: #8a5a2e; --edge: #6b4320; display: grid; height: clamp(190px, 32vh, 340px); padding-bottom: 6px; border-radius: 22px; background: var(--edge); color: #f3ddbe; touch-action: pan-y; }
 #game[data-game="ular_tangga"] { --face: #4f8a3b; --edge: #3b6a2b; }
 #game[data-game="ludo"] { --face: #3d6eb5; --edge: #2a5085; }
@@ -713,6 +755,8 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
 }
 #stage:not(.tall) #game { height: auto; }
 #stage:not(.tall) #play { grid-area: 1 / 2 / 3 / 3; align-self: center; max-height: 100%; }
+#stage:not(.tall) #cup-strip { grid-area: 1 / 2 / 2 / 3; }
+#stage:not(.tall) #menu:has(#cup-strip:not([hidden])) #play { grid-area: 2 / 2 / 3 / 3; align-self: stretch; }
 @media (max-width: 959px) and (orientation: landscape) {
   /* Too narrow for one row: the level and shop go under the name. */
   #mine { order: 1; flex: 1 0 100%; }
