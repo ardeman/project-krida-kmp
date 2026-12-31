@@ -151,7 +151,7 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
   position: absolute; inset: 0; width: min(1100px, 100%); margin: auto; display: flex; flex-direction: column; gap: 12px; overflow: auto;
   padding: max(16px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
 }
-.place { display: flex; flex: none; }
+.place { display: flex; flex: none; align-items: center; gap: 12px; }
 .place > div { min-width: 0; text-align: left; }
 .place h2 { font-size: 20px; font-weight: 900; line-height: 1.2; }
 .place p { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
@@ -760,14 +760,16 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
 .tile.empty { border: 1.5px dashed var(--rim); background: none; box-shadow: none; color: var(--muted); }
 .tile.empty .icon { background: none; color: inherit; border: 1.5px dashed var(--rim); }
 
-/* Wide: the play card beside the game, as on a phone on its side. */
+/* Wide: the play card beside the game, as on a phone on its side. Same width and side inset as the frames. */
 #stage:not(.tall) #menu {
-  width: min(1040px, 100%); height: min(100%, 580px); grid-template-columns: minmax(250px, 5fr) 7fr; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; column-gap: 20px;
+  width: min(1100px, 100%); height: min(100%, 580px); grid-template-columns: minmax(250px, 5fr) 7fr; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; column-gap: 14px;
+  padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right));
 }
-#stage:not(.tall) #game { height: auto; }
-#stage:not(.tall) #play { grid-area: 1 / 2 / 3 / 3; align-self: center; max-height: 100%; }
-#stage:not(.tall) #cup-strip { grid-area: 1 / 2 / 2 / 3; }
-#stage:not(.tall) #menu:has(#cup-strip:not([hidden])) #play { grid-area: 2 / 2 / 3 / 3; align-self: stretch; }
+#stage:not(.tall) #bar { grid-area: 1 / 1; }
+#stage:not(.tall) #game { grid-area: 2 / 1; height: auto; }
+#stage:not(.tall) #play { grid-area: 2 / 2; align-self: stretch; max-height: 100%; }
+#stage:not(.tall) #cup-strip { grid-area: 1 / 2; }
+#stage:not(.tall) :is(#profile, #join) { justify-content: safe center; }
 @media (max-width: 959px) and (orientation: landscape) {
   /* Too narrow for one row: the level and shop go under the name. */
   #mine { order: 1; flex: 1 0 100%; }
