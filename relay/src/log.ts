@@ -37,7 +37,9 @@ export function logError(where: string, error: unknown): void {
   const e = error instanceof Error ? error : new Error(String(error));
   // A JSON parse error quotes the text it could not read.
   const message = e instanceof SyntaxError ? e.message.replace(/["'`].*["'`]/s, "[input]") : e.message;
-  const stack = (e.stack ?? "").split("\n").filter((line) => /^\s*at /.test(line)).slice(0, 6).map((line) => line.trim());
+  // Tests load the Worker from a data URL, so one stack line can hold the whole bundle.
+  const stack = (e.stack ?? "").split("\n").filter((line) => /^\s*at /.test(line)).slice(0, 6)
+    .map((line) => line.trim().slice(0, 200));
   console.error(JSON.stringify({ event: "error", where, name: e.name, message: scrub(message), stack }));
 }
 

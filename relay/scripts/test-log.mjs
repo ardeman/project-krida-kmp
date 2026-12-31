@@ -42,6 +42,15 @@ test("a JSON error does not quote what the player sent", async () => {
   assert.doesNotMatch(JSON.stringify(line), /Budi|secret/);
 });
 
+test("a stack line stays short when the module was loaded from a data URL", async () => {
+  const error = new Error("no such table: users");
+  error.stack = `Error: no such table: users\n    at inviteStarsView (data:text/javascript;base64,${"A".repeat(5000)})`;
+  const [line] = await logged(() => logError("testers.inviteStars", error));
+  assert.equal(line.stack.length, 1);
+  assert.equal(line.stack[0].length, 200);
+  assert.match(line.stack[0], /^at inviteStarsView/);
+});
+
 test("anything thrown can be logged, and failures carry a status", async () => {
   const lines = await logged(() => { logError("a", undefined); logFailure("play verify", 503, "for budi@example.com"); });
   assert.equal(lines[0].message, "undefined");
