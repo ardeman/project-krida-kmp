@@ -909,7 +909,9 @@ are never added to the store money.
 
 A page of its own (`/dashboard/user/`, `/en/dashboard/users/`), linked from the Dashboard, lists
 registered players for the owner only: name, sign-in method, joined, last active, Plus, and the phone
-model, OS and app version. It has search and filters, and the relay answers 50 players at a time. The
+model, OS and app version. Android codes such as `25053PC47G` show as the shop name (Poco F7) when
+Google's device list gives exactly one; a code shared by two phones stays as the phone sent it.
+It has search and filters, and the relay answers 50 players at a time. The
 Dashboard itself stays totals only. The apps send the phone details only while signed in; they are
 kept with the session and deleted with it.
 Players without an account are listed too, with the games each player has played (owner, 2026-12-27;

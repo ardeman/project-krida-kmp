@@ -815,9 +815,11 @@ merch points (`{cup, place, points, field, sharedIp}`). `POST /v1/testers/merch`
 `{id, status: "shipped" | "cancelled"}` (owner, step-up) closes one; a cancel refunds.
 `X-Krida-Device` on `GET /v1/me` is optional: `platform;model;os;app`, printable ASCII, for example
 `android;Google Pixel 9a;16;1.0.22` or `ios;iPhone18,3;27.2.1;1.0.22`. The relay keeps it on the
-session (Apple identifiers as shop names, `relay/src/apple-models.ts`; Android emulator build names
-as "Android Emulator"; an Apple identifier ending in " Simulator" as "iPhone Simulator" or "iPad
-Simulator"), so it goes with sign-out, expiry and account deletion. A missing or malformed header changes nothing. Any signed-in
+session (Apple identifiers as shop names, `relay/src/apple-models.ts`; Android model codes as shop
+names when Google Play's device list gives exactly one, `relay/src/android-models.ts`; Android
+emulator build names as "Android Emulator"; an Apple identifier ending in " Simulator" as "iPhone
+Simulator" or "iPad Simulator"), so it goes with sign-out, expiry and account deletion. The owner's
+list shows the same shop names for phones stored before that. A missing or malformed header changes nothing. Any signed-in
 request from a session with no platform yet stores just that, read from the app's `User-Agent` (`okhttp/…` or
 `Krida/… CFNetwork/…`). The browser game asks `GET /v1/me?from=play` instead: the relay then stores platform
 `web`, the browser's name as the model and the system's name, both read from `User-Agent`, without versions.

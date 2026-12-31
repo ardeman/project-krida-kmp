@@ -6,6 +6,7 @@
 import { defaultMix, resolvedAvatar, shownAvatar } from "./avatar";
 import type { Presence } from "./inbox";
 import { gamesOfProgress, parseGames } from "./installs";
+import { ANDROID_MODELS } from "./android-models";
 import { APPLE_MODELS } from "./apple-models";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -24,8 +25,40 @@ export interface Device {
 const EMULATORS = ["Android Emulator", "iPhone Simulator", "iPad Simulator"];
 
 /** An emulator's build name, such as "Google sdk_gphone64_arm64", says nothing to a reader. */
+function emulatorName(model: string): boolean {
+  return /\bsdk_g?(phone|tablet)|\bAndroid SDK built for\b/i.test(model);
+}
+
+/**
+ * A phone's own code as the shop name, when Google's list knows exactly one.
+ * The app sends the maker and `Build.MODEL`, such as "Xiaomi 25053PC47G" or "OnePlus8Pro".
+ */
+function shopModel(model: string): string | undefined {
+  const direct = ANDROID_MODELS[model];
+  if (direct) return direct;
+  const space = model.indexOf(" ");
+  if (space <= 0) return undefined;
+  const rest = model.slice(space + 1);
+  if (ANDROID_MODELS[rest]) return ANDROID_MODELS[rest];
+  const last = rest.slice(rest.lastIndexOf(" ") + 1);
+  return last !== rest && last.length >= 4 && /[0-9]/.test(last) ? ANDROID_MODELS[last] : undefined;
+}
+
+/** The name the owner's list shows: an emulator as one, an Android code as its shop name. */
 function readableModel(model: string): string {
-  return /\bsdk_g?(phone|tablet)|\bAndroid SDK built for\b/i.test(model) ? "Android Emulator" : model;
+  return emulatorName(model) ? "Android Emulator" : shopModel(model) ?? model;
+}
+
+/** Stored model strings whose shop name contains `q`, for phones saved before the list translated them. */
+async function codedModelsNamed(db: D1Database, q: string): Promise<string[]> {
+  const needle = q.toLowerCase();
+  const rows = await db.prepare(
+    "SELECT DISTINCT model FROM sessions WHERE model IS NOT NULL UNION SELECT DISTINCT model FROM installs WHERE model IS NOT NULL",
+  ).all<{ model: string }>();
+  return (rows.results ?? []).map((row) => row.model).filter((model) => {
+    const shown = readableModel(model);
+    return shown !== model && shown.toLowerCase().includes(needle) && !model.toLowerCase().includes(needle);
+  });
 }
 
 /** Apple's identifier as a shop name; a simulator ("iPhone18,3 Simulator") only as what it is. */
@@ -174,7 +207,9 @@ export async function usersPage(db: D1Database, input: Record<string, unknown>, 
     const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
     // The page shows the first four characters of an app's id, to tell them apart.
     const tag = /^[0-9a-f]{4}$/i.test(q);
-    where.push(`(u.name LIKE ? ESCAPE '\\' OR COALESCE(u.i_model, d.model) LIKE ? ESCAPE '\\'${tag ? " OR (u.provider = 'none' AND u.id LIKE ?)" : ""})`);
+    const coded = await codedModelsNamed(db, q);
+    const named = coded.length ? ` OR COALESCE(u.i_model, d.model) IN (${coded.map((model) => `'${model.replace(/'/g, "''")}'`).join(", ")})` : "";
+    where.push(`(u.name LIKE ? ESCAPE '\\' OR COALESCE(u.i_model, d.model) LIKE ? ESCAPE '\\'${named}${tag ? " OR (u.provider = 'none' AND u.id LIKE ?)" : ""})`);
     args.push(like, like, ...(tag ? [`${q}%`] : []));
     phone = true;
   }

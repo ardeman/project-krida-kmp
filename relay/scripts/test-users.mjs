@@ -57,6 +57,9 @@ async function database() {
 test("the device header is read strictly", () => {
   assert.deepEqual(parseDevice("ios;iPhone18,3;27.2.1;1.0.22"), { platform: "ios", model: "iPhone 17", os: "27.2.1", app: "1.0.22" });
   assert.deepEqual(parseDevice("android;Google Pixel 9a;16;1.0.22-debug"), { platform: "android", model: "Google Pixel 9a", os: "16", app: "1.0.22-debug" });
+  assert.equal(parseDevice("android;Xiaomi 25053PC47G;16;1.0.25").model, "Poco F7");
+  assert.equal(parseDevice("android;OnePlus8Pro;11;1.0.26").model, "OnePlus 8 Pro");
+  assert.equal(parseDevice("android;Unknown ZX-1;16;1.0.25").model, "Unknown ZX-1");
   assert.equal(parseDevice("ios;iPhone99,1;30.0;2.0").model, "iPhone99,1");
   for (const model of ["Google sdk_gphone64_arm64", "Google sdk_gphone16k_arm64", "Google sdk_gtablet_arm64", "Google Android SDK built for x86"]) {
     assert.equal(parseDevice(`android;${model};16;1.0.24`).model, "Android Emulator", model);
@@ -359,6 +362,19 @@ test("an emulator stored under its build name reads as one", async () => {
   raw.prepare("INSERT INTO users (id,name,provider,created_at) VALUES ('e','Eka','google',?)").run(NOW);
   raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at,platform,model) VALUES ('e1','e',?,'android','Google sdk_gphone64_arm64')").run(NOW);
   assert.equal((await usersPage(db, { platform: "test" }, NOW)).users[0].model, "Android Emulator");
+});
+
+test("a stored Android code reads as the shop name, and search finds that name", async () => {
+  const { raw, db } = await database();
+  raw.prepare("INSERT INTO users (id,name,provider,created_at) VALUES ('x','Xia','google',?)").run(NOW);
+  raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at,platform,model,os,app) VALUES ('x1','x',?,'android','Xiaomi 25053PC47G','16','1.0.25')").run(NOW);
+  raw.prepare("INSERT INTO users (id,name,provider,created_at) VALUES ('o','Ona','google',?)").run(NOW - 1);
+  raw.prepare("INSERT INTO sessions (token_hash,user_id,created_at,platform,model,os,app) VALUES ('o1','o',?,'android','OnePlus8Pro','11','1.0.26')").run(NOW);
+  const page = await usersPage(db, {}, NOW);
+  assert.deepEqual(page.users.map((u) => [u.name, u.model]), [["Xia", "Poco F7"], ["Ona", "OnePlus 8 Pro"]]);
+  assert.deepEqual((await usersPage(db, { q: "poco" }, NOW)).users.map((u) => u.name), ["Xia"]);
+  assert.deepEqual((await usersPage(db, { q: "25053" }, NOW)).users.map((u) => u.name), ["Xia"]);
+  assert.deepEqual((await usersPage(db, { q: "8 Pro" }, NOW)).users.map((u) => u.name), ["Ona"]);
 });
 
 test("each player comes with the avatar the app shows", async () => {
