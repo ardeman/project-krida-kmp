@@ -17,6 +17,7 @@ class WerewolfTable: ObservableObject {
     /// Filled link dots (0–4) per seat in Nearby / Online; empty when this phone only.
     @Published fileprivate(set) var linkBySeat: [Int: Int] = [:]
     @Published fileprivate(set) var emotes: [EmoteEvent] = []
+    @Published fileprivate(set) var points: [PointEvent] = []
     @Published fileprivate(set) var claims: [ClaimEvent] = []
     private(set) var latest: WerewolfState
     var onUpdate: ((WerewolfUpdate) -> Void)?
@@ -63,6 +64,11 @@ class WerewolfTable: ObservableObject {
         emotes = emotes.plusEmote(seat: seat, id: id)
     }
 
+    fileprivate func showPoint(seat: Int, spot: Int) {
+        guard active else { return }
+        points = points.plusPoint(seat: seat, spot: spot)
+    }
+
     fileprivate func showClaim(seat: Int, id: String, target: KotlinInt?) {
         guard active else { return }
         claims = claims.plusClaim(seat: seat, id: id, target: target?.intValue)
@@ -86,8 +92,9 @@ class WerewolfTable: ObservableObject {
     /// One bot discussion claim when phase is DISCUSS; false when none spoke. Host only.
     @discardableResult func stepDiscussClaim() -> Bool { false }
     func restart() {}
-    func leave() { active = false; onUpdate = nil; emotes = []; claims = [] }
+    func leave() { active = false; onUpdate = nil; emotes = []; points = []; claims = [] }
     func sendEmote(_ id: String) {}
+    func sendPoint(_ spot: Int) {}
     func sendClaim(_ id: String, target: Int? = nil) {}
 }
 
@@ -146,6 +153,7 @@ final class WerewolfHostTable: WerewolfTable {
             self.deliver(pass?.board(state: state) ?? Self.view(state, mySeat), seq: session.seq)
         }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         session.onClaim = { [weak self] seat, id, target in
             self?.showClaim(seat: seat.intValue, id: id, target: target)
         }
@@ -231,6 +239,11 @@ final class WerewolfHostTable: WerewolfTable {
         _ = session.sendEmote(seat: Int32(seat), id: id)
     }
 
+    override func sendPoint(_ spot: Int) {
+        guard active, canEmote else { return }
+        _ = session.sendPoint(seat: Int32(seat), spot: Int32(spot))
+    }
+
     override func sendClaim(_ id: String, target: Int? = nil) {
         guard active else { return }
         let t = target.map { KotlinInt(int: Int32($0)) }
@@ -240,7 +253,7 @@ final class WerewolfHostTable: WerewolfTable {
     override func restart() {
         guard active, let full = session.state, WerewolfGame.shared.isFinished(state: full) else { return }
         claims = []
-        emotes = []
+        emotes = []; points = []
         pass?.reset()
         session.restart()
     }
@@ -319,6 +332,7 @@ final class WerewolfGuestTable: WerewolfTable {
         session.onInvalid = { [weak self] _ in self?.notice = String(localized: "Move refused", bundle: .app) }
         session.onDisconnected = { [weak self] in self?.away.hostLost() }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         session.onClaim = { [weak self] seat, id, target in
             self?.showClaim(seat: seat.intValue, id: id, target: target)
         }
@@ -350,6 +364,10 @@ final class WerewolfGuestTable: WerewolfTable {
 
     override func sendEmote(_ id: String) {
         if active { session.sendEmote(id: id) }
+    }
+
+    override func sendPoint(_ spot: Int) {
+        if active { session.sendPoint(spot: Int32(spot)) }
     }
 
     override func sendClaim(_ id: String, target: Int? = nil) {

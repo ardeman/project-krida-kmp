@@ -21,6 +21,7 @@ class CongklakTable: ObservableObject {
     @Published fileprivate(set) var linkBySeat: [Int: Int] = [:]
     /// Latest preset reaction to show as a bubble; nil when none is up.
     @Published fileprivate(set) var emotes: [EmoteEvent] = []
+    @Published fileprivate(set) var points: [PointEvent] = []
 
     /// The computer's difficulty, shown next to its name; nil without a computer player.
     fileprivate(set) var botLevel: String?
@@ -58,18 +59,24 @@ class CongklakTable: ObservableObject {
         emotes = emotes.plusEmote(seat: seat, id: id)
     }
 
+    fileprivate func showPoint(seat: Int, spot: Int) {
+        guard active else { return }
+        points = points.plusPoint(seat: seat, spot: spot)
+    }
+
     /// Sow from `hole` for `seat`. Returns false when nothing was sent.
     func play(seat: Int32, hole: Int32) -> Bool { false }
     func restart() {}
     func leave() {
         active = false
         onUpdate = nil
-        emotes = []
+        emotes = []; points = []
     }
     /// Lets a computer player move if it is its turn. Called once the board is idle.
     func stepBot() {}
     /// Sends a preset reaction from this device's seat. No-op when `canEmote` is false.
     func sendEmote(_ id: String) {}
+    func sendPoint(_ spot: Int) {}
 }
 
 /// The authoritative table: pass-and-play, vs computer (no transport peers) or hosting a BLE room.
@@ -105,6 +112,7 @@ final class HostTable: CongklakTable {
             self.deliver(state, seat: fresh ? session.lastSeat?.int32Value : nil, move: fresh ? session.lastMove : nil)
         }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         if let state = session.state { deliver(state, seat: nil, move: nil) }
         if !(transport is LocalTransport) {
             // Counts down a dropped guest's wait, then lets the computer play that seat.
@@ -148,6 +156,11 @@ final class HostTable: CongklakTable {
     override func sendEmote(_ id: String) {
         guard active, canEmote, let seat else { return }
         _ = session.sendEmote(seat: seat, id: id)
+    }
+
+    override func sendPoint(_ spot: Int) {
+        guard active, canEmote, let seat else { return }
+        _ = session.sendPoint(seat: seat, spot: Int32(spot))
     }
 
     override func leave() {
@@ -208,6 +221,7 @@ final class GuestTable: CongklakTable {
         }
         session.onDisconnected = { [weak self] in self?.away.hostLost() }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         if let state = session.state { deliver(state, seat: nil, move: nil) }
         // The host's and other guests' waits; past the host's wait the game is over ("host left").
         ticker = SecondTicker { [weak self] in
@@ -237,6 +251,10 @@ final class GuestTable: CongklakTable {
 
     override func sendEmote(_ id: String) {
         if active { session.sendEmote(id: id) }
+    }
+
+    override func sendPoint(_ spot: Int) {
+        if active { session.sendPoint(spot: Int32(spot)) }
     }
 
     override func leave() {

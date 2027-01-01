@@ -4,6 +4,7 @@ import * as audio from "../audio.js";
 import { make, text } from "../dom.js";
 import * as gl from "../gl.js";
 import * as stars from "../stars.js";
+import { eventIn, nearest } from "../points.js";
 import { DiceBoard } from "./dice-board.js";
 import { chips, DiceTable, unusual } from "./dice-table.js";
 
@@ -113,14 +114,25 @@ class Ludo extends DiceTable {
     ui.act(() => ui.table.move(pawn));
   }
 
-  /** Moves the pawn nearest to the finger. */
-  tap({ clientX, clientY }) {
-    const { left, top } = this.ui.stage.getBoundingClientRect(), { turn } = this.ui.table;
+  /** Moves the pawn nearest to the finger. A tap that is not a move points at the nearest cell. */
+  tap(event) {
+    const { turn } = this.ui.table, [x, y] = eventIn(event);
     const near = this.legal.map((pawn) => {
-      const [x, y] = this.board.project(this.board.at(keyOf(turn, pawn)));
-      return [Math.hypot(x + left - clientX, y + top - clientY), pawn];
+      const [px, py] = this.board.project(this.board.at(keyOf(turn, pawn)));
+      return [Math.hypot(px - x, py - y), pawn];
     }).sort((a, b) => a[0] - b[0])[0];
-    if (near?.[0] <= REACH_PX) this.pick(near[1]);
+    if (near?.[0] <= REACH_PX) return this.pick(near[1]);
+    if (!this.ui.canPoint) return;
+    const cells = [...Array(shapes.grid * shapes.grid).keys()].map((spot) => this.at(spot));
+    const reach = cells[0] && cells[1] ? Math.hypot(cells[1][0] - cells[0][0], cells[1][1] - cells[0][1]) * 0.7 : REACH_PX;
+    const spot = nearest(cells, x, y, reach);
+    if (spot >= 0) this.ui.point(spot);
+  }
+
+  at(spot) {
+    if (spot < 0 || spot >= shapes.grid * shapes.grid || !this.board.size) return null;
+    const [cx, cz] = shapes.cell(spot);
+    return this.board.project([cx, shapes.top, cz]);
   }
 
   paintPicks() {

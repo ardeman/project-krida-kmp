@@ -84,6 +84,8 @@ class GapleRenderer(textureView: TextureView) : VoxelStage(textureView, GapleGlb
     private var pulseTime = 0f
     /** Your hand tiles on the near rim: tile + world centre, for taps. */
     private var handAt: List<Pair<GapleTile, FloatArray>> = emptyList()
+    /** Public line tiles, in line order, for pointing at a placed tile. */
+    private var lineAt: List<FloatArray?> = emptyList()
     private var playableHand: Set<GapleTile> = emptySet()
     private var pickingHand: GapleTile? = null
     private var handViewer = 0
@@ -151,11 +153,13 @@ class GapleRenderer(textureView: TextureView) : VoxelStage(textureView, GapleGlb
         flight = null
         val shown = BooleanArray(tiles.size)
         val layout = GapleBoard.layout(state.line, state.origin)
+        val mats = arrayOfNulls<FloatArray>(state.line.size)
         state.line.forEachIndexed { i, placed ->
             val tile = GapleTile(min(placed.left, placed.right), max(placed.left, placed.right))
             val index = GapleGame.SET.indexOf(tile)
             if (index < 0) return@forEachIndexed
             val m = GapleScene.tileMatrix(tile, placed, layout.tiles[i])
+            mats[i] = m
             setTransform(tiles[index], m)
             shown[index] = true
             if (animate && i == lastIndex(state) && state.lastSeat != null) {
@@ -164,6 +168,7 @@ class GapleRenderer(textureView: TextureView) : VoxelStage(textureView, GapleGlb
                 setTransform(tiles[index], moved(m, from[0], 1.5f, from[2]))
             }
         }
+        lineAt = mats.toList()
         // Hands on the rim: yours face up; others face down (face up at a round end).
         var b = 0
         val mine = state.hands.getOrNull(viewer).orEmpty()
@@ -320,6 +325,30 @@ class GapleRenderer(textureView: TextureView) : VoxelStage(textureView, GapleGlb
             }
         }
         invalidate()
+    }
+
+    /** Screen centre of public line tile [index], or null when that tile is not on the table. */
+    fun lineTileOnScreen(index: Int): FloatArray? {
+        val m = lineAt.getOrNull(index) ?: return null
+        val h = GapleScene.TILE_H
+        val p = project(m[12], m[13] + h, m[14])
+        return floatArrayOf(p[0] + shiftX, p[1] + shiftY)
+    }
+
+    /** Line index of the public tile under ([x], [y]), or null. Hands are never picked here. */
+    fun lineTileAt(x: Float, y: Float, reach: Float): Int? {
+        if (width <= 1 || lineAt.isEmpty()) return null
+        var best: Int? = null
+        var bestD = reach
+        for (i in lineAt.indices) {
+            val m = lineAt[i] ?: continue
+            val d = distToFace(m, x, y)
+            if (d < bestD) {
+                bestD = d
+                best = i
+            }
+        }
+        return best
     }
 
     /** Screen point of [end]'s ring (0 left, 1 right), or null when that end is not highlighted. */

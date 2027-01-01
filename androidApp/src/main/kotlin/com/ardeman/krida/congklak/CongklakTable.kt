@@ -2,6 +2,8 @@ package com.ardeman.krida.congklak
 
 import com.ardeman.krida.ui.EmoteEvent
 import com.ardeman.krida.ui.plusEmote
+import com.ardeman.krida.ui.PointEvent
+import com.ardeman.krida.ui.plusPoint
 import com.ardeman.krida.nearby.LastRoom
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +59,8 @@ abstract class CongklakTable {
     /** Latest preset reaction to show as a bubble; null when none is up. */
     var emotes by mutableStateOf<List<EmoteEvent>>(emptyList())
         protected set
+    var points by mutableStateOf<List<PointEvent>>(emptyList())
+        protected set
 
     /** The computer's difficulty, shown next to its name; null without a computer player. */
     var botLevel: String? = null
@@ -85,16 +89,21 @@ abstract class CongklakTable {
         if (active) emotes = emotes.plusEmote(seat, id)
     }
 
+    protected fun showPoint(seat: Int, spot: Int) {
+        if (active) points = points.plusPoint(seat, spot)
+    }
+
     /** Sow from [hole] for [seat]. Returns false when nothing was sent. */
     abstract fun play(seat: Int, hole: Int): Boolean
     abstract fun restart()
-    open fun leave() { active = false; onUpdate = null; emotes = emptyList() }
+    open fun leave() { active = false; onUpdate = null; emotes = emptyList(); points = emptyList() }
 
     /** Lets a computer player move if it is its turn. Called once the board is idle. */
     open fun stepBot() = Unit
 
     /** Sends a preset reaction from this device's seat. No-op when [canEmote] is false. */
     open fun sendEmote(id: String) = Unit
+    open fun sendPoint(spot: Int) = Unit
 }
 
 /** The authoritative table: pass-and-play, vs computer (no transport peers) or hosting a BLE room. */
@@ -131,6 +140,7 @@ class HostTable(
             deliver(state, session.lastSeat.takeIf { fresh }, session.lastMove.takeIf { fresh })
         }
         session.onEmote = { seat, id -> showEmote(seat, id) }
+        session.onPoint = { seat, spot -> showPoint(seat, spot) }
         session.state?.let { deliver(it, null, null) }
         if (transport !is LocalTransport) ticker.start()
     }
@@ -152,6 +162,11 @@ class HostTable(
     override fun sendEmote(id: String) {
         val seat = mySeat ?: return
         if (active && canEmote) session.sendEmote(seat, id)
+    }
+
+    override fun sendPoint(spot: Int) {
+        val seat = mySeat ?: return
+        if (active && canEmote) session.sendPoint(seat, spot)
     }
 
     override fun leave() {
@@ -224,6 +239,7 @@ class GuestTable(private val session: GuestSession<CongklakState, CongklakMove>)
         session.onInvalid = { notice = R.string.nearby_move_refused }
         session.onDisconnected = { away.hostLost() }
         session.onEmote = { seat, id -> showEmote(seat, id) }
+        session.onPoint = { seat, spot -> showPoint(seat, spot) }
         session.state?.let { deliver(it, null, null) }
         ticker.start()
     }
@@ -236,6 +252,10 @@ class GuestTable(private val session: GuestSession<CongklakState, CongklakMove>)
 
     override fun sendEmote(id: String) {
         if (active) session.sendEmote(id)
+    }
+
+    override fun sendPoint(spot: Int) {
+        if (active) session.sendPoint(spot)
     }
 
     override fun leave() {

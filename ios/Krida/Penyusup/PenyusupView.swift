@@ -244,10 +244,14 @@ final class PenyusupGameModel: ObservableObject {
             guard seat != me else { return }
             table.sendClaim(ask, target: seat)
             asking = nil
-        } else {
-            guard state.pickable(me).contains(seat) else { return }
+        } else if state.pickable(me).contains(seat) {
             picked = seat
             stage()
+        } else if table.canEmote {
+            table.sendPoint(seat)
+            return
+        } else {
+            return
         }
         sounds.play(.tap)
     }
@@ -559,6 +563,7 @@ private struct MarketPanel: View {
     var body: some View {
         let state = model.state
         let selectable = model.asking != nil ? state.seats.filter { $0 != model.me } : state.pickable(model.me)
+        let canPoint = table.canEmote
         let crowded = state.players >= 7
         ZStack(alignment: .bottomTrailing) {
             RealityBoardHost(view: model.scene.view).allowsHitTesting(false)
@@ -573,7 +578,7 @@ private struct MarketPanel: View {
                             let said = model.talking.flatMap { $0.seat == seat ? $0 : nil }
                             SeatPlate(
                                 table: table, state: state, pack: model.pack, seat: seat, said: said,
-                                selected: model.picked == seat, selectable: selectable.contains(seat),
+                                selected: model.picked == seat, selectable: selectable.contains(seat) || canPoint,
                                 speaking: model.speaking == seat || said != nil
                             ) { model.tapSeat(seat) }
                                 .zIndex(said != nil ? 1 : 0)
@@ -583,6 +588,13 @@ private struct MarketPanel: View {
                     }
                 }
             }
+            BoardPoints(
+                points: table.points,
+                players: table.players,
+                nameOf: { seatName(table, $0) },
+                colorOf: { table.seatColor($0) },
+                at: { seat in model.spots.indices.contains(seat) ? model.spots[seat].point : nil },
+            )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(penyusupSky)

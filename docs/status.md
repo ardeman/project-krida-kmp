@@ -1,9 +1,14 @@
 # Status and open work
 
 What is still open outside the online plan (`docs/online.md` has its own steps). Update this
-file in the same commit when an item is done or a new one comes up. Last updated 2026-12-30.
+file in the same commit when an item is done or a new one comes up. Last updated 2027-01-01.
 
 ## Next
+
+- **Board taps (2027-01-01):** nearby and online games show a slightly transparent avatar on
+  the place a player taps ([decisions.md](decisions.md)). Built on Android, iOS and the
+  browser (online rooms only). Open: a look on two real phones, including Urut hints, Ludo
+  camera pan, and Perang Kapal radar.
 
 - **Seven free days of Plus (2026-12-30):** live on the relay and in the browser; built in both apps for the
   release after 1.0.25 ([decisions.md](decisions.md)). Open, with that release: the terms (`ketentuan`, `en/terms`)

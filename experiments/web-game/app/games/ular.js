@@ -3,6 +3,7 @@ import { WebUlarBoard } from "@rules";
 import * as audio from "../audio.js";
 import { text } from "../dom.js";
 import * as gl from "../gl.js";
+import { eventIn, nearest } from "../points.js";
 import { DiceBoard } from "./dice-board.js";
 import { chips, DiceTable, unusual } from "./dice-table.js";
 
@@ -71,7 +72,23 @@ export const ular = {
 class Ular extends DiceTable {
   constructor(ui) {
     super(ui, board(), text("ular_title"));
+    this.space.onclick = (event) => this.tap(event);
     this.placeAll();
+  }
+
+  tap(event) {
+    if (!this.ui.canPoint || !this.board.size) return;
+    const [x, y] = eventIn(event);
+    const squares = [null, ...[...Array(100).keys()].map((i) => this.at(i + 1))];
+    const a = squares[1], b = squares[2];
+    const reach = a && b ? Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.7 : 48;
+    const spot = nearest(squares, x, y, reach);
+    if (spot >= 1) this.ui.point(spot);
+  }
+
+  at(spot) {
+    if (spot < 1 || spot > 100 || !this.board.size) return null;
+    return this.board.project(shapes.anchor(spot));
   }
 
   colorOf(seat) { return ular.colors[this.ui.table.color(seat)]; }

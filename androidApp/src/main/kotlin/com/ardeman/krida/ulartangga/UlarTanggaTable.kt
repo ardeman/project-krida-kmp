@@ -2,6 +2,8 @@ package com.ardeman.krida.ulartangga
 
 import com.ardeman.krida.ui.EmoteEvent
 import com.ardeman.krida.ui.plusEmote
+import com.ardeman.krida.ui.PointEvent
+import com.ardeman.krida.ui.plusPoint
 import com.ardeman.krida.nearby.LastRoom
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +55,8 @@ abstract class UlarTanggaTable {
     /** Latest preset reaction to show as a bubble; null when none is up. */
     var emotes by mutableStateOf<List<EmoteEvent>>(emptyList())
         protected set
+    var points by mutableStateOf<List<PointEvent>>(emptyList())
+        protected set
 
     /** Latest snapshot; the screen starts from it. */
     lateinit var latest: UlarTanggaState
@@ -92,6 +96,10 @@ abstract class UlarTanggaTable {
         if (active) emotes = emotes.plusEmote(seat, id)
     }
 
+    protected fun showPoint(seat: Int, spot: Int) {
+        if (active) points = points.plusPoint(seat, spot)
+    }
+
     fun name(seat: Int) = players.firstOrNull { it.seat == seat }?.name ?: "${seat + 1}"
 
     /** The seat can be played from this device (own seat, or any person in pass-and-play). */
@@ -104,10 +112,11 @@ abstract class UlarTanggaTable {
     open fun stepBot() = Unit
 
     abstract fun restart()
-    open fun leave() { active = false; onUpdate = null; emotes = emptyList() }
+    open fun leave() { active = false; onUpdate = null; emotes = emptyList(); points = emptyList() }
 
     /** Sends a preset reaction from this device's seat. No-op when [canEmote] is false. */
     open fun sendEmote(id: String) = Unit
+    open fun sendPoint(spot: Int) = Unit
 }
 
 /** The authoritative table: on this device only, or hosting a nearby room. */
@@ -142,6 +151,7 @@ class UlarTanggaHostTable(
             deliver(state, session.seq)
         }
         session.onEmote = { seat, id -> showEmote(seat, id) }
+        session.onPoint = { seat, spot -> showPoint(seat, spot) }
         if (transport !is LocalTransport) ticker.start()
     }
 
@@ -160,6 +170,11 @@ class UlarTanggaHostTable(
     override fun sendEmote(id: String) {
         val seat = mySeat ?: return
         if (active && canEmote) session.sendEmote(seat, id)
+    }
+
+    override fun sendPoint(spot: Int) {
+        val seat = mySeat ?: return
+        if (active && canEmote) session.sendPoint(seat, spot)
     }
 
     override fun leave() {
@@ -225,6 +240,7 @@ class UlarTanggaGuestTable(
         session.onInvalid = { notice = R.string.nearby_move_refused }
         session.onDisconnected = { away.hostLost() }
         session.onEmote = { seat, id -> showEmote(seat, id) }
+        session.onPoint = { seat, spot -> showPoint(seat, spot) }
         ticker.start()
     }
 
@@ -236,6 +252,10 @@ class UlarTanggaGuestTable(
 
     override fun sendEmote(id: String) {
         if (active) session.sendEmote(id)
+    }
+
+    override fun sendPoint(spot: Int) {
+        if (active) session.sendPoint(spot)
     }
 
     override fun leave() {

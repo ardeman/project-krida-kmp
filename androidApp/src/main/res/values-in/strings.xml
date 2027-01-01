@@ -496,6 +496,7 @@
     <string name="emote_oops">Ups!</string>
     <string name="emote_hmm">Hmm…</string>
     <string name="emote_ready">Siap!</string>
+    <string name="point_here">%1$s menunjuk di sini</string>
     <string name="account_title">Akun</string>
     <string name="account_sign_in_title">Masuk ke Krida</string>
     <string name="account_sign_in_detail">Masuk untuk menambah teman. Main tidak pernah butuh akun.</string>

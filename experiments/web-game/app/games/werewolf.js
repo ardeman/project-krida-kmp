@@ -233,6 +233,7 @@ class Werewolf extends Party {
   tap(seat) {
     const { ui } = this, { table, link } = ui;
     if (this.asking) return this.tell(seat);
+    if (!this.targets().includes(seat)) { if (ui.canPoint) ui.point(seat); return; }
     if (link.shared) {
       this.picked = seat;
       this.sync();

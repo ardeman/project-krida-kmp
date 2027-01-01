@@ -35,6 +35,11 @@ in the same commit as the code.
   Android and iOS ship adaptive layouts (Ludo + menus/rooms first).
   **Rotate button** (owner, 2026-12-03): next to sound/music; flips portrait ↔ landscape when
   the system rotation lock holds the phone still (congklak/gaple stay landscape-locked).
+- **Board taps in nearby and online games** (owner, 2027-01-01): a tap on the board shows the
+  sender's avatar, slightly transparent, on that place for a moment, so others can hint or
+  bluff (for example the next Urut card). Nearby and online only; this phone stays quiet.
+  A tap that is a legal move stays a move. Same fan-out as emotes; no protocol bump.
+  The browser game has no Nearby, so it points only in online rooms (owner, 2027-01-01).
 - **Claymorphism like the website** (owner, 2026-12-11): app cards, dialogs, buttons, chips,
   pickers and the in-game overlays (seat pills, seat cards, countdown, emotes) use the web's
   clay recipe: cream `surface` (`#FFF7EC` light), gradient rim, warm shade below-right, light

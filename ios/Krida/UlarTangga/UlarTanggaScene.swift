@@ -400,6 +400,25 @@ final class UlarTanggaScene {
         return true
     }
 
+    /// Screen point of square `square` (1...100) in the full screen's coordinates.
+    func squareOnScreen(_ square: Int) -> CGPoint? {
+        guard screen.width > 0, tanHalf > 0, (1...100).contains(square) else { return nil }
+        let a = Self.floats(board.squareAnchor(square: Int32(square)))
+        return projectLive(SIMD3(a[0], a[1], a[2]), tanV: tanHalf, size: screen)
+    }
+
+    /// Live projection including the current view-plane pan.
+    private func projectLive(_ p: SIMD3<Float>, tanV: Float, size: CGSize) -> CGPoint {
+        let (fwd, right, up) = Self.basis()
+        let eye = Self.vec(board.cameraEye) + right * panRight + up * panUp
+        let d = p - eye
+        let z = simd_dot(d, fwd)
+        let aspect = Float(size.width / size.height)
+        let x = simd_dot(d, right) / (z * tanV * aspect)
+        let y = simd_dot(d, up) / (z * tanV)
+        return CGPoint(x: size.width / 2 * CGFloat(1 + x), y: size.height / 2 * CGFloat(1 - y))
+    }
+
     /// Screen point of `p` for a camera at the board's eye with vertical half-angle tangent `tanV`.
     private func project(_ p: SIMD3<Float>, tanV: Float, size: CGSize) -> CGPoint {
         let (fwd, right, up) = Self.basis()

@@ -221,10 +221,13 @@ final class UrutGameModel: ObservableObject {
     var total: Int { Int(Krida.shared.URUT_CARD_MS / 1000) }
 
     func tap(_ card: Int) {
-        guard mine, sent != turnKey, !state.openPlaces.contains(card) else { return }
-        auto.remove(table.turn)
-        sent = turnKey
-        table.open(card)
+        if mine, sent != turnKey, !state.openPlaces.contains(card) {
+            auto.remove(table.turn)
+            sent = turnKey
+            table.open(card)
+            return
+        }
+        if table.canEmote { table.sendPoint(card) }
     }
 
     func resume() {
@@ -402,6 +405,17 @@ struct UrutView: View {
                     ForEach(state.numbers.indices, id: \.self) { place in
                         cardButton(place, scene.grid, geo.size)
                     }
+                    BoardPoints(
+                        points: table.points,
+                        players: table.players,
+                        nameOf: { seatName(table, $0) },
+                        colorOf: { table.seatColor($0) },
+                        at: { spot in
+                            guard state.numbers.indices.contains(spot) else { return nil }
+                            let r = BoardScene.floats(scene.grid.rect(place: Int32(spot))).map { CGFloat($0) }
+                            return CGPoint(x: (r[0] + r[2] / 2) * geo.size.width, y: (r[1] + r[3] / 2) * geo.size.height)
+                        },
+                    )
                 }
             }
             .aspectRatio(CGFloat(scene.grid.aspect), contentMode: .fit)
@@ -414,7 +428,7 @@ struct UrutView: View {
         let number = Int(state.faceUp(place: Int32(place)))
         return Button { model.tap(place) } label: { Color.clear.contentShape(Rectangle()) }
             .buttonStyle(.plain)
-            .disabled(!model.mine || number > 0)
+            .disabled(!((model.mine && number == 0) || table.canEmote))
             .accessibilityLabel(Text(number > 0 ? urutText("card_open", place + 1, number) : urutText("card_closed", place + 1)))
             .accessibilityIdentifier("urutCard\(place + 1)")
             .frame(width: r[2] * size.width, height: r[3] * size.height)

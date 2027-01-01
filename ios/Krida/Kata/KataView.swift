@@ -598,6 +598,21 @@ private struct KataSeats: View {
             KataHearts(lives: state.livesOf(seat), total: Int(KataRules.companion.startLives(players: state.players)))
         }
         .frame(maxWidth: .infinity)
+        .overlay {
+            GeometryReader { geo in
+                BoardPoints(
+                    points: table.points,
+                    players: table.players,
+                    nameOf: { seatName(table, $0) },
+                    colorOf: { table.seatColor($0) },
+                    at: { spot in
+                        spot == seat ? CGPoint(x: geo.size.width / 2, y: geo.size.height / 2) : nil
+                    },
+                )
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { if table.canEmote { table.sendPoint(seat) } }
     }
 }
 

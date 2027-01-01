@@ -43,6 +43,12 @@ class BalokTable: ObservableObject {
     @Published fileprivate(set) var waiting: Waiting?
     /// True in a room with other phones, so the seats show their link.
     var linked: Bool { false }
+    @Published fileprivate(set) var points: [PointEvent] = []
+
+    fileprivate func showPoint(seat: Int, spot: Int) {
+        guard active else { return }
+        points = points.plusPoint(seat: seat, spot: spot)
+    }
 
     /// Pawn colour index per session seat. Empty means the seat index.
     var colors: [Int] = []
@@ -66,7 +72,9 @@ class BalokTable: ObservableObject {
     func leave() {
         active = false
         onUpdate = nil
+        points = []
     }
+    func sendPoint(_ spot: Int) {}
 }
 
 final class BalokHostTable: BalokTable {
@@ -92,6 +100,7 @@ final class BalokHostTable: BalokTable {
             self.players = session.players
             self.deliver(state, seq: session.seq)
         }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         if linked {
             ticker = SecondTicker { [weak self, weak session] in
                 guard let self, let session else { return }
@@ -123,7 +132,15 @@ final class BalokHostTable: BalokTable {
     override func stepBot() { if active { _ = session.stepBot() } }
 
     override func restart() {
-        if active && latest.finished { session.restart() }
+        if active && latest.finished {
+            points = []
+            session.restart()
+        }
+    }
+
+    override func sendPoint(_ spot: Int) {
+        guard active, linked, let mine else { return }
+        _ = session.sendPoint(seat: Int32(mine), spot: Int32(spot))
     }
 
     override func leave() {
@@ -227,6 +244,7 @@ final class BalokGuestTable: BalokTable {
         }
         session.onInvalid = { [weak self] _ in self?.notice = String(localized: "Move refused", bundle: .app) }
         session.onDisconnected = { [weak self] in self?.away.hostLost() }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         ticker = SecondTicker { [weak self, weak session] in
             guard let self, let session else { return }
             let w = self.away.current(self.players)
@@ -249,6 +267,10 @@ final class BalokGuestTable: BalokTable {
         active && mySeat == seat && session.sendMove(
             move: BalokMove(slot: Int32(slot), row: Int32(row), col: Int32(col))
         ) != nil
+    }
+
+    override func sendPoint(_ spot: Int) {
+        if active { session.sendPoint(spot: Int32(spot)) }
     }
 
     override func leave() {

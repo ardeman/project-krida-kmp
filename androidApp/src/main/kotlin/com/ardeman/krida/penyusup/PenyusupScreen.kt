@@ -4,6 +4,7 @@ import com.ardeman.krida.ui.LocalSeatColors
 import com.ardeman.krida.ui.closeOnTap
 import com.ardeman.krida.ui.keepTaps
 import com.ardeman.krida.ui.partySeatColor
+import com.ardeman.krida.ui.BoardPoints
 import com.ardeman.krida.ui.SeatSpot
 import com.ardeman.krida.ui.atSpot
 import android.view.TextureView
@@ -50,12 +51,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -313,6 +314,10 @@ fun PenyusupScreen(table: PenyusupTable, onExit: () -> Unit) {
                 asking = null
             }
             seat in pickable(state, me) -> picked = seat
+            table.canEmote -> {
+                table.sendPoint(seat)
+                return
+            }
             else -> return
         }
         Sounds.play(Sounds.Effect.Tap)
@@ -619,12 +624,19 @@ private fun MarketScene(
                     table, state, pack, seat,
                     said = said,
                     selected = picked == seat,
-                    selectable = seat in selectable,
+                    selectable = seat in selectable || table.canEmote,
                     speaking = speaking == seat || said != null,
                     onTap = { onTap(seat) },
                     modifier = Modifier.zIndex(if (said != null) 1f else 0f).atSpot(spot, aside = if (state.players >= 7) 40.dp else 0.dp),
                 )
             }
+            BoardPoints(
+                points = table.points,
+                players = table.players,
+                nameOf = { seat -> table.name(seat) },
+                colorOf = { seat -> partySeatColor(seat) },
+                at = { seat -> spots.getOrNull(seat)?.let { Offset(it.x, it.y) } },
+            )
         } else {
             SecondaryButton(
                 stringResource(R.string.penyusup_skip), onSkip,

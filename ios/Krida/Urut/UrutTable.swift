@@ -13,6 +13,7 @@ class UrutTable: ObservableObject {
     /// Filled link dots (0–4) per seat in Nearby / Online; empty when this phone only.
     @Published fileprivate(set) var linkBySeat: [Int: Int] = [:]
     @Published fileprivate(set) var emotes: [EmoteEvent] = []
+    @Published fileprivate(set) var points: [PointEvent] = []
     /// Counts moves the host refused, so the board takes taps again.
     @Published fileprivate(set) var refusals = 0
     /// Runs after `state` or `players` changed, so the screen's clock can follow.
@@ -42,6 +43,11 @@ class UrutTable: ObservableObject {
     fileprivate func showEmote(seat: Int, id: String) {
         guard active else { return }
         emotes = emotes.plusEmote(seat: seat, id: id)
+    }
+
+    fileprivate func showPoint(seat: Int, spot: Int) {
+        guard active else { return }
+        points = points.plusPoint(seat: seat, spot: spot)
     }
 
     fileprivate func playersChanged(_ list: [PlayerInfo]) {
@@ -76,8 +82,9 @@ class UrutTable: ObservableObject {
     func endLateTurn() {}
     @discardableResult func stepBot() -> Bool { false }
     func restart() {}
-    func leave() { active = false; onUpdate = nil; emotes = [] }
+    func leave() { active = false; onUpdate = nil; emotes = []; points = [] }
     func sendEmote(_ id: String) {}
+    func sendPoint(_ spot: Int) {}
 }
 
 final class UrutHostTable: UrutTable {
@@ -107,6 +114,7 @@ final class UrutHostTable: UrutTable {
             self.deliver(next)
         }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         // Nobody can drop out when everyone shares this phone.
         guard !(transport is LocalTransport) else { return }
         ticker = SecondTicker { [weak self, weak session] in
@@ -154,13 +162,18 @@ final class UrutHostTable: UrutTable {
 
     override func restart() {
         guard active, state.phase == UrutPhase.shared.FINISHED else { return }
-        emotes = []
+        emotes = []; points = []
         session.restart()
     }
 
     override func sendEmote(_ id: String) {
         guard active, canEmote else { return }
         _ = session.sendEmote(seat: Int32(seat), id: id)
+    }
+
+    override func sendPoint(_ spot: Int) {
+        guard active, canEmote else { return }
+        _ = session.sendPoint(seat: Int32(seat), spot: Int32(spot))
     }
 
     override func leave() {
@@ -228,6 +241,7 @@ final class UrutGuestTable: UrutTable {
         }
         session.onDisconnected = { [weak self] in self?.away.hostLost() }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         ticker = SecondTicker { [weak self] in
             guard let self else { return }
             let w = self.away.current(self.players)
@@ -259,6 +273,10 @@ final class UrutGuestTable: UrutTable {
 
     override func sendEmote(_ id: String) {
         if active { session.sendEmote(id: id) }
+    }
+
+    override func sendPoint(_ spot: Int) {
+        if active { session.sendPoint(spot: Int32(spot)) }
     }
 
     override func leave() {

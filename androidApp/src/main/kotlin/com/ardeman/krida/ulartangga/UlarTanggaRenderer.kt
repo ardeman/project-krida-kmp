@@ -112,6 +112,13 @@ class UlarTanggaRenderer(textureView: TextureView) : VoxelStage(textureView, Ula
         if (width > 1) { onResize(); invalidate() }
     }
 
+    /** Screen pixel of square [square] (1..100), origin top-left of the view. */
+    fun squareOnScreen(square: Int): FloatArray? {
+        if (square !in 1..100 || width <= 1) return null
+        val a = UlarTanggaBoard.squareAnchor(square)
+        return worldToScreen(a[0], a[1], a[2])
+    }
+
     /**
      * Gameplay: ease the camera onto [points] (die landing, pawn hops), or back to the whole
      * board when null. Call before a move and again with null when it has settled.
@@ -599,6 +606,42 @@ class UlarTanggaRenderer(textureView: TextureView) : VoxelStage(textureView, Ula
             camSettled = true
         }
         return !done
+    }
+
+    /** World point → screen pixels with the live FOV and shift (same basis as [computeView]). */
+    private fun worldToScreen(x: Float, y: Float, z: Float): FloatArray {
+        if (width <= 1 || height <= 1) return floatArrayOf(0f, 0f)
+        val base = UlarTanggaBoard.CAMERA_VERTICAL_FOV_DEGREES
+        val tanBase = tan(base * PI.toFloat() / 360f)
+        val aspect = width.toFloat() / height
+        val eye = UlarTanggaBoard.cameraEye
+        val at = UlarTanggaBoard.cameraTarget
+        val fwd = FloatArray(3) { at[it] - eye[it] }.let { v ->
+            val n = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+            floatArrayOf(v[0] / n, v[1] / n, v[2] / n)
+        }
+        val right = floatArrayOf(-fwd[2], 0f, fwd[0]).let { v ->
+            val n = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+            floatArrayOf(v[0] / n, v[1] / n, v[2] / n)
+        }
+        val up = floatArrayOf(
+            right[1] * fwd[2] - right[2] * fwd[1],
+            right[2] * fwd[0] - right[0] * fwd[2],
+            right[0] * fwd[1] - right[1] * fwd[0],
+        )
+        val dx = x - eye[0]; val dy = y - eye[1]; val dz = z - eye[2]
+        val depth = dx * fwd[0] + dy * fwd[1] + dz * fwd[2]
+        if (depth <= 0.001f) return floatArrayOf(0f, 0f)
+        val nx = (dx * right[0] + dy * right[1] + dz * right[2]) / (depth * tanBase * aspect)
+        val ny = (dx * up[0] + dy * up[1] + dz * up[2]) / (depth * tanBase)
+        val cx = width / 2f
+        val cy = height / 2f
+        val px = cx * (1 + nx)
+        val py = cy * (1 - ny)
+        val k = tanBase / tan(fovDegrees * PI.toFloat() / 360f)
+        val sx = shiftX.toFloat() * width / 2f
+        val sy = -shiftY.toFloat() * height / 2f
+        return floatArrayOf(cx + (px - cx) * k + sx, cy + (py - cy) * k + sy)
     }
 
     override fun onResize() {

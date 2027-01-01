@@ -93,6 +93,7 @@ import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.TurnTimer
 import com.ardeman.krida.ui.CountdownNotice
+import com.ardeman.krida.ui.BoardPoints
 import com.ardeman.krida.ui.EmoteHud
 import com.ardeman.krida.ui.HostLeaveConfirm
 import com.ardeman.krida.ui.SoundToggles
@@ -400,21 +401,40 @@ private fun Board(table: CongklakTable, onExit: () -> Unit, onFirstFrame: () -> 
             },
         ) }
 
-        // Taps go to the nearest hole on screen.
+        // Taps go to the nearest hole on screen. A nearby/online tap that is not a move points.
         Box(
-            Modifier.fillMaxSize().pointerInput(pitsOnScreen) {
+            Modifier.fillMaxSize().pointerInput(pitsOnScreen, table.canEmote) {
                 detectTapGestures { tap ->
-                    if (pitsOnScreen.size < CongklakGame.PITS || !canPlay()) return@detectTapGestures
+                    if (pitsOnScreen.size < CongklakGame.PITS) return@detectTapGestures
                     val reach = hypot(pitsOnScreen[1][0] - pitsOnScreen[0][0], pitsOnScreen[1][1] - pitsOnScreen[0][1]) * 0.6f
                     val seat = state.turn
-                    val hole = (0 until CongklakGame.HOLES).minBy {
-                        val p = pitsOnScreen[CongklakGame.pit(seat, it)]
-                        hypot(p[0] - tap.x, p[1] - tap.y)
+                    if (canPlay()) {
+                        val hole = (0 until CongklakGame.HOLES).minBy {
+                            val p = pitsOnScreen[CongklakGame.pit(seat, it)]
+                            hypot(p[0] - tap.x, p[1] - tap.y)
+                        }
+                        val p = pitsOnScreen[CongklakGame.pit(seat, hole)]
+                        if (hypot(p[0] - tap.x, p[1] - tap.y) <= reach) {
+                            play(hole)
+                            return@detectTapGestures
+                        }
                     }
-                    val p = pitsOnScreen[CongklakGame.pit(seat, hole)]
-                    if (hypot(p[0] - tap.x, p[1] - tap.y) <= reach) play(hole)
+                    if (!table.canEmote) return@detectTapGestures
+                    val pit = pitsOnScreen.indices.minBy { i ->
+                        hypot(pitsOnScreen[i][0] - tap.x, pitsOnScreen[i][1] - tap.y)
+                    }
+                    val p = pitsOnScreen[pit]
+                    if (hypot(p[0] - tap.x, p[1] - tap.y) <= reach) table.sendPoint(pit)
                 }
             },
+        )
+
+        BoardPoints(
+            points = table.points,
+            players = table.players,
+            nameOf = { seat -> seats.name(seat) },
+            colorOf = { seat -> pawnColor(table.colorOf(seat)) },
+            at = { spot -> pitsOnScreen.getOrNull(spot)?.let { Offset(it[0], it[1]) } },
         )
 
         // Seed counts on the rim: below near holes, above far ones, under each store with its tag.

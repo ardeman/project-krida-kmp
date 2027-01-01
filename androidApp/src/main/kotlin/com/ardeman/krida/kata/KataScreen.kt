@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -36,11 +37,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -62,6 +65,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.dp
 import com.ardeman.krida.R
 import com.ardeman.krida.account.SeatAvatar
@@ -82,6 +87,7 @@ import com.ardeman.krida.ui.keepTaps
 import com.ardeman.krida.ui.partySeatColor
 import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.CountdownNotice
+import com.ardeman.krida.ui.BoardPoints
 import com.ardeman.krida.ui.EmoteHud
 import com.ardeman.krida.ui.FinaleEntry
 import com.ardeman.krida.ui.GameMusic
@@ -389,29 +395,56 @@ fun KataScreen(table: KataTable, onExit: () -> Unit) {
 
 @Composable
 private fun Seats(table: KataTable, state: KataState, perRow: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        (0 until state.players).chunked(perRow).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { seat ->
-                    Column(
-                        Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        PlayerSeat(
-                            name = seatName(table, seat),
-                            color = partySeatColor(seat),
-                            avatar = table.players.avatarOf(seat),
-                            bot = table.isBot(seat),
-                            live = seat == state.turn && state.phase != KataPhase.FINISHED,
-                            linkBars = if (table.canEmote) table.linkBySeat[seat] ?: 0 else null,
-                            dimmed = !state.isAlive(seat),
-                            frameId = table.players.frameOf(seat),
-                        )
-                        Hearts(state.lives[seat], KataRules.startLives(state.players), Modifier.padding(top = 3.dp))
+    val spots = remember { mutableStateMapOf<Int, Offset>() }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    Box(
+        Modifier.onGloballyPositioned {
+            val p = it.positionInWindow()
+            origin = Offset(p.x, p.y)
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            (0 until state.players).chunked(perRow).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEach { seat ->
+                        Column(
+                            Modifier.weight(1f)
+                                .onGloballyPositioned {
+                                    val p = it.positionInWindow()
+                                    spots[seat] = Offset(
+                                        p.x - origin.x + it.size.width / 2f,
+                                        p.y - origin.y + it.size.height / 2f,
+                                    )
+                                }
+                                .then(
+                                    if (table.canEmote) Modifier.clickable { table.sendPoint(seat) }
+                                    else Modifier,
+                                ),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            PlayerSeat(
+                                name = seatName(table, seat),
+                                color = partySeatColor(seat),
+                                avatar = table.players.avatarOf(seat),
+                                bot = table.isBot(seat),
+                                live = seat == state.turn && state.phase != KataPhase.FINISHED,
+                                linkBars = if (table.canEmote) table.linkBySeat[seat] ?: 0 else null,
+                                dimmed = !state.isAlive(seat),
+                                frameId = table.players.frameOf(seat),
+                            )
+                            Hearts(state.lives[seat], KataRules.startLives(state.players), Modifier.padding(top = 3.dp))
+                        }
                     }
                 }
             }
         }
+        BoardPoints(
+            points = table.points,
+            players = table.players,
+            nameOf = { seat -> table.name(seat) },
+            colorOf = { seat -> partySeatColor(seat) },
+            at = { seat -> spots[seat] },
+        )
     }
 }
 

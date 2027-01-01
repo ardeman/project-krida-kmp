@@ -16,6 +16,7 @@ class PenyusupTable: ObservableObject {
     /// Filled link dots (0–4) per seat in Nearby / Online; empty when this phone only.
     @Published fileprivate(set) var linkBySeat: [Int: Int] = [:]
     @Published fileprivate(set) var emotes: [EmoteEvent] = []
+    @Published fileprivate(set) var points: [PointEvent] = []
     @Published fileprivate(set) var claims: [ClaimEvent] = []
     private(set) var latest: PenyusupState
     var onUpdate: ((PenyusupState) -> Void)?
@@ -53,6 +54,11 @@ class PenyusupTable: ObservableObject {
         emotes = emotes.plusEmote(seat: seat, id: id)
     }
 
+    fileprivate func showPoint(seat: Int, spot: Int) {
+        guard active else { return }
+        points = points.plusPoint(seat: seat, spot: spot)
+    }
+
     fileprivate func showClaim(seat: Int, id: String, target: KotlinInt?) {
         guard active else { return }
         claims = claims.plusClaim(seat: seat, id: id, target: target?.intValue)
@@ -81,8 +87,9 @@ class PenyusupTable: ObservableObject {
     /// One computer says a quick-talk line while voting; false when none spoke. Host only.
     @discardableResult func stepClaim() -> Bool { false }
     func restart() {}
-    func leave() { active = false; onUpdate = nil; emotes = []; claims = [] }
+    func leave() { active = false; onUpdate = nil; emotes = []; points = []; claims = [] }
     func sendEmote(_ id: String) {}
+    func sendPoint(_ spot: Int) {}
     func sendClaim(_ id: String, target: Int? = nil) {}
 }
 
@@ -128,6 +135,7 @@ final class PenyusupHostTable: PenyusupTable {
             self.deliver(mixed ? PenyusupPass.shared.board(state: state) : Self.view(state, mySeat))
         }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         session.onClaim = { [weak self] seat, id, target in
             self?.showClaim(seat: seat.intValue, id: id, target: target)
         }
@@ -202,13 +210,18 @@ final class PenyusupHostTable: PenyusupTable {
     override func restart() {
         guard active, penyusupRules.isFinished(state: latest) else { return }
         claims = []
-        emotes = []
+        emotes = []; points = []
         session.restart()
     }
 
     override func sendEmote(_ id: String) {
         guard active, canEmote else { return }
         _ = session.sendEmote(seat: Int32(seat), id: id)
+    }
+
+    override func sendPoint(_ spot: Int) {
+        guard active, canEmote else { return }
+        _ = session.sendPoint(seat: Int32(seat), spot: Int32(spot))
     }
 
     override func sendClaim(_ id: String, target: Int? = nil) {
@@ -303,6 +316,7 @@ final class PenyusupGuestTable: PenyusupTable {
         session.onInvalid = { [weak self] _ in self?.notice = String(localized: "Move refused", bundle: .app) }
         session.onDisconnected = { [weak self] in self?.away.hostLost() }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         session.onClaim = { [weak self] seat, id, target in
             self?.showClaim(seat: seat.intValue, id: id, target: target)
         }
@@ -339,6 +353,10 @@ final class PenyusupGuestTable: PenyusupTable {
 
     override func sendEmote(_ id: String) {
         if active { session.sendEmote(id: id) }
+    }
+
+    override func sendPoint(_ spot: Int) {
+        if active { session.sendPoint(spot: Int32(spot)) }
     }
 
     override func sendClaim(_ id: String, target: Int? = nil) {

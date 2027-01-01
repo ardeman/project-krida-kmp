@@ -2,6 +2,8 @@ package com.ardeman.krida.werewolf
 
 import com.ardeman.krida.ui.EmoteEvent
 import com.ardeman.krida.ui.plusEmote
+import com.ardeman.krida.ui.PointEvent
+import com.ardeman.krida.ui.plusPoint
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -68,6 +70,8 @@ abstract class WerewolfTable {
         protected set
     var emotes by mutableStateOf<List<EmoteEvent>>(emptyList())
         protected set
+    var points by mutableStateOf<List<PointEvent>>(emptyList())
+        protected set
     var claims by mutableStateOf<List<ClaimEvent>>(emptyList())
         protected set
 
@@ -102,6 +106,10 @@ abstract class WerewolfTable {
         if (active) emotes = emotes.plusEmote(seat, id)
     }
 
+    protected fun showPoint(seat: Int, spot: Int) {
+        if (active) points = points.plusPoint(seat, spot)
+    }
+
     protected fun showClaim(seat: Int, id: String, target: Int?) {
         if (active) claims = claims.plusClaim(seat, id, target)
     }
@@ -120,11 +128,12 @@ abstract class WerewolfTable {
     open fun leave() {
         active = false
         onUpdate = null
-        emotes = emptyList()
+        emotes = emptyList(); points = emptyList()
         claims = emptyList()
     }
 
     open fun sendEmote(id: String) = Unit
+    open fun sendPoint(spot: Int) = Unit
     open fun sendClaim(id: String, target: Int? = null) = Unit
 }
 
@@ -180,6 +189,7 @@ class WerewolfHostTable(
             deliver(view(state), session.seq)
         }
         session.onEmote = { seat, id -> showEmote(seat, id) }
+        session.onPoint = { seat, spot -> showPoint(seat, spot) }
         session.onClaim = { seat, id, target -> showClaim(seat, id, target) }
         if (transport !is LocalTransport) ticker.start()
     }
@@ -230,7 +240,7 @@ class WerewolfHostTable(
     override fun restart() {
         if (active && WerewolfGame.isFinished(latest)) {
             claims = emptyList()
-            emotes = emptyList()
+            emotes = emptyList(); points = emptyList()
             pass?.reset()
             session.restart()
         }
@@ -238,6 +248,10 @@ class WerewolfHostTable(
 
     override fun sendEmote(id: String) {
         if (active && canEmote) session.sendEmote(mySeat, id)
+    }
+
+    override fun sendPoint(spot: Int) {
+        if (active && canEmote) session.sendPoint(mySeat, spot)
     }
 
     override fun sendClaim(id: String, target: Int?) {
@@ -330,6 +344,7 @@ class WerewolfGuestTable(
         session.onInvalid = { notice = R.string.nearby_move_refused }
         session.onDisconnected = { away.hostLost() }
         session.onEmote = { seat, id -> showEmote(seat, id) }
+        session.onPoint = { seat, spot -> showPoint(seat, spot) }
         session.onClaim = { seat, id, target -> showClaim(seat, id, target) }
         ticker.start()
     }
@@ -348,6 +363,10 @@ class WerewolfGuestTable(
 
     override fun sendEmote(id: String) {
         if (active) session.sendEmote(id)
+    }
+
+    override fun sendPoint(spot: Int) {
+        if (active) session.sendPoint(spot)
     }
 
     override fun sendClaim(id: String, target: Int?) {

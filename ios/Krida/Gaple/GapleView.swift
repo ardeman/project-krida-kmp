@@ -275,6 +275,10 @@ final class GapleGameModel: ObservableObject {
         }
         if let tile = renderer.handTileAt(point, reach: reach) {
             play(tile)
+            return
+        }
+        if table.canEmote, let index = renderer.lineTileAt(point, reach: reach) {
+            table.sendPoint(index)
         }
     }
 
@@ -415,6 +419,15 @@ private struct GapleBoardView: View {
                     .accessibilityLabel(Text("Board"))
                     .accessibilityAction(named: Text("Left end")) { model.playEnd(Int(GapleGame.shared.LEFT)) }
                     .accessibilityAction(named: Text("Right end")) { model.playEnd(Int(GapleGame.shared.RIGHT)) }
+                BoardPoints(
+                    points: table.points,
+                    players: table.players,
+                    nameOf: { seat in
+                        seat == table.mySeat ? String(localized: "You", bundle: .app) : table.name(seat)
+                    },
+                    colorOf: { pawnColor(table.colorOf($0)) },
+                    at: { model.renderer.lineTileOnScreen($0) },
+                )
                 notices
                 if let next = model.cover {
                     PassCover(name: table.name(next), color: pawnColor(table.colorOf(next)), onContinue: model.continuePass)

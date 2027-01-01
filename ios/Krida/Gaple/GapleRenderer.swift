@@ -34,6 +34,8 @@ final class GapleRenderer {
     /// Your hand tiles on the near rim: tile + world centre, for taps.
     /// Your hand tiles and the matrix that draws each one, for taps on the face.
     private var handAt: [(GapleTile, simd_float4x4)] = []
+    /// Public line tiles, in line order, for pointing at a placed tile.
+    private var lineAt: [simd_float4x4?] = []
     private var playableHand: [GapleTile] = []
     private var pickingHand: GapleTile?
     private var handViewer = 0
@@ -197,12 +199,14 @@ final class GapleRenderer {
         let layout: GapleLayout? = line.isEmpty ? nil
             : GapleBoard.shared.layout(line: line, origin: state.origin, halfWidth: GapleBoard.shared.HALF_WIDTH)
         let players = Int(state.players)
+        var mats: [simd_float4x4?] = Array(repeating: nil, count: line.count)
         if let layout {
             let last = lastIndex(state)
             for (i, placed) in line.enumerated() {
                 let tile = GapleTile(a: min(placed.left, placed.right), b: max(placed.left, placed.right))
                 guard let index = set.firstIndex(of: tile) else { continue }
                 let m = Self.matrix(scene.tileMatrix(tile: tile, placed: placed, pose: layout.tiles[i], lift: 0))
+                mats[i] = m
                 tiles[index].transform = Transform(matrix: m)
                 shown[index] = true
                 if animate, i == last, let seat = state.lastSeat?.intValue {
@@ -213,6 +217,7 @@ final class GapleRenderer {
                 }
             }
         }
+        lineAt = mats
         // Hands on the rim: yours face up; others face down (face up at a round end).
         var b = 0
         let mine = state.hands.indices.contains(viewer) ? state.hands[viewer] : []
@@ -349,6 +354,45 @@ final class GapleRenderer {
                 rings[end].isEnabled = false
             }
         }
+    }
+
+    /// Screen centre of public line tile `index`, or nil when that tile is not on the table.
+    func lineTileOnScreen(_ index: Int) -> CGPoint? {
+        guard screen.width > 0, lineAt.indices.contains(index), let m = lineAt[index] else { return nil }
+        let c = m.columns.3
+        let p = project(SIMD3(c.x, c.y + scene.TILE_H, c.z), tanV: tanHalf)
+        return CGPoint(x: p.x + viewFrame.minX, y: p.y + viewFrame.minY)
+    }
+
+    /// Line index of the public tile under `point`, or nil. Hands are never picked here.
+    func lineTileAt(_ point: CGPoint, reach: CGFloat) -> Int? {
+        guard screen.width > 0, !lineAt.isEmpty else { return nil }
+        var best: Int?
+        var bestD = reach
+        let h = scene.TILE_H
+        let local: [SIMD3<Float>] = [
+            SIMD3(-1, h, -0.5), SIMD3(1, h, -0.5), SIMD3(1, h, 0.5), SIMD3(-1, h, 0.5),
+        ]
+        for (i, m) in lineAt.enumerated() {
+            guard let m else { continue }
+            let pts = local.map { v -> CGPoint in
+                let w = m * SIMD4<Float>(v, 1)
+                let p = project(SIMD3(w.x, w.y, w.z), tanV: tanHalf)
+                return CGPoint(x: p.x + viewFrame.minX, y: p.y + viewFrame.minY)
+            }
+            let d: CGFloat
+            if Self.pointInQuad(point, pts) {
+                d = 0
+            } else {
+                let c = CGPoint(x: pts.map(\.x).reduce(0, +) / 4, y: pts.map(\.y).reduce(0, +) / 4)
+                d = hypot(c.x - point.x, c.y - point.y)
+            }
+            if d < bestD {
+                bestD = d
+                best = i
+            }
+        }
+        return best
     }
 
     /// Screen point of `end`'s ring (0 left, 1 right), or nil when that end is not highlighted.

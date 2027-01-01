@@ -158,6 +158,15 @@ sealed class Message {
     data class Emote(val id: String, val seat: Int? = null) : Message()
 
     /**
+     * A tap on the board during a running game. Guest → host sends only [spot]; the host
+     * fills [seat] and fans the same message out to every guest (including the sender).
+     * Older peers drop the unknown type. [spot] is a place the game names; see [Points].
+     */
+    @Serializable
+    @SerialName("point")
+    data class Point(val spot: Int, val seat: Int? = null) : Message()
+
+    /**
      * Werewolf discussion claim. Guest → host sends [id] and optional [target]; the host
      * fills [seat] and fans out. Ids are from [WerewolfClaims]. Older peers drop the type.
      */

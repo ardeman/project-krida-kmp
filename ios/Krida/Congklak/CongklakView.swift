@@ -165,14 +165,27 @@ final class CongklakGameModel: ObservableObject {
     }
 
     /// A tap at a view point: plays the nearest hole on the mover's side, if close enough.
+    /// A nearby/online tap that is not a move points at the nearest pit.
     func tap(at point: CGPoint) {
-        guard canPlay, pitPoints.count == Int(game.PITS) else { return }
+        guard pitPoints.count == Int(game.PITS) else { return }
         let reach = hypot(pitPoints[1].x - pitPoints[0].x, pitPoints[1].y - pitPoints[0].y) * 0.6
-        let seat = state.turn
-        let hole = (0..<Int(game.HOLES)).min { a, b in
-            distance(point, hole: a, seat: seat) < distance(point, hole: b, seat: seat)
+        if canPlay {
+            let seat = state.turn
+            let hole = (0..<Int(game.HOLES)).min { a, b in
+                distance(point, hole: a, seat: seat) < distance(point, hole: b, seat: seat)
+            }!
+            if distance(point, hole: hole, seat: seat) <= reach {
+                play(hole: hole)
+                return
+            }
+        }
+        guard table.canEmote else { return }
+        let pit = pitPoints.indices.min { a, b in
+            hypot(pitPoints[a].x - point.x, pitPoints[a].y - point.y) <
+                hypot(pitPoints[b].x - point.x, pitPoints[b].y - point.y)
         }!
-        if distance(point, hole: hole, seat: seat) <= reach { play(hole: hole) }
+        let q = pitPoints[pit]
+        if hypot(q.x - point.x, q.y - point.y) <= reach { table.sendPoint(pit) }
     }
 
     private func distance(_ p: CGPoint, hole: Int, seat: Int32) -> CGFloat {
@@ -361,6 +374,14 @@ private struct CongklakBoardView: View {
                 Color.clear
                     .contentShape(Rectangle())
                     .onTapGesture(coordinateSpace: .local) { model.tap(at: $0) }
+
+                BoardPoints(
+                    points: table.points,
+                    players: table.players,
+                    nameOf: { seat in table.players.first { Int($0.seat) == seat }?.name ?? "\(seat + 1)" },
+                    colorOf: { pawnColor(table.colorOf($0)) },
+                    at: { spot in model.pitPoints.indices.contains(spot) ? model.pitPoints[spot] : nil },
+                )
 
                 ForEach(Array(model.pitPoints.enumerated()), id: \.offset) { pit, point in
                     countLabel(pit: pit).position(labelPosition(pit: pit, at: point))

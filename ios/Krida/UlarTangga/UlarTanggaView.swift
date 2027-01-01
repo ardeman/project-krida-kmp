@@ -457,6 +457,34 @@ private struct UlarTanggaBoardView: View {
                 BoardContainer(view: model.scene.view)
                     .frame(width: geo.size.width, height: geo.size.height)
                     .allowsHitTesting(false)
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture(coordinateSpace: .named(Self.space)) { point in
+                        guard table.canEmote else { return }
+                        let hit = (1...100).compactMap { square -> (Int, CGPoint)? in
+                            model.scene.squareOnScreen(square).map { (square, $0) }
+                        }.min { a, b in
+                            hypot(a.1.x - point.x, a.1.y - point.y) < hypot(b.1.x - point.x, b.1.y - point.y)
+                        }
+                        guard let hit else { return }
+                        let reach: CGFloat
+                        if let a = model.scene.squareOnScreen(1), let b = model.scene.squareOnScreen(2) {
+                            reach = hypot(b.x - a.x, b.y - a.y) * 0.7
+                        } else {
+                            reach = 48
+                        }
+                        if hypot(hit.1.x - point.x, hit.1.y - point.y) <= reach { table.sendPoint(hit.0) }
+                    }
+                    .allowsHitTesting(table.canEmote)
+                BoardPoints(
+                    points: table.points,
+                    players: table.players,
+                    nameOf: { seat in
+                        seat == table.mySeat ? String(localized: "You", bundle: .app) : table.name(seat)
+                    },
+                    colorOf: { pawnColor(Int(model.state.color(seat: Int32($0)))) },
+                    at: { model.scene.squareOnScreen($0) },
+                )
                 hud
                 if model.state.finished && !model.animating {
                     WinFinaleGate(clock: finale, entries: finaleEntries) { gameOver }

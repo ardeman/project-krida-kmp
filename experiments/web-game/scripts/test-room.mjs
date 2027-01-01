@@ -203,6 +203,16 @@ test("a browser hosts: rules, avatars, reactions and rematches reach the guest",
     guest.emote("rude words");
     assert.equal(said.filter((e) => e.startsWith("emote:1")).length, 1);
   }
+  {
+    const { host, join, said } = webRoom();
+    const guest = join(1);
+    host.start();
+    guest.point(3);
+    host.point(5);
+    assert.ok(said.includes("point:1:3") && guest.events.includes("point:0:5"));
+    guest.point(4);
+    assert.equal(said.filter((e) => e.startsWith("point:1")).length, 1);
+  }
 });
 
 test("a browser host keeps its guests through its own dropped link", () => {

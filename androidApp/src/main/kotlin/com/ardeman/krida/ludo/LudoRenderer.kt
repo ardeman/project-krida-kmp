@@ -207,6 +207,14 @@ class LudoRenderer(textureView: TextureView) : VoxelStage(textureView, LudoGlb.b
         return worldToScreen(p[0], p[1], p[2])
     }
 
+    /** Screen pixel of board cell [spot] (`row * 15 + col`), origin top-left of the view. */
+    fun cellOnScreen(spot: Int): FloatArray? {
+        val grid = LudoBoard.GRID
+        if (spot !in 0 until grid * grid || width <= 1) return null
+        val xz = LudoBoard.cellCenter(spot % grid, spot / grid)
+        return worldToScreen(xz[0], LudoBoard.TOP, xz[1])
+    }
+
     /**
      * Gold rings on the board under [spots] (token world positions). Empty hides them all.
      * At most [LudoGlb.RINGS] rings are shown.

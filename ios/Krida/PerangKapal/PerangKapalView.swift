@@ -450,6 +450,9 @@ final class PerangKapalGameModel: ObservableObject {
                 sounds.play(.tap)
                 selectNext(placed: kind)
             }
+        } else if table.canEmote, !state.placing, cover == nil, !diceCoverUp {
+            guard let cell = scene.pickCell(at: point, onRadar: true) else { return }
+            table.sendPoint(cell)
         }
     }
 
@@ -616,7 +619,16 @@ private struct PerangKapalBoardView: View {
                 Color.clear
                     .contentShape(Rectangle())
                     .gesture(boardGesture)
-                    .allowsHitTesting(model.canPlace || model.canFire)
+                    .allowsHitTesting(model.canPlace || model.canFire || (table.canEmote && !model.state.placing))
+                BoardPoints(
+                    points: table.points,
+                    players: table.players,
+                    nameOf: { seat in
+                        seat == table.mySeat ? String(localized: "You", bundle: .app) : table.name(seat)
+                    },
+                    colorOf: { pawnColor(table.colorOf($0)) },
+                    at: { model.state.placing ? nil : model.scene.cellOnScreen($0, onRadar: true) },
+                )
                 hud
                 if let ghost = model.ghost {
                     ShipPicture(kind: ghost.kind, unit: trayUnit)

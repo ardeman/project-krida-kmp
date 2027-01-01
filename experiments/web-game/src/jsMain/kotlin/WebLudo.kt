@@ -45,6 +45,9 @@ object WebLudoBoard {
     fun bounds(): Array<Array<FloatArray>> = corners(LudoBoard.bounds())
     /** The slot of a pawn at home in its yard. */
     fun yard(color: Int, pawn: Int): FloatArray = LudoBoard.tokenAnchor(color, pawn, LudoGame.YARD)
+    val grid = LudoBoard.GRID
+    /** World XZ of board cell [spot] (`row * 15 + col`). */
+    fun cell(spot: Int): FloatArray = LudoBoard.cellCenter(spot % grid, spot / grid)
 }
 
 @JsExport

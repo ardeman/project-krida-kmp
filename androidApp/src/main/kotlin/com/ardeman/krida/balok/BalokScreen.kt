@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,6 +79,7 @@ import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.core.games.ResultFeel
 import com.ardeman.krida.ui.Haptics
 import androidx.compose.ui.platform.LocalView
+import com.ardeman.krida.ui.BoardPoints
 import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.ResultPanel
 import com.ardeman.krida.ui.clay
@@ -441,6 +443,17 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
                 Ghost(ghost, pawnColor(table.colorOf(state.turn)))
             }
             burst?.let { Burst(it, pawnColor(table.colorOf(it.lastSeat ?: it.turn))) }
+            BoardPoints(
+                points = table.points,
+                players = table.players,
+                nameOf = { seat -> table.name(seat) },
+                colorOf = { seat -> pawnColor(table.colorOf(seat)) },
+                at = { spot ->
+                    val size = BalokGame.SIZE
+                    if (cellPx <= 1f || spot !in 0 until size * size) null
+                    else Offset((spot % size + 0.5f) * cellPx, (spot / size + 0.5f) * cellPx)
+                },
+            )
             if (myTurn) {
                 Box(
                     Modifier.fillMaxSize().pointerInput(state.turn, selected) {
@@ -470,6 +483,15 @@ fun BalokScreen(table: BalokTable, onExit: () -> Unit) {
                                 cancelDrag()
                                 throw cancelled
                             }
+                        }
+                    },
+                )
+            } else if (table.linked) {
+                Box(
+                    Modifier.fillMaxSize().pointerInput(cellPx, boardOrigin) {
+                        detectTapGestures { tap ->
+                            val at = cellAt(boardOrigin + tap) ?: return@detectTapGestures
+                            table.sendPoint(at.first * BalokGame.SIZE + at.second)
                         }
                     },
                 )

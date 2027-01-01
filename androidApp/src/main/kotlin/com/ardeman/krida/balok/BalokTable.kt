@@ -20,6 +20,8 @@ import com.ardeman.krida.online.OnlineHostTransport
 import com.ardeman.krida.online.SecondTicker
 import com.ardeman.krida.online.Waiting
 import com.ardeman.krida.online.waiting
+import com.ardeman.krida.ui.PointEvent
+import com.ardeman.krida.ui.plusPoint
 
 class BalokUpdate(val state: BalokState, val fresh: Boolean)
 
@@ -55,6 +57,13 @@ abstract class BalokTable {
     /** True in a room with other phones, so the seats show their link. */
     open val linked: Boolean get() = false
 
+    var points by mutableStateOf<List<PointEvent>>(emptyList())
+        protected set
+
+    protected fun showPoint(seat: Int, spot: Int) {
+        if (active) points = points.plusPoint(seat, spot)
+    }
+
     /** Pawn colour index per session seat. Empty means the seat index. */
     var colors: List<Int> = emptyList()
         protected set
@@ -87,7 +96,10 @@ abstract class BalokTable {
     open fun leave() {
         active = false
         onUpdate = null
+        points = emptyList()
     }
+
+    open fun sendPoint(spot: Int) = Unit
 }
 
 class BalokHostTable(
@@ -118,6 +130,7 @@ class BalokHostTable(
             players = session.players
             deliver(state, session.seq)
         }
+        session.onPoint = { seat, spot -> showPoint(seat, spot) }
         if (linked) ticker.start()
     }
 
@@ -129,7 +142,15 @@ class BalokHostTable(
     }
 
     override fun restart() {
-        if (active && latest.finished) session.restart()
+        if (active && latest.finished) {
+            points = emptyList()
+            session.restart()
+        }
+    }
+
+    override fun sendPoint(spot: Int) {
+        val seat = mySeat ?: return
+        if (active && linked) session.sendPoint(seat, spot)
     }
 
     override fun leave() {
@@ -217,11 +238,16 @@ class BalokGuestTable(
         }
         session.onInvalid = { notice = R.string.nearby_move_refused }
         session.onDisconnected = { away.hostLost() }
+        session.onPoint = { seat, spot -> showPoint(seat, spot) }
         ticker.start()
     }
 
     override fun place(seat: Int, slot: Int, row: Int, col: Int) =
         active && seat == session.seat && session.sendMove(BalokMove(slot, row, col)) != null
+
+    override fun sendPoint(spot: Int) {
+        if (active) session.sendPoint(spot)
+    }
 
     override fun restart() = Unit
 

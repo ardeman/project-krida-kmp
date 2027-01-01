@@ -564,6 +564,19 @@ struct BalokView: View {
                         .offset(x: step * CGFloat(col), y: step * CGFloat(row))
                 }
                 if let burst { burstOverlay(burst, step: step, width: geo.size.width, height: geo.size.height) }
+                BoardPoints(
+                    points: table.points,
+                    players: table.players,
+                    nameOf: { seat in
+                        seat == table.mySeat ? String(localized: "You", bundle: .app) : table.name(seat)
+                    },
+                    colorOf: { pawnColor(table.colorOf($0)) },
+                    at: { spot in
+                        let size = Int(game.SIZE)
+                        guard step > 0, (0..<(size * size)).contains(spot) else { return nil }
+                        return CGPoint(x: (CGFloat(spot % size) + 0.5) * step, y: (CGFloat(spot / size) + 0.5) * step)
+                    },
+                )
             }
             .contentShape(Rectangle())
             .gesture(boardTap(step: step))
@@ -575,10 +588,16 @@ struct BalokView: View {
 
     private func boardTap(step: CGFloat) -> some Gesture {
         SpatialTapGesture().onEnded { value in
-            guard let slot = selected, step > 0 else { return }
+            guard step > 0 else { return }
             let col = Int(value.location.x / step)
             let row = Int(value.location.y / step)
-            tryPlace(slot: slot, row: row, col: col)
+            if myTurn, let slot = selected {
+                tryPlace(slot: slot, row: row, col: col)
+                return
+            }
+            let size = Int(game.SIZE)
+            guard table.linked, (0..<size).contains(row), (0..<size).contains(col) else { return }
+            table.sendPoint(row * size + col)
         }
     }
 

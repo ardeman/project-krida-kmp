@@ -47,6 +47,8 @@ object WebUlarBoard {
     fun bounds(left: Boolean): Array<Array<FloatArray>> = corners(UlarTanggaBoard.bounds(left))
     fun spot(square: Int, seat: Int, shared: Boolean, left: Boolean): FloatArray =
         UlarTanggaBoard.pieceSpot(square, seat, shared, left)
+    /** World position of square [square] (1..100). */
+    fun anchor(square: Int): FloatArray = UlarTanggaBoard.squareAnchor(square)
 }
 
 @JsExport

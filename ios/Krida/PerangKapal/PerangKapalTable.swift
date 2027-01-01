@@ -22,6 +22,7 @@ class PerangKapalTable: ObservableObject {
     @Published fileprivate(set) var linkBySeat: [Int: Int] = [:]
     /// Latest preset reaction to show as a bubble; nil when none is up.
     @Published fileprivate(set) var emotes: [EmoteEvent] = []
+    @Published fileprivate(set) var points: [PointEvent] = []
     /// Latest snapshot; the screen starts from it.
     private(set) var latest: PerangKapalState
     /// Receives every snapshot after `latest`, in order.
@@ -67,6 +68,11 @@ class PerangKapalTable: ObservableObject {
         emotes = emotes.plusEmote(seat: seat, id: id)
     }
 
+    fileprivate func showPoint(seat: Int, spot: Int) {
+        guard active else { return }
+        points = points.plusPoint(seat: seat, spot: spot)
+    }
+
     fileprivate func playersChanged(_ list: [PlayerInfo]) {
         players = list
         notice = list.contains { !$0.connected }
@@ -96,9 +102,10 @@ class PerangKapalTable: ObservableObject {
     /// Lets a computer place or fire if it may act.
     func stepBot() {}
     func restart() {}
-    func leave() { active = false; onUpdate = nil; emotes = [] }
+    func leave() { active = false; onUpdate = nil; emotes = []; points = [] }
     /// Sends a preset reaction from this device's seat. No-op when `canEmote` is false.
     func sendEmote(_ id: String) {}
+    func sendPoint(_ spot: Int) {}
 
     fileprivate static func placeMove(kind: Int, cell: Int, horizontal: Bool) -> PerangKapalMove {
         PerangKapalMove(kind: KotlinInt(int: Int32(kind)), cell: KotlinInt(int: Int32(cell)),
@@ -143,6 +150,7 @@ final class PerangKapalHostTable: PerangKapalTable {
             self.deliver(Self.view(state, mySeat), seq: session.seq)
         }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         if !(transport is LocalTransport) {
             ticker = SecondTicker { [weak self, weak session] in
                 guard let self, let session else { return }
@@ -202,6 +210,11 @@ final class PerangKapalHostTable: PerangKapalTable {
     override func sendEmote(_ id: String) {
         guard active, canEmote, let seat else { return }
         _ = session.sendEmote(seat: Int32(seat), id: id)
+    }
+
+    override func sendPoint(_ spot: Int) {
+        guard active, canEmote, let seat else { return }
+        _ = session.sendPoint(seat: Int32(seat), spot: Int32(spot))
     }
 
     override func leave() {
@@ -295,6 +308,7 @@ final class PerangKapalGuestTable: PerangKapalTable {
         session.onInvalid = { [weak self] _ in self?.notice = String(localized: "Move refused", bundle: .app) }
         session.onDisconnected = { [weak self] in self?.away.hostLost() }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         ticker = SecondTicker { [weak self] in
             guard let self else { return }
             let w = self.away.current(self.players)
@@ -337,6 +351,10 @@ final class PerangKapalGuestTable: PerangKapalTable {
 
     override func sendEmote(_ id: String) {
         if active { session.sendEmote(id: id) }
+    }
+
+    override func sendPoint(_ spot: Int) {
+        if active { session.sendPoint(spot: Int32(spot)) }
     }
 
     override func leave() {

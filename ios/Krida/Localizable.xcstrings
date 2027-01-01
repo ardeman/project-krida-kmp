@@ -1162,6 +1162,22 @@
     "%@": {
       "shouldTranslate": false
     },
+    "%@ menunjuk di sini": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is pointing here"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ menunjuk di sini"
+          }
+        }
+      }
+    },
     "%@ (you)": {
       "localizations": {
         "en": {

@@ -59,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -89,6 +90,7 @@ import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.CountdownNotice
 import com.ardeman.krida.ui.TurnTimer
+import com.ardeman.krida.ui.BoardPoints
 import com.ardeman.krida.ui.EmoteHud
 import com.ardeman.krida.ui.HostLeaveConfirm
 import com.ardeman.krida.ui.LoadingScreen
@@ -459,6 +461,33 @@ private fun Board(table: UlarTanggaTable, onExit: () -> Unit, onFirstFrame: () -
                 if (renderer === own) renderer = null
             },
         ) }
+
+        if (table.canEmote) {
+            Box(
+                Modifier.fillMaxSize().pointerInput(renderer) {
+                    detectTapGestures { tap ->
+                        val r = renderer ?: return@detectTapGestures
+                        val hit = (1..100).mapNotNull { square ->
+                            r.squareOnScreen(square)?.let { square to it }
+                        }.minByOrNull { (_, xy) -> kotlin.math.hypot(xy[0] - tap.x, xy[1] - tap.y) }
+                            ?: return@detectTapGestures
+                        val reach = r.squareOnScreen(1)?.let { a ->
+                            r.squareOnScreen(2)?.let { b -> kotlin.math.hypot(b[0] - a[0], b[1] - a[1]) * 0.7f }
+                        } ?: 48f
+                        if (kotlin.math.hypot(hit.second[0] - tap.x, hit.second[1] - tap.y) <= reach) {
+                            table.sendPoint(hit.first)
+                        }
+                    }
+                },
+            )
+        }
+        BoardPoints(
+            points = table.points,
+            players = table.players,
+            nameOf = { seat -> table.name(seat) },
+            colorOf = { seat -> seatColor(state, seat) },
+            at = { spot -> renderer?.squareOnScreen(spot)?.let { Offset(it[0], it[1]) } },
+        )
 
         // Tell the renderer where the HUD sits, so the board takes the largest free space around it.
         var rootX by remember { mutableStateOf(0f) }

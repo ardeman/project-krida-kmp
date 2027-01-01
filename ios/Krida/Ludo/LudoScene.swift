@@ -452,6 +452,18 @@ final class LudoScene {
         return projectLive(positions[index(seat, pawn)], tanV: tanHalf, size: screen)
     }
 
+    /// Screen point of board cell `spot` (`row * 15 + col`), in the full screen's coordinates.
+    func cellOnScreen(_ spot: Int) -> CGPoint? {
+        let grid = Int(board.GRID)
+        guard screen.width > 0, tanHalf > 0, (0..<(grid * grid)).contains(spot) else { return nil }
+        let xz = Self.floats(board.cellCenter(column: Int32(spot % grid), row: Int32(spot / grid)))
+        return projectLive(SIMD3(xz[0], board.TOP, xz[1]), tanV: tanHalf, size: screen)
+    }
+
+    private static func floats(_ a: KotlinFloatArray) -> [Float] {
+        (0..<Int(a.size)).map { a.get(index: Int32($0)) }
+    }
+
     /// Gold rings on the board under `spots` (token world positions). Empty hides them all.
     func showPickRings(_ spots: [SIMD3<Float>]) {
         for (i, ring) in rings.enumerated() {

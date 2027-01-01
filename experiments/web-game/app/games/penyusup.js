@@ -220,6 +220,9 @@ class Penyusup extends Party {
 
   tap(seat) {
     if (this.asking) return this.tell(seat);
+    const { table, ui } = this.ui;
+    const targets = [...table.targets()];
+    if (!targets.includes(seat)) { if (ui.canPoint) ui.point(seat); return; }
     this.picked = seat;
     this.sync();
     this.paint();

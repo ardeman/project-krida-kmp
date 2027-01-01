@@ -66,6 +66,7 @@ A change to one side usually needs the same change in the file on the same row.
 | Saved room for rejoin | `nearby/LastRoom.kt` | `Nearby/LastRoom.swift` |
 | Dropped-player countdown | `online/Waiting.kt` | `Nearby/Waiting.swift` |
 | Preset reactions (emotes) | `ui/Emotes.kt` (+ `core/protocol/Emotes.kt`) | `Support/Emotes.swift` |
+| Board taps (pointing) | `ui/BoardPoints.kt` (+ `core/protocol/Points.kt`) | `Support/BoardPoints.swift` |
 | Seat link dots (Nearby / Online) | `ui/LinkDots.kt` (+ `core/session/LinkQuality.kt`) | `Support/LinkDots.swift` |
 | Player seat card (ludo, ular, gaple, perang kapal, balok) | `ui/PlayerSeat.kt` | `Support/PlayerSeat.swift` |
 | Progress (stars, XP, missions) | `progress/Progress.kt`, `ProgressUi.kt` (+ `core/progress/`) | `Progress/Progress.swift`, `ProgressScreen.swift` |
@@ -92,6 +93,7 @@ A change to one side usually needs the same change in the file on the same row.
 |---|---|
 | Online relay (Cloudflare Worker, Durable Object per room, matchmaker, accounts in D1) | `relay/src/` |
 | Website (home, privacy, changelog) | `web/src/` (`privasi`/`en/privacy`, `catatan`/`en/changelog`) |
+| Browser game (online rooms point on the board) | `experiments/web-game/` (`app/points.js`) |
 | "How to play" web pages | `web/src/guides.ts` (list of games), `web/src/components/howto/`. They repeat the rules in `shared/`: update both when a rule changes, and add a page with each new game |
 | Brand generator | `scripts/brand.swift` → outputs listed in [brand.md](brand.md) |
 | Device install | `scripts/install-android.sh`, `scripts/install-ios.sh` (see [install.md](install.md)) |

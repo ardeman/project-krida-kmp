@@ -32,8 +32,9 @@ people on one screen, and online as host or guest. Live since 2026-12-30 at `kri
   music per game (loaded on Start; Werewolf has three such songs).
 
 The Congklak table does what the apps' does: levels, both rule options, 15 s turns with autopilot,
-avatars, reactions, link dots, voice lines, leaving and rejoining. Differences: hints cost no ad, so
-they are off in online rooms.
+avatars, reactions, board taps, link dots, voice lines, leaving and rejoining. Differences: hints cost no ad, so
+they are off in online rooms. In an online room a tap that is not a move shows the sender's
+avatar on that place for a moment, as in the apps; a game on this page stays quiet.
 
 Urut Angka has the apps' cards, sounds, 9, 12 or 16 cards and 2 to 6 players. The page that runs the
 rules is the clock, as the native host is. Hidden numbers never reach a guest; a host's page knows

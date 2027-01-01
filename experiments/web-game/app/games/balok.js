@@ -7,6 +7,7 @@ import { paintRing } from "../dice.js";
 import { make, text } from "../dom.js";
 import * as gl from "../gl.js";
 import * as stars from "../stars.js";
+import { centerIn } from "../points.js";
 import { t } from "../strings.js";
 import { Seats } from "./seats.js";
 
@@ -151,7 +152,7 @@ class Balok {
     this.status = make("div", { className: "target" }, make("div", {}, this.title), this.ring, ui.autopilot);
     this.cells = all.map((cell) => {
       const row = Math.floor(cell / SIZE), col = cell % SIZE;
-      const button = make("button", { type: "button", disabled: true, onclick: () => this.put(this.picked, row, col) });
+      const button = make("button", { type: "button", disabled: true, onclick: () => this.tap(row, col) });
       button.setAttribute("aria-label", t.cell(row + 1, col + 1));
       button.onpointerenter = button.onfocus = () => { if (!this.drag && !button.disabled) this.ghost(this.picked, [row, col]); };
       button.onpointerleave = button.onblur = () => { if (!this.drag) this.ghost(); };
@@ -240,6 +241,14 @@ class Balok {
     this.cells.forEach((button, cell) => button.classList.toggle("ghost", covered.includes(cell)));
   }
 
+  tap(row, col) {
+    const { ui } = this, { table } = ui, mine = !ui.busy && table.canAct && !table.opening;
+    if (mine && this.picked >= 0 && table.canPlace(this.picked, row, col)) return this.put(this.picked, row, col);
+    if (!mine && ui.canPoint) ui.point(row * SIZE + col);
+  }
+
+  at(spot) { return this.cells[spot] ? centerIn(this.cells[spot]) : null; }
+
   put(slot, row, col) {
     this.picked = -1;
     this.ghost();
@@ -274,7 +283,8 @@ class Balok {
       el.classList.toggle("lifted", this.drag?.slot === i);
     });
     this.cells.forEach((button, cell) => {
-      button.disabled = !mine || this.picked < 0 || !!this.drag || !table.canPlace(this.picked, Math.floor(cell / SIZE), cell % SIZE);
+      const place = mine && this.picked >= 0 && !this.drag && table.canPlace(this.picked, Math.floor(cell / SIZE), cell % SIZE);
+      button.disabled = !!this.drag || !(place || ui.canPoint);
     });
     this.wood.style.setProperty("--seat", shapes.seatColor(turn));
     const name = ui.name(turn), out = this.outs.at(-1);

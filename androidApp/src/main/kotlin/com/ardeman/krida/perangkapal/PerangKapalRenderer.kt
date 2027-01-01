@@ -190,6 +190,14 @@ class PerangKapalRenderer(textureView: TextureView) : VoxelStage(textureView, Pe
         return PerangKapalBoard.cellAt(x, z, if (onRadar) PerangKapalBoard.RADAR_OFFSET_X else 0f)
     }
 
+    /** Screen pixel of radar (battle) or ocean (placing) cell [cell], or null off that grid. */
+    fun cellOnScreen(cell: Int, onRadar: Boolean): FloatArray? {
+        if (onRadar != battle || width <= 1 || cell !in 0 until PerangKapalGame.CELLS) return null
+        val c = PerangKapalBoard.cellCenter(cell, if (onRadar) PerangKapalBoard.RADAR_OFFSET_X else 0f)
+        val p = project(c[0], c[1], c[2])
+        return floatArrayOf(p[0] + shiftX, p[1] + shiftY)
+    }
+
     private fun showBattle(on: Boolean) {
         if (battle == on) return
         battle = on

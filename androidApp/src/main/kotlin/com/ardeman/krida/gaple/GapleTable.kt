@@ -2,6 +2,8 @@ package com.ardeman.krida.gaple
 
 import com.ardeman.krida.ui.EmoteEvent
 import com.ardeman.krida.ui.plusEmote
+import com.ardeman.krida.ui.PointEvent
+import com.ardeman.krida.ui.plusPoint
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +57,8 @@ abstract class GapleTable {
         protected set
     var emotes by mutableStateOf<List<EmoteEvent>>(emptyList())
         protected set
+    var points by mutableStateOf<List<PointEvent>>(emptyList())
+        protected set
 
     lateinit var latest: GapleState
         private set
@@ -97,6 +101,10 @@ abstract class GapleTable {
         if (active) emotes = emotes.plusEmote(seat, id)
     }
 
+    protected fun showPoint(seat: Int, spot: Int) {
+        if (active) points = points.plusPoint(seat, spot)
+    }
+
     val botSeats: Set<Int> get() = players.filter { it.bot }.map { it.seat }.toSet()
 
     fun name(seat: Int) = players.firstOrNull { it.seat == seat }?.name ?: "${seat + 1}"
@@ -105,8 +113,9 @@ abstract class GapleTable {
     abstract fun nextRound(): Boolean
     open fun stepBot() = Unit
     abstract fun restart()
-    open fun leave() { active = false; onUpdate = null; emotes = emptyList() }
+    open fun leave() { active = false; onUpdate = null; emotes = emptyList(); points = emptyList() }
     open fun sendEmote(id: String) = Unit
+    open fun sendPoint(spot: Int) = Unit
 }
 
 class GapleHostTable(
@@ -152,6 +161,7 @@ class GapleHostTable(
             deliver(state, session.seq)
         }
         session.onEmote = { seat, id -> showEmote(seat, id) }
+        session.onPoint = { seat, spot -> showPoint(seat, spot) }
         if (transport !is LocalTransport) ticker.start()
     }
 
@@ -175,6 +185,10 @@ class GapleHostTable(
 
     override fun sendEmote(id: String) {
         if (active && canEmote) session.sendEmote(mySeat, id)
+    }
+
+    override fun sendPoint(spot: Int) {
+        if (active && canEmote) session.sendPoint(mySeat, spot)
     }
 
     override fun leave() {
@@ -265,6 +279,7 @@ class GapleGuestTable(
         session.onInvalid = { notice = R.string.nearby_move_refused }
         session.onDisconnected = { away.hostLost() }
         session.onEmote = { seat, id -> showEmote(seat, id) }
+        session.onPoint = { seat, spot -> showPoint(seat, spot) }
         ticker.start()
     }
 
@@ -279,6 +294,10 @@ class GapleGuestTable(
 
     override fun sendEmote(id: String) {
         if (active) session.sendEmote(id)
+    }
+
+    override fun sendPoint(spot: Int) {
+        if (active) session.sendPoint(spot)
     }
 
     override fun leave() {

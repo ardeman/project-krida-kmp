@@ -2,6 +2,7 @@ import { cupReport, rankedReport, WebHost, WebKrida, WebLocal, WebRoom } from "@
 import { FULL, HOST_GONE, NO_ROOM, OFFLINE, RelaySocket, Search } from "./relay.js";
 import { Die, paintRing, THROW_MS } from "./dice.js";
 import { bubble, buildEmotes, face, paintFace, qrSvg } from "./people.js";
+import { clearPoints, showPoint } from "./points.js";
 import { make, text } from "./dom.js";
 import { Loading } from "./loading.js";
 import { changeLanguage, lang, t } from "./strings.js";
@@ -334,6 +335,9 @@ const ui = {
   get seconds() { return seconds; },
   get notice() { return notice; },
   get online() { return !!room; },
+  /** Online rooms only: this page may point at the board for the others. */
+  get canPoint() { return !!room; },
+  point: (spot) => { if (room) link.point(spot); },
   /** The computer's level in a game on this page, or "". */
   get level() { return link.level ?? ""; },
   name: nameOf,
@@ -417,6 +421,7 @@ function endGame() {
     for (const id of ["head", "table"]) $(id).replaceChildren();
   }
   forgetEnd();
+  clearPoints();
   view = link = table = busy = null;
   unrewarded = false;
   inbox.status(false);
@@ -920,6 +925,7 @@ async function askFriends() {
 
 function onHostEvent(type, detail) {
   if (type === "emote") return showEmote(detail);
+  if (type === "point") return showTap(detail);
   const here = room;
   if (!here.link || type !== "players") return; // Also said while the room is being made.
   if (here.link.started) return table && !busy && idle();
@@ -998,6 +1004,11 @@ function showEmote(detail) {
   if (table) bubble(view.bubble(Number(seat)), nameOf(Number(seat)), id);
 }
 
+function showTap(detail) {
+  const [seat, spot] = detail.split(":").map(Number);
+  if (table && view.at) showPoint(link, seat, spot, (place) => view.at(place), nameOf(seat));
+}
+
 function withRoom(code) {
   const url = new URL(location.href);
   if (code) url.searchParams.set("room", code); else url.searchParams.delete("room");
@@ -1061,6 +1072,7 @@ function onRoomEvent(type, detail) {
       if (room.ranked && !user) return failRoom(t.ranked, t.rankedDetail, { signIn: true });
       return showLobby();
     case "emote": return showEmote(detail);
+    case "point": return showTap(detail);
     case "rejected": {
       const key = ["full", "started", "version"].includes(detail) ? detail : "rejected";
       return failRoom(t[key], t[`${key}Detail`], { retry: true });

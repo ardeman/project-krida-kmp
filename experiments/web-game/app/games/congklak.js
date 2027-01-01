@@ -6,6 +6,7 @@ import * as gl from "../gl.js";
 import { paintFace } from "../people.js";
 import * as stars from "../stars.js";
 import { t } from "../strings.js";
+import { eventIn, nearest } from "../points.js";
 import { Board } from "./congklak-board.js";
 
 // Same timing as the apps.
@@ -52,7 +53,9 @@ class Congklak {
     const { link, table } = ui;
     this.hinted = -1;
     this.pits = [];
+    this.middles = [];
     this.root = make("div", { id: "pits" });
+    this.root.onpointerup = (event) => { if (!event.button) this.tap(event); };
     const pill = () => make("div", { className: "pill", innerHTML: PILL });
     const bubble = () => make("p", { className: "bubble", hidden: true });
     this.near = { pill: pill(), bubble: bubble() };
@@ -78,7 +81,7 @@ class Congklak {
       const count = make("b");
       el.append(count);
       if (store) el.append(make("i", { textContent: tags[seat] }));
-      if (local) { el.disabled = true; el.onclick = () => ui.act(() => table.play(pit % (HOLES + 1))); }
+      if (local) { el.disabled = true; el.onclick = (event) => { if (!event.detail) ui.act(() => table.play(pit % (HOLES + 1))); }; }
       return { el, count };
     });
     // Left to right on screen, for the Tab key.
@@ -88,10 +91,26 @@ class Congklak {
   }
 
   layout(width, height) {
-    const at = board().resize(width, height);
+    const at = this.middles = board().resize(width, height);
     this.ui.stage.style.setProperty("--gap", `${Math.hypot(at[0][0] - at[1][0], at[0][1] - at[1][1])}px`);
     this.pits.forEach(({ el }, pit) => { el.style.translate = `${at[pit][0]}px ${at[pit][1]}px`; });
   }
+
+  tap(event) {
+    const { ui } = this, { link, table } = ui, at = this.middles;
+    if (at.length < shapes.pits) return;
+    const [x, y] = eventIn(event), reach = Math.hypot(at[1][0] - at[0][0], at[1][1] - at[0][1]) * 0.6;
+    if (!ui.busy && table.canAct) {
+      const holes = [...Array(HOLES).keys()].map((hole) => at[pitOf(table.turn, hole)]);
+      const hole = nearest(holes, x, y, reach);
+      if (hole >= 0 && table.canPlay(hole)) return ui.act(() => table.play(hole));
+    }
+    if (!ui.canPoint) return;
+    const pit = nearest(at, x, y, reach);
+    if (pit >= 0) ui.point(pit);
+  }
+
+  at(spot) { return this.middles[spot] ?? null; }
 
   draw() {
     const { table } = this.ui;

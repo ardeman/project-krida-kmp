@@ -23,6 +23,8 @@ import com.ardeman.krida.online.Waiting
 import com.ardeman.krida.online.waiting
 import com.ardeman.krida.ui.EmoteEvent
 import com.ardeman.krida.ui.plusEmote
+import com.ardeman.krida.ui.PointEvent
+import com.ardeman.krida.ui.plusPoint
 
 /** A word the host refused, and why ([com.ardeman.krida.core.games.KataRefusal]). Only its player sees it. */
 class KataRefused(val word: String, val reason: String)
@@ -49,6 +51,8 @@ abstract class KataTable {
         protected set
     var emotes by mutableStateOf<List<EmoteEvent>>(emptyList())
         protected set
+    var points by mutableStateOf<List<PointEvent>>(emptyList())
+        protected set
     var refused by mutableStateOf<KataRefused?>(null)
         protected set
 
@@ -66,6 +70,10 @@ abstract class KataTable {
 
     protected fun showEmote(seat: Int, id: String) {
         if (active) emotes = emotes.plusEmote(seat, id)
+    }
+
+    protected fun showPoint(seat: Int, spot: Int) {
+        if (active) points = points.plusPoint(seat, spot)
     }
 
     fun isBot(seat: Int) = players.any { it.seat == seat && it.bot }
@@ -86,10 +94,11 @@ abstract class KataTable {
     abstract fun restart()
     open fun leave() {
         active = false
-        emotes = emptyList()
+        emotes = emptyList(); points = emptyList()
     }
 
     open fun sendEmote(id: String) = Unit
+    open fun sendPoint(spot: Int) = Unit
 
     fun clearRefused() {
         refused = null
@@ -128,6 +137,7 @@ class KataHostTable(
             deliver(next)
         }
         session.onEmote = { seat, id -> showEmote(seat, id) }
+        session.onPoint = { seat, spot -> showPoint(seat, spot) }
         if (transport !is LocalTransport) ticker.start()
     }
 
@@ -157,13 +167,17 @@ class KataHostTable(
     override fun restart() {
         val now = session.state ?: return
         if (active && now.phase == KataPhase.FINISHED) {
-            emotes = emptyList()
+            emotes = emptyList(); points = emptyList()
             session.restart()
         }
     }
 
     override fun sendEmote(id: String) {
         if (active && canEmote) session.sendEmote(mySeat, id)
+    }
+
+    override fun sendPoint(spot: Int) {
+        if (active && canEmote) session.sendPoint(mySeat, spot)
     }
 
     override fun leave() {
@@ -240,6 +254,7 @@ class KataGuestTable(
         session.onInvalid = { reason -> if (active) refused = KataRefused(sent, reason) }
         session.onDisconnected = { away.hostLost() }
         session.onEmote = { seat, id -> showEmote(seat, id) }
+        session.onPoint = { seat, spot -> showPoint(seat, spot) }
         ticker.start()
     }
 
@@ -259,6 +274,10 @@ class KataGuestTable(
 
     override fun sendEmote(id: String) {
         if (active) session.sendEmote(id)
+    }
+
+    override fun sendPoint(spot: Int) {
+        if (active) session.sendPoint(spot)
     }
 
     override fun leave() {

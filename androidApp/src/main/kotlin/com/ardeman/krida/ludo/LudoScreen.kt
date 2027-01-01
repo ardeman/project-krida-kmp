@@ -52,6 +52,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -82,6 +83,7 @@ import com.ardeman.krida.ui.CircleIconButton
 import com.ardeman.krida.ui.clay
 import com.ardeman.krida.ui.CountdownNotice
 import com.ardeman.krida.ui.TurnTimer
+import com.ardeman.krida.ui.BoardPoints
 import com.ardeman.krida.ui.EmoteHud
 import com.ardeman.krida.ui.HostLeaveConfirm
 import com.ardeman.krida.ui.LoadingScreen
@@ -515,25 +517,48 @@ private fun Board(table: LudoTable, onExit: () -> Unit, onFirstFrame: () -> Unit
         }
 
         // Tap a legal token on the board (no side buttons). Under the HUD so chrome still works.
-        if (canPick) {
+        // A nearby/online tap that is not a move points at the nearest cell.
+        if (canPick || table.canEmote) {
             val reach = with(LocalDensity.current) { 72.dp.toPx() }
             val pickLegal = legal
             val pickSeat = state.turn
             Box(
-                Modifier.fillMaxSize().pointerInput(pickLegal, pickSeat, state.roll, renderer) {
+                Modifier.fillMaxSize().pointerInput(pickLegal, pickSeat, state.roll, renderer, canPick, table.canEmote) {
                     detectTapGestures { tap ->
                         val r = renderer ?: return@detectTapGestures
-                        val hit = pickLegal.map { pawn -> pawn to r.tokenOnScreen(pickSeat, pawn) }
-                            .minByOrNull { (_, xy) -> hypot(xy[0] - tap.x, xy[1] - tap.y) }
+                        if (canPick) {
+                            val hit = pickLegal.map { pawn -> pawn to r.tokenOnScreen(pickSeat, pawn) }
+                                .minByOrNull { (_, xy) -> hypot(xy[0] - tap.x, xy[1] - tap.y) }
+                            if (hit != null && hypot(hit.second[0] - tap.x, hit.second[1] - tap.y) <= reach) {
+                                autoSeats.remove(pickSeat)
+                                table.movePawn(pickSeat, hit.first)
+                                return@detectTapGestures
+                            }
+                        }
+                        if (!table.canEmote) return@detectTapGestures
+                        val grid = LudoBoard.GRID
+                        val hit = (0 until grid * grid).mapNotNull { spot ->
+                            r.cellOnScreen(spot)?.let { spot to it }
+                        }.minByOrNull { (_, xy) -> hypot(xy[0] - tap.x, xy[1] - tap.y) }
                             ?: return@detectTapGestures
-                        if (hypot(hit.second[0] - tap.x, hit.second[1] - tap.y) <= reach) {
-                            autoSeats.remove(pickSeat)
-                            table.movePawn(pickSeat, hit.first)
+                        val cellReach = r.cellOnScreen(0)?.let { a ->
+                            r.cellOnScreen(1)?.let { b -> hypot(b[0] - a[0], b[1] - a[1]) * 0.7f }
+                        } ?: reach
+                        if (hypot(hit.second[0] - tap.x, hit.second[1] - tap.y) <= cellReach) {
+                            table.sendPoint(hit.first)
                         }
                     }
                 },
             )
         }
+
+        BoardPoints(
+            points = table.points,
+            players = table.players,
+            nameOf = { seat -> table.name(seat) },
+            colorOf = { seat -> pawnColor(state.color(seat)) },
+            at = { spot -> renderer?.cellOnScreen(spot)?.let { Offset(it[0], it[1]) } },
+        )
 
         // Tell the renderer where the HUD sits, so the board takes the largest free space around it.
         LaunchedEffect(renderer, dieSpot) { renderer?.dieSpot = dieSpot }

@@ -6,6 +6,7 @@ import * as audio from "../audio.js";
 import { paintRing } from "../dice.js";
 import { make, text } from "../dom.js";
 import * as gl from "../gl.js";
+import { eventIn, nearest } from "../points.js";
 import { t } from "../strings.js";
 import { COLORS, Seats } from "./seats.js";
 
@@ -204,7 +205,9 @@ class Gaple {
       make("div", { className: "deal" }, this.roundRing, this.roundWait, this.deal),
       make("button", { type: "button", className: "secondary", textContent: t.menu, onclick: ui.leave })));
     ui.tools.prepend(ui.react);
-    ui.body.append(make("div", { className: "gaple" }, this.side, make("div", { className: "taps" }, this.hand, ...this.ends)), this.cover, this.over);
+    const taps = make("div", { className: "taps" }, this.hand, ...this.ends);
+    taps.onclick = (event) => this.mark(event);
+    ui.body.append(make("div", { className: "gaple" }, this.side, taps), this.cover, this.over);
     gl.show(this.board, ui.stage);
   }
 
@@ -273,6 +276,26 @@ class Gaple {
   }
 
   get mine() { const { ui } = this; return !ui.busy && ui.table.canAct; }
+
+  /** A tap on a line tile that is not a move points at it. */
+  mark(event) {
+    if (!this.ui.canPoint || this.hand.contains(event.target) || event.target.closest("button:not(:disabled)")) return;
+    const line = [...this.ui.table.line()];
+    if (!line.length || !this.board.size) return;
+    const [x, y] = eventIn(event);
+    const places = line.map((_, i) => this.at(i));
+    const a = places[0], b = places[1] ?? places[0];
+    const reach = a && b ? Math.max(MIN_TAP, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.7) : MIN_TAP;
+    const spot = nearest(places, x, y, reach);
+    if (spot >= 0) this.ui.point(spot);
+  }
+
+  at(spot) {
+    const line = [...this.ui.table.line()];
+    if (spot < 0 || spot >= line.length || !this.board.size) return null;
+    const matrix = this.ui.table.lineMatrix(spot);
+    return this.board.at(new Vector3(matrix[12], shapes.tileHeight, matrix[14]));
+  }
 
   tap(tile) {
     const { ui } = this;

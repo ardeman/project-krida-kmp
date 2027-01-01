@@ -5,6 +5,7 @@ import { paintRing } from "../dice.js";
 import { make, text } from "../dom.js";
 import * as gl from "../gl.js";
 import { lang as language, t } from "../strings.js";
+import { centerIn } from "../points.js";
 import { Seats } from "./seats.js";
 
 const HURRY_S = 5, LAST_MISS_MS = 1500;
@@ -83,8 +84,11 @@ class Kata {
     ui.head.append(make("h2", { textContent: text("kata_title") }), this.info);
     ui.tools.prepend(ui.react);
     ui.body.append(make("div", { className: "kata" }, this.seats.el, make("div", { className: "word" }, this.lines, this.ring), this.refusal, this.form, this.out), this.cover);
+    if (ui.canPoint) this.seats.pills.forEach((pill, seat) => { pill.el.onclick = () => ui.point(seat); });
     this.sound();
   }
+
+  at(spot) { return this.seats.pills[spot] ? centerIn(this.seats.pills[spot].el) : null; }
 
   layout(width, height) {
     // A phone on its side with the keyboard up leaves room for the word and one row.

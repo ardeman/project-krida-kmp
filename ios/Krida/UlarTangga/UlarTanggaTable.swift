@@ -21,6 +21,7 @@ class UlarTanggaTable: ObservableObject {
     @Published fileprivate(set) var linkBySeat: [Int: Int] = [:]
     /// Latest preset reaction to show as a bubble; nil when none is up.
     @Published fileprivate(set) var emotes: [EmoteEvent] = []
+    @Published fileprivate(set) var points: [PointEvent] = []
     /// Latest snapshot; the screen starts from it.
     private(set) var latest: UlarTanggaState
     /// Receives every snapshot after `latest`, in order.
@@ -59,6 +60,11 @@ class UlarTanggaTable: ObservableObject {
         emotes = emotes.plusEmote(seat: seat, id: id)
     }
 
+    fileprivate func showPoint(seat: Int, spot: Int) {
+        guard active else { return }
+        points = points.plusPoint(seat: seat, spot: spot)
+    }
+
     fileprivate func playersChanged(_ list: [PlayerInfo]) {
         players = list
         notice = list.contains { !$0.connected }
@@ -80,9 +86,10 @@ class UlarTanggaTable: ObservableObject {
     /// Lets a computer roll if it is its turn. Called once the board is idle.
     func stepBot() {}
     func restart() {}
-    func leave() { active = false; onUpdate = nil; emotes = [] }
+    func leave() { active = false; onUpdate = nil; emotes = []; points = [] }
     /// Sends a preset reaction from this device's seat. No-op when `canEmote` is false.
     func sendEmote(_ id: String) {}
+    func sendPoint(_ spot: Int) {}
 }
 
 /// The authoritative table: on this device only, or hosting a nearby room.
@@ -110,6 +117,7 @@ final class UlarTanggaHostTable: UlarTanggaTable {
             self.deliver(state, seq: session.seq)
         }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         if !(transport is LocalTransport) {
             // Counts down a dropped guest's wait, then lets the computer play that seat.
             ticker = SecondTicker { [weak self, weak session] in
@@ -147,6 +155,11 @@ final class UlarTanggaHostTable: UlarTanggaTable {
     override func sendEmote(_ id: String) {
         guard active, canEmote, let seat else { return }
         _ = session.sendEmote(seat: Int32(seat), id: id)
+    }
+
+    override func sendPoint(_ spot: Int) {
+        guard active, canEmote, let seat else { return }
+        _ = session.sendPoint(seat: Int32(seat), spot: Int32(spot))
     }
 
     override func leave() {
@@ -201,6 +214,7 @@ final class UlarTanggaGuestTable: UlarTanggaTable {
         session.onInvalid = { [weak self] _ in self?.notice = String(localized: "Move refused", bundle: .app) }
         session.onDisconnected = { [weak self] in self?.away.hostLost() }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         // The host's and other guests' waits; past the host's wait the game is over ("host left").
         ticker = SecondTicker { [weak self] in
             guard let self else { return }
@@ -228,6 +242,10 @@ final class UlarTanggaGuestTable: UlarTanggaTable {
 
     override func sendEmote(_ id: String) {
         if active { session.sendEmote(id: id) }
+    }
+
+    override func sendPoint(_ spot: Int) {
+        if active { session.sendPoint(spot: Int32(spot)) }
     }
 
     override func leave() {

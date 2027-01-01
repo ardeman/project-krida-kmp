@@ -6,6 +6,7 @@ import com.ardeman.krida.core.protocol.Codec
 import com.ardeman.krida.core.protocol.CosmeticsWire
 import com.ardeman.krida.core.protocol.Emotes
 import com.ardeman.krida.core.protocol.InvalidReason
+import com.ardeman.krida.core.protocol.Points
 import com.ardeman.krida.core.protocol.Krida
 import com.ardeman.krida.core.protocol.LastMove
 import com.ardeman.krida.core.protocol.Message
@@ -92,11 +93,15 @@ class HostSession<S, M>(
     var onStateChanged: ((S) -> Unit)? = null
     /** A preset reaction from [seat] (local or remote); show it on the board. */
     var onEmote: ((seat: Int, id: String) -> Unit)? = null
+    /** A board tap from [seat]; [spot] is the place that game names. */
+    var onPoint: ((seat: Int, spot: Int) -> Unit)? = null
     /** A Werewolf discussion claim from [seat]; [target] is set when the claim needs one. */
     var onClaim: ((seat: Int, id: String, target: Int?) -> Unit)? = null
 
     /** Last successful emote time per seat, for [Emotes.COOLDOWN_MS]. */
     private val lastEmoteAt = mutableMapOf<Int, Long>()
+    /** Last successful point time per seat, for [Points.COOLDOWN_MS]. */
+    private val lastPointAt = mutableMapOf<Int, Long>()
     /** Last successful claim time per seat, for [WerewolfClaims.COOLDOWN_MS]. */
     private val lastClaimAt = mutableMapOf<Int, Long>()
     /** Last measured RTT (ms) per connected guest peer, from [pingLinks] / [Message.Pong]. */
@@ -357,6 +362,17 @@ class HostSession<S, M>(
     }
 
     /**
+     * Sends a board tap from a local seat during a running game. Returns false when the
+     * seat is remote/bot, the spot is out of range, the game has not started, or the
+     * cooldown applies.
+     */
+    fun sendPoint(seat: Int, spot: Int): Boolean {
+        val s = seats.getOrNull(seat) ?: return false
+        if (s.peer != null || s.bot != null) return false
+        return fanoutPoint(seat, spot)
+    }
+
+    /**
      * Sends a Werewolf claim from a local seat. [target] is required when the claim needs
      * one; returns false for unknown ids, missing/invalid targets, bots, or cooldown.
      */
@@ -431,6 +447,7 @@ class HostSession<S, M>(
             is Message.Intent -> handleIntent(peer, msg)
             is Message.PickColor -> handlePickColor(peer, msg)
             is Message.Emote -> handleEmote(peer, msg)
+            is Message.Point -> handlePoint(peer, msg)
             is Message.Claim -> handleClaim(peer, msg)
             is Message.Ping -> send(peer, Message.Pong(msg.t))
             is Message.Pong -> recordRtt(peer, msg.t)
@@ -532,6 +549,12 @@ class HostSession<S, M>(
         fanoutEmote(seat, msg.id)
     }
 
+    private fun handlePoint(peer: String, msg: Message.Point) {
+        val seat = seats.indexOfFirst { it.peer == peer && it.connected }
+        if (seat < 0) return
+        fanoutPoint(seat, msg.spot)
+    }
+
     private fun handleClaim(peer: String, msg: Message.Claim) {
         val seat = seats.indexOfFirst { it.peer == peer && it.connected }
         if (seat < 0) return
@@ -547,6 +570,18 @@ class HostSession<S, M>(
         val bytes = Codec.encode(Message.Emote(id, seat))
         remotePeers().forEach { transport.send(it, bytes) }
         onEmote?.invoke(seat, id)
+        return true
+    }
+
+    private fun fanoutPoint(seat: Int, spot: Int): Boolean {
+        if (!started || !Points.valid(spot)) return false
+        val now = clock()
+        val last = lastPointAt[seat]
+        if (last != null && now - last < Points.COOLDOWN_MS) return false
+        lastPointAt[seat] = now
+        val bytes = Codec.encode(Message.Point(spot, seat))
+        remotePeers().forEach { transport.send(it, bytes) }
+        onPoint?.invoke(seat, spot)
         return true
     }
 

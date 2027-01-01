@@ -42,6 +42,7 @@ opaque JSON value owned by each game's `GameRules`.
 | `matched` | relay (matchmaker) → player | `role` (`host` or `guest`), `code?` (6-char room code, only on host; optional, new in quick match) |
 | `ping` / `pong` | both | `t` |
 | `emote` | guest → host, then host → all | `id` (preset from `Emotes`), `seat?` (filled by the host when fanning out) |
+| `point` | guest → host, then host → all | `spot` (a place the game names), `seat?` (filled by the host when fanning out) |
 | `claim` | guest → host, then host → all | `id` (preset from `WerewolfClaims`), `seat?`, `target?` (required for target claims) |
 | `bye` | both | — |
 
@@ -186,6 +187,16 @@ sends `{type:"emote",id}` only; the host checks the id, enforces a 2 s cooldown 
 fills `seat`, and fans the same message out to every guest (including the sender). A local
 host player uses the same fan-out. Unknown ids are dropped. Older peers drop the unknown
 type; no protocol bump.
+
+`point` is a tap on the board during a running nearby or online game. `spot` is an index the
+game already uses: an Urut card, a Congklak pit, an Ular square, a Ludo cell (`row * 15 + col`),
+a Perang Kapal radar cell (battle only), a Balok cell (`row * 8 + col`), a Gaple line tile, or a
+Werewolf / Penyusup / Kata seat. A guest sends `{type:"point",spot}` only; the host checks
+`spot` is in `0..255`, enforces a 400 ms cooldown per seat, fills `seat`, and fans the same
+message out to every guest (including the sender). A local host player uses the same fan-out.
+Each app and the browser page draw the sender's avatar, slightly transparent, on that place
+for about 2 s. The browser has no Nearby, so it points only in online rooms. A tap that is a
+legal move stays a move. Older peers drop the unknown type; no protocol bump.
 
 `claim` is a Werewolf discussion chip (no free text). Catalog in `WerewolfClaims`
 (`suspect`, `trust`, `saw_wolf`, `i_seer`, `i_doctor`, `i_villager`, `i_hunter`, `pass`).

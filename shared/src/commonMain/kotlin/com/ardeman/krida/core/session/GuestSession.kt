@@ -5,6 +5,7 @@ import com.ardeman.krida.core.protocol.Codec
 import com.ardeman.krida.core.protocol.CosmeticsWire
 import com.ardeman.krida.core.protocol.Emotes
 import com.ardeman.krida.core.protocol.Krida
+import com.ardeman.krida.core.protocol.Points
 import com.ardeman.krida.core.protocol.Message
 import com.ardeman.krida.core.protocol.Platform
 import com.ardeman.krida.core.protocol.PlayerInfo
@@ -98,6 +99,8 @@ class GuestSession<S, M>(
     var onDisconnected: (() -> Unit)? = null
     /** A preset reaction the host fanned out; [seat] is who sent it. */
     var onEmote: ((seat: Int, id: String) -> Unit)? = null
+    /** A board tap the host fanned out; [spot] is the place that game names. */
+    var onPoint: ((seat: Int, spot: Int) -> Unit)? = null
     /** A Werewolf claim the host fanned out; [target] is set when the claim needs one. */
     var onClaim: ((seat: Int, id: String, target: Int?) -> Unit)? = null
 
@@ -154,6 +157,12 @@ class GuestSession<S, M>(
     fun sendEmote(id: String) {
         if (seat == null || !Emotes.valid(id)) return
         transport.send(null, Codec.encode(Message.Emote(id)))
+    }
+
+    /** Asks the host to fan out a board tap. The answer is [onPoint] for everyone. */
+    fun sendPoint(spot: Int) {
+        if (seat == null || !Points.valid(spot)) return
+        transport.send(null, Codec.encode(Message.Point(spot)))
     }
 
     /** Asks the host to fan out a Werewolf claim. The answer is [onClaim] for everyone. */
@@ -257,6 +266,10 @@ class GuestSession<S, M>(
             is Message.Emote -> {
                 val s = msg.seat ?: return
                 if (Emotes.valid(msg.id)) onEmote?.invoke(s, msg.id)
+            }
+            is Message.Point -> {
+                val s = msg.seat ?: return
+                if (Points.valid(msg.spot)) onPoint?.invoke(s, msg.spot)
             }
             is Message.Claim -> {
                 val s = msg.seat ?: return

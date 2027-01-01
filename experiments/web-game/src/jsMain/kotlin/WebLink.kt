@@ -106,6 +106,8 @@ abstract class WebLink internal constructor() {
     /** Seconds until the computer takes a dropped player's seat, -1 when [seat] is not awaited. */
     open fun waitingFor(seat: Int): Int = -1
     open fun emote(id: String) = Unit
+    /** A tap on the board, for the other players in a room. */
+    open fun point(spot: Int) = Unit
     /** A ready-made line of [seat] about [target], or -1. */
     var onClaim: ((seat: Int, id: String, target: Int) -> Unit)? = null
     /** Says line [id] about seat [target], or -1. */
@@ -201,7 +203,7 @@ class WebLocal(
 
 /**
  * The host of an online room: this page rolls the dice and checks every move. The page owns the
- * socket. [onEvent] reports `players` and `emote` (`seat:id`).
+ * socket. [onEvent] reports `players`, `emote` (`seat:id`) and `point` (`seat:spot`).
  */
 @JsExport
 class WebHost(
@@ -227,6 +229,7 @@ class WebHost(
         session.ranked = rankedRoom
         session.onPlayersChanged = { onEvent("players", "") }
         session.onEmote = { seat, id -> onEvent("emote", "$seat:$id") }
+        session.onPoint = { seat, spot -> onEvent("point", "$seat:$spot") }
     }
 
     override val ranked: Boolean get() = rankedRoom && people.none { it.bot }
@@ -259,6 +262,7 @@ class WebHost(
     override fun waitingFor(seat: Int): Int = secondsOf(session.handOffInMs(seat))
     override fun linkBars(seat: Int): Int = session.linkBars(seat)
     override fun emote(id: String) { session.sendEmote(me, id) }
+    override fun point(spot: Int) { session.sendPoint(me, spot) }
     override fun pickColor(color: Int) { session.setColor(me, color) }
     override fun tick() {
         session.expiredSeats().forEach { session.replaceWithBot(it, kind.bot("NORMAL")) }
@@ -269,7 +273,7 @@ class WebHost(
 /**
  * A guest in someone's online room, with the apps' own [GuestSession]. The page owns the
  * socket: it passes relay payloads in and sends what [sendBytes] is given. [onEvent] reports
- * `lobby`, `players`, `emote` (`seat:id`), `lost`, `back`, `invalid`, `rejected` (with the reason), and
+ * `lobby`, `players`, `emote` (`seat:id`), `point` (`seat:spot`), `lost`, `back`, `invalid`, `rejected` (with the reason), and
  * `game` (with its id) when the room plays something this page does not have.
  */
 @JsExport
@@ -342,6 +346,7 @@ class WebRoom(
         // Also the answer to a rejoin: a move sent into a dropped socket never arrived.
         guest.onPlayers = { sent = false; missed(); onEvent("players", "") }
         guest.onEmote = { seat, id -> onEvent("emote", "$seat:$id") }
+        guest.onPoint = { seat, spot -> onEvent("point", "$seat:$spot") }
         guest.onClaim = { seat, id, target -> onClaim?.invoke(seat, id, target ?: -1) }
         guest.onInvalid = { sent = false; onEvent("invalid", it) }
         guest.replay()
@@ -380,6 +385,7 @@ class WebRoom(
 
     override fun linkBars(seat: Int): Int = session?.linkBars(seat) ?: 0
     override fun emote(id: String) { session?.sendEmote(id) }
+    override fun point(spot: Int) { session?.sendPoint(spot) }
     override fun claim(id: String, target: Int) { session?.sendClaim(id, target.takeIf { it >= 0 }) }
     override fun pickColor(color: Int) { session?.pickColor(color) }
     override fun tick() { if (hostHere) session?.pingLinks() }

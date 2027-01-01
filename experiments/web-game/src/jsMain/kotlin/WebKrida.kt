@@ -4,6 +4,7 @@ import com.ardeman.krida.core.progress.Plus
 import com.ardeman.krida.core.progress.Progression
 import com.ardeman.krida.core.protocol.Emotes
 import com.ardeman.krida.core.protocol.Krida
+import com.ardeman.krida.core.protocol.Points
 import com.ardeman.krida.core.qr.QrCode
 import com.ardeman.krida.core.session.BotNames
 import com.ardeman.krida.core.session.GamesPlayed
@@ -64,6 +65,8 @@ object WebKrida {
     /** Ids of the reactions everyone has. */
     fun emotes(): Array<String> = Emotes.CLASSIC.map { it.id }.toTypedArray()
     fun emoteGlyph(id: String): String = Emotes.glyph(id).orEmpty()
+    val pointShowMs: Int = Points.SHOW_MS.toInt()
+    val pointMaxShown: Int = Points.MAX_SHOWN
 
     /** What an account's avatar is called in a `hello`. */
     fun wireAvatar(avatar: String?, accountId: String, picture: String?): String? =

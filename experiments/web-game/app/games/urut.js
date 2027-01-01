@@ -5,6 +5,7 @@ import * as audio from "../audio.js";
 import { paintRing } from "../dice.js";
 import { make, text } from "../dom.js";
 import * as gl from "../gl.js";
+import { centerIn } from "../points.js";
 import { Seats } from "./seats.js";
 
 const WRONG_SAY_MS = 350; // UrutCues.WRONG_SAY_MS
@@ -141,7 +142,7 @@ class Urut {
     this.seats = new Seats(ui);
     this.buttons = [...Array(table.cards).keys()].map((place) => {
       const [left, top, width, height] = this.board.cards.rect(place);
-      const button = make("button", { type: "button", disabled: true, onclick: () => ui.act(() => table.play(place)) });
+      const button = make("button", { type: "button", disabled: true, onclick: () => this.tap(place) });
       Object.assign(button.style, { left: `${left * 100}%`, top: `${top * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` });
       return button;
     });
@@ -173,7 +174,7 @@ class Urut {
     const mine = !ui.busy && table.canAct && !table.opening;
     table.faces().forEach((number, place) => {
       const button = this.buttons[place];
-      button.disabled = !mine || number > 0;
+      button.disabled = number > 0 || (!mine && !ui.canPoint);
       button.setAttribute("aria-label", number ? text("urut_card_open", place + 1, number) : text("urut_card_closed", place + 1));
     });
     const missed = phase === "miss", you = (seat) => seat === link.me && !link.shared, name = ui.name(turn);
@@ -198,6 +199,15 @@ class Urut {
     this.seats.paint((line, seat) => { line.textContent = this.best(seat); });
     ui.say(table.opening || table.finished ? "" : `${title} ${line}`);
   }
+
+  tap(place) {
+    const { ui } = this, { table } = ui;
+    const mine = !ui.busy && table.canAct && !table.opening;
+    if (mine && !table.faces()[place]) ui.act(() => table.play(place));
+    else if (ui.canPoint) ui.point(place);
+  }
+
+  at(spot) { return this.buttons[spot] ? centerIn(this.buttons[spot]) : null; }
 
   best(seat) { return text("urut_best", this.ui.table.best(seat) || "–"); }
 

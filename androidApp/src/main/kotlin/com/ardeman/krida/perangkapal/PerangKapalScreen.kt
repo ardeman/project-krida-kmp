@@ -98,6 +98,7 @@ import com.ardeman.krida.ui.clayChip
 import com.ardeman.krida.ui.CountdownNotice
 import com.ardeman.krida.ui.CountdownRing
 import com.ardeman.krida.ui.TurnTimer
+import com.ardeman.krida.ui.BoardPoints
 import com.ardeman.krida.ui.EmoteHud
 import com.ardeman.krida.ui.HostLeaveConfirm
 import com.ardeman.krida.ui.LocalStageTurned
@@ -351,6 +352,9 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
                     selectNext(kind)
                 }
             }
+        } else if (table.canEmote && !state.placing && cover == null && !diceVisible) {
+            val cell = r.pickCell(at.x, at.y, onRadar = true) ?: return
+            table.sendPoint(cell)
         }
     }
 
@@ -473,7 +477,7 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
 
         // A tap fires or places; a drag that starts on a placed ship moves it.
         // While placing, the gold ring follows the cell under the finger so a mistap is clear.
-        if (canPlace || canFire) {
+        if (canPlace || canFire || (table.canEmote && !state.placing)) {
             Box(
                 Modifier.fillMaxSize().pointerInput(Unit) {
                     awaitEachGesture {
@@ -510,6 +514,17 @@ private fun Board(table: PerangKapalTable, onExit: () -> Unit, onFirstFrame: () 
                 },
             )
         }
+
+        BoardPoints(
+            points = table.points,
+            players = table.players,
+            nameOf = { seat -> table.name(seat) },
+            colorOf = { seat -> pawnColor(table.colorOf(seat)) },
+            at = { spot ->
+                if (state.placing) null
+                else renderer?.cellOnScreen(spot, onRadar = true)?.let { Offset(it[0], it[1]) }
+            },
+        )
 
         val hud = remember { mutableStateMapOf<String, FloatArray>() }
         fun Modifier.hud(key: String) = onGloballyPositioned {

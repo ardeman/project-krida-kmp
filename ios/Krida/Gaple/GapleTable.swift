@@ -19,6 +19,7 @@ class GapleTable: ObservableObject {
     /// Filled link dots (0–4) per seat in Nearby / Online; empty when this phone only.
     @Published fileprivate(set) var linkBySeat: [Int: Int] = [:]
     @Published fileprivate(set) var emotes: [EmoteEvent] = []
+    @Published fileprivate(set) var points: [PointEvent] = []
     private(set) var latest: GapleState
     var onUpdate: ((GapleUpdate) -> Void)?
 
@@ -64,6 +65,11 @@ class GapleTable: ObservableObject {
         emotes = emotes.plusEmote(seat: seat, id: id)
     }
 
+    fileprivate func showPoint(seat: Int, spot: Int) {
+        guard active else { return }
+        points = points.plusPoint(seat: seat, spot: spot)
+    }
+
     fileprivate func playersChanged(_ list: [PlayerInfo]) {
         players = list
         notice = list.contains { !$0.connected }
@@ -82,8 +88,9 @@ class GapleTable: ObservableObject {
     func nextRound() -> Bool { false }
     func stepBot() {}
     func restart() {}
-    func leave() { active = false; onUpdate = nil; emotes = [] }
+    func leave() { active = false; onUpdate = nil; emotes = []; points = [] }
     func sendEmote(_ id: String) {}
+    func sendPoint(_ spot: Int) {}
 }
 
 final class GapleHostTable: GapleTable {
@@ -113,6 +120,7 @@ final class GapleHostTable: GapleTable {
             self.deliver(state, seq: session.seq)
         }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         if !(transport is LocalTransport) {
             ticker = SecondTicker { [weak self, weak session] in
                 guard let self, let session else { return }
@@ -162,6 +170,11 @@ final class GapleHostTable: GapleTable {
     override func sendEmote(_ id: String) {
         guard active, canEmote else { return }
         _ = session.sendEmote(seat: Int32(seat), id: id)
+    }
+
+    override func sendPoint(_ spot: Int) {
+        guard active, canEmote else { return }
+        _ = session.sendPoint(seat: Int32(seat), spot: Int32(spot))
     }
 
     override func leave() {
@@ -241,6 +254,7 @@ final class GapleGuestTable: GapleTable {
         session.onInvalid = { [weak self] _ in self?.notice = String(localized: "Move refused", bundle: .app) }
         session.onDisconnected = { [weak self] in self?.away.hostLost() }
         session.onEmote = { [weak self] seat, id in self?.showEmote(seat: seat.intValue, id: id) }
+        session.onPoint = { [weak self] seat, spot in self?.showPoint(seat: seat.intValue, spot: spot.intValue) }
         ticker = SecondTicker { [weak self] in
             guard let self else { return }
             let w = self.away.current(self.players)
@@ -268,6 +282,10 @@ final class GapleGuestTable: GapleTable {
 
     override func sendEmote(_ id: String) {
         if active { session.sendEmote(id: id) }
+    }
+
+    override func sendPoint(_ spot: Int) {
+        if active { session.sendPoint(spot: Int32(spot)) }
     }
 
     override func leave() {

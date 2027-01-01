@@ -244,16 +244,35 @@ final class LudoGameModel: ObservableObject {
     }
 
     /// Pick the nearest legal token under `point` (screen / named space coords).
+    /// A nearby/online tap that is not a move points at the nearest cell.
     func tapToken(at point: CGPoint) {
-        guard canPick else { return }
         let reach: CGFloat = 72
-        let hit = legal
-            .map { pawn in (pawn, scene.tokenOnScreen(turn, pawn)) }
-            .min { a, b in
-                hypot(a.1.x - point.x, a.1.y - point.y) < hypot(b.1.x - point.x, b.1.y - point.y)
+        if canPick {
+            let hit = legal
+                .map { pawn in (pawn, scene.tokenOnScreen(turn, pawn)) }
+                .min { a, b in
+                    hypot(a.1.x - point.x, a.1.y - point.y) < hypot(b.1.x - point.x, b.1.y - point.y)
+                }
+            if let hit, hypot(hit.1.x - point.x, hit.1.y - point.y) <= reach {
+                movePawn(hit.0)
+                return
             }
-        guard let hit, hypot(hit.1.x - point.x, hit.1.y - point.y) <= reach else { return }
-        movePawn(hit.0)
+        }
+        guard table.canEmote else { return }
+        let grid = Int(LudoBoard.shared.GRID)
+        let hit = (0..<(grid * grid)).compactMap { spot -> (Int, CGPoint)? in
+            scene.cellOnScreen(spot).map { (spot, $0) }
+        }.min { a, b in
+            hypot(a.1.x - point.x, a.1.y - point.y) < hypot(b.1.x - point.x, b.1.y - point.y)
+        }
+        guard let hit else { return }
+        let cellReach: CGFloat
+        if let a = scene.cellOnScreen(0), let b = scene.cellOnScreen(1) {
+            cellReach = hypot(b.x - a.x, b.y - a.y) * 0.7
+        } else {
+            cellReach = reach
+        }
+        if hypot(hit.1.x - point.x, hit.1.y - point.y) <= cellReach { table.sendPoint(hit.0) }
     }
 
     // MARK: Holding the die
@@ -550,7 +569,16 @@ private struct LudoBoardView: View {
                 Color.clear
                     .contentShape(Rectangle())
                     .onTapGesture(coordinateSpace: .named(Self.space)) { model.tapToken(at: $0) }
-                    .allowsHitTesting(model.canPick)
+                    .allowsHitTesting(model.canPick || table.canEmote)
+                BoardPoints(
+                    points: table.points,
+                    players: table.players,
+                    nameOf: { seat in
+                        seat == table.mySeat ? String(localized: "You", bundle: .app) : table.name(seat)
+                    },
+                    colorOf: { pawnColor(Int(model.state.color(seat: Int32($0)))) },
+                    at: { model.scene.cellOnScreen($0) },
+                )
                 hud
                 if model.state.finished && !model.animating {
                     WinFinaleGate(clock: finale, entries: finaleEntries) { gameOver }

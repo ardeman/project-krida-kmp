@@ -23,7 +23,8 @@
 //     heading?(): the result's title or "", score?(): an element in place of its list of players,
 //     colorOf?(seat): the seat's color in the finale, champions?(): { banner, entries } in place of its first three or four,
 //     record?(seat): { score, place } for the personal best,
-//     detail(): the result's line, bubble(seat): where a reaction shows, close()
+//     detail(): the result's line, bubble(seat): where a reaction shows, close(),
+//     at?(spot): the place of a board tap in stage pixels, or null
 import { balok } from "./balok.js";
 import { congklak } from "./congklak.js";
 import { gaple } from "./gaple.js";

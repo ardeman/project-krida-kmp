@@ -379,7 +379,15 @@ class Kapal {
     } else if (!ui.busy && table.canFire(cell)) {
       audio.play("tap");
       ui.act(() => table.fire(cell));
+    } else if (ui.canPoint && !table.canAct && !table.placing && !table.opening && !this.hidden) {
+      ui.point(cell);
     }
+  }
+
+  at(spot) {
+    if (spot < 0 || spot > 99 || this.ui.table.placing || !this.size) return null;
+    const [x, y] = this.board.box(spot);
+    return [x, y];
   }
 
   /** Changes the ocean here at once; the host hears of it in its own time, so the clock runs on. */

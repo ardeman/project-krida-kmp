@@ -4,6 +4,7 @@ import com.ardeman.krida.ui.LocalSeatColors
 import com.ardeman.krida.ui.closeOnTap
 import com.ardeman.krida.ui.keepTaps
 import com.ardeman.krida.ui.partySeatColor
+import com.ardeman.krida.ui.BoardPoints
 import com.ardeman.krida.ui.SeatSpot
 import com.ardeman.krida.ui.atSpot
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -61,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -411,7 +413,8 @@ private fun Board(table: WerewolfTable, onExit: () -> Unit) {
                     onTap = { seat ->
                         val claim = asking
                         if (seat !in pickSeats.orEmpty()) {
-                            showRole = true
+                            if (seat == me && state.roles.getOrNull(me).orEmpty().isNotEmpty()) showRole = true
+                            else if (table.canEmote) table.sendPoint(seat)
                         } else if (claim != null) {
                             Sounds.play(Sounds.Effect.Tap)
                             table.sendClaim(claim, seat)
@@ -575,11 +578,18 @@ private fun VillagePanel(
                 out = !state.alive.getOrElse(seat) { false } && seat !in holdEliminated,
                 selected = picked == seat,
                 selectable = canPick,
-                onTap = if (canPick || (mine && !beating)) ({ onTap(seat) }) else null,
+                onTap = if (canPick || (mine && !beating) || table.canEmote) ({ onTap(seat) }) else null,
                 modifier = Modifier.atSpot(spot, aside = if (crowded) 28.dp else 0.dp)
                     .widthIn(max = if (crowded) 92.dp else 112.dp),
             )
         }
+        BoardPoints(
+            points = table.points,
+            players = table.players,
+            nameOf = { seat -> table.name(seat) },
+            colorOf = { seat -> partySeatColor(seat) },
+            at = { seat -> spots.getOrNull(seat)?.let { Offset(it.x, it.y) } },
+        )
         if (beating) {
             SecondaryButton(
                 stringResource(R.string.werewolf_beat_skip), onSkip,

@@ -5,6 +5,7 @@ import { paintRing } from "../dice.js";
 import { make, text } from "../dom.js";
 import * as gl from "../gl.js";
 import { paintFace } from "../people.js";
+import { centerIn } from "../points.js";
 import { COLORS } from "./seats.js";
 import { calm } from "./cast.js";
 
@@ -69,7 +70,7 @@ export class Party {
       plate.marks.textContent = marks;
       plate.line.textContent = line;
       ui.paintLink(plate.bars, seat);
-      plate.el.disabled = !can;
+      plate.el.disabled = !can && !ui.canPoint;
       for (const [name, on] of Object.entries({ picked, lit, out })) plate.el.classList.toggle(name, on);
       if (can) plate.el.setAttribute("aria-pressed", String(picked)); else plate.el.removeAttribute("aria-pressed");
     });
@@ -155,6 +156,7 @@ export class Party {
   /** A move that crossed the end of its phase: the board already shows what happened. */
   refused() { return true; }
   bubble(seat) { return this.plates[seat].bubble; }
+  at(spot) { return this.plates[spot] ? centerIn(this.plates[spot].el) : null; }
 
   close() {
     this.cast.forget();

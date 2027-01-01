@@ -44,7 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -74,6 +76,7 @@ import com.ardeman.krida.core.games.UrutPhase
 import com.ardeman.krida.core.games.UrutRules
 import com.ardeman.krida.core.games.UrutState
 import com.ardeman.krida.core.protocol.Krida
+import com.ardeman.krida.ui.BoardPoints
 import com.ardeman.krida.ui.closeOnTap
 import com.ardeman.krida.ui.keepTaps
 import com.ardeman.krida.ui.partySeatColor
@@ -298,6 +301,11 @@ fun UrutScreen(table: UrutTable, onExit: () -> Unit) {
         table.open(card)
     }
 
+    fun point(card: Int) {
+        if (!table.canEmote) return
+        table.sendPoint(card)
+    }
+
     @Composable
     fun Header() {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -326,6 +334,9 @@ fun UrutScreen(table: UrutTable, onExit: () -> Unit) {
             val w = if (maxWidth / maxHeight > grid.aspect) maxHeight * grid.aspect else maxWidth
             val h = w / grid.aspect
             Box(Modifier.size(w, h)) {
+                val density = LocalDensity.current
+                val wPx = with(density) { w.toPx() }
+                val hPx = with(density) { h.toPx() }
                 if (mounted) key(turned) {
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
@@ -346,7 +357,26 @@ fun UrutScreen(table: UrutTable, onExit: () -> Unit) {
                         },
                     )
                 }
-                TapAreas(state, grid, w.value, h.value, enabled = mine, onTap = ::tap)
+                TapAreas(
+                    state, grid, w.value, h.value,
+                    play = mine,
+                    point = table.canEmote,
+                    onPlay = ::tap,
+                    onPoint = ::point,
+                )
+                BoardPoints(
+                    points = table.points,
+                    players = table.players,
+                    nameOf = { seat -> table.name(seat) },
+                    colorOf = { seat -> partySeatColor(seat) },
+                    at = { spot ->
+                        if (spot !in state.numbers.indices) null
+                        else {
+                            val r = grid.rect(spot)
+                            Offset((r[0] + r[2] / 2f) * wPx, (r[1] + r[3] / 2f) * hPx)
+                        }
+                    },
+                )
             }
         }
     }
@@ -432,16 +462,28 @@ fun UrutScreen(table: UrutTable, onExit: () -> Unit) {
 
 /** One button per card over the 3D table, so a screen reader can play too. Sizes are in dp. */
 @Composable
-private fun TapAreas(state: UrutState, grid: UrutGrid, width: Float, height: Float, enabled: Boolean, onTap: (Int) -> Unit) {
+private fun TapAreas(
+    state: UrutState,
+    grid: UrutGrid,
+    width: Float,
+    height: Float,
+    play: Boolean,
+    point: Boolean,
+    onPlay: (Int) -> Unit,
+    onPoint: (Int) -> Unit,
+) {
     for (place in state.numbers.indices) {
         val r = remember(grid, place) { grid.rect(place) }
         val number = state.faceUp(place)
+        val canPlay = play && number == 0
         val label = if (number > 0) stringResource(R.string.urut_card_open, place + 1, number)
         else stringResource(R.string.urut_card_closed, place + 1)
         val source = remember { MutableInteractionSource() }
         Box(
             Modifier.offset((r[0] * width).dp, (r[1] * height).dp).size((r[2] * width).dp, (r[3] * height).dp)
-                .clickable(source, indication = null, enabled = enabled && number == 0, role = Role.Button) { onTap(place) }
+                .clickable(source, indication = null, enabled = canPlay || point, role = Role.Button) {
+                    if (canPlay) onPlay(place) else onPoint(place)
+                }
                 .semantics { contentDescription = label },
         )
     }

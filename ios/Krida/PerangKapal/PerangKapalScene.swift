@@ -319,6 +319,19 @@ final class PerangKapalScene {
         return board.cellAt(x: hit.x, z: hit.z, originX: originX)?.intValue
     }
 
+    /// Screen point of radar (battle) or ocean (placing) cell `cell`.
+    func cellOnScreen(_ cell: Int, onRadar: Bool) -> CGPoint? {
+        guard screen.width > 0, onRadar == battle, (0..<Int(PerangKapalGame.shared.CELLS)).contains(cell) else { return nil }
+        let origin: Float = onRadar ? board.RADAR_OFFSET_X : 0
+        let c = Self.floats(board.cellCenter(index: Int32(cell), originX: origin))
+        let p = project(SIMD3(c[0], c[1], c[2]), tanV: tanHalf)
+        return CGPoint(x: p.x + viewFrame.minX, y: p.y + viewFrame.minY)
+    }
+
+    private static func floats(_ a: KotlinFloatArray) -> [Float] {
+        (0..<Int(a.size)).map { a.get(index: Int32($0)) }
+    }
+
     /// Screen point of `p` inside the view (which is as large as the screen).
     private func project(_ p: SIMD3<Float>, tanV: Float) -> CGPoint {
         let eye = eyePosition()

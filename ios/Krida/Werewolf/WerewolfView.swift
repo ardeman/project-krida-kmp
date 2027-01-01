@@ -736,7 +736,9 @@ private struct WerewolfBoardView: View {
         let shape = RoundedRectangle(cornerRadius: 10 * s)
         let mine = seat == table.mySeat && !model.myRole.isEmpty
         let act = {
-            if selectable { boardPick(seat) } else if mine { model.showRole = true }
+            if selectable { boardPick(seat) }
+            else if mine { model.showRole = true }
+            else if table.canEmote { table.sendPoint(seat) }
         }
         return VStack(spacing: 0) {
             HStack(spacing: 4 * s) {
@@ -771,9 +773,9 @@ private struct WerewolfBoardView: View {
         .opacity(out ? 0.6 : 1)
         .contentShape(shape)
         .onTapGesture(perform: act)
-        .allowsHitTesting(selectable || mine)
+        .allowsHitTesting(selectable || mine || table.canEmote)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selectable || mine ? .isButton : [])
+        .accessibilityAddTraits(selectable || mine || table.canEmote ? .isButton : [])
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityAction(.default, act)
     }
@@ -824,6 +826,13 @@ private struct WerewolfBoardView: View {
                     }
                 }
             }
+            BoardPoints(
+                points: table.points,
+                players: table.players,
+                nameOf: seatName,
+                colorOf: { table.seatColor($0) },
+                at: { seat in labelPoints.indices.contains(seat) ? labelPoints[seat].point : nil },
+            )
             if beating {
                 Button(action: skipVillageBeat) { Text(tr("Skip")) }
                     .buttonStyle(SecondaryButtonStyle(tint: Theme.muted))

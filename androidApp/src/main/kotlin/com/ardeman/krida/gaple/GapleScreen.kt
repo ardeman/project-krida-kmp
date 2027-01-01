@@ -95,6 +95,7 @@ import com.ardeman.krida.ui.clay
 import com.ardeman.krida.ui.CountdownNotice
 import com.ardeman.krida.ui.CountdownRing
 import com.ardeman.krida.ui.TurnTimer
+import com.ardeman.krida.ui.BoardPoints
 import com.ardeman.krida.ui.EmoteHud
 import com.ardeman.krida.ui.HostLeaveConfirm
 import com.ardeman.krida.ui.LoadingScreen
@@ -617,9 +618,18 @@ private fun Board(table: GapleTable, onExit: () -> Unit, onFirstFrame: () -> Uni
                                 return@awaitEachGesture
                             }
                         }
-                        r.handTileAt(x, y, reach)?.let(::play)
+                        r.handTileAt(x, y, reach)?.let(::play)?.let { return@awaitEachGesture }
+                        if (table.canEmote) r.lineTileAt(x, y, reach)?.let(table::sendPoint)
                     }
                 },
+        )
+
+        BoardPoints(
+            points = table.points,
+            players = table.players,
+            nameOf = { seat -> table.name(seat) },
+            colorOf = { seat -> pawnColor(table.colorOf(seat)) },
+            at = { spot -> renderer?.lineTileOnScreen(spot)?.let { Offset(it[0], it[1]) } },
         )
 
         table.waiting?.let { away ->
