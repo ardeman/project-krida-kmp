@@ -57,4 +57,18 @@ const accessibleName = note ? `${label}. ${note}` : label;
     <span class="store-btn__platform">{platform}</span>
     {note && <span class="store-btn__note">{note}</span>}
   </span>
+  {
+    mark === "web" && (
+      <svg class="store-btn__go" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M9 6l6 6-6 6"
+        />
+      </svg>
+    )
+  }
 </Tag>

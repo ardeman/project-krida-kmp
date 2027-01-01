@@ -212,10 +212,11 @@ h1 {
   text-wrap: pretty;
 }
 .hero-cta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px 12px;
+  display: grid;
+  grid-template-columns: max-content max-content;
+  justify-content: start;
+  align-items: stretch;
+  gap: 12px;
   margin: 0 0 14px;
 }
 .hero-ref {
@@ -280,9 +281,9 @@ h1 {
   width: 100%;
 }
 /* Themed store buttons (code, not badge assets) — black in light, white in dark. */
-/* A row of its own under the store buttons: the play CTA fills the row. */
+/* The play CTA sits under both store badges and matches their combined width. */
 .store-slot--row {
-  flex: 1 0 100%;
+  grid-column: 1 / -1;
 }
 .store-btn {
   display: inline-flex;
@@ -329,32 +330,58 @@ h1 {
   font-weight: 700;
   letter-spacing: 0.01em;
 }
-/* Home play CTA: taller and wider than the store badges, with the Plus line inside. */
+/* Home play CTA: taller than one store badge, same width as the pair, Plus line inside. */
 .store-btn--web {
   height: auto;
   min-height: 58px;
-  min-width: 100%;
-  padding: 10px 16px 10px 14px;
-  gap: 12px;
-  border-radius: 10px;
+  min-width: 0;
+  width: 100%;
+  padding: 11px 12px 11px 13px;
+  gap: 10px;
+  border-radius: 8px;
 }
 .store-btn--web .store-btn__mark {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
+}
+.store-btn--web .store-btn__text {
+  gap: 2px;
+  min-width: 0;
 }
 .store-btn--web .store-btn__top {
   font-size: 11px;
+  line-height: 1.1;
 }
 .store-btn--web .store-btn__platform {
   font-size: 18px;
+  line-height: 1.05;
 }
 .store-btn__note {
-  margin-top: 3px;
+  margin-top: 1px;
   font-size: 11px;
   font-weight: 500;
   line-height: 1.25;
   letter-spacing: 0.01em;
   opacity: 0.78;
+}
+.store-btn__go {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  opacity: 0.7;
+}
+/* Phone column too narrow for two badges: stack them, and let the play CTA fill the column. */
+@media (max-width: 370px) {
+  .hero-cta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .store-slot--row {
+    align-self: stretch;
+    width: 100%;
+  }
 }
 @media (prefers-color-scheme: dark) {
   .store-btn {
