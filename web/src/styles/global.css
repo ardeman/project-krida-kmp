@@ -232,14 +232,6 @@ h1 {
 .hero-ref-row .install-link { margin: 0; }
 .uji-code.hero-ref-code { margin: 0; font-size: 22px; letter-spacing: 0.08em; }
 .hero-ref-hint { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
-.hero-note {
-  min-width: 0;
-  text-wrap: balance;
-  margin: 0;
-  line-height: 1.35;
-  color: var(--muted);
-  font-size: 14px;
-}
 .hero-uji {
   display: flex;
   flex-wrap: wrap;
@@ -288,16 +280,9 @@ h1 {
   width: 100%;
 }
 /* Themed store buttons (code, not badge assets) — black in light, white in dark. */
-/* A row of its own under the store buttons, with a note beside the button. */
+/* A row of its own under the store buttons: the play CTA fills the row. */
 .store-slot--row {
   flex: 1 0 100%;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-}
-.store-slot--row .store-btn {
-  flex: none;
-  width: auto;
 }
 .store-btn {
   display: inline-flex;
@@ -343,6 +328,33 @@ h1 {
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.01em;
+}
+/* Home play CTA: taller and wider than the store badges, with the Plus line inside. */
+.store-btn--web {
+  height: auto;
+  min-height: 58px;
+  min-width: 100%;
+  padding: 10px 16px 10px 14px;
+  gap: 12px;
+  border-radius: 10px;
+}
+.store-btn--web .store-btn__mark {
+  width: 26px;
+  height: 26px;
+}
+.store-btn--web .store-btn__top {
+  font-size: 11px;
+}
+.store-btn--web .store-btn__platform {
+  font-size: 18px;
+}
+.store-btn__note {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  opacity: 0.78;
 }
 @media (prefers-color-scheme: dark) {
   .store-btn {
