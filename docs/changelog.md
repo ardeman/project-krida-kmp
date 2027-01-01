@@ -11,7 +11,7 @@ Public release notes. Keep these three places in sync for each upload:
 Bump Android `versionCode` and iOS `CURRENT_PROJECT_VERSION` for every upload; keep
 marketing versions aligned on both stores.
 
-## 1.0.26 (Android build 30 / iOS build 31) — 2026-12-31
+## 1.0.26 (Android build 30 / iOS build 31) — 2027-01-01
 
 ### id
 

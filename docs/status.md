@@ -83,10 +83,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
   differ. Checked with Urut Angka and Kata Berantai on the simulator; open: one
   ranked and one cup match on iOS.
 - **Players without an account in the owner's user list (2026-12-27):** off in 1.0.25, switched on in both apps
-  for the next release (owner, 2026-12-31), with the new privacy texts. Players in the EU, EEA, UK and Switzerland are
-  asked first (seen on the simulator and emulator). Open, all in [signed-out-data.md](signed-out-data.md): a check on
-  real phones (signed out, sign in, sign out, the question), both store forms, and the release day as the date on
-  the privacy pages. The privacy pages go live with any push to `main`.
+  for 1.0.26 (owner, 2026-12-31), with the new privacy texts. Players in the EU, EEA, UK and Switzerland are
+  asked first (seen on the simulator and emulator). Play Data safety went with 1.0.26 on 2027-01-01; the privacy
+  pages use that date. Open: a check on real phones (signed out, sign in, sign out, the question), and the App
+  Store privacy answers when 1.0.26 goes on sale ([signed-out-data.md](signed-out-data.md)).
 - **Server-hosted online rooms (2026-12-27):** Congklak experiment works and was measured on
   Cloudflare; no app uses it. Results and what is missing in [server-host.md](server-host.md).
   Chosen direction for online; storage writes were cut
@@ -103,6 +103,10 @@ file in the same commit when an item is done or a new one comes up. Last updated
 - **iPhone update check (fixed 2026-12-27, in 1.0.24):** Apple's CDN kept answering the old version
   for up to a day, so the app missed a new release; it now asks for a fresh answer every time.
 
+- **Release 1.0.26 (2027-01-01):** 7 free days of Plus, and reports from players without an account.
+  Play: build 30 sent to production at 100%, with the Data safety form. App Store: build 31 sent for review,
+  released on approval. Open: both going live, the real-phone checks above, the App Store privacy answers on
+  the day it goes on sale, and the terms sentences about the free days once the app is live.
 - **Release 1.0.25 (2026-12-30):** player colours, mixed seats, rooms of any size, nearby joining, emoji
   avatars and fixes; reports about players without an account are switched off. Play: build 29 sent to
   production at 100%. App Store: build 30 sent for review, released on approval. The Android

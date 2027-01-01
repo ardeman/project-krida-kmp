@@ -445,10 +445,10 @@ Device details (from the first release after 1.0.21): for signed-in players the 
 relay while a game board is open (not which game; not stored). It sends the phone
 model, OS version and app version, kept with the session until sign-out or account deletion and shown
 to the owner only. Before that release, check both forms: on Play, App info and performance → Other
-app performance data (optional, not shared, App functionality and Analytics); on the App Store,
+app performance data (required from 1.0.26, not shared, App functionality and Analytics); on the App Store,
 Other Data → Other Data Types under **Data Linked to You** (App Functionality, Analytics). The rows are
 the agent's reading of the forms, not checked with a store.
-Players without an account (sent from the release after 1.0.25): the rows for both forms and the consent question in Europe are in [signed-out-data.md](signed-out-data.md). Not sent to a store yet.
+Players without an account (sent from 1.0.26): the rows for both forms and the consent question in Europe are in [signed-out-data.md](signed-out-data.md). Play Data safety was sent with 1.0.26 on 2027-01-01. App Privacy is published when that version goes on sale.
 Email address: only when a player signs in with Google through a partner code or the site link, the
 relay reads the address to match the accounts and refuse self-referrals. It stores no address, only a
 hash for up to 15 minutes. On Play: Personal info → Email address, collected, not shared, not
@@ -457,7 +457,8 @@ Purchases: the relay keeps store order ids and Plus status per account. On Play:
 Purchase history, collected, not shared, optional, App functionality and Account management.
 
 The Play form was filled with all of the above on 2026-12-25 and sent for review with 1.0.22 on
-2026-12-26.
+2026-12-26. The signed-out rows and the required device-details answer were sent with 1.0.26 on
+2027-01-01.
 
 Not collected by us: personal info other than the optional account's name, id and avatar
 choice and the email check above (no phone), payment details (Play Billing handles payment), messages/chat, contacts, uploaded photos or files, health, web

@@ -1,9 +1,9 @@
 # Data of players without an account
 
 Everything to publish when the apps start reporting players without an account (`POST /v1/install`,
-[protocol.md](protocol.md)). **Not released yet:** the reports are on in the code for the release after 1.0.25 (`SIGNED_OUT_REPORTS` /
-`signedOutReports` in `InstallReport`). The privacy pages in the repo describe it;
-push them with that release. Written 2026-12-30 from the code as it is.
+[protocol.md](protocol.md)). The reports are on in 1.0.26 (`SIGNED_OUT_REPORTS` /
+`signedOutReports` in `InstallReport`). The privacy pages describe it and take the
+release day as their date. Written 2026-12-30 from the code as it is.
 
 ## Consent in the EU and UK
 
@@ -31,7 +31,7 @@ Rows are deleted 90 days after the app was last used (owner, 2026-12-30; `INSTAL
 ## Privacy pages
 
 The texts are in `web/src/pages/privasi.astro` and `en/privacy.astro` since 2026-12-31 and name 1.0.25 as the last
-version that sends nothing. The date at the top still has to become the release day.
+version that sends nothing. The date at the top is 1 January 2027, the day 1.0.26 was sent to the stores.
 
 ## Google Play: Data safety
 
@@ -70,7 +70,7 @@ Source: [Apple's App privacy details](https://developer.apple.com/app-store/app-
 
 ## Release day
 
-1. The switches are on (2026-12-31). Test on real phones: signed out, sign in, sign out, and the card with the region set to
-   Germany.
-2. Send the Play form with the release; publish the App Store answers when it goes on sale.
-3. Set the date on both privacy pages to the release day and push them with the release.
+1. The switches are on (2026-12-31). Still open: a check on real phones (signed out, sign in, sign out, and the
+   card with the region set to Germany). The owner asked to send 1.0.26 without waiting for that check (2027-01-01).
+2. Play Data safety was updated and sent with 1.0.26 on 2027-01-01. Publish the App Store answers when it goes on sale.
+3. Both privacy pages use 1 January 2027 and go live with the push of that release.
