@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tutorial di permainan: Penyusup dan Werewolf</title>
+<style>
+:root{--page:#efe4d6;--bg1:#f7d7b5;--bg2:#e39a5c;--card:#fff7ec;--ink:#2b1d14;--muted:#5a4537;--accent:#a65a26;--line:#e2cfb7;--chip:#f6e6d3;--track:#e8d7c1}
+:root:has(#dark:checked){--page:#120e0b;--bg1:#3a2a1f;--bg2:#191210;--card:#2a221c;--ink:#f6eadc;--muted:#b7a593;--accent:#c9783a;--line:#3a3027;--chip:#3a2c20;--track:#2f2720}
+*{box-sizing:border-box}body{margin:0;padding:28px 24px 48px;background:var(--page);color:var(--ink);font:500 15px/1.45 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+h1{margin:0;font-size:26px;font-weight:900}h2{margin:40px 0 4px;font-size:21px;font-weight:900}.lead{margin:4px 0 0;max-width:72ch;color:var(--muted)}
+.mode{display:inline-flex;gap:8px;align-items:center;margin-top:14px;font-weight:700;cursor:pointer}
+.row{display:grid;grid-template-columns:repeat(auto-fill,288px);gap:28px 24px;margin-top:18px}
+figure{margin:0}figcaption{margin-top:10px;font-size:14px;color:var(--muted)}figcaption b{display:block;color:var(--ink);font-size:15px}
+.ph{position:relative;height:600px;display:flex;flex-direction:column;gap:10px;padding:16px 14px;border-radius:32px;background:radial-gradient(circle at 35% 15%,var(--bg1),var(--bg2));overflow:hidden}
+.top{display:flex;align-items:center;gap:8px;font-weight:900;font-size:17px;position:relative;z-index:2}.top small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+.rd{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--card)}.top div+.rd{margin-left:auto;font-size:13px;border:3px solid var(--accent)}
+.card{padding:14px;border-radius:20px;background:var(--card);display:flex;flex-direction:column;gap:9px;position:relative}.grow{flex:1}.mid{justify-content:center;align-items:center;text-align:center}
+.lab{font-size:13px;font-weight:700;color:var(--muted)}.big{font-size:22px;font-weight:900;line-height:1.2}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:7px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dot{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--c,var(--track));color:#fff;font-size:10px;font-weight:900}
+.btn{padding:12px;border-radius:14px;background:var(--accent);color:#fff;font-weight:900;text-align:center;width:100%}.btn.off{background:var(--track);color:var(--muted)}.btn.line{background:none;border:1.5px solid var(--line);color:var(--ink)}
+.w{padding:8px 4px;border-radius:10px;background:var(--chip);font-size:12px;font-weight:700;text-align:center}
+.p{display:flex;align-items:center;gap:8px;padding:10px 9px;min-height:44px;border-radius:12px;background:var(--chip);font-size:13px;font-weight:700;border:2px solid transparent}
+.sc{height:120px;border-radius:18px;display:flex;align-items:flex-end;justify-content:space-evenly;padding:0 10px 12px;background:linear-gradient(#1a2332 55%,#2f5a34 55%);position:relative}.sc.day{background:linear-gradient(#9fd0ea 55%,#5c9a4b 55%)}.sc.fair{background:linear-gradient(#251c4a 55%,#6b4a35 55%)}
+.v{width:18px;height:40px;border-radius:5px 5px 3px 3px;background:linear-gradient(#e8c9a6 42%,var(--c) 42%)}
+.note{font-size:12.5px;color:var(--muted)}
+.dim{position:absolute;inset:0;background:rgba(18,12,8,.55);border-radius:32px;z-index:3;pointer-events:none}
+.spot{position:relative;z-index:4;box-shadow:0 0 0 3px #fff,0 0 0 7px var(--accent)}
+.tip{position:relative;z-index:4;align-self:center;max-width:92%;padding:8px 12px;border-radius:14px;background:#fff;color:#2b1d14;font-size:14px;font-weight:900;text-align:center;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+.skip{position:absolute;top:18px;right:18px;z-index:5;padding:6px 10px;border-radius:12px;background:var(--card);font-size:12px;font-weight:800}
+</style></head><body>
+<h1>Tutorial di permainan</h1>
+<p class="lead">Usulan baru, belum disetujui. Tidak ada kartu langkah di depan. Layar meredup, yang harus disentuh tetap terang, dan langkah maju setelah aksi itu. Aturan tidak berubah.</p>
+<label class="mode"><input type="checkbox" id="dark"> Mode gelap</label>
+<div id="out"></div>
+<script>
+const C=["#3f78bf","#b3453a","#3c8f57","#7b54b5","#b98316","#2c8f98"];
+const N=["Pemain 1","Pemain 2","Pemain 3","Adi","Citra","Evan"];
+const dot=i=>`<span class="dot" style="--c:${C[i]}">${i+1}</span>`;
+const top_=(t,s)=>`<div class="top"><span class="rd">‹</span><div>${t}<small>${s}</small></div><span class="rd">?</span></div>`;
+const pick=(ids,spot=-1)=>`<div class="g2 ${spot>=0?"spot":""}">${ids.map(i=>`<div class="p">${dot(i)}${N[i]}</div>`).join("")}</div>`;
+const scene=(k,spot=false)=>`<div class="sc ${k} ${spot?"spot":""}">${N.slice(0,k=="fair"?5:6).map((_,i)=>`<span class="v" style="--c:${C[i]}"></span>`).join("")}</div>`;
+const coach=(body,tip)=>`<div class="skip">Lewati</div><div class="dim"></div>${body}<div class="tip">${tip}</div>`;
+const words=["Bakso","Siomay","Martabak","Cilok","Es cendol","Sate"];
+const S=[
+["Penyusup · satu HP","Tiap orang melihat sorotan di layar intipnya. Bicara dan voting bersama hanya dituntun di babak pertama.",[
+["1. Tahan","Permainan sudah mulai. Yang disorot hanya tombol tahan.",coach(top_("Penyusup","Babak 1 · Pemain 2")+`<div class="card grow mid"><div class="lab">Yang lain jangan mengintip.</div><div style="flex:1"></div><div class="btn spot">Tahan untuk melihat</div><div class="btn off">Sudah, oper HP</div></div>`,"Tahan di sini.")],
+["2. Oper","Setelah kata terlihat lalu ditutup, yang disorot tombol oper.",coach(top_("Penyusup","Babak 1 · Pemain 2")+`<div class="card grow mid"><div class="lab">Kata sudah tertutup.</div><div style="flex:1"></div><div class="btn line">Tahan untuk melihat</div><div class="btn spot">Sudah, oper HP</div></div>`,"Oper ke pemain berikutnya.")],
+["3. Bicara","Layar bersama. Sorotan di giliran yang mulai, bukan di paragraf.",coach(top_("Penyusup","Babak 1 · Bicara")+scene("fair",true)+`<div class="card grow"><div class="g3">${words.map(w=>`<div class="w">${w}</div>`).join("")}</div><div class="lab">Siapa penyusupnya?</div>${pick([0,1,2,3,4])}<div class="btn">Ketuk pemain</div></div>`,"Pemain 1 mulai. Ucapkan petunjuk, jangan sebut katanya.")],
+["4. Tunjuk","Voting: sorot nama. Mengetuk nama itulah yang memajukan tutorial.",coach(top_("Penyusup","Babak 1 · Bicara")+scene("fair")+`<div class="card grow"><div class="lab">Siapa penyusupnya?</div>${pick([0,1,2,3,4],1)}<div style="flex:1"></div><div class="btn">Ketuk pemain</div></div>`,"Ketuk siapa penyusupnya.")],
+]],
+["Penyusup · chip","Lawan komputer, campur, dekat, atau online. Chip dan nama disorot di giliran sungguhan.",[
+["1. Mengerti","Setelah kata terlihat, sorot tombol yang menutup kartu.",coach(top_("Penyusup","Babak 1")+`<div class="card grow mid"><div class="lab">Kata rahasia</div><div class="big" style="font-size:28px">Sate</div><div class="note">Beri petunjuk yang benar, tapi jangan terlalu jelas.</div><div style="flex:1"></div><div class="btn spot">Mengerti</div></div>`,"Ketuk Mengerti kalau sudah hafal.")],
+["2. Chip","Giliran petunjuk. Satu chip disorot sebagai contoh ketukan.",coach(top_("Penyusup","Giliranmu · petunjuk")+`<div class="card grow"><div class="lab">Kata: Sate</div><div class="g3">${words.map(w=>`<div class="w">${w}</div>`).join("")}</div><div class="g2"><div class="p spot">Gurih</div><div class="p">Ada daging</div><div class="p">Dijual di gerobak</div><div class="p">Bisa pedas</div></div><div style="flex:1"></div><div class="btn">Pilih satu petunjuk</div></div>`,"Ketuk satu petunjuk, lalu Beri.")],
+["3. Voting","Sama: sorot nama, lalu konfirmasi di permainan.",coach(top_("Penyusup","Voting")+scene("fair")+`<div class="card grow">${pick([0,1,2,3,4],1)}<div style="flex:1"></div><div class="g2"><div class="btn line">Golput</div><div class="btn">Ketuk pemain</div></div></div>`,"Ketuk siapa penyusupnya, lalu Pilih.")],
+]],
+["Werewolf · satu HP","Malam tetap sama untuk semua peran. Tutorial menunjuk nama dan tombol Selesai, termasuk jeda 5 detik.",[
+["1. Pilih nama","Kartu malam. Daftar nama disorot.",coach(top_("Werewolf","Malam 1 · Pemain 2")+`<div class="card grow"><div class="lab">Peranmu</div><div class="big">Penduduk</div>${pick([0,2,3,4,5],1)}<div style="flex:1"></div><div class="btn off">Selesai</div></div>`,"Ketuk satu nama.")],
+["2. Selesai","Setelah nama dipilih, sorotan pindah ke Selesai. Tombol masih menunggu.",coach(top_("Werewolf","Malam 1 · Pemain 2")+`<div class="card grow"><div class="lab">Peranmu</div><div class="big">Penduduk</div>${pick([0,2,3,4,5])}<div class="p" style="border-color:var(--accent)">${dot(5)}Evan</div><div style="flex:1"></div><div class="btn off spot">Selesai · tunggu 3</div></div>`,"Tunggu sebentar, lalu Selesai.")],
+["3. Diskusi","HP di tengah. Yang disorot tombol yang mengakhiri bicara.",coach(top_("Werewolf","Hari 1 · Diskusi")+scene("day")+`<div class="card grow"><div class="note">Tadi malam Adi gugur.</div><div style="flex:1"></div><div class="btn spot">Mulai voting</div></div>`,"Bicara dulu. Kalau sudah, ketuk ini.")],
+["4. Voting","Nama di kartu malam/voting, sama seperti sekarang, plus sorotan.",coach(top_("Werewolf","Voting · Pemain 3")+scene("day")+`<div class="card grow"><div class="big" style="display:flex;gap:8px;align-items:center">${dot(2)}Pemain 3</div>${pick([0,1,3,4,5],1)}<div style="flex:1"></div><div class="btn">Ketuk pemain</div></div>`,"Ketuk siapa yang dipilih.")],
+]],
+["Werewolf · tiap HP sendiri","Kartu peran tetap. Aksi malam dan voting disorot di papan, tempat pilihannya sekarang.",[
+["1. Peran","Bukan paragraf aturan. Kartu peran yang sudah ada, lalu sorot Tutup.",coach(top_("Werewolf","Hari 1 · Malam")+scene("")+`<div class="card grow mid"><div class="lab">Peranmu</div><div class="big">Serigala</div><div class="note">Tiap malam, pilih satu korban.</div><div style="flex:1"></div><div class="btn spot">Tutup</div></div>`,"Ini peranmu. Jangan tunjukkan.")],
+["2. Malam","Papan disorot. Pemain mengetuk warga, seperti di permainan.",coach(top_("Werewolf","Malam 1")+scene("",true)+`<div class="card grow"><div class="lab">Pilih korban</div><div style="flex:1"></div><div class="btn line">Lewati malam ini</div></div>`,"Ketuk satu nama di desa.")],
+["3. Diskusi","Klaim disorot dulu, lalu Siap di langkah berikutnya.",coach(top_("Werewolf","Hari 1 · Diskusi")+scene("day")+`<div class="card grow"><div class="g2 spot"><div class="p">Aku curiga…</div><div class="p">Aku percaya…</div><div class="p">Aku Peramal</div><div class="p">Tidak ada tambahan</div></div><div style="flex:1"></div><div class="btn">Siap</div></div>`,"Ketuk klaim untuk bicara.")],
+["4. Siap","Setelah klaim, sorot Siap.",coach(top_("Werewolf","Hari 1 · Diskusi")+scene("day")+`<div class="card grow"><div class="g2"><div class="p">Aku curiga…</div><div class="p">Aku percaya…</div></div><div style="flex:1"></div><div class="btn spot">Siap</div></div>`,"Kalau sudah, ketuk Siap.")],
+]],
+];
+out.innerHTML=S.map(([t,l,r])=>`<h2>${t}</h2><p class="lead">${l}</p><div class="row">${r.map(([a,b,h])=>`<figure><div class="ph">${h}</div><figcaption><b>${a}</b>${b}</figcaption></figure>`).join("")}</div>`).join("");
+if(location.hash=="#gelap")dark.checked=true;
+</script></body></html>
