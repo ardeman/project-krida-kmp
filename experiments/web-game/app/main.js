@@ -109,6 +109,7 @@ for (const [id, words] of Object.entries(texts)) $(id).textContent = words;
 for (const [id, words] of [["back", t.back], ["panel-back", t.panelBack], ["profile-back", t.panelBack], ["cups-back", t.panelBack], ["help", t.rules], ["sound", t.sound], ["hint", t.hint], ["emote", t.emote], ["qr", t.qr], ["join-cancel", t.panelBack], ["friends-back", t.panelBack], ["ranks", text("room_ranked")], ["code", text("nearby_code")],
   ["to-shop", text("shop_open")], ["to-account", text("account_title")], ["prev-game", text("menu_prev_game")], ["next-game", text("menu_next_game")]]) $(id).setAttribute("aria-label", words);
 for (const [id, icon] of [["wordmark", "word"], ["to-shop", "shop"], ["prev-game", "left"], ["next-game", "right"]]) $(id).innerHTML = icons[icon];
+$("wordmark").href = lang === "en" ? "/en/" : "/";
 for (const el of document.querySelectorAll(".place .globe")) el.innerHTML = icons.globe;
 for (const el of document.querySelectorAll(".place .online")) el.textContent = text("online_subtitle");
 for (const el of document.querySelectorAll(".mark")) el.innerHTML = icons[el.classList.contains("failed") ? "error" : "check"];

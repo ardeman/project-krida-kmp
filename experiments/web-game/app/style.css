@@ -692,7 +692,7 @@ button.link { background: none; padding: 6px; text-decoration: underline; text-u
 .icon { display: inline-grid; flex: none; width: 18px; height: 18px; }
 .icon svg { width: 100%; height: 100%; }
 #bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-#wordmark { flex: 1; min-width: 118px; }
+#wordmark { flex: 1; min-width: 118px; color: inherit; text-decoration: none; }
 #wordmark svg { display: block; height: 34px; }
 #mine { display: flex; align-items: center; height: 44px; border: 1px solid var(--rim); border-radius: 22px; background: var(--surface); box-shadow: var(--clay); }
 #mine button { display: flex; align-items: center; gap: 5px; height: 44px; padding: 0 12px 0 16px; background: none; font-size: 15px; font-weight: 800; white-space: nowrap; }

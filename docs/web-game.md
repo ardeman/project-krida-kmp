@@ -12,7 +12,7 @@ people on one screen, and online as host or guest. Live since 2026-12-30 at `kri
   is under "Adding a game".
 - The menu is the apps' home: the wordmark, level, stars, shop and account on top, the game card with the
   board, arrows (or a swipe) and the buttons that start, then the play card; beside the game card when the
-  screen is wide. Wide menus and the other frames share one width, height and side inset, and the play card lines up
+  screen is wide. The wordmark opens the landing page in the same language (`/` or `/en/`). Wide menus and the other frames share one width, height and side inset, and the play card lines up
   with the game card. Icons and the wordmark are the Android files (`app/icons.js`). Differences: no "Nearby", ads
   or player counts. "Play on" is this device or online; on this device a tap turns a seat into a person,
   a computer or empty, as in the apps, except in Penyusup and Werewolf, where the others are all of one kind.
